@@ -197,3 +197,27 @@ repository README measures its own via docs-check, R-6).
   keeps `op = "parse"`, validates `evidence`, `derivation` and `expect`, and runs each
   row through the CLI in JSON mode. The comparison test is enabled and passes all 40 rows.
 - The CLI side needs no new dependency; all crates come from CARGO-MANIFESTS.
+
+### P-010 — strict POSIX dialect, proptests and ST-4 refusal
+
+- `dialect_vixie.rs` now has `parse_posix` and `dialect.rs` dispatches `Dialect::Posix`
+  to it. The POSIX-only validation pass runs over the raw field before the shared
+  `Cursor` and emits E021 with the `--dialect vixie` hint for names, steps, `~` and the
+  DOW `7` extension. The DOW value 7 is read with the shared `Cursor` and `STEP` form;
+  the main parse uses the shared cursor and `DOW_POSIX`. Macros are refused with E021
+  before any field is parsed. The day rule is the shared first-character star rule, so
+  `0 0 1,15 * 1` is Or.
+- E204 `RUNTIME_NOT_ALLOWED` now carries a hint listing the shipped runtimes for the
+  dialect (for vixie: `cronie`). `Debian` and `Vixie4` remain refused; ST-4 is not
+  shipped and its debian/vixie4 quirks, `~`, and `$` behavior are not implemented. The
+  support-matrix refusal is recorded as EC-VIX-042 (`*/60 * * * *` with `--runtime
+  vixie4` → E204). `docs/SUPPORT_MATRIX.md` is generated later (P-033/P-034).
+- `T-03-060` and `T-03-061` are proptests: a grammar generator produces valid vixie
+  expressions and checks `to_dialect_text` round-trip canonical equality; arbitrary
+  lossy byte strings for vixie and posix return only allowed parse codes and never
+  panic.
+- `T-03-072` is covered with the current upper-case `MON` hint. MOD-03 expects lower-case
+  `mon`, while MOD-01/T-01-071 and the shared `Cursor` emit upper-case; production code
+  is unchanged and the conflict still needs a plan ruling.
+- `fixtures/edge/parse.toml` now has 46 rows: the original 40 plus EC-VIX-042 and
+  EC-POSIX-001..005. All rows pass the CLI parse driver.

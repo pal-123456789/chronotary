@@ -1,4 +1,4 @@
-# Parse fixtures: 30 EC-VIX rows, 5 EC-MAC rows, 5 EC-LEX rows, 5 EC-POSIX rows.
+# Parse fixtures: 31 EC-VIX rows, 5 EC-MAC rows, 5 EC-LEX rows, 5 EC-POSIX rows.
 # Every row carries evidence and a checkable derivation.
 
 [[case]]
@@ -400,6 +400,18 @@ expect = { ok = false, code = "E003" }
 derivation = "R-01 2.1: ESC is a control character and is E003."
 source = "MOD-01 EC-LEX-006"
 evidence = "hand"
+
+[[case]]
+id = "EC-VIX-042"
+op = "parse"
+expr = "*/60 * * * *"
+dialect = "vixie"
+runtime = "vixie4"
+expect = { ok = false, code = "E204" }
+derivation = "A-16: vixie4 is STRETCH ST-4, so --runtime vixie4 is refused with E204 before any field is parsed."
+source = "MOD-03 EC-VIX-042"
+evidence = "spec"
+cites = ["A-16"]
 
 [[case]]
 id = "EC-POSIX-001"

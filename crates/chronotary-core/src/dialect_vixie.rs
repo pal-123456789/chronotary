@@ -1687,11 +1687,17 @@ mod tests {
 
     #[test]
     fn runtime_switches_are_refused_until_st4() {
-        let options = ParseOptions {
-            runtime: Some(Runtime::Debian),
-            ..ParseOptions::default()
-        };
-        let error = parse("0 0 * * *", &options).expect_err("debian must be refused");
-        assert_eq!(error.0[0].code, ErrorCode::RuntimeNotAllowed.into());
+        for runtime in [Runtime::Debian, Runtime::Vixie4] {
+            let options = ParseOptions {
+                runtime: Some(runtime),
+                ..ParseOptions::default()
+            };
+            let error = parse("0 0 * * *", &options).expect_err("stretch runtimes must be refused");
+            assert_eq!(error.0[0].code, ErrorCode::RuntimeNotAllowed.into());
+            assert_eq!(
+                error.0[0].hint.as_deref(),
+                Some("runtime must be one of: cronie")
+            );
+        }
     }
 }

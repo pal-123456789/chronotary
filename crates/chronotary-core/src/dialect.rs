@@ -105,6 +105,23 @@ impl Dialect {
     }
 }
 
+fn runtime_name(runtime: Runtime) -> &'static str {
+    match runtime {
+        Runtime::Cronie => "cronie",
+        Runtime::Debian => "debian",
+        Runtime::Vixie4 => "vixie4",
+        Runtime::Posix => "posix",
+        Runtime::Gha => "gha",
+        Runtime::Robfig => "robfig",
+        Runtime::K8s => "k8s",
+        Runtime::Quartz => "quartz",
+        Runtime::EventbridgeRule => "eventbridge-rule",
+        Runtime::EventbridgeScheduler => "eventbridge-scheduler",
+        Runtime::Spring => "spring",
+        Runtime::Systemd => "systemd",
+    }
+}
+
 /// Options for one parse.
 #[derive(Clone, Debug)]
 pub struct ParseOptions {
@@ -136,9 +153,18 @@ pub fn parse(input: &str, opts: &ParseOptions) -> Result<Schedule, Diagnostics> 
         .runtime
         .unwrap_or_else(|| opts.dialect.default_runtime());
     if !opts.dialect.allowed_runtimes().contains(&runtime) {
-        return Err(Diagnostics::one(Diagnostic::new(
-            ErrorCode::RuntimeNotAllowed,
-        )));
+        let hint = format!(
+            "runtime must be one of: {}",
+            opts.dialect
+                .allowed_runtimes()
+                .iter()
+                .map(|allowed| runtime_name(*allowed))
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+        return Err(Diagnostics::one(
+            Diagnostic::new(ErrorCode::RuntimeNotAllowed).hint(hint),
+        ));
     }
     match opts.dialect {
         Dialect::Vixie => crate::dialect_vixie::parse_vixie(input, opts),

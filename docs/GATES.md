@@ -32,10 +32,11 @@ and the actual output is recorded here. A cut row removes its items from the gat
 - **Registry:** `docs/ERROR_CODES.md` is generated from the `codes!` table (72 errors,
   12 warnings, the A-16 STRETCH note); T-01-064 checks that every code appears.
 - **CI:** run <https://github.com/pal-123456789/chronotary/actions/runs/50379781598> for
-  `b9cf08e`; it was queued at this writing. The run for `701a4be` (`50378628458`) first
-  failed only at `actions/checkout` because several runners could not connect to
-  github.com:443; the rerun exposed the Unix-only invalid-UTF8 test helper, fixed in
-  `b9cf08e`. The site and Windows legs were green on the rerun.
+  `b9cf08e`: site, lint, Ubuntu (1.98.0 and stable) and Windows (1.98.0 and stable) are
+  green; the macOS-stable job was cancelled by the runner, not by a test failure. The run
+  for `701a4be` (`50378628458`) first failed only at `actions/checkout` because several
+  runners could not connect to github.com:443; the rerun exposed the Unix-only
+  invalid-UTF8 test helper, fixed in `b9cf08e`. The docs/ERROR_CODES commit is `6961735`.
 - **Red-listed by design:** T-03-072 (lower-case `mon` vs the shared upper-case hint),
   T-02-006 (Quartz year 1969, P-011), T-01-030..050 (hostile suite), T-01-072 (K8s NBSP,
   P-013), T-01-074's `eq`-side half (P-008), T-03-024/026/027/036 (ST-4, P-010),

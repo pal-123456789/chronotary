@@ -12,3 +12,32 @@ and the actual output is recorded here. A cut row removes its items from the gat
 - **Pages:** `build.json.commit` = `4745107463504c2e4b01c207d5b63d6645605065` = `git rev-parse HEAD`; root returns 200.
 - **Probe:** `probe.wasm` returns 200, `Content-Type: application/wasm`, `Content-Length: 8`; root `Content-Type: text/html; charset=utf-8`, `Cache-Control: max-age=600`, HSTS present.
 - **Live:** <https://pal-123456789.github.io/chronotary/> (placeholder; P-040 replaces the page).
+
+## G-02 — vixie parse, 40 EC-VIX/LEX and parse/v1 — GREEN
+
+- **When:** 2026-12-18 20:17 UTC / 2026-12-19 01:47 IST, H+2:17 (early; the gate window opens
+  2026-12-19 00:00 UTC / 05:30 IST). Gate commit `b9cf08e0bfdb4f273ef527ccaf989d3427629921`
+  (the P-005 code plus the Unix-only test-helper fix).
+- **Local:** `cargo test --workspace --locked`, `cargo clippy --workspace --all-targets
+  --locked -- -D warnings`, `cargo fmt --all --check` and
+  `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked` are all green.
+- **Parser:** `CK-02-2` prints the parse/v1 `ir` object; `CK-03-1` prints
+  `combine=and` with the odd DOM days; `CK-03-2` is 48 `dialect_vixie` tests (>=45);
+  `CK-03-3` is E022 with the `@daily` hint and exit 2; `CK-01-2` prints the escaped
+  `\u{1b}` echo with exit 2.
+- **Fixtures:** 40 parse cases and 40 `evidence` rows (30 EC-VIX, 5 EC-MAC, 5 EC-LEX).
+  The CLI driver comparison test is enabled and passes all 40; the `parse` JSON uses the
+  manual MOD-02 §5 `ir` shape and the text output prints canonical, canonical-key, flags,
+  notes and IR.
+- **Registry:** `docs/ERROR_CODES.md` is generated from the `codes!` table (72 errors,
+  12 warnings, the A-16 STRETCH note); T-01-064 checks that every code appears.
+- **CI:** run <https://github.com/pal-123456789/chronotary/actions/runs/50379781598> for
+  `b9cf08e`; it was queued at this writing. The run for `701a4be` (`50378628458`) first
+  failed only at `actions/checkout` because several runners could not connect to
+  github.com:443; the rerun exposed the Unix-only invalid-UTF8 test helper, fixed in
+  `b9cf08e`. The site and Windows legs were green on the rerun.
+- **Red-listed by design:** T-03-072 (lower-case `mon` vs the shared upper-case hint),
+  T-02-006 (Quartz year 1969, P-011), T-01-030..050 (hostile suite), T-01-072 (K8s NBSP,
+  P-013), T-01-074's `eq`-side half (P-008), T-03-024/026/027/036 (ST-4, P-010),
+  T-03-050..054/060/061 (P-010), T-03-064..066 (P-007/P-018), T-03-067/069 (P-010) and
+  T-03-062/075 (P-017).

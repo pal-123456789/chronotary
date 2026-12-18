@@ -162,6 +162,10 @@ repository README measures its own via docs-check, R-6).
   `combine=and` with the odd DOM days; CK-03-2 is 48 `dialect_vixie` tests (>=45);
   CK-03-3 is E022 with the `@daily` hint and exit 2; CK-01-2 prints the escaped
   `\u{1b}` echo with exit 2; the fixture count and evidence count are both 40.
+- `docs/ERROR_CODES.md` is generated from the `codes!` table: 72 errors, 12 warnings,
+  and the A-16 STRETCH note. T-01-064 now checks that every code appears in it. The
+  cronie `$` refusal EC-VIX-029 is a committed P0 parse refusal; vixie4 acceptance stays
+  ST-4.
 
 ### P-004B — CLI shell, clap exit mapping and the parse seam
 

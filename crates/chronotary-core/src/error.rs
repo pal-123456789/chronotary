@@ -482,6 +482,13 @@ mod tests {
         assert_eq!(errors.len(), 72);
         let warnings: BTreeSet<&str> = WarningCode::ALL.iter().map(|code| code.as_str()).collect();
         assert_eq!(warnings.len(), 12);
+        let docs = include_str!("../../../docs/ERROR_CODES.md");
+        for code in ErrorCode::ALL {
+            assert!(docs.contains(code.as_str()), "missing {}", code.as_str());
+        }
+        for code in WarningCode::ALL {
+            assert!(docs.contains(code.as_str()), "missing {}", code.as_str());
+        }
     }
 
     #[test]

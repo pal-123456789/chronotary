@@ -1,7 +1,7 @@
 //! The canonical key for the shared IR.
 
-use super::bits::{Bits7, Bits31};
-use super::day::{DayCombine, DomItem, DowItem, NearestWeekdayBase};
+use super::bits::{Bits7, Bits12, Bits31};
+use super::day::{DayCombine, DayRule, DomItem, DowItem, NearestWeekdayBase};
 use super::origin::DstClass;
 use super::{Schedule, Trigger, YearSpec};
 
@@ -111,6 +111,28 @@ fn encoded_dow(items: &[DowItem]) -> Vec<Vec<u8>> {
 
 fn push_count(out: &mut Vec<u8>, count: usize) {
     out.extend(u16::try_from(count).unwrap_or(u16::MAX).to_le_bytes());
+}
+
+/// A canonical byte key for one day rule restricted to a month set.
+///
+/// It reuses the IR canonical encoding of the day fields, so item order and split `Days` items
+/// normalise away and equal keys mean equal `DaySet`s. Years are not part of a cycle `DaySet`;
+/// year-restricted schedules use finite spans instead.
+pub(crate) fn day_key(rule: &DayRule, months: Bits12) -> CanonicalKey {
+    let mut out = vec![0x02];
+    out.extend(months.bits().to_le_bytes());
+    out.push(combine_byte(rule.combine));
+    let dom = encoded_dom(&rule.dom);
+    push_count(&mut out, dom.len());
+    for item in dom {
+        out.extend(item);
+    }
+    let dow = encoded_dow(&rule.dow);
+    push_count(&mut out, dow.len());
+    for item in dow {
+        out.extend(item);
+    }
+    CanonicalKey(out)
 }
 
 impl Schedule {

@@ -8,6 +8,7 @@
 pub(crate) mod civil;
 pub(crate) mod cycle;
 pub(crate) mod dayrule;
+pub(crate) mod dayset;
 
 pub(crate) use civil::{
     civil_from_days, days_from_civil, floor_div, floor_mod, is_leap, month_len, weekday_iso,
@@ -17,3 +18,4 @@ pub(crate) use cycle::{
     months, unix_day_of,
 };
 pub(crate) use dayrule::month_mask;
+pub(crate) use dayset::{DaySet, DaySetCache};

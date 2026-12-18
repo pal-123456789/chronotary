@@ -1,0 +1,11 @@
+# The parse command is a stub in this build. The parser rows are added after
+# the parser is connected; this file stays empty until then.
+#
+# Row schema (op = "parse"), enforced by
+# crates/chronotary-cli/tests/it/edge_driver.rs:
+#   id, op, expr, dialect, runtime?, expect, derivation, source, evidence,
+#   cites?, revised?
+# expect = { ok, code?, span?, caret_col?, canonical? }
+# span is [start, end] byte offsets; caret_col is the one-based char column.
+# evidence is one of hand | oracle | foreign:<oracle-id> | iana | spec | property.
+# Never edit `expect` to make a row pass; report a failing row instead.

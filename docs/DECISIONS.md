@@ -156,3 +156,36 @@ repository README measures its own via docs-check, R-6).
   `{"trigger":"reboot"}`; `Anchored`/`Once` carry their period/local.
 - The `parse` command and the 40 EC-VIX/LEX fixture rows are the second half of P-005; they
   are connected after the P-004B CLI shell is merged.
+
+### P-004B — CLI shell, clap exit mapping and the parse seam
+
+- `chronotary-cli` now has `main.rs`, `args.rs`, `render.rs`, `exit.rs` and
+  `commands/{mod,parse,version}.rs`. `Cli::try_parse()` maps help and version to stdout
+  with exit 0, the bare invocation to help on stderr with exit 64, and every other clap
+  error to stderr with exit 64 (never clap's default 2). The A-42 and A-43 hints are
+  appended after the clap message.
+- `main` installs the panic hook first; it prints only
+  `error[E901]: internal error; please report it with the command line`, and
+  `catch_unwind` returns exit 7. The debug-only `CHRONOTARY_TEST_PANIC=1` trigger runs
+  after argument parsing.
+- `exit.rs` implements the precedence 7 > 74 > 6 > 66 > 2/4/5 > 9 > 1 > 0 and maps
+  `ExitClass::Undecided` to 9. The 2/4/5 tie keeps the first diagnostic.
+- `render.rs` renders the caret layout from `Diagnostic.message`, `hint`, `echo`, `span`
+  and `side`, using `char_col` for the human caret and `utf16_col` for the JSON span.
+  Colour is off when `NO_COLOR` is set, off on a non-TTY by default, and follows
+  `--color auto|always|never`. Every rendered byte is printable ASCII or `\n`.
+- `parse` is a stub: it exits 7 with E901 `the parser is not connected in this build`
+  (text on stderr; `{"error":...}` on stdout for JSON). The single seam is
+  `commands/parse.rs::parse_schedule(&str, Dialect, Runtime, Option<&ZoneSpec>)`
+  returning `Result<Schedule, Diagnostics>`; P-005 replaces that body with
+  `chronotary_core::parse` and passes `Limits::default()`.
+- `fixtures/edge/parse.toml` is intentionally empty (comments only) so P-005 can add the
+  EC-VIX/EC-LEX rows. Parse row schema: `id, op, expr, dialect, runtime?, expect,
+  derivation, source, evidence, cites?, revised?`; `expect = { ok, code?, span?,
+  caret_col?, canonical? }`. The driver
+  `crates/chronotary-cli/tests/it/edge_driver.rs` loads every `fixtures/edge/*.toml`,
+  keeps `op = "parse"`, validates `evidence`, `derivation` and `expect`, and runs each
+  row through the CLI in JSON mode. The comparison test is `#[ignore]`d with the reason
+  "the parser is not connected yet"; remove the ignore when P-005 connects the parser.
+  No `expect` value exists yet, so none was edited.
+- The CLI side needs no new dependency; all crates come from CARGO-MANIFESTS.

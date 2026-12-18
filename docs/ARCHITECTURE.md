@@ -35,6 +35,15 @@ P-000, outside the literal MOD-00 §4 list, are:
 `AGENTS.md` is a verbatim copy of `kickoff/AGENTS.md`; it is not project code.
 The repository contains no generated site output; `out/` and `web/pkg/` are ignored.
 
+## P-004B file map additions
+
+The CLI shell files are the MOD-00 §4 entries `crates/chronotary-cli/src/{main.rs,
+args.rs, render.rs, exit.rs, commands/mod.rs, commands/parse.rs, commands/version.rs}`.
+The fixture driver `crates/chronotary-cli/tests/it/edge_driver.rs` is an R-5 test file
+named by MOD-18 (the CLI-side counterpart of the core `edge_driver.rs`).
+`fixtures/edge/parse.toml` is an R-5 fixture file, currently comments only; P-005 fills
+it with the parse rows.
+
 ## Explain every part (R7)
 
 This section grows with each merged module. For every module, the human can explain:

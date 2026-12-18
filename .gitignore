@@ -1,0 +1,5 @@
+/target/
+/out/
+/web/pkg/
+**/*.rs.bk
+.DS_Store

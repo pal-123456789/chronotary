@@ -1,0 +1,34 @@
+[package]
+name = "chronotary-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+default-run = "chronotary"
+
+[[bin]]
+name = "chronotary"
+path = "src/main.rs"
+
+[dependencies]
+chronotary-core   = { workspace = true, features = ["serde"] }
+chronotary-engine = { workspace = true }
+chronotary-oracle = { workspace = true }
+chronotary-scan   = { workspace = true }
+jiff              = { workspace = true }
+jiff-tzdb         = { workspace = true }
+tzdb_data         = { workspace = true }
+clap              = { workspace = true }
+anstream          = { workspace = true }
+anstyle           = { workspace = true }
+serde             = { workspace = true }
+serde_json        = { workspace = true }
+toml              = { workspace = true }
+anyhow            = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[lints]
+workspace = true

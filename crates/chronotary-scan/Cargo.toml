@@ -1,0 +1,23 @@
+[package]
+name = "chronotary-scan"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+chronotary-core = { workspace = true, features = ["serde"] }
+serde           = { workspace = true }
+serde_json      = { workspace = true }
+serde-saphyr    = { workspace = true }
+walkdir         = { workspace = true }
+sha2            = { workspace = true }
+thiserror       = { workspace = true }
+
+[dev-dependencies]
+proptest   = { workspace = true }
+jsonschema = { workspace = true }
+
+[lints]
+workspace = true

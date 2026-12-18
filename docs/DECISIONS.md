@@ -1,0 +1,55 @@
+# Decisions
+
+## 2026-12-18 — H0 / P-000
+
+### A-52 applied
+
+`kickoff/ANSWERS-18DEC.md` (A-52) is binding over the plan files. The builder applies:
+
+| Q | Decision applied |
+|---|---|
+| Q-01 | G-02 is Sat 19 Dec 00:30 UTC / 06:00 IST. |
+| Q-02 | P-000 creates `crates/chronotary-engine` as an empty workspace member; bridge/textcheck/ask arrive at P-016T. |
+| Q-03 | r = actual reported minutes of completed lane-1 prompts / estimates; tie-breaks per A-52; wall-clock also logged. |
+| Q-04 | All P0+P1 first; post-G-09 queue in order; MOD-23 out of the window. |
+| Q-05 | A cut removes its items from every gate checklist; log it; never report a cut item green. |
+| Q-06 | R-5 allows extra files in the named places; tiers follow header + A-16 + A-51 + PROMPT-INDEX. |
+| Q-07 | Create rows where described; drop `EC-HOST-011..021`; each T id maps to its own EC row; `manual = "<doc path>"` for HOST/INC/WASM/REL. |
+| Q-08 | E003 = C0 + DEL; C1 = E004. TAB is a separator in vixie (+ runtimes), posix, quartz, spring, k8s/robfig; E003 in gha (`DIV-GHA-TAB`) and aws/systemd. New `EC-IR-016` = `0 * * * *` vs `0 0-23 * * *` (different, T-02-016); old pair is `EC-IR-028` (equal, T-02-043). CK-02-2 `"and"`; T-02-006 at P-005; Feb-29 count 13; POSIX E021 via a POSIX-only pre-pass. |
+| Q-09 | Cronie threshold 179 (timeDiff = G+1; G<=179 medium, G>=180 large); W004 §18; `ensure` may return `Result<_, E901>`; count/list RD exit 9; `iter` ceil; `prev` SpanExhausted; add `contains`/`next_with_reason`; count window 100 years/E120; no bench gate before OD-08; merge duplicate `Bits60`; MOD-04 `@every` at P-016; CP009 follows A-33; Spring ST-6/MOD-06; MOD-07 index bound; MOD-06 per R-8. |
+| Q-10 | `decide/v1` JSON and `NotCertified` follow MOD-00; CK-10-4 at OD-08; E900 raw WhyStep before P-021 then English; `relate(a,b,from)`; `explain_at`; `CertifyError::RuntimeDependent { row }`; `Tried` variants; `best_refusal(.., &DecideCtx)`; L-nW template; ASCII templates; `sentence` pub(crate); `LintCtx.peers`; `SourceMeta.command`; CP007 strict-after `next`. |
+| Q-11 | Non-string cron SC004; `rules()` accessor; suppress only if specified; A-49 classify; EC-CLI-008 `chronotary`; completions OD-11; 60-row judge set in docs/SELFTEST.md; hostile 80; T-16-050 renumber; MOD-17 S7 ST-2; MOD-18 paths under `tests/it/`, hostile 80, determinism 20x3, `firings_per_400y`, `prev`. |
+| Q-12 | Wasm `--profile wasm`, `out/site/pkg`, CK-19-1 serves `out/site`, referrer meta, M-19-7/M-19-8, `occurrences(...)`, robfig is k8s; Action inputs via `env:`, DEPLOY-PLAN full SHAs plus codeql/attestation, CK-20-4 after v0.9.0, check-secrets in CI lint, release scope DEPLOY-PLAN; README heading above byte-identical G-1. |
+| Q-13 | 22 traps with CP029; 72 codes; E039 ST-7; `class` in §8.3; P2-0 first; 146 zone links closed; drop SARIF-among-surveyed wording; completions OD-11; `--audit` on overlap/rare; queue 114.65 h; docs/TESTING.md P0; SECURITY.md in submission docs; DEPLOY-PLAN pins win; deny.toml OD-09. |
+
+The plan's generated totals are now **948 EC / 1,184 T** (planning numbers only; the
+repository README measures its own via docs-check, R-6).
+
+### H0 probes
+
+| Probe | Result |
+|---|---|
+| H0-1 crate versions | `jiff 1.1.1` available; pin stays `=1.1.0` per A-37/API-CHEATSHEET. `serde-saphyr 2.2.0`, `wasm-bindgen 0.2.130`, `tz-rs 0.7.3`, `tzdb_data 0.2.6`, `jiff-tzdb 1.0.0` resolve. |
+| H0-2..H0-7 | Closed by A-40; no change. |
+| H0-8 action pins | All DEPLOY-PLAN pins resolve. `codeql-action/upload-sarif v4.39.5` = `915412ff23e8b7659517e607487dbeae018f2934`; `actions/attest-build-provenance v4.2.2` = `4d101475d8b20a2381f78447822ac1eab6504dd8`. The plan's `dtolnay/rust-toolchain` SHA `df2a88e9fe4098bad09cb42c3dec7187f15861fc` is a valid historical commit; keep it. |
+| H0-9 actionlint SARIF | actionlint v1.7.12 has a SARIF template via `-format`; the "no SARIF template / SARIF among surveyed tools" wording is stale and is dropped. |
+| H0-9b actionlint 5-minute | `0,10,12 9 15 * *` is not flagged; `0,3 0 1 1 *` and `5,10,58,59 * * * *` are flagged. R-07's `5,10,58,59` false-negative example is wrong; use `0,10,12`. |
+| H0-10 Python tzdata | `tzdata 2026.6` installed in the oracle venv; `IANA_VERSION` = 2026f. |
+| H0-11 Pages | Source is set to GitHub Actions by the human at H0; the G-01 placeholder deploy is recorded in docs/GATES.md. |
+
+### P-000 decisions
+
+- `crates/chronotary-engine` and `crates/chronotary-scan` are created at P-000 because
+  the root workspace and CLI reference both; the CLI's `chronotary-wasm` dev-dependency
+  is omitted until P-009.
+- `Cargo.lock` is generated before the first `--locked` command; the first locked command
+  is `cargo test --workspace --locked`.
+- `too_many_lines = "warn"` is added to `[workspace.lints.clippy]`. The member
+  `clippy.toml` shadows the root threshold (probed), but `clippy::too_many_lines` is not
+  enabled by `pedantic`; without the explicit warn the 60-line rule is not enforced.
+- The minimal `Dialect`/`Runtime`/`ZoneSpec` types live in `core/src/dialect.rs` and
+  `core/src/tz/zone.rs`; parsers and zone lookup are filled at their owning prompts.
+- The first commit contains `.gitattributes` (A-38). The G-01 CI/placeholder site is the
+  second commit.
+- The plan README still shows 947/1,183 and "next free A-52"; the repository README is
+  measured by docs-check and A-52 remains binding. This is plan prose, not a repo fact.

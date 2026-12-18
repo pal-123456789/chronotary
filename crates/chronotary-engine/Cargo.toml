@@ -1,0 +1,18 @@
+[package]
+name = "chronotary-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+chronotary-core   = { workspace = true, features = ["serde"] }
+chronotary-oracle = { workspace = true }
+jiff              = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[lints]
+workspace = true

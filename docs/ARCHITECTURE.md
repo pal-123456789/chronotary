@@ -1,0 +1,47 @@
+# Chronotary architecture
+
+Chronotary is a notary for cron: it answers exact questions about when schedules fire,
+with a proof or a certified counterexample. It is a pure function from
+`(text, dialect, runtime, zone, instant)` to answers; only the CLI and scanner do I/O.
+
+## Crates (P-000 skeleton)
+
+| Crate | Role | I/O |
+|---|---|---|
+| `chronotary-core` | parsers, IR, calendar, zones/DST, occurrences, decider, translate, explain, lint | none |
+| `chronotary-oracle` | independent naive oracle; no core, jiff, chrono or chrono-tz | none |
+| `chronotary-engine` | the one place that joins core and oracle | none |
+| `chronotary-scan` | repository walk, extraction and text/JSON/SARIF reporters | yes |
+| `chronotary-cli` | `chronotary` binary; arguments, rendering, exits, selftest, demo | yes |
+| `xtask` | repository automation | yes |
+
+The dependency arrows are enforced by `cargo xtask check-deps` in a later prompt.
+The oracle never depends on core, jiff or chrono; the engine depends on core, oracle and
+jiff only to name `jiff::Timestamp`; scan and cli never depend on each other.
+
+## P-000 file map and R-5 extras
+
+The file map follows `MOD-00 §4` plus the R-5 extension in A-52. Extra files added at
+P-000, outside the literal MOD-00 §4 list, are:
+
+- `.gitignore` — ignores `/target/`, `/out/`, `/web/pkg/` and editor backups.
+- `crates/chronotary-core/src/dialect.rs` — the public `Dialect`/`Runtime` enums and
+  `default_runtime`/`allowed_runtimes` from MOD-00 §5.1 (needed before P-001/P-003).
+- `crates/chronotary-core/src/tz/mod.rs` — module wiring for `ZoneSpec`.
+- `crates/chronotary-core/src/tz/zone.rs` — `ZoneSpec` from MOD-00 §5.4 (needed by P-003).
+
+`AGENTS.md` is a verbatim copy of `kickoff/AGENTS.md`; it is not project code.
+The repository contains no generated site output; `out/` and `web/pkg/` are ignored.
+
+## Explain every part (R7)
+
+This section grows with each merged module. For every module, the human can explain:
+what it owns, what it depends on, which invariant makes it exact, which hostile inputs
+it refuses, and which test proves each claim.
+
+- **core**: no I/O and no clock; `now` is always a parameter.
+- **oracle**: a second, deliberately naive implementation with a different time-zone
+  library; it certifies or refutes core's answers.
+- **engine**: the only place that joins the two; CLI and wasm call it.
+- **scan**: bounded repository walk; all user bytes are escaped before output.
+- **cli**: thin rendering and exit-code layer; it contains no schedule logic.

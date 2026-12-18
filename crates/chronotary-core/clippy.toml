@@ -1,0 +1,12 @@
+too-many-lines-threshold = 60
+disallowed-methods = [
+    "std::time::SystemTime::now",
+    "jiff::Timestamp::now",
+    "jiff::ZonedDateTime::now",
+    "std::env::var",
+    "std::env::var_os",
+    "std::fs::read",
+    "std::fs::read_to_string",
+    "std::fs::File::open",
+]
+disallowed-types = ["std::fs::File", "std::net::TcpStream"]

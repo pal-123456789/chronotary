@@ -1,0 +1,84 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/chronotary-core",
+    "crates/chronotary-oracle",
+    "crates/chronotary-scan",
+    "crates/chronotary-cli",
+    "xtask",
+    "crates/chronotary-engine",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/pal-123456789/chronotary"
+publish = false
+
+[workspace.dependencies]
+chronotary-core   = { path = "crates/chronotary-core" }
+chronotary-oracle = { path = "crates/chronotary-oracle" }
+chronotary-engine = { path = "crates/chronotary-engine" }
+chronotary-scan   = { path = "crates/chronotary-scan" }
+jiff         = { version = "=1.1.0", default-features = false, features = ["std", "tzdb-bundle-always"] }
+jiff-tzdb    = "=1.0.0"
+thiserror    = { version = "2.0", default-features = false }
+serde        = { version = "1.0", features = ["derive"] }
+serde_json   = "1.0"
+serde-saphyr = { version = "=2.2.0", default-features = false, features = ["deserialize"] }
+walkdir      = "2.5"
+clap         = { version = "4.6", features = ["derive"] }
+anstream     = "1.0"
+anstyle      = "1.0"
+anyhow       = "1.0"
+toml         = { version = "1.2", default-features = false, features = ["std", "parse", "serde"] }
+wasm-bindgen = "=0.2.130"
+tz-rs        = "=0.7.3"
+tzdb_data    = "=0.2.6"
+sha2         = "0.10"
+proptest     = { version = "1.12", default-features = false, features = ["std", "bit-set"] }
+jsonschema   = { version = "0.64", default-features = false }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+struct_excessive_bools = "allow"
+cast_lossless = "allow"
+large_stack_arrays = "allow"
+large_enum_variant = "allow"
+dbg_macro = "deny"
+todo = "deny"
+too_many_lines = "warn"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "unwind"
+overflow-checks = true
+strip = "symbols"
+debug = false
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package.jiff]
+opt-level = 2
+[profile.dev.package.tz-rs]
+opt-level = 2
+[profile.dev.package.proptest]
+opt-level = 2
+
+[profile.wasm]
+inherits = "release"
+opt-level = "s"
+lto = "fat"
+panic = "abort"
+overflow-checks = true

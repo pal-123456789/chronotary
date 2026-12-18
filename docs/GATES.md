@@ -25,10 +25,11 @@ and the actual output is recorded here. A cut row removes its items from the gat
   `combine=and` with the odd DOM days; `CK-03-2` is 48 `dialect_vixie` tests (>=45);
   `CK-03-3` is E022 with the `@daily` hint and exit 2; `CK-01-2` prints the escaped
   `\u{1b}` echo with exit 2.
-- **Fixtures:** 40 parse cases and 40 `evidence` rows (30 EC-VIX, 5 EC-MAC, 5 EC-LEX).
-  The CLI driver comparison test is enabled and passes all 40; the `parse` JSON uses the
-  manual MOD-02 §5 `ir` shape and the text output prints canonical, canonical-key, flags,
-  notes and IR.
+- **Fixtures:** 40 parse cases and 40 `evidence` rows at the G-02 checkpoint (30 EC-VIX,
+  5 EC-MAC, 5 EC-LEX). The CLI driver comparison test is enabled and passes all 40; the
+  `parse` JSON uses the manual MOD-02 §5 `ir` shape and the text output prints canonical,
+  canonical-key, flags, notes and IR. After G-02, P-010 adds EC-VIX-042 and
+  EC-POSIX-001..005, so the current file has 46 rows.
 - **Registry:** `docs/ERROR_CODES.md` is generated from the `codes!` table (72 errors,
   12 warnings, the A-16 STRETCH note); T-01-064 checks that every code appears.
 - **CI:** run <https://github.com/pal-123456789/chronotary/actions/runs/50379781598> for

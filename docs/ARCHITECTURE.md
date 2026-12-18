@@ -42,8 +42,9 @@ args.rs, render.rs, exit.rs, commands/mod.rs, commands/parse.rs, commands/versio
 The integration test files `crates/chronotary-cli/tests/it/{main.rs,cli_exit_codes.rs,
 edge_driver.rs}` are R-5 test files. `edge_driver.rs` is the CLI-side counterpart of the
 core `edge_driver.rs` named by MOD-18.
-`fixtures/edge/parse.toml` is an R-5 fixture file with the 40 P-005 parse rows: 30 EC-VIX,
-5 EC-MAC and 5 EC-LEX. Every row carries `evidence` and a checkable `derivation`.
+`fixtures/edge/parse.toml` is an R-5 fixture file with 46 parse rows: the 40 P-005 rows
+(30 EC-VIX, 5 EC-MAC, 5 EC-LEX) plus the six P-010 rows (EC-VIX-042 and
+EC-POSIX-001..005). Every row carries `evidence` and a checkable `derivation`.
 
 ## Explain every part (R7)
 

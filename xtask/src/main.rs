@@ -2,7 +2,21 @@
 
 #![forbid(unsafe_code)]
 
-fn main() -> anyhow::Result<()> {
-    eprintln!("xtask: no commands yet");
-    std::process::exit(64);
+mod check_deps;
+mod smells;
+
+use std::process::ExitCode;
+
+const USAGE: &str = "usage: cargo xtask <command>\ncommands: check-deps, smells";
+
+fn main() -> anyhow::Result<ExitCode> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.first().map(String::as_str) {
+        Some("check-deps") => check_deps::run(),
+        Some("smells") => smells::run(),
+        _ => {
+            eprintln!("{USAGE}");
+            Ok(ExitCode::from(64))
+        }
+    }
 }

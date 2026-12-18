@@ -35,7 +35,8 @@ repository README measures its own via docs-check, R-6).
 | H0-9 actionlint SARIF | actionlint v1.7.12 has a SARIF template via `-format`; the "no SARIF template / SARIF among surveyed tools" wording is stale and is dropped. |
 | H0-9b actionlint 5-minute | `0,10,12 9 15 * *` is not flagged; `0,3 0 1 1 *` and `5,10,58,59 * * * *` are flagged. R-07's `5,10,58,59` false-negative example is wrong; use `0,10,12`. |
 | H0-10 Python tzdata | `tzdata 2026.6` installed in the oracle venv; `IANA_VERSION` = 2026f. |
-| H0-11 Pages | Source is set to GitHub Actions by the human at H0; the G-01 placeholder deploy is recorded in docs/GATES.md. |
+| H0-11 Pages | Source is set to GitHub Actions; workflow permissions are read-only by default. G-01 placeholder deploy is recorded in docs/GATES.md. |
+| G-01 | GREEN at 2026-12-18 18:11 UTC / 23:41 IST, H+0:11. CI run 50357120546 green; Pages live; `build.json.commit` = `4745107...`; `probe.wasm` is `application/wasm`. |
 
 ### P-000 decisions
 

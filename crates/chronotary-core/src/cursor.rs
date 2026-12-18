@@ -1,7 +1,5 @@
 //! The one checked number and name reader shared by all dialect grammars.
 
-#![expect(dead_code, reason = "used by the dialect parsers in P-005")]
-
 use crate::error::{Diagnostic, ErrorCode};
 use crate::field::FieldKind;
 use crate::span::Span;
@@ -53,6 +51,11 @@ impl<'a> Cursor<'a> {
             start,
             end: self.pos,
         }
+    }
+
+    /// The current byte position.
+    pub(crate) fn position(&self) -> u32 {
+        self.pos
     }
 
     /// Read a checked number for one field.

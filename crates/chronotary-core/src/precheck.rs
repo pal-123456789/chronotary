@@ -137,7 +137,7 @@ pub fn precheck(input: &str, dialect: Dialect, limits: &Limits) -> Result<(), Di
 
 // Test ids covered here: T-01-001 T-01-002 T-01-003 T-01-004 T-01-005 T-01-006
 // T-01-007 T-01-008 T-01-009 T-01-010 T-01-011 T-01-012 T-01-013 T-01-014 T-01-015
-// T-01-018 T-01-019.
+// T-01-018 T-01-019 T-01-027 T-01-028 T-01-067.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -240,6 +240,30 @@ mod tests {
                 error.0[0].message
             );
         }
+    }
+
+    #[test]
+    fn t_01_027_first_position_wins() {
+        let error = precheck("0\u{0665}\0 * * * *", Dialect::Vixie, &Limits::default())
+            .expect_err("must be rejected");
+        assert_eq!(error.0[0].code, ErrorCode::NonAscii.into());
+        assert_eq!(error.0[0].span.map(|span| span.start), Some(1));
+    }
+
+    #[test]
+    fn t_01_028_crlf_is_e003_at_cr() {
+        let error = precheck("0 * * * *\r\n", Dialect::Vixie, &Limits::default())
+            .expect_err("must be rejected");
+        assert_eq!(error.0[0].code, ErrorCode::ControlChar.into());
+        assert_eq!(error.0[0].span.map(|span| span.start), Some(9));
+    }
+
+    #[test]
+    fn t_01_067_minus_sign_is_e004() {
+        let error = precheck("0 0 * * mon\u{2212}fri", Dialect::Vixie, &Limits::default())
+            .expect_err("must be rejected");
+        assert_eq!(error.0[0].code, ErrorCode::NonAscii.into());
+        assert!(error.0[0].message.contains("U+2212 MINUS SIGN"));
     }
 
     #[test]

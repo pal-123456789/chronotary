@@ -1,4 +1,10 @@
-//! Dialect and runtime selection.
+//! Dialect and runtime selection, plus the public `parse` dispatch.
+
+use crate::error::{Diagnostic, Diagnostics, ErrorCode};
+use crate::ir::Schedule;
+use crate::limits::Limits;
+use crate::precheck::precheck;
+use crate::tz::ZoneSpec;
 
 /// What text grammar to parse.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -96,5 +102,54 @@ impl Dialect {
             Self::Spring => SPRING_RUNTIMES,
             Self::Systemd => SYSTEMD_RUNTIMES,
         }
+    }
+}
+
+/// Options for one parse.
+#[derive(Clone, Debug)]
+pub struct ParseOptions {
+    /// The dialect to parse as.
+    pub dialect: Dialect,
+    /// The runtime; `None` selects the dialect's default.
+    pub runtime: Option<Runtime>,
+    /// An explicit zone from `--tz` or a scanner field.
+    pub zone: Option<ZoneSpec>,
+    /// Effective limits.
+    pub limits: Limits,
+}
+
+impl Default for ParseOptions {
+    fn default() -> Self {
+        Self {
+            dialect: Dialect::Vixie,
+            runtime: None,
+            zone: None,
+            limits: Limits::default(),
+        }
+    }
+}
+
+/// Parse one expression into the shared IR.
+pub fn parse(input: &str, opts: &ParseOptions) -> Result<Schedule, Diagnostics> {
+    precheck(input, opts.dialect, &opts.limits)?;
+    let runtime = opts
+        .runtime
+        .unwrap_or_else(|| opts.dialect.default_runtime());
+    if !opts.dialect.allowed_runtimes().contains(&runtime) {
+        return Err(Diagnostics::one(Diagnostic::new(
+            ErrorCode::RuntimeNotAllowed,
+        )));
+    }
+    match opts.dialect {
+        Dialect::Vixie => crate::dialect_vixie::parse_vixie(input, opts),
+        Dialect::Posix
+        | Dialect::Gha
+        | Dialect::K8s
+        | Dialect::Quartz
+        | Dialect::Aws
+        | Dialect::Spring
+        | Dialect::Systemd => Err(Diagnostics::one(Diagnostic::new(
+            ErrorCode::DialectNotEnabled,
+        ))),
     }
 }

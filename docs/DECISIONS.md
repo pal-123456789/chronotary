@@ -110,3 +110,43 @@ repository README measures its own via docs-check, R-6).
 - The CLI caret renderer (MOD-01 S5) is part of P-004B and is not in this commit.
 - `missing_tests.py 01` shows 35 of 44 committed ids found; the remaining nine are P-005
   (T-01-027/028, 030..050, 063, 066/067, 072/073/074).
+
+### P-003B — IR to dialect text
+
+- `ir/to_text.rs` implements `to_dialect_text`, the MOD-02 §18.4 combine × target table,
+  the Quartz renderer, `RenderError`, and the weekday-numbering helpers. T-02-009..014,
+  033, 035, 037..040 and 042 are covered; T-02-030 is now covered by the parser round-trip
+  property. T-02-006 remains open (see P-005 below).
+- CQ-12 found no old names in the tree: `NearestWeekdayBase` was already used and there is
+  no `render.rs`; only the `to_text` file and function were added.
+- `to_text.rs` is 968 lines including tests (683 production). `xtask smells` is not yet
+  available, so the warn-only 400-line smell is recorded here for the freeze sweep.
+- Plan inconsistency recorded for P-020: MOD-02 §3.7/§6 says runs of two values are listed
+  (`22,23`), while MOD-12 EC-TR-008 expects a two-value range (`22-23`). The renderer
+  follows MOD-02; P-020 needs a plan ruling before the EC-TR-008 expectation is used.
+
+### P-005 — vixie/cronie parser (core half)
+
+- `dialect_vixie.rs` implements the field splitter, the item state machine, validation
+  order, `x-0` DOW wrap, the step-larger-than-span CP014 note, macros and their per-runtime
+  flag table, and the `Schedule` construction. `dialect.rs` adds `ParseOptions` and the
+  public `parse` dispatch. `Posix`, `Gha`, `K8s`, `Quartz`, `Aws`, `Spring` and `Systemd`
+  return E034 until their prompts; `Debian`/`Vixie4` return E204 until ST-4.
+- T-03-001..023, 025, 029, 031..035, 040..042, 043..045, 068, 070, 071, 073, 074 and
+  T-01-063/066/067/068/069/070/071/073/074 (first half) are covered. The T-01-074 second
+  half, the `eq` side assertion, needs P-008's `eq` command. T-01-072 is the K8s NBSP row
+  (P-013). T-01-030..050 is the hostile row suite.
+- `T-03-072` says the `mond` hint is `mon`, but MOD-01's `T-01-071` says `THU` and the
+  shared `Cursor` uppercases hints. The parser therefore emits `MON`; this needs a plan
+  ruling before the lower-case expectation is used.
+- `T-03-024/026/027/028/030/036` are P1/P2 runtime rows (ST-4) and `T-03-064..067/069`
+  need `next`/count; they stay red-listed for their prompts.
+- `T-02-006` (YearSpec 1969 → E032 at parse) is not reachable from the vixie parser: the
+  vixie dialect has no year field. It belongs to the Quartz/AWS parser (P-011); the
+  `YearSpec::new_set` constructor itself rejects 1969 and still carries its temporary
+  `#[expect(dead_code)]` until that parser uses it.
+- `T-02-030` is now a proptest over valid vixie IRs: `to_dialect_text` either returns a
+  `RenderError` or re-parses to the same canonical key. The `missing_tests.py 02` report
+  shows 31 of 32 committed ids found (only T-02-006).
+- The `parse` command and the 40 EC-VIX/LEX fixture rows are the second half of P-005; they
+  are connected after the P-004B CLI shell is merged.

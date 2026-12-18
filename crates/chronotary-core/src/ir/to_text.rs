@@ -680,13 +680,14 @@ fn push_run(parts: &mut Vec<String>, start: u16, end: u16) {
 }
 
 // Test ids covered here: T-02-009 T-02-010 T-02-011 T-02-012 T-02-013 T-02-014
-// T-02-037 T-02-038 T-02-039 T-02-040 T-02-042.
+// T-02-030 T-02-037 T-02-038 T-02-039 T-02-040 T-02-042.
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::dialect::Runtime;
     use crate::ir::origin::{FieldOrigin, SyntaxFlags};
     use crate::span::Span;
+    use proptest::prelude::*;
 
     fn field(star: bool) -> FieldOrigin {
         FieldOrigin {
@@ -738,6 +739,14 @@ mod tests {
 
     fn bits7(values: &[u8]) -> Bits7 {
         let mut bits = Bits7::empty();
+        for value in values {
+            bits.insert(*value).expect("value fits");
+        }
+        bits
+    }
+
+    fn bits12(values: &[u8]) -> Bits12 {
+        let mut bits = Bits12::empty();
         for value in values {
             bits.insert(*value).expect("value fits");
         }
@@ -964,5 +973,54 @@ mod tests {
             to_dialect_text(&s, Dialect::Quartz),
             Ok("0 0 9 ? * 2-6".to_string())
         );
+    }
+
+    proptest! {
+        #[test]
+        fn t_02_030_render_then_parse_preserves_the_key(
+            minutes in prop::collection::vec(0u8..=59, 1..8),
+            hours in prop::collection::vec(0u8..=23, 1..8),
+            dom in prop::collection::vec(1u8..=31, 1..8),
+            months in prop::collection::vec(1u8..=12, 1..8),
+            dow in prop::collection::vec(1u8..=7, 1..8),
+            min_star in any::<bool>(),
+            hour_star in any::<bool>(),
+            use_and in any::<bool>(),
+        ) {
+            let day = day_rule(
+                if use_and { DayCombine::And } else { DayCombine::Or },
+                bits31(&dom),
+                bits7(&dow),
+            );
+            let schedule = Schedule {
+                dialect: Dialect::Vixie,
+                runtime: Runtime::Cronie,
+                trigger: Trigger::Calendar(CalendarSpec {
+                    seconds: bits60(&[0]),
+                    minutes: bits60(&minutes),
+                    hours: bits24(&hours),
+                    day,
+                    months: bits12(&months),
+                    years: YearSpec::Any,
+                    nondeterministic: false,
+                }),
+                flags: flags(min_star, hour_star),
+                zone: None,
+                source: String::new(),
+            };
+            prop_assert!(schedule.validate().is_ok());
+            if let Ok(text) = to_dialect_text(&schedule, Dialect::Vixie) {
+                let parsed = crate::parse(
+                    &text,
+                    &crate::ParseOptions {
+                        dialect: Dialect::Vixie,
+                        runtime: Some(Runtime::Cronie),
+                        ..crate::ParseOptions::default()
+                    },
+                )
+                .expect("rendered text must parse");
+                prop_assert_eq!(parsed.canonical(), schedule.canonical());
+            }
+        }
     }
 }

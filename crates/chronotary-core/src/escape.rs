@@ -106,7 +106,7 @@ pub fn escape_for_display(s: &str) -> Cow<'_, str> {
     Cow::Owned(out)
 }
 
-// Test ids covered here: T-01-060 T-01-061.
+// Test ids covered here: T-01-060 T-01-061 T-01-066 T-01-073.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -118,6 +118,22 @@ mod tests {
         assert_eq!(unicode_name('\u{FF15}'), Some("FULLWIDTH DIGIT FIVE"));
         assert_eq!(unicode_name('\u{FF11}'), Some("FULLWIDTH DIGIT ONE"));
         assert_eq!(unicode_name('A'), None);
+    }
+
+    #[test]
+    fn t_01_066_unicode_table_has_fifty_named_rows() {
+        assert_eq!(UNICODE_NAMES.len(), 50);
+        let mut seen = std::collections::BTreeSet::new();
+        for (code_point, name) in UNICODE_NAMES {
+            assert!(seen.insert(*code_point));
+            assert_eq!(unicode_name(*code_point), Some(*name));
+        }
+        assert_eq!(unicode_name('\u{FF11}'), Some("FULLWIDTH DIGIT ONE"));
+    }
+
+    #[test]
+    fn t_01_073_escape_is_literal_backslash_u() {
+        assert_eq!(escape_for_display("a\u{202e}b"), "a\\u{202e}b");
     }
 
     #[test]

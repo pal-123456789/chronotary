@@ -46,6 +46,15 @@ core `edge_driver.rs` named by MOD-18.
 (30 EC-VIX, 5 EC-MAC, 5 EC-LEX) plus the six P-010 rows (EC-VIX-042 and
 EC-POSIX-001..005). Every row carries `evidence` and a checkable `derivation`.
 
+## P-006 file map additions
+
+- `crates/chronotary-core/src/certify.rs` — `Certifier` and `CertifyError` (MOD-00 §4, §6).
+- `crates/chronotary-oracle/src/{zone.rs, step.rs, adapter.rs, rows.rs, explain.rs}` —
+  the UTC-stepping oracle, its own policy rows and its trace (MOD-00 §4, MOD-11 §18).
+- `crates/chronotary-engine/src/bridge.rs` — `OracleCertifier` and `to_oracle`.
+- `xtask/src/{check_deps.rs, smells.rs}` — the dependency check and the warn-only smell sweep.
+- `docs/CONTRIBUTING.md` — the CQ-11 convention block copied verbatim from MOD-00 §10.
+
 ## Explain every part (R7)
 
 This section grows with each merged module. For every module, the human can explain:

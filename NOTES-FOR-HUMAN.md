@@ -1,10 +1,57 @@
-# Notes for the human — P-007 (lane 4)
+# Notes for the human
+
+## P-007 (lane 4): MOD-07 §18.4 W5 `year_off`
 
 Status: P-007 is green; all required checks pass. No blocker.
-
-## Plan discrepancy: MOD-07 §18.4 W5 `year_off`
 
 MOD-07 §18.4 W5 gives `MonthInfo{start: 9833, year_off: 26, month: 2, len: 28, w1: 1}` for February 2027.
 MOD-07 §18.3 A defines `year_off: y - 2000` with the March-first table loop; for February 2027 the loop's `y` is 2027, so `year_off` is 27.
 The same W5 row's `start: 9833` and `w1: 1` identify February 2027 (February 2026 is `start: 9468`, `w1: 7`), and `2027 - 2000 = 27`.
 The table and T-07-025 use 27; both values are recorded in docs/DECISIONS.md. Smallest plan fix: change W5's `year_off: 26` to `27`.
+
+## P-006 (lane 2): MOD-11 §18.3 C.2 / EC-ORA-028 / T-11-043 plan-claim issue
+
+**The plan claim.** MOD-11 §18.3 C.2 says the two-hour fold probe covers every fold up to two
+hours and "there is none larger after 1970". §18.6 EC-ORA-028 repeats "no fold > 2 h after 1970
+in any bundled zone" and expects T-11-043 to hold.
+
+**The measured fact (tzdata 2026f, `tzdb_data` 0.2.6).** Scanning `tzdb_data::TZ_NAMES` at
+daily resolution from 1970-01-01 to 2200-01-01, the widest offset drop is **25,200 s (7 h)** at
+`Antarctica/Vostok`, transition **1994-01-31T17:00:00Z** (+07:00 to +00:00). A second concrete
+case is `Antarctica/Casey`, **2010-03-04T15:00:00Z** (+11:00 to +08:00), a **3-hour** fold.
+
+**Effect of the old probe.** With only `t ± 2 h` probes the later occurrence of these folds was
+not recognised as a fold. For `cronie.sys` a fixed job would fire at both occurrences of the
+3-hour Casey fold (its small-fold cell says First), and `gha-tz` would answer `true`/`false`
+instead of `RuntimeDependent`. This is a certification-soundness gap, not just a slow path.
+
+**What the code now does.** `FOLD_PROBE_SECONDS` is 86,400 s and `fold_at` probes at
+`-24 h, -8 h, -2 h, +2 h, +8 h, +24 h`. T-11-043 now asserts the measured widest fold
+(`Antarctica/Vostok`, 25,200 s at 1994-01-31T17:00Z) and the 3-hour Casey fold, instead of
+asserting the false two-hour bound. Two behavioural tests cover the policies: the Vostok
+7-hour fold is at or above cronie's 182-minute threshold and uses `fold_large = Both`; the
+Casey 3-hour fold is below it and uses `FirstFixedBothWildcard` (First for a fixed job);
+`gha-tz` reports `RuntimeDependent` at both. No existing assertion was weakened.
+
+**Question for the plan author.** Amend MOD-11 §18.3 C.2 and §18.6 EC-ORA-028/T-11-043 to the
+one-day probe and the measured widest fold, or specify the intended handling of folds wider
+than the probe. The code follows the tzdata evidence above until that ruling.
+
+## P-006 (lane 2): warn-only smell sweep (`cargo xtask smells`)
+
+Run on the rebased P-006 tree. These are in files owned by other lanes and were **not** edited
+here:
+
+- Files over 400 lines: the sweep currently reports
+  `crates/chronotary-cli/src/render.rs`, `crates/chronotary-cli/tests/it/edge_driver.rs`,
+  `crates/chronotary-core/src/cal/dayset.rs`, `crates/chronotary-core/src/dialect_vixie.rs`,
+  `crates/chronotary-core/src/error.rs`, `crates/chronotary-core/src/ir/canon.rs`,
+  `crates/chronotary-core/src/ir/mod.rs`, `crates/chronotary-core/src/ir/to_text.rs`; run
+  `cargo run --locked -p xtask -- smells` for the exact counts.
+- Unlisted `.rs` file: `crates/chronotary-cli/tests/it/edge_driver.rs` (an R-5 test helper,
+  named in `docs/ARCHITECTURE.md`).
+- One-implementor trait: `Certifier` (implemented once by `OracleCertifier`, as MOD-00 §6
+  requires).
+- `_ =>` arms, vague names, duplicate-prone function names and Option/bool counts are printed
+  by the sweep; the workspace-enum arms in `ir/to_text.rs`/`english.rs` are for the human's
+  P-035 sweep.

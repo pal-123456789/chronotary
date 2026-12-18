@@ -198,6 +198,52 @@ repository README measures its own via docs-check, R-6).
   row through the CLI in JSON mode. The comparison test is enabled and passes all 40 rows.
 - The CLI side needs no new dependency; all crates come from CARGO-MANIFESTS.
 
+### P-006 — oracle steps S3-S4, check-deps and smells
+
+- `chronotary-oracle` gains `zone.rs` (tz-rs offsets by UTC instant, a four-entry
+  cache and second-level transition bisection), `step.rs` (UTC minute/second stepping),
+  `adapter.rs` (gap and fold policy application), `rows.rs` (the oracle's own six
+  shipped policy rows written from MOD-08 §18.5) and `explain.rs` (deterministic trace).
+- **MOD-11 §18.3 C.2 fold-probe sign correction.** The numbered formula reads
+  `t' = t + (offset_at(t - 7_200) - o)`, but the same section's worked example O1
+  (and the O1/O2/O3/O4 cases) require `t' = t + (o - offset_at(t - 7_200))`, which is
+  `wall - offset_at(t - 7_200)`. The implementation uses the worked-example form:
+  a second occurrence at 2027-11-07T06:00Z probes back to 05:00Z and finds the fold.
+  The wrong sign would make every fold test fail; probes in both directions are still checked.
+- **MOD-11 §18.3 C.2 / EC-ORA-028 / T-11-043 fold-width claim is false in tzdata 2026f.**
+  The module says there is no fold wider than two hours after 1970. A daily scan of
+  `tzdb_data::TZ_NAMES` from 1970-01-01 to 2200-01-01 finds a 7-hour fold at
+  `Antarctica/Vostok` (transition 1994-01-31T17:00:00Z, +07:00 to +00:00) and a 3-hour fold
+  at `Antarctica/Casey` (2010-03-04T15:00:00Z, +11:00 to +08:00). `FOLD_PROBE_SECONDS` is
+  therefore one day and `fold_at` probes at -24 h, -8 h, -2 h, +2 h, +8 h and +24 h.
+  T-11-043 asserts the measured widest fold and the Casey fold; two behavioural tests in
+  `step.rs` cover cronie's large-fold (Both, 420 min >= 182) and small-fold (First, 180 min
+  < 182) cells. The plan-claim question is recorded in `NOTES-FOR-HUMAN.md`.
+- The oracle never reads the `isdst` flag; it discovers gaps and folds from offsets
+  alone (MOD-11 §16). The cronie/vixie4/debian isdst-only rule therefore stays a core
+  policy detail and is not asserted by the oracle.
+- `CertifyError` carries `RuntimeDependent { row: &'static str }` per A-52; the engine
+  maps the oracle's runtime-dependent error to the static row id from `oracle::ROWS`.
+- **T-11-030 (rows drift) is deferred to P-016** (R-2): it compares core's `tz/policy.rs`
+  `ROWS`, which MOD-08 S1 builds at P-016. The oracle rows are written now from the
+  MOD-08 §18.5 literal table; the comparison test lands with core's table.
+- **T-11-046..048 (text parser rows) are deferred to P-016T** and T-11-050..057 to
+  P-055, as those prompts build `text.rs` and `chronotary-verify`.
+- T-11-043 is a guard test over tzdata 2026f in `zone.rs`; it checks the measured widest
+  bundled fold against the one-day probe (see the fold-width finding above).
+- `xtask check-deps` enforces the MOD-00 §4 layer rules (including the allowed dev
+  edges core→oracle and cli→wasm), the banned-crate normal graphs, the oracle's own
+  exclusion of core/jiff/jiff-tzdb/croner/chrono, the tzdata 1.0.0/0.2.6 lockstep and
+  `#![forbid(unsafe_code)]` on core, oracle, engine, scan and cli. It prints
+  `oracle independent: ok` and `xtask check-deps: OK` on success. For the not-yet-member
+  `chronotary-verify` it allows only `chronotary-oracle` as a workspace edge, following
+  MOD-00 §4's must-not table (MOD-20 §18.3 also names core; MOD-00 wins by R-1).
+- `xtask smells` is warn-only and always exits 0. It prints counts for the RUBRIC-3 §6
+  searches, lists files over 400 lines, and prints every `.rs` file not in the MOD-00 §4
+  list (the R-5 test helper `crates/chronotary-cli/tests/it/edge_driver.rs`). Files owned
+  by other lanes were not edited; the sweep report is in `NOTES-FOR-HUMAN.md`.
+- `docs/CONTRIBUTING.md` carries the CQ-11 convention block verbatim from MOD-00 §10.
+
 ### P-010 — strict POSIX dialect, proptests and ST-4 refusal
 
 - `dialect_vixie.rs` now has `parse_posix` and `dialect.rs` dispatches `Dialect::Posix`

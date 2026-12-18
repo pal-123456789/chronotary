@@ -40,8 +40,8 @@ pub use error::{
 pub use escape::escape_for_display;
 pub use ir::{
     Bits7, Bits12, Bits24, Bits31, Bits60, CalendarSpec, CanonicalKey, DayCombine, DayRule,
-    DomItem, DowItem, DstClass, FieldOrigin, LintId, NearestWeekdayBase, ParseNote, Resolution,
-    Schedule, SyntaxFlags, Trigger, Weekday, YearSpec,
+    DomItem, DowItem, DstClass, FieldOrigin, LintId, NearestWeekdayBase, ParseNote, RenderError,
+    Resolution, Schedule, SyntaxFlags, Trigger, Weekday, YearSpec, to_dialect_text,
 };
 pub use limits::Limits;
 pub use precheck::precheck;

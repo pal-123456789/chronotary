@@ -4,17 +4,96 @@ pub mod bits;
 pub mod canon;
 pub mod day;
 pub mod origin;
+pub mod to_text;
 pub mod year;
 
 pub use bits::{Bits7, Bits12, Bits24, Bits31, Bits60};
 pub use canon::CanonicalKey;
 pub use day::{DayCombine, DayRule, DomItem, DowItem, NearestWeekdayBase, Weekday};
 pub use origin::{DstClass, FieldOrigin, LintId, ParseNote, SyntaxFlags};
+pub use to_text::{RenderError, to_dialect_text};
 pub use year::YearSpec;
 
 use crate::dialect::{Dialect, Runtime};
 use crate::error::{Diagnostic, Diagnostics, ErrorCode};
 use crate::tz::ZoneSpec;
+
+/// The weekday numbering family of a dialect.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum WeekdayNumbering {
+    /// 0-7 with 7 = Sunday, as vixie, posix and spring.
+    Vixie,
+    /// 0-6 with 0 = Sunday, as robfig, k8s and gha.
+    Robfig,
+    /// 1-7 with 1 = Sunday, as quartz and aws.
+    Quartz,
+}
+
+fn weekday_numbering(dialect: Dialect) -> Option<WeekdayNumbering> {
+    match dialect {
+        Dialect::Vixie | Dialect::Posix | Dialect::Spring => Some(WeekdayNumbering::Vixie),
+        Dialect::Gha | Dialect::K8s => Some(WeekdayNumbering::Robfig),
+        Dialect::Quartz | Dialect::Aws => Some(WeekdayNumbering::Quartz),
+        Dialect::Systemd => None,
+    }
+}
+
+/// Convert a weekday number in `dialect` to the canonical ISO weekday.
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "used by the field parsers in P-005 and by the T-02-033 table test"
+    )
+)]
+pub(crate) fn weekday_from_dialect(dialect: Dialect, value: u8) -> Option<Weekday> {
+    match weekday_numbering(dialect)? {
+        WeekdayNumbering::Vixie => match value {
+            0 | 7 => Some(Weekday::Sun),
+            1..=6 => Weekday::from_iso(value),
+            _ => None,
+        },
+        WeekdayNumbering::Robfig => match value {
+            0 => Some(Weekday::Sun),
+            1..=6 => Weekday::from_iso(value),
+            _ => None,
+        },
+        WeekdayNumbering::Quartz => match value {
+            1 => Some(Weekday::Sun),
+            2 => Some(Weekday::Mon),
+            3 => Some(Weekday::Tue),
+            4 => Some(Weekday::Wed),
+            5 => Some(Weekday::Thu),
+            6 => Some(Weekday::Fri),
+            7 => Some(Weekday::Sat),
+            _ => None,
+        },
+    }
+}
+
+/// Convert a canonical ISO weekday to a number in `dialect`.
+pub(crate) fn weekday_to_dialect(dialect: Dialect, weekday: Weekday) -> Option<u8> {
+    match weekday_numbering(dialect)? {
+        WeekdayNumbering::Vixie | WeekdayNumbering::Robfig => match weekday {
+            Weekday::Sun => Some(0),
+            Weekday::Mon => Some(1),
+            Weekday::Tue => Some(2),
+            Weekday::Wed => Some(3),
+            Weekday::Thu => Some(4),
+            Weekday::Fri => Some(5),
+            Weekday::Sat => Some(6),
+        },
+        WeekdayNumbering::Quartz => match weekday {
+            Weekday::Sun => Some(1),
+            Weekday::Mon => Some(2),
+            Weekday::Tue => Some(3),
+            Weekday::Wed => Some(4),
+            Weekday::Thu => Some(5),
+            Weekday::Fri => Some(6),
+            Weekday::Sat => Some(7),
+        },
+    }
+}
 
 /// The finest resolution of a schedule.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -159,7 +238,7 @@ impl Schedule {
     }
 }
 
-// Test ids covered here: T-02-007 T-02-008.
+// Test ids covered here: T-02-007 T-02-008 T-02-033.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -230,5 +309,48 @@ mod tests {
         .validate()
         .expect_err("Nth plus another dow item must be invalid");
         assert_eq!(error.0[0].code, ErrorCode::InternalInvariant.into());
+    }
+
+    /// The hand table in the IR supplement fixes every weekday number for all four numberings.
+    #[test]
+    fn t_02_033_weekday_numbering_tables_match_iso() {
+        let vixie = [7u8, 1, 2, 3, 4, 5, 6, 7];
+        for (input, iso) in (0u8..=7).zip(vixie) {
+            assert_eq!(
+                weekday_from_dialect(Dialect::Vixie, input).map(Weekday::number),
+                Some(iso)
+            );
+        }
+        let robfig = [7u8, 1, 2, 3, 4, 5, 6];
+        for (input, iso) in (0u8..=6).zip(robfig) {
+            assert_eq!(
+                weekday_from_dialect(Dialect::K8s, input).map(Weekday::number),
+                Some(iso)
+            );
+            assert_eq!(
+                weekday_from_dialect(Dialect::Gha, input).map(Weekday::number),
+                Some(iso)
+            );
+        }
+        assert_eq!(weekday_from_dialect(Dialect::K8s, 7), None);
+        assert_eq!(weekday_from_dialect(Dialect::Gha, 7), None);
+        assert_eq!(weekday_from_dialect(Dialect::Quartz, 0), None);
+        let quartz = [7u8, 1, 2, 3, 4, 5, 6];
+        for (input, iso) in (1u8..=7).zip(quartz) {
+            assert_eq!(
+                weekday_from_dialect(Dialect::Quartz, input).map(Weekday::number),
+                Some(iso)
+            );
+        }
+        for iso in 1u8..=7 {
+            let day = Weekday::from_iso(iso).expect("valid ISO weekday");
+            assert_eq!(weekday_to_dialect(Dialect::Vixie, day), Some(iso % 7));
+            assert_eq!(weekday_to_dialect(Dialect::K8s, day), Some(iso % 7));
+            assert_eq!(weekday_to_dialect(Dialect::Gha, day), Some(iso % 7));
+            assert_eq!(
+                weekday_to_dialect(Dialect::Quartz, day),
+                Some((iso % 7) + 1)
+            );
+        }
     }
 }

@@ -1378,6 +1378,13 @@ mod tests {
     }
 
     #[test]
+    fn t_03_072_mond_hint_uses_upper_case_mon() {
+        let diagnostic = parse_err("0 0 * * mond");
+        assert_eq!(diagnostic.code, ErrorCode::BadName.into());
+        assert_eq!(diagnostic.hint.as_deref(), Some("MON"));
+    }
+
+    #[test]
     fn t_03_073_eleven_digits_is_e008() {
         let diagnostic = parse_err("00000000001 * * * *");
         assert_eq!(diagnostic.code, ErrorCode::NumberOverflow.into());
@@ -1488,6 +1495,89 @@ mod tests {
         assert_eq!(diagnostic.hint.as_deref(), Some("THU"));
     }
 
+    fn arb_value(lo: u8, hi: u8, names: &'static [&'static str]) -> BoxedStrategy<String> {
+        let numbers = (lo..=hi).prop_map(|value| value.to_string());
+        if names.is_empty() {
+            numbers.boxed()
+        } else {
+            let name_pick = (0..names.len()).prop_map(move |index| names[index].to_string());
+            prop_oneof![9 => numbers, 1 => name_pick].boxed()
+        }
+    }
+
+    fn arb_field(lo: u8, hi: u8, names: &'static [&'static str]) -> BoxedStrategy<String> {
+        let scalar = arb_value(lo, hi, names);
+        let range = (lo..=hi, lo..=hi).prop_map(|(left, right)| {
+            let (low, high) = if left <= right {
+                (left, right)
+            } else {
+                (right, left)
+            };
+            format!("{low}-{high}")
+        });
+        let list = prop::collection::vec(scalar.clone(), 2..5).prop_map(|items| items.join(","));
+        let step = prop_oneof![
+            (1u8..=20).prop_map(|step| format!("*/{step}")),
+            (lo..=hi, lo..=hi, 1u8..=20).prop_map(|(left, right, step)| {
+                let (low, high) = if left <= right {
+                    (left, right)
+                } else {
+                    (right, left)
+                };
+                format!("{low}-{high}/{step}")
+            }),
+        ];
+        prop_oneof![
+            30 => Just("*".to_string()),
+            25 => scalar,
+            15 => range,
+            15 => list,
+            15 => step,
+        ]
+        .boxed()
+    }
+
+    fn arb_vixie_expression() -> impl Strategy<Value = String> {
+        (
+            arb_field(0, 59, &[]),
+            arb_field(0, 23, &[]),
+            arb_field(1, 31, &[]),
+            arb_field(1, 12, MONTH.names),
+            arb_field(0, 7, DOW.names),
+        )
+            .prop_map(|(minute, hour, dom, month, dow)| {
+                format!("{minute} {hour} {dom} {month} {dow}")
+            })
+    }
+
+    fn allowed_vixie_error(code: ErrorCode) -> bool {
+        matches!(
+            code,
+            ErrorCode::EmptyInput
+                | ErrorCode::InputTooLong
+                | ErrorCode::ControlChar
+                | ErrorCode::NonAscii
+                | ErrorCode::WrongFieldCount
+                | ErrorCode::TrailingGarbage
+                | ErrorCode::EmptyElement
+                | ErrorCode::NumberOverflow
+                | ErrorCode::TooManyItems
+                | ErrorCode::OutOfRange
+                | ErrorCode::RangeReversed
+                | ErrorCode::StepZero
+                | ErrorCode::StepOnSingle
+                | ErrorCode::MalformedRange
+                | ErrorCode::BadName
+                | ErrorCode::NameAsStep
+                | ErrorCode::ForeignToken
+                | ErrorCode::NotInDialect
+                | ErrorCode::UnknownMacro
+                | ErrorCode::MacroNotInDialect
+                | ErrorCode::DollarNotInRuntime
+                | ErrorCode::JenkinsH
+        )
+    }
+
     proptest! {
         #[test]
         fn t_01_063_parse_never_panics(
@@ -1521,6 +1611,48 @@ mod tests {
                         diagnostic.code,
                         crate::error::Code::E(_) | crate::error::Code::W(_)
                     ));
+                }
+            }
+        }
+    }
+
+    proptest! {
+        #[test]
+        fn t_03_060_vixie_grammar_round_trips(expr in arb_vixie_expression()) {
+            let schedule = parse_ok(&expr);
+            let text = crate::to_dialect_text(&schedule, Dialect::Vixie)
+                .unwrap_or_else(|error| panic!("expected vixie rendering for {expr}: {error}"));
+            let reparsed = parse_ok(&text);
+            prop_assert_eq!(reparsed.canonical(), schedule.canonical());
+        }
+
+        #[test]
+        fn t_03_061_arbitrary_bytes_never_panic(
+            bytes in prop::collection::vec(any::<u8>(), 0..300),
+        ) {
+            let input = String::from_utf8_lossy(&bytes);
+            for dialect in [Dialect::Vixie, Dialect::Posix] {
+                let result = parse(
+                    &input,
+                    &ParseOptions {
+                        dialect,
+                        ..ParseOptions::default()
+                    },
+                );
+                if let Err(diagnostics) = result {
+                    prop_assert!(!diagnostics.0.is_empty());
+                    let diagnostic = diagnostics
+                        .0
+                        .first()
+                        .expect("a diagnostic is present");
+                    prop_assert!(
+                        matches!(
+                            diagnostic.code,
+                            crate::error::Code::E(code) if allowed_vixie_error(code)
+                        ),
+                        "unexpected code {:?} for {input:?}",
+                        diagnostic.code
+                    );
                 }
             }
         }

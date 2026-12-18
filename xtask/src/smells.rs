@@ -1,6 +1,5 @@
 //! `cargo xtask smells`: warn-only duplicate, dead-code and file-tree sweep.
 
-use anyhow::Result;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use walkdir::WalkDir;
@@ -30,7 +29,7 @@ const VAGUE_NAMES: [&str; 9] = [
 
 const DUP_FN_PREFIXES: [&str; 6] = ["pad", "fmt", "format", "parse_u", "to_iso", "days_in"];
 
-const PLANNED_TREE: &str = r#"
+const PLANNED_TREE: &str = r"
 crates/chronotary-core/src/lib.rs crates/chronotary-core/src/error.rs crates/chronotary-core/src/span.rs
 crates/chronotary-core/src/escape.rs crates/chronotary-core/src/hint.rs crates/chronotary-core/src/limits.rs
 crates/chronotary-core/src/precheck.rs crates/chronotary-core/src/cursor.rs crates/chronotary-core/src/field.rs
@@ -76,7 +75,7 @@ xtask/src/dst_table.rs xtask/src/release_notes.rs xtask/src/mutants_summary.rs
 xtask/src/facts.rs xtask/src/web_check.rs xtask/src/agreement.rs
 xtask/src/check_workflows.rs xtask/src/check_secrets.rs xtask/src/cov_gate.rs
 xtask/src/readme_check.rs
-"#;
+";
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -93,7 +92,7 @@ fn collect_rs_files(root: &Path) -> Vec<PathBuf> {
         })
         .filter_map(Result::ok)
         .filter(|entry| entry.file_type().is_file())
-        .map(|entry| entry.into_path())
+        .map(walkdir::DirEntry::into_path)
         .filter(|path| path.extension().is_some_and(|ext| ext == "rs"))
         .collect();
     files.sort();
@@ -110,8 +109,13 @@ fn is_planned(path: &str) -> bool {
     PLANNED_TREE
         .split_whitespace()
         .any(|planned| planned == path)
-        || (path.starts_with("crates/chronotary-core/src/lint/rules/") && path.ends_with(".rs"))
-        || (path.starts_with("crates/chronotary-cli/src/commands/") && path.ends_with(".rs"))
+        || (path.starts_with("crates/chronotary-core/src/lint/rules/") && is_rs(path))
+        || (path.starts_with("crates/chronotary-cli/src/commands/") && is_rs(path))
+}
+fn is_rs(path: &str) -> bool {
+    Path::new(path)
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("rs"))
 }
 fn count_substring(line: &str, needle: &str) -> usize {
     line.match_indices(needle).count()
@@ -221,96 +225,111 @@ fn count_one_implementor_traits(files: &[(String, String)], traits: &[String]) -
     one
 }
 
+#[derive(Default)]
+struct Report {
+    over_limit: Vec<(String, usize)>,
+    unlisted: Vec<String>,
+    wildcard: usize,
+    allow_attr: usize,
+    allow_dead: usize,
+    banners: usize,
+    comments: usize,
+    vague: usize,
+    duplicate_fns: usize,
+    weak_tests: usize,
+    core_options: usize,
+    traits: Vec<String>,
+    contents: Vec<(String, String)>,
+}
+
 /// Runs the warn-only smell sweep and always returns exit code 0.
-pub fn run() -> Result<ExitCode> {
+pub fn run() -> ExitCode {
     let root = repo_root();
-    let files = collect_rs_files(&root);
-    let mut over_limit = Vec::new();
-    let mut unlisted = Vec::new();
-    let mut wildcard = 0usize;
-    let mut allow_attr = 0usize;
-    let mut allow_dead = 0usize;
-    let mut banners = 0usize;
-    let mut comments = 0usize;
-    let mut vague = 0usize;
-    let mut duplicate_fns = 0usize;
-    let mut weak_tests = 0usize;
-    let mut core_options = 0usize;
-    let mut traits: Vec<String> = Vec::new();
-    let mut contents: Vec<(String, String)> = Vec::new();
-    for path in &files {
-        let rel = rel_path(&root, path);
+    let mut report = Report::default();
+    for path in &collect_rs_files(&root) {
+        report.scan(&root, path);
+    }
+    report.print();
+    ExitCode::SUCCESS
+}
+
+impl Report {
+    fn scan(&mut self, root: &Path, path: &Path) {
+        let rel = rel_path(root, path);
         if !is_planned(&rel) {
-            unlisted.push(rel.clone());
+            self.unlisted.push(rel.clone());
         }
         let Ok(content) = std::fs::read_to_string(path) else {
-            continue;
+            return;
         };
         let lines = content.lines().count();
         if lines > OVER_400_LIMIT {
-            over_limit.push((rel.clone(), lines));
+            self.over_limit.push((rel.clone(), lines));
         }
-        let in_crates = rel.starts_with("crates/");
-        if !in_crates {
-            continue;
+        if !rel.starts_with("crates/") {
+            return;
         }
         for line in content.lines() {
-            wildcard += count_substring(line, "_ =>");
-            allow_attr += count_substring(line, "#[allow(") + count_substring(line, "#![allow(");
-            allow_dead +=
+            self.wildcard += count_substring(line, "_ =>");
+            self.allow_attr +=
+                count_substring(line, "#[allow(") + count_substring(line, "#![allow(");
+            self.allow_dead +=
                 count_substring(line, "allow(dead_code") + count_substring(line, "allow(unused");
             if is_banner(line) {
-                banners += 1;
+                self.banners += 1;
             }
             if is_restating_comment(line) {
-                comments += 1;
+                self.comments += 1;
             }
-            vague += words(line)
+            self.vague += words(line)
                 .filter(|word| VAGUE_NAMES.contains(word))
                 .count();
             if is_dup_fn_line(line) {
-                duplicate_fns += 1;
+                self.duplicate_fns += 1;
             }
             if is_weak_test_line(line) {
-                weak_tests += 1;
+                self.weak_tests += 1;
             }
             if rel.starts_with("crates/chronotary-core/src/") {
-                core_options += count_substring(line, "Option<") + count_substring(line, "bool");
+                self.core_options +=
+                    count_substring(line, "Option<") + count_substring(line, "bool");
             }
             if let Some(name) = trait_name(line) {
-                traits.push(name);
+                self.traits.push(name);
             }
         }
-        contents.push((rel, content));
+        self.contents.push((rel, content));
     }
-    let one_impl = count_one_implementor_traits(&contents, &traits);
-    println!("  files over 400 lines: {}", over_limit.len());
-    for (path, lines) in &over_limit {
-        println!("    {path}: {lines} lines");
+
+    fn print(&self) {
+        let one_impl = count_one_implementor_traits(&self.contents, &self.traits);
+        println!("  files over 400 lines: {}", self.over_limit.len());
+        for (path, lines) in &self.over_limit {
+            println!("    {path}: {lines} lines");
+        }
+        println!("  wildcard match arms (_ =>): {}", self.wildcard);
+        println!("  allow attributes (#[allow): {}", self.allow_attr);
+        println!("  allow(dead_code|unused): {}", self.allow_dead);
+        println!("  section banners: {}", self.banners);
+        println!("  comments restating code: {}", self.comments);
+        println!("  vague names: {}", self.vague);
+        println!("  duplicate-prone function names: {}", self.duplicate_fns);
+        println!("  weak test names: {}", self.weak_tests);
+        println!("  one-implementor traits: {}", one_impl.len());
+        for name in &one_impl {
+            println!("    {name}");
+        }
+        println!("  Option/bool occurrences in core: {}", self.core_options);
+        println!(
+            "  unlisted .rs files (not in MOD-00 §4): {}",
+            self.unlisted.len()
+        );
+        for path in &self.unlisted {
+            println!("    {path}");
+        }
+        println!("  functions over 60 lines: enforced by clippy (too-many-lines-threshold = 60)");
+        println!("xtask smells: OK");
     }
-    println!("  wildcard match arms (_ =>): {wildcard}");
-    println!("  allow attributes (#[allow): {allow_attr}");
-    println!("  allow(dead_code|unused): {allow_dead}");
-    println!("  section banners: {banners}");
-    println!("  comments restating code: {comments}");
-    println!("  vague names: {vague}");
-    println!("  duplicate-prone function names: {duplicate_fns}");
-    println!("  weak test names: {weak_tests}");
-    println!("  one-implementor traits: {}", one_impl.len());
-    for name in &one_impl {
-        println!("    {name}");
-    }
-    println!("  Option/bool occurrences in core: {core_options}");
-    println!(
-        "  unlisted .rs files (not in MOD-00 §4): {}",
-        unlisted.len()
-    );
-    for path in &unlisted {
-        println!("    {path}");
-    }
-    println!("  functions over 60 lines: enforced by clippy (too-many-lines-threshold = 60)");
-    println!("xtask smells: OK");
-    Ok(ExitCode::SUCCESS)
 }
 
 #[cfg(test)]

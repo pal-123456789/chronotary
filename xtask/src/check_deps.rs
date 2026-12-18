@@ -61,8 +61,7 @@ fn workspace_names(metadata: &Value) -> Result<BTreeMap<String, String>> {
 
 fn allowed_normal(name: &str) -> Option<&'static [&'static str]> {
     match name {
-        "chronotary-core" => Some(&[]),
-        "chronotary-oracle" => Some(&[]),
+        "chronotary-core" | "chronotary-oracle" => Some(&[]),
         "chronotary-engine" => Some(&["chronotary-core", "chronotary-oracle"]),
         "chronotary-scan" => Some(&["chronotary-core"]),
         "chronotary-cli" => Some(&[
@@ -137,24 +136,18 @@ fn has_normal_kind(dependency: &Value) -> bool {
     })
 }
 
-fn graph_hits(metadata: &Value, root_name: &str, banned: &[&str]) -> Vec<String> {
-    let Ok(roots) = workspace_names(metadata) else {
-        return Vec::new();
-    };
-    let Some(root_id) = roots.get(root_name) else {
-        return Vec::new();
-    };
-    let Some(nodes) = metadata
-        .get("resolve")
-        .and_then(|resolve| resolve.get("nodes"))
-        .and_then(Value::as_array)
-    else {
-        return Vec::new();
-    };
-    let Some(packages) = metadata.get("packages").and_then(Value::as_array) else {
-        return Vec::new();
-    };
-    let mut id_to_name: BTreeMap<&str, &str> = BTreeMap::new();
+type GraphIndex<'a> = (
+    BTreeMap<&'a str, &'a str>,
+    BTreeMap<&'a str, &'a Value>,
+    String,
+);
+
+fn graph_index<'a>(metadata: &'a Value, root_name: &str) -> Option<GraphIndex<'a>> {
+    let roots = workspace_names(metadata).ok()?;
+    let root_id = roots.get(root_name)?.clone();
+    let nodes = metadata.get("resolve")?.get("nodes")?.as_array()?;
+    let packages = metadata.get("packages")?.as_array()?;
+    let mut id_to_name = BTreeMap::new();
     for package in packages {
         if let (Some(id), Some(name)) = (
             package.get("id").and_then(Value::as_str),
@@ -163,12 +156,19 @@ fn graph_hits(metadata: &Value, root_name: &str, banned: &[&str]) -> Vec<String>
             id_to_name.insert(id, name);
         }
     }
-    let mut node_by_id: BTreeMap<&str, &Value> = BTreeMap::new();
+    let mut node_by_id = BTreeMap::new();
     for node in nodes {
         if let Some(id) = node.get("id").and_then(Value::as_str) {
             node_by_id.insert(id, node);
         }
     }
+    Some((id_to_name, node_by_id, root_id))
+}
+
+fn graph_hits(metadata: &Value, root_name: &str, banned: &[&str]) -> Vec<String> {
+    let Some((id_to_name, node_by_id, root_id)) = graph_index(metadata, root_name) else {
+        return Vec::new();
+    };
     let mut queue: VecDeque<(&str, Vec<String>)> = VecDeque::new();
     queue.push_back((root_id.as_str(), vec![root_name.to_string()]));
     let mut visited: BTreeSet<&str> = BTreeSet::new();
@@ -193,7 +193,7 @@ fn graph_hits(metadata: &Value, root_name: &str, banned: &[&str]) -> Vec<String>
             let Some(dep_name) = id_to_name.get(package_id).copied() else {
                 continue;
             };
-            if banned.iter().any(|name| *name == dep_name) {
+            if banned.contains(&dep_name) {
                 let mut full = path.clone();
                 full.push(dep_name.to_string());
                 problems.push(format!(

@@ -75,7 +75,6 @@ pub(crate) const DOW: FieldKind = FieldKind {
     below_lo: ErrorCode::OutOfRange,
 };
 
-#[expect(dead_code, reason = "used by the POSIX parser in P-010")]
 pub(crate) const DOW_POSIX: FieldKind = FieldKind {
     name: "day-of-week",
     lo: 0,

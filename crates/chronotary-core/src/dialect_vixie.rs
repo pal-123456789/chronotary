@@ -3,7 +3,7 @@
 use crate::cursor::{Cursor, NumberForm};
 use crate::dialect::{Dialect, ParseOptions, Runtime};
 use crate::error::{Diagnostic, Diagnostics, ErrorCode};
-use crate::field::{DOM, DOW, FieldKind, HOUR, MINUTE, MONTH, STEP};
+use crate::field::{DOM, DOW, DOW_POSIX, FieldKind, HOUR, MINUTE, MONTH, STEP};
 use crate::hint::{colon_time_fix, damerau_levenshtein, dialect_guess, lookalike_digit_fix};
 use crate::ir::{
     Bits7, Bits12, Bits24, Bits31, Bits60, CalendarSpec, DayCombine, DayRule, DomItem, DowItem,
@@ -178,6 +178,26 @@ pub(crate) fn parse_vixie(input: &str, opts: &ParseOptions) -> Result<Schedule, 
     }
 }
 
+/// Parse a strict POSIX five-field crontab expression into the shared IR.
+pub(crate) fn parse_posix(input: &str, opts: &ParseOptions) -> Result<Schedule, Diagnostics> {
+    match split_fields(input)? {
+        Fields::Macro(_) => Err(Diagnostics::one(not_in_dialect(input, whole_span(input)))),
+        Fields::Five(fields) => {
+            let (calendar, flags) = parse_five(input, &fields, Runtime::Posix)?;
+            let schedule = Schedule {
+                dialect: Dialect::Posix,
+                runtime: Runtime::Posix,
+                trigger: Trigger::Calendar(calendar),
+                flags,
+                zone: opts.zone.clone(),
+                source: input.to_string(),
+            };
+            schedule.validate()?;
+            Ok(schedule)
+        }
+    }
+}
+
 fn split_fields(input: &str) -> Result<Fields<'_>, Diagnostics> {
     let bytes = input.as_bytes();
     let start = bytes
@@ -250,7 +270,12 @@ fn parse_five(
     let hour = parse_field(input, fields.hour, &HOUR, runtime)?;
     let dom = parse_field(input, fields.dom, &DOM, runtime)?;
     let month = parse_field(input, fields.month, &MONTH, runtime)?;
-    let dow = parse_field(input, fields.dow, &DOW, runtime)?;
+    let dow_kind = if runtime == Runtime::Posix {
+        &DOW_POSIX
+    } else {
+        &DOW
+    };
+    let dow = parse_field(input, fields.dow, dow_kind, runtime)?;
     let combine = if dom.origin.first_char_star || dow.origin.first_char_star {
         DayCombine::And
     } else {
@@ -341,6 +366,9 @@ fn parse_field(
         .unwrap_or("");
     let first_char_star = text.as_bytes().first() == Some(&b'*');
     let is_exact_star_or_q = text == "*" || text == "?";
+    if runtime == Runtime::Posix {
+        validate_posix_field(input, field, kind)?;
+    }
     let mut cursor = Cursor::new(input, field.start);
     let mut values = Vec::new();
     let mut notes = Vec::new();
@@ -382,6 +410,51 @@ fn parse_field(
         },
         notes,
     })
+}
+
+fn validate_posix_field(input: &str, field: Field, kind: &FieldKind) -> Result<(), Diagnostic> {
+    let bytes = input.as_bytes();
+    let end = usize::try_from(field.end).unwrap_or(bytes.len());
+    let mut index = usize::try_from(field.start).unwrap_or(end).min(end);
+    let is_dow = kind.name == "day-of-week";
+    while index < end {
+        let Some(byte) = bytes.get(index).copied() else {
+            break;
+        };
+        match byte {
+            b'/' | b'~' => {
+                let span = Span {
+                    start: u32::try_from(index).unwrap_or(u32::MAX),
+                    end: u32::try_from(index.saturating_add(1)).unwrap_or(u32::MAX),
+                };
+                return Err(not_in_dialect(input, span));
+            }
+            byte if byte.is_ascii_alphabetic() => {
+                let mut run_end = index.saturating_add(1);
+                while matches!(bytes.get(run_end), Some(next) if next.is_ascii_alphabetic()) {
+                    run_end = run_end.saturating_add(1);
+                }
+                if matches!(byte, b'L' | b'W' | b'H') {
+                    index = run_end;
+                    continue;
+                }
+                let span = Span {
+                    start: u32::try_from(index).unwrap_or(u32::MAX),
+                    end: u32::try_from(run_end).unwrap_or(u32::MAX),
+                };
+                return Err(not_in_dialect(input, span));
+            }
+            byte if is_dow && byte.is_ascii_digit() => {
+                let mut cursor = Cursor::new(input, u32::try_from(index).unwrap_or(u32::MAX));
+                if let Ok((7, span)) = cursor.read_number(&STEP, VIXIE_NUM) {
+                    return Err(not_in_dialect(input, span));
+                }
+                index = usize::try_from(cursor.position()).unwrap_or(end).min(end);
+            }
+            _ => index = index.saturating_add(1),
+        }
+    }
+    Ok(())
 }
 
 fn parse_item(
@@ -719,6 +792,13 @@ fn e014(input: &str, cursor: &Cursor<'_>, start: u32) -> Diagnostic {
     };
     Diagnostic::new(ErrorCode::MalformedRange)
         .span(span)
+        .echo(input)
+}
+
+fn not_in_dialect(input: &str, span: Span) -> Diagnostic {
+    Diagnostic::new(ErrorCode::NotInDialect)
+        .span(span)
+        .hint("--dialect vixie")
         .echo(input)
 }
 
@@ -1307,6 +1387,77 @@ mod tests {
     fn t_03_074_eight_sun_is_e010() {
         let diagnostic = parse_err("0 0 * * 8-sun");
         assert_eq!(diagnostic.code, ErrorCode::OutOfRange.into());
+    }
+
+    fn parse_posix(input: &str) -> Result<Schedule, Diagnostics> {
+        parse(
+            input,
+            &ParseOptions {
+                dialect: Dialect::Posix,
+                ..ParseOptions::default()
+            },
+        )
+    }
+
+    fn parse_posix_ok(input: &str) -> Schedule {
+        parse_posix(input).unwrap_or_else(|error| panic!("expected success for {input}: {error}"))
+    }
+
+    fn parse_posix_err(input: &str) -> Diagnostic {
+        parse_posix(input)
+            .expect_err("expected a diagnostic")
+            .0
+            .into_iter()
+            .next()
+            .expect("one diagnostic")
+    }
+
+    #[test]
+    fn t_03_050_posix_rejects_names() {
+        let diagnostic = parse_posix_err("0 0 * * mon");
+        assert_eq!(diagnostic.code, ErrorCode::NotInDialect.into());
+        assert_eq!(diagnostic.hint.as_deref(), Some("--dialect vixie"));
+    }
+
+    #[test]
+    fn t_03_051_posix_rejects_steps() {
+        let diagnostic = parse_posix_err("*/5 * * * *");
+        assert_eq!(diagnostic.code, ErrorCode::NotInDialect.into());
+        assert_eq!(diagnostic.hint.as_deref(), Some("--dialect vixie"));
+    }
+
+    #[test]
+    fn t_03_052_posix_rejects_dow_seven() {
+        let diagnostic = parse_posix_err("0 0 * * 7");
+        assert_eq!(diagnostic.code, ErrorCode::NotInDialect.into());
+        assert_eq!(diagnostic.hint.as_deref(), Some("--dialect vixie"));
+    }
+
+    #[test]
+    fn t_03_053_posix_rejects_macros() {
+        let diagnostic = parse_posix_err("@daily");
+        assert_eq!(diagnostic.code, ErrorCode::NotInDialect.into());
+        assert_eq!(diagnostic.hint.as_deref(), Some("--dialect vixie"));
+    }
+
+    #[test]
+    fn t_03_054_posix_or_rule() {
+        let schedule = parse_posix_ok("0 0 1,15 * 1");
+        assert_eq!(combine(&schedule), DayCombine::Or);
+        assert_eq!(dom_bits(&schedule), vec![1, 15]);
+        assert_eq!(dow_bits(&schedule), vec![1]);
+        assert_eq!(schedule.dialect, Dialect::Posix);
+        assert_eq!(schedule.runtime, Runtime::Posix);
+    }
+
+    #[test]
+    fn posix_accepts_numbers_ranges_lists_and_stars() {
+        let schedule = parse_posix_ok("0,30 9-17 1-15 * 0");
+        assert_eq!(minutes(&schedule), vec![0, 30]);
+        assert_eq!(hours(&schedule), (9u8..=17).collect::<Vec<_>>());
+        assert_eq!(dom_bits(&schedule), (1u8..=15).collect::<Vec<_>>());
+        assert_eq!(dow_bits(&schedule), vec![7]);
+        assert_eq!(combine(&schedule), DayCombine::Or);
     }
 
     #[test]

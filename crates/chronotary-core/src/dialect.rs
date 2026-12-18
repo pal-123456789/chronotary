@@ -142,8 +142,8 @@ pub fn parse(input: &str, opts: &ParseOptions) -> Result<Schedule, Diagnostics> 
     }
     match opts.dialect {
         Dialect::Vixie => crate::dialect_vixie::parse_vixie(input, opts),
-        Dialect::Posix
-        | Dialect::Gha
+        Dialect::Posix => crate::dialect_vixie::parse_posix(input, opts),
+        Dialect::Gha
         | Dialect::K8s
         | Dialect::Quartz
         | Dialect::Aws

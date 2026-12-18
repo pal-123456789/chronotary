@@ -1,4 +1,4 @@
-# P-005 parse fixtures: 30 EC-VIX rows, 5 EC-MAC rows, 5 EC-LEX rows.
+# Parse fixtures: 30 EC-VIX rows, 5 EC-MAC rows, 5 EC-LEX rows, 5 EC-POSIX rows.
 # Every row carries evidence and a checkable derivation.
 
 [[case]]
@@ -399,4 +399,54 @@ dialect = "vixie"
 expect = { ok = false, code = "E003" }
 derivation = "R-01 2.1: ESC is a control character and is E003."
 source = "MOD-01 EC-LEX-006"
+evidence = "hand"
+
+[[case]]
+id = "EC-POSIX-001"
+op = "parse"
+expr = "0 0 * * mon"
+dialect = "posix"
+expect = { ok = false, code = "E021" }
+derivation = "R-01 Q53: POSIX has no weekday names, so mon in day-of-week is refused as E021."
+source = "MOD-03 EC-POSIX-001"
+evidence = "hand"
+
+[[case]]
+id = "EC-POSIX-002"
+op = "parse"
+expr = "*/5 * * * *"
+dialect = "posix"
+expect = { ok = false, code = "E021" }
+derivation = "R-01 Q53: POSIX has no step syntax, so */5 is refused as E021."
+source = "MOD-03 EC-POSIX-002"
+evidence = "hand"
+
+[[case]]
+id = "EC-POSIX-003"
+op = "parse"
+expr = "0 0 * * 7"
+dialect = "posix"
+expect = { ok = false, code = "E021" }
+derivation = "R-01 Q53: POSIX weekdays are 0-6, so the vixie Sunday extension 7 is refused as E021."
+source = "MOD-03 EC-POSIX-003"
+evidence = "hand"
+
+[[case]]
+id = "EC-POSIX-004"
+op = "parse"
+expr = "@daily"
+dialect = "posix"
+expect = { ok = false, code = "E021" }
+derivation = "R-01 Q53: POSIX defines no @macros, so @daily is refused as E021."
+source = "MOD-03 EC-POSIX-004"
+evidence = "hand"
+
+[[case]]
+id = "EC-POSIX-005"
+op = "parse"
+expr = "0 0 1,15 * 1"
+dialect = "posix"
+expect = { ok = true }
+derivation = "R-01 D-04: POSIX uses the vixie day rule; neither 1,15 nor 1 starts with *, so the fields combine with Or."
+source = "MOD-03 EC-POSIX-005"
 evidence = "hand"

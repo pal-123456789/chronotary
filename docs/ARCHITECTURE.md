@@ -55,6 +55,14 @@ EC-POSIX-001..005). Every row carries `evidence` and a checkable `derivation`.
 - `xtask/src/{check_deps.rs, smells.rs}` — the dependency check and the warn-only smell sweep.
 - `docs/CONTRIBUTING.md` — the CQ-11 convention block copied verbatim from MOD-00 §10.
 
+## P-007 file map additions
+
+- `crates/chronotary-core/src/cal/{mod.rs,civil.rs,cycle.rs,dayrule.rs,dayset.rs}` —
+  Hinnant civil-date arithmetic, 400-year cycle constants, day-rule masks, the 146,097-bit
+  DaySet and finite-span lists (MOD-00 §4, MOD-07).
+- `crates/chronotary-core/src/ir/canon.rs` — adds the crate-internal `day_key` used by the
+  DaySet cache; the IR canonical encoding stays the single day-rule source.
+
 ## Explain every part (R7)
 
 This section grows with each merged module. For every module, the human can explain:

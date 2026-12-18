@@ -52,3 +52,28 @@ and the actual output is recorded here. A cut row removes its items from the gat
 - **CK-07-2:** deferred per A-52 R-2 to the prompt where `rare` exists; the P0 half is
   already proven by T-07-005 (29 Februaries total 97 per 400 years) and T-07-010.
 - **CK-07-3:** `cargo bench` has no gate before OD-08 (A-52 R-2); not run at P-007.
+
+## P-006 — oracle S3-S4, check-deps and smells (CK-11-1/2)
+
+- **When:** 2026-12-19 02:33 IST / 2026-12-18 21:03 UTC, gate commit `6c1fca0`.
+- **CK-11-1 (G-04):** `cargo test -p chronotary-oracle --locked` → 22 passed, 0 failed.
+- **CK-11-2 (G-04):** `cargo run --locked -p xtask -- check-deps` → `oracle independent: ok`,
+  `dependency layers: ok`, `banned crates: ok`,
+  `tzdata lockstep: ok (jiff-tzdb 1.0.0, tzdb_data 0.2.6)`, `forbid unsafe_code: ok` and
+  `xtask check-deps: OK`.
+- **CK-11-3:** deferred to P-018 / G-06 (S5 needs `next`, which is not built at P-006).
+- **Smells:** `cargo run --locked -p xtask -- smells` exits 0 and prints its counts; files
+  over 400: 8, `_ =>`: 34, vague names: 182, duplicate-prone names: 9, one-implementor
+  traits: 1 (`Certifier`), Option/bool in core: 112, unlisted `.rs`: 1
+  (`crates/chronotary-cli/tests/it/edge_driver.rs`, an R-5 helper). The report is in
+  `NOTES-FOR-HUMAN.md`.
+- **Plan finding:** MOD-11 §18.3 C.2 and §18.6 EC-ORA-028/T-11-043's "no fold wider than two
+  hours after 1970" is false in tzdata 2026f. The measured widest fold is 7 h at
+  `Antarctica/Vostok` (1994-01-31T17:00Z); `Antarctica/Casey` has a 3 h fold
+  (2010-03-04T15:00Z). The oracle now uses a one-day probe and T-11-043 asserts the
+  measured folds; the ruling request is in `NOTES-FOR-HUMAN.md`.
+- **Deferred:** T-11-030 to P-016, T-11-046..048 to P-016T, T-11-050..057 to P-055.
+- **Workspace:** after merging P-006 the full `cargo test --workspace --locked`,
+  `cargo clippy --workspace --all-targets --locked -- -D warnings`,
+  `cargo fmt --all --check` and `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+  --locked` are green.

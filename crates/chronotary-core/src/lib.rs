@@ -22,4 +22,20 @@
 )]
 
 pub mod dialect;
+pub mod error;
+pub mod escape;
+pub mod limits;
+pub mod precheck;
+pub mod span;
 pub mod tz;
+
+pub(crate) mod cursor;
+pub(crate) mod field;
+
+pub use error::{
+    Code, CodeInfo, Diagnostic, Diagnostics, ErrorCode, ExitClass, Severity, Side, WarningCode,
+};
+pub use escape::escape_for_display;
+pub use limits::Limits;
+pub use precheck::precheck;
+pub use span::{Span, char_col, utf16_col};

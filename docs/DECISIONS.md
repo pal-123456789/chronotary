@@ -54,3 +54,20 @@ repository README measures its own via docs-check, R-6).
   second commit.
 - The plan README still shows 947/1,183 and "next free A-52"; the repository README is
   measured by docs-check and A-52 remains binding. This is plan prose, not a repo fact.
+
+### P-001 — diagnostics and input safety
+
+- `error.rs` holds one `codes!` table: 72 `ErrorCode` rows and 12 `WarningCode` rows,
+  sorted and unique (T-01-064). Templates, names and exit classes come from MOD-00 §7.2/§7.3.
+- `E003` is C0 + DEL 0x7F; all C1 code points are E004. TAB is a separator in vixie (+ its
+  runtimes), posix, quartz, spring and k8s/robfig; it is E003 in gha and aws/systemd.
+- `cursor.rs` and `field.rs` are prepared for the P-005 parsers but not referenced by
+  P-001 code yet. They carry a temporary `#[expect(dead_code, reason = "used by the
+  dialect parsers in P-005")]`; `CoreError` carries the same expectation until the IR and
+  parser construct it. The expectations must be removed when the parsers land, because a
+  stale `#[expect]` is a hard error.
+- The `P-001` tests cover T-01-001..019, 060..062 and 064; T-01-004/014/016/017 are
+  already green at P-001 (precheck/cursor), which is early but does not weaken a later claim.
+- The parser-dependent T-01-020..028, 063, 065 and 066..074 remain for P-004/P-005; the
+  `missing_tests.py 01` report shows 23 of 44 committed ids found, all missing ids are later
+  prompts.

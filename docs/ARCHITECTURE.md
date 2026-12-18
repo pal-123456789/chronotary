@@ -29,6 +29,8 @@ P-000, outside the literal MOD-00 §4 list, are:
   `default_runtime`/`allowed_runtimes` from MOD-00 §5.1 (needed before P-001/P-003).
 - `crates/chronotary-core/src/tz/mod.rs` — module wiring for `ZoneSpec`.
 - `crates/chronotary-core/src/tz/zone.rs` — `ZoneSpec` from MOD-00 §5.4 (needed by P-003).
+- `fixtures/oracle/civil40.csv` — the 40 hand-derived civil dates read by the oracle's
+  T-11-011 (P-002, R-5).
 
 `AGENTS.md` is a verbatim copy of `kickoff/AGENTS.md`; it is not project code.
 The repository contains no generated site output; `out/` and `web/pkg/` are ignored.

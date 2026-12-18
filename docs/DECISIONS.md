@@ -71,3 +71,25 @@ repository README measures its own via docs-check, R-6).
 - The parser-dependent T-01-020..028, 063, 065 and 066..074 remain for P-004/P-005; the
   `missing_tests.py 01` report shows 23 of 44 committed ids found, all missing ids are later
   prompts.
+
+### P-003 — schedule IR and canonical key
+
+- `ir/{bits,day,year,origin,mod,canon}.rs` implements the MOD-02 S1-S3 IR. `to_text.rs`
+  (S4) is lane 2's P-003B and is not in this commit.
+- `Schedule` and `SyntaxFlags` derive `serde::Serialize` only (their `macro_name` is
+  `Option<&'static str>`; MOD-02 §2 asks for JSON output, not input). `Trigger` and
+  `CalendarSpec` derive both directions. The IR's public types are re-exported at the crate
+  root.
+- `EC-IR-016` is the new pair (`0 * * * *` vs `0 0-23 * * *`, T-02-016); the old pair is
+  `EC-IR-028` (T-02-043). T-02-036 and T-02-041 are also covered. `T-02-006` remains at
+  P-005 under R-2.
+- `YearSpec::new_set` is `pub(crate)` because it returns `CoreError`; the parser maps its
+  range failure to E032. `LintId` (CP001..CP030) lives in `ir/origin.rs` for `ParseNote`.
+- Temporary `#[expect(dead_code)]` items: the bitset helpers, `LintId::from_number` and
+  `YearSpec::new_set`. They are consumed by P-005/P-011/P-030; remove each expectation when
+  the consumer lands, because a stale expectation is a hard error.
+- `Schedule::canonical` follows the MOD-02 §18.3 layout for `Calendar`. For the unshipped
+  ST-3 `Once` trigger it records only trigger kind 3; the local instant is added when ST-3
+  is reached. `Reboot` is kind 1; `Anchored` is kind 2 followed by its period.
+- `missing_tests.py 02` shows 17 of 32 committed ids found: the rest are S4 (P-003B) and
+  T-02-006 (P-005). The P-003 check is `cargo test -p chronotary-core ir`.

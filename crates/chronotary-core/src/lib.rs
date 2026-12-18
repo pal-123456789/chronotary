@@ -24,6 +24,7 @@
 pub mod dialect;
 pub mod error;
 pub mod escape;
+pub mod ir;
 pub mod limits;
 pub mod precheck;
 pub mod span;
@@ -36,6 +37,11 @@ pub use error::{
     Code, CodeInfo, Diagnostic, Diagnostics, ErrorCode, ExitClass, Severity, Side, WarningCode,
 };
 pub use escape::escape_for_display;
+pub use ir::{
+    Bits7, Bits12, Bits24, Bits31, Bits60, CalendarSpec, CanonicalKey, DayCombine, DayRule,
+    DomItem, DowItem, DstClass, FieldOrigin, LintId, NearestWeekdayBase, ParseNote, Resolution,
+    Schedule, SyntaxFlags, Trigger, Weekday, YearSpec,
+};
 pub use limits::Limits;
 pub use precheck::precheck;
 pub use span::{Span, char_col, utf16_col};

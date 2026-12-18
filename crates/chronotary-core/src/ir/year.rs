@@ -1,0 +1,44 @@
+//! Year restrictions for Quartz/AWS-style schedules.
+
+use crate::error::CoreError;
+
+/// The allowed years of a schedule.
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub enum YearSpec {
+    /// No year restriction.
+    Any,
+    /// Sorted, deduplicated years in `1970..=2199`.
+    Set(Vec<u16>),
+}
+
+impl YearSpec {
+    /// Build a validated, sorted and deduplicated year set.
+    #[expect(dead_code, reason = "used by the year-field parsers in P-005/P-011")]
+    pub(crate) fn new_set(values: impl IntoIterator<Item = u16>) -> Result<Self, CoreError> {
+        let mut values: Vec<u16> = values.into_iter().collect();
+        values.sort_unstable();
+        values.dedup();
+        for value in &values {
+            if !(1970..=2199).contains(value) {
+                return Err(CoreError::Range {
+                    v: (*value).into(),
+                    lo: 1970,
+                    hi: 2199,
+                });
+            }
+        }
+        Ok(Self::Set(values))
+    }
+
+    /// The inclusive span of allowed years, or `None` for `Any`/empty.
+    pub fn span(&self) -> Option<(u16, u16)> {
+        match self {
+            Self::Any => None,
+            Self::Set(values) => values
+                .first()
+                .zip(values.last())
+                .map(|(first, last)| (*first, *last)),
+        }
+    }
+}

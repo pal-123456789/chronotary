@@ -2,6 +2,7 @@
 
 /// A half-open byte span into the original input.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Span {
     /// Inclusive start byte.
     pub start: u32,

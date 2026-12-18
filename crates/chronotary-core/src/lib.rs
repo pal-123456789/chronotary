@@ -23,6 +23,16 @@
 
 mod dialect_vixie;
 
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        unused_imports,
+        reason = "INVARIANT: calendar math is the shared implementation that occurrence, decide and lint consume"
+    )
+)]
+pub(crate) mod cal;
+
 pub mod dialect;
 pub mod error;
 pub mod escape;

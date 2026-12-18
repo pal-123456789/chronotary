@@ -1,0 +1,12 @@
+//! Calendar math: civil days, the 400-year cycle and the `DaySet` bitset.
+//!
+//! Theorem 1: the proleptic Gregorian calendar repeats every 400 years, which is
+//! 146,097 days = 20,871 weeks. Weekdays repeat with it, so every day rule depends
+//! only on the cycle day (`cycle_day`); a schedule's whole calendar future is one
+//! 146,097-bit `DaySet`, with the 15 spare bits kept zero.
+
+pub(crate) mod civil;
+
+pub(crate) use civil::{
+    civil_from_days, days_from_civil, floor_div, floor_mod, is_leap, month_len, weekday_iso,
+};

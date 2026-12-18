@@ -1,5 +1,5 @@
-//! Independent oracle for Chronotary: a naive plain-data model and its own civil
-//! arithmetic.
+//! Independent oracle for Chronotary: a naive plain-data model, its own civil
+//! arithmetic and a direct per-date matcher.
 //!
 //! The oracle shares no code and no time-zone library with the core.
 
@@ -9,6 +9,7 @@
 #![warn(missing_docs)]
 
 pub mod civil;
+pub mod matcher;
 pub mod model;
 
 pub use model::{OCombine, ODom, ODow, OZone, OracleError, OracleSchedule};

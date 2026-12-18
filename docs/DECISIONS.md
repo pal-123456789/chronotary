@@ -76,10 +76,10 @@ repository README measures its own via docs-check, R-6).
 
 - `ir/{bits,day,year,origin,mod,canon}.rs` implements the MOD-02 S1-S3 IR. `to_text.rs`
   (S4) is lane 2's P-003B and is not in this commit.
-- `Schedule` and `SyntaxFlags` derive `serde::Serialize` only (their `macro_name` is
-  `Option<&'static str>`; MOD-02 §2 asks for JSON output, not input). `Trigger` and
-  `CalendarSpec` derive both directions. The IR's public types are re-exported at the crate
-  root.
+- `SyntaxFlags` derives `serde::Serialize` only (`macro_name` is `Option<&'static str>`;
+  MOD-02 §2 asks for JSON output, not input). `Trigger` and `CalendarSpec` derive both
+  directions. `Schedule`'s P-003 `Serialize` derive was later replaced by the manual
+  parse/v1 `ir` shape (P-005). The IR's public types are re-exported at the crate root.
 - `EC-IR-016` is the new pair (`0 * * * *` vs `0 0-23 * * *`, T-02-016); the old pair is
   `EC-IR-028` (T-02-043). T-02-036 and T-02-041 are also covered. `T-02-006` remains at
   P-005 under R-2.
@@ -154,8 +154,14 @@ repository README measures its own via docs-check, R-6).
   Macro flag strings come from the canonical expansion text because the field spans point
   into the expansion, not into `@daily`. `Trigger::Reboot` serializes as
   `{"trigger":"reboot"}`; `Anchored`/`Once` carry their period/local.
-- The `parse` command and the 40 EC-VIX/LEX fixture rows are the second half of P-005; they
-  are connected after the P-004B CLI shell is merged.
+- The P-005 final commit connects the `parse` command to `chronotary_core::parse` and adds
+  the 40 parse rows (30 EC-VIX, 5 EC-MAC, 5 EC-LEX). The CLI text prints the canonical
+  form, canonical-key, flags, notes and IR; the JSON document has the parse/v1 `ir` object.
+  The fixture comparison test is enabled and the 40 rows pass.
+- G-02 checks observed: CK-02-2 prints the §5 `ir` object; CK-03-1 prints
+  `combine=and` with the odd DOM days; CK-03-2 is 48 `dialect_vixie` tests (>=45);
+  CK-03-3 is E022 with the `@daily` hint and exit 2; CK-01-2 prints the escaped
+  `\u{1b}` echo with exit 2; the fixture count and evidence count are both 40.
 
 ### P-004B — CLI shell, clap exit mapping and the parse seam
 
@@ -174,18 +180,16 @@ repository README measures its own via docs-check, R-6).
   and `side`, using `char_col` for the human caret and `utf16_col` for the JSON span.
   Colour is off when `NO_COLOR` is set, off on a non-TTY by default, and follows
   `--color auto|always|never`. Every rendered byte is printable ASCII or `\n`.
-- `parse` is a stub: it exits 7 with E901 `the parser is not connected in this build`
-  (text on stderr; `{"error":...}` on stdout for JSON). The single seam is
-  `commands/parse.rs::parse_schedule(&str, Dialect, Runtime, Option<&ZoneSpec>)`
-  returning `Result<Schedule, Diagnostics>`; P-005 replaces that body with
-  `chronotary_core::parse` and passes `Limits::default()`.
-- `fixtures/edge/parse.toml` is intentionally empty (comments only) so P-005 can add the
-  EC-VIX/EC-LEX rows. Parse row schema: `id, op, expr, dialect, runtime?, expect,
+- P-004B landed `parse` as a stub that exited 7 with E901 `the parser is not connected in
+  this build`; the P-005 final commit replaces the seam
+  `commands/parse.rs::parse_schedule(&str, Dialect, Runtime, Option<&ZoneSpec>)` with
+  `chronotary_core::parse` and `Limits::default()`. The stub constant and its test are
+  removed; `parse_connects_and_reports_success` covers the connected command.
+- `fixtures/edge/parse.toml` was empty in P-004B so P-005 could add the rows. It now has
+  the 40 parse rows. Parse row schema: `id, op, expr, dialect, runtime?, expect,
   derivation, source, evidence, cites?, revised?`; `expect = { ok, code?, span?,
   caret_col?, canonical? }`. The driver
   `crates/chronotary-cli/tests/it/edge_driver.rs` loads every `fixtures/edge/*.toml`,
   keeps `op = "parse"`, validates `evidence`, `derivation` and `expect`, and runs each
-  row through the CLI in JSON mode. The comparison test is `#[ignore]`d with the reason
-  "the parser is not connected yet"; remove the ignore when P-005 connects the parser.
-  No `expect` value exists yet, so none was edited.
+  row through the CLI in JSON mode. The comparison test is enabled and passes all 40 rows.
 - The CLI side needs no new dependency; all crates come from CARGO-MANIFESTS.

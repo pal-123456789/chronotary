@@ -1,11 +1,402 @@
-# The parse command is a stub in this build. The parser rows are added after
-# the parser is connected; this file stays empty until then.
-#
-# Row schema (op = "parse"), enforced by
-# crates/chronotary-cli/tests/it/edge_driver.rs:
-#   id, op, expr, dialect, runtime?, expect, derivation, source, evidence,
-#   cites?, revised?
-# expect = { ok, code?, span?, caret_col?, canonical? }
-# span is [start, end] byte offsets; caret_col is the one-based char column.
-# evidence is one of hand | oracle | foreign:<oracle-id> | iana | spec | property.
-# Never edit `expect` to make a row pass; report a failing row instead.
+# P-005 parse fixtures: 30 EC-VIX rows, 5 EC-MAC rows, 5 EC-LEX rows.
+# Every row carries evidence and a checkable derivation.
+
+[[case]]
+id = "EC-VIX-001"
+op = "parse"
+expr = "* * * * *"
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 2.4: all five stars sets both day star flags, so combine is And."
+source = "MOD-03 EC-VIX-001"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-002"
+op = "parse"
+expr = "*/15 9-17 * * 1-5"
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 2.3: steps and ranges produce minute {0,15,30,45}, hour 9-17 and Mon-Fri."
+source = "MOD-03 EC-VIX-002"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-003"
+op = "parse"
+expr = "0 0 1,15 * 5"
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 2.4: neither day field starts with *, so DOM and DOW combine with Or."
+source = "MOD-03 EC-VIX-003"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-004"
+op = "parse"
+expr = "0 0 */2 * sun"
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 2.4: the first character * sets DOM_STAR, so combine is And with odd days."
+source = "MOD-03 EC-VIX-004"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-005"
+op = "parse"
+expr = "0 0 1-31 * 1"
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 2.4: no day field starts with *, so 1-31 and Monday combine with Or."
+source = "MOD-03 EC-VIX-005"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-006"
+op = "parse"
+expr = "0 0 */1 * 1"
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 2.4: */1 still starts with *, so the combine is And."
+source = "MOD-03 EC-VIX-006"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-007"
+op = "parse"
+expr = "0 0 5,* * 1"
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 2.4: the star is not the first character of the DOM field, so combine is Or."
+source = "MOD-03 EC-VIX-007"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-008"
+op = "parse"
+expr = "0 0 *,5 * 1"
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 2.4: the star is the first character of the DOM field, so combine is And."
+source = "MOD-03 EC-VIX-008"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-009"
+op = "parse"
+expr = "0 0 * * 7"
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 2.3: DOW 7 is the same canonical Sunday as DOW 0."
+source = "MOD-03 EC-VIX-009"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-010"
+op = "parse"
+expr = "0 0 0 * *"
+dialect = "vixie"
+expect = { ok = false, code = "E010" }
+derivation = "R-01 2.2: DOM 0 is outside 1-31 and is refused E010."
+source = "MOD-03 EC-VIX-010"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-011"
+op = "parse"
+expr = "0 0 * 0 *"
+dialect = "vixie"
+expect = { ok = false, code = "E010" }
+derivation = "R-01 2.2: month 0 is outside 1-12 and is refused E010."
+source = "MOD-03 EC-VIX-011"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-012"
+op = "parse"
+expr = "0 0 * * fri-sun"
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 2.3: cronie rewrites x-0 to x-7, so fri-sun is Fri-Sun."
+source = "MOD-03 EC-VIX-012"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-013"
+op = "parse"
+expr = "0 0 * * sat-mon"
+dialect = "vixie"
+expect = { ok = false, code = "E011" }
+derivation = "R-01 2.3: sat-mon is a reversed range not ending in 0, so it is E011."
+source = "MOD-03 EC-VIX-013"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-014"
+op = "parse"
+expr = "0 0 * * MON-FRI"
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 2.3: three-letter weekday names are case-insensitive."
+source = "MOD-03 EC-VIX-014"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-015"
+op = "parse"
+expr = "0 0 * jan-mar *"
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 2.3: month names are case-insensitive and jan-mar is months 1-3."
+source = "MOD-03 EC-VIX-015"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-016"
+op = "parse"
+expr = "0 0 * january *"
+dialect = "vixie"
+expect = { ok = false, code = "E015" }
+derivation = "R-01 2.3: full month names are not accepted; the hint is JAN."
+source = "MOD-03 EC-VIX-016"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-017"
+op = "parse"
+expr = "0 0 * * mon/2"
+dialect = "vixie"
+expect = { ok = false, code = "E013" }
+derivation = "R-01 2.3: a step on a single value is E013."
+source = "MOD-03 EC-VIX-017"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-018"
+op = "parse"
+expr = "0 0 * * */mon"
+dialect = "vixie"
+expect = { ok = false, code = "E016" }
+derivation = "R-01 2.3: a name in a step position is E016."
+source = "MOD-03 EC-VIX-018"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-019"
+op = "parse"
+expr = "5/15 * * * *"
+dialect = "vixie"
+expect = { ok = false, code = "E013" }
+derivation = "R-01 2.3: a step on a single value is E013 with the range hint."
+source = "MOD-03 EC-VIX-019"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-020"
+op = "parse"
+expr = "*/0 * * * *"
+dialect = "vixie"
+expect = { ok = false, code = "E012" }
+derivation = "R-01 2.3: a zero step is E012."
+source = "MOD-03 EC-VIX-020"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-021"
+op = "parse"
+expr = "1-234/5678 * * * *"
+dialect = "vixie"
+expect = { ok = false, code = "E010" }
+derivation = "R-01 2.3: the upper bound 234 is checked even when the step would skip it, so E010."
+source = "MOD-03 EC-VIX-021"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-022"
+op = "parse"
+expr = "0 */100 * * *"
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 2.3: a step larger than the hour span leaves only hour 0 and records CP014."
+source = "MOD-03 EC-VIX-022"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-023"
+op = "parse"
+expr = "*x * * * *"
+dialect = "vixie"
+expect = { ok = false, code = "E006" }
+derivation = "R-01 2.3: trailing text after a star is E006."
+source = "MOD-03 EC-VIX-023"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-025"
+op = "parse"
+expr = "5:30 * * * *"
+dialect = "vixie"
+expect = { ok = false, code = "E006" }
+derivation = "R-01 2.3: a colon time is not valid in vixie; E006 with the MM H hint."
+source = "MOD-03 EC-VIX-025"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-029"
+op = "parse"
+expr = "0 0 $ * *"
+dialect = "vixie"
+expect = { ok = false, code = "E024" }
+derivation = "R-01 2.3: $ is vixie4-only and is E024 under cronie."
+source = "MOD-03 EC-VIX-029"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-031"
+op = "parse"
+expr = "05 08 * * *"
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 2.3: leading zeros are accepted and read as 5 and 8."
+source = "MOD-03 EC-VIX-031"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-032"
+op = "parse"
+expr = "0 0 29 2 */7"
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 2.4: */7 in DOW is {0,7}, both Sunday, and combine is And."
+source = "MOD-03 EC-VIX-032"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-033"
+op = "parse"
+expr = "0\t0\t*\t*\t*"
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 2.1: SPACE and TAB are the vixie field separators."
+source = "MOD-03 EC-VIX-033"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-034"
+op = "parse"
+expr = "0 0 * * * *"
+dialect = "vixie"
+expect = { ok = false, code = "E005" }
+derivation = "R-01 2.1: six fields is E005 with the seconds/Quartz hint."
+source = "MOD-03 EC-VIX-034"
+evidence = "hand"
+
+[[case]]
+id = "EC-VIX-035"
+op = "parse"
+expr = "0 0 L * *"
+dialect = "vixie"
+expect = { ok = false, code = "E020" }
+derivation = "R-01 2.3: L is Quartz syntax and is E020 with the quartz hint."
+source = "MOD-03 EC-VIX-035"
+evidence = "hand"
+
+[[case]]
+id = "EC-MAC-001"
+op = "parse"
+expr = "@daily"
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 2.5: @daily expands to 0 0 * * * with both day star flags."
+source = "MOD-03 EC-MAC-001"
+evidence = "hand"
+
+[[case]]
+id = "EC-MAC-003"
+op = "parse"
+expr = "@hourly"
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 2.5: @hourly expands to 0 * * * * and is a wildcard class job."
+source = "MOD-03 EC-MAC-003"
+evidence = "hand"
+
+[[case]]
+id = "EC-MAC-004"
+op = "parse"
+expr = "@Daily"
+dialect = "vixie"
+expect = { ok = false, code = "E022" }
+derivation = "R-01 2.5: macro matching is case-sensitive, so @Daily is E022 with the @daily hint."
+source = "MOD-03 EC-MAC-004"
+evidence = "hand"
+
+[[case]]
+id = "EC-MAC-005"
+op = "parse"
+expr = "@reboot"
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 2.5: @reboot is the Reboot trigger, not a calendar expansion."
+source = "MOD-03 EC-MAC-005"
+evidence = "hand"
+
+[[case]]
+id = "EC-MAC-006"
+op = "parse"
+expr = "@every 5m"
+dialect = "vixie"
+expect = { ok = false, code = "E020" }
+derivation = "R-01 2.5: @every is k8s syntax, refused as E020 with the k8s hint."
+source = "MOD-03 EC-MAC-006"
+evidence = "hand"
+
+[[case]]
+id = "EC-LEX-001"
+op = "parse"
+expr = ""
+dialect = "vixie"
+expect = { ok = false, code = "E001" }
+derivation = "R-01 2.1: an empty expression has no fields and is E001."
+source = "MOD-01 EC-LEX-001"
+evidence = "hand"
+
+[[case]]
+id = "EC-LEX-002"
+op = "parse"
+expr = "   \t "
+dialect = "vixie"
+expect = { ok = false, code = "E001" }
+derivation = "R-01 2.1: whitespace-only input is empty after trimming and is E001."
+source = "MOD-01 EC-LEX-002"
+evidence = "hand"
+
+[[case]]
+id = "EC-LEX-003"
+op = "parse"
+expr = "*****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************"
+dialect = "vixie"
+expect = { ok = false, code = "E002" }
+derivation = "R-01 2.1: 4097 bytes of * exceeds the 4096-byte limit by one."
+source = "MOD-01 EC-LEX-003"
+evidence = "hand"
+
+[[case]]
+id = "EC-LEX-004"
+op = "parse"
+expr = "0 0 * * *                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       "
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 2.1: exactly 4096 bytes of a five-field expression plus trailing spaces is accepted; the limit is inclusive."
+source = "MOD-01 EC-LEX-004"
+evidence = "hand"
+
+[[case]]
+id = "EC-LEX-006"
+op = "parse"
+expr = "\u001b[31m0 * * * *"
+dialect = "vixie"
+expect = { ok = false, code = "E003" }
+derivation = "R-01 2.1: ESC is a control character and is E003."
+source = "MOD-01 EC-LEX-006"
+evidence = "hand"

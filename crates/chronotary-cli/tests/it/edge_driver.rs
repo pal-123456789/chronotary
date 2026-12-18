@@ -518,9 +518,8 @@ fn parse_fixture_rows_carry_evidence_and_derivations() {
     assert!(rows.iter().all(|row| !row.case.evidence.is_empty()));
 }
 
-/// The parser rows stay pending until the parse command stops being a stub.
+/// Every parse fixture row must match the connected CLI parse command.
 #[test]
-#[ignore = "the parser is not connected yet; enable this when core::parse lands"]
 fn parse_fixture_rows_match_the_cli_parse_command() {
     let rows = load_parse_rows().expect("fixtures/edge must load");
     assert!(

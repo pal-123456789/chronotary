@@ -39,10 +39,11 @@ The repository contains no generated site output; `out/` and `web/pkg/` are igno
 
 The CLI shell files are the MOD-00 §4 entries `crates/chronotary-cli/src/{main.rs,
 args.rs, render.rs, exit.rs, commands/mod.rs, commands/parse.rs, commands/version.rs}`.
-The fixture driver `crates/chronotary-cli/tests/it/edge_driver.rs` is an R-5 test file
-named by MOD-18 (the CLI-side counterpart of the core `edge_driver.rs`).
-`fixtures/edge/parse.toml` is an R-5 fixture file, currently comments only; P-005 fills
-it with the parse rows.
+The integration test files `crates/chronotary-cli/tests/it/{main.rs,cli_exit_codes.rs,
+edge_driver.rs}` are R-5 test files. `edge_driver.rs` is the CLI-side counterpart of the
+core `edge_driver.rs` named by MOD-18.
+`fixtures/edge/parse.toml` is an R-5 fixture file with the 40 P-005 parse rows: 30 EC-VIX,
+5 EC-MAC and 5 EC-LEX. Every row carries `evidence` and a checkable `derivation`.
 
 ## Explain every part (R7)
 

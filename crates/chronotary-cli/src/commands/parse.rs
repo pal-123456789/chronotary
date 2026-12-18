@@ -1,12 +1,8 @@
 //! The `parse` command.
-//!
-//! STUB: the parser seam at the bottom of this file returns E901 until
-//! `chronotary_core::parse` is connected. Everything above the seam is the
-//! command shell: argument resolution, stream selection and exit mapping.
 
 use chronotary_core::dialect::{Dialect, Runtime};
 use chronotary_core::tz::ZoneSpec;
-use chronotary_core::{Diagnostic, Diagnostics, ErrorCode, ExitClass, Schedule};
+use chronotary_core::{Diagnostics, ExitClass, Limits, ParseOptions, Schedule, to_dialect_text};
 use serde::Serialize;
 use std::io::Write;
 
@@ -14,23 +10,21 @@ use crate::args::{CommonOpts, Format, ParseArgs, RuntimeArg};
 use crate::exit::Outcome;
 use crate::render;
 
-/// Printed while the parser is not connected; the edge driver and the CLI
-/// tests recognise the stub by this text.
-pub(crate) const PARSER_NOT_CONNECTED: &str = "the parser is not connected in this build";
-
-/// The parser seam: the only place the CLI asks for a `Schedule`.
-///
-/// Replace the body with `chronotary_core::parse` and pass the resolved
-/// dialect, runtime, zone and `Limits::default()`.
 fn parse_schedule(
-    _expr: &str,
-    _dialect: Dialect,
-    _runtime: Runtime,
-    _zone: Option<&ZoneSpec>,
+    expr: &str,
+    dialect: Dialect,
+    runtime: Runtime,
+    zone: Option<&ZoneSpec>,
 ) -> Result<Schedule, Diagnostics> {
-    Err(Diagnostics::one(
-        Diagnostic::new(ErrorCode::InternalInvariant).arg("why", PARSER_NOT_CONNECTED),
-    ))
+    chronotary_core::parse(
+        expr,
+        &ParseOptions {
+            dialect,
+            runtime: Some(runtime),
+            zone: zone.cloned(),
+            limits: Limits::default(),
+        },
+    )
 }
 
 fn dialect_label(dialect: Dialect) -> &'static str {
@@ -85,7 +79,7 @@ struct ParseDocument<'a> {
     dialect: &'a str,
     runtime: &'a str,
     ok: bool,
-    ir: serde_json::Value,
+    ir: &'a Schedule,
     diagnostics: Vec<serde_json::Value>,
 }
 
@@ -102,16 +96,32 @@ fn hex_key(schedule: &Schedule) -> String {
 fn render_success(schedule: &Schedule, format: Format, out: &mut dyn Write) {
     match format {
         Format::Text => {
-            // The canonical expression and IR summary are filled once the
-            // parser seam is connected; the key is the IR identity we have.
+            let canonical = to_dialect_text(schedule, schedule.dialect)
+                .unwrap_or_else(|_| "(none)".to_string());
+            let ir = serde_json::to_value(schedule).unwrap_or(serde_json::Value::Null);
+            let flags = ir.get("flags");
+            let flag = |name: &str| {
+                flags
+                    .and_then(|value| value.get(name))
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or("?")
+            };
             let _ = writeln!(out, "dialect: {}", dialect_label(schedule.dialect));
             let _ = writeln!(out, "runtime: {}", runtime_label(schedule.runtime));
+            let _ = writeln!(out, "canonical: {canonical}");
             let _ = writeln!(out, "canonical-key: {}", hex_key(schedule));
+            let _ = writeln!(
+                out,
+                "flags: min={} hour={} dom={} dow={}",
+                flag("min"),
+                flag("hour"),
+                flag("dom"),
+                flag("dow")
+            );
+            let _ = writeln!(out, "notes: {}", schedule.flags.notes.len());
+            let _ = writeln!(out, "ir: {ir}");
         }
         Format::Json => {
-            let Ok(ir) = serde_json::to_value(schedule) else {
-                return;
-            };
             let document = ParseDocument {
                 schema: "chronotary/parse/v1",
                 chronotary: env!("CARGO_PKG_VERSION"),
@@ -119,7 +129,7 @@ fn render_success(schedule: &Schedule, format: Format, out: &mut dyn Write) {
                 dialect: dialect_label(schedule.dialect),
                 runtime: runtime_label(schedule.runtime),
                 ok: true,
-                ir,
+                ir: schedule,
                 diagnostics: Vec::new(),
             };
             if let Ok(text) = serde_json::to_string(&document) {

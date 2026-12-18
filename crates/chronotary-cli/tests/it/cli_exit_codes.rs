@@ -277,29 +277,29 @@ fn unknown_flag_and_missing_expression_exit_64() {
     assert!(!missing.stderr.is_empty());
 }
 
-/// The parse command is a stub: it must say so instead of claiming a parse.
+/// The parse command connects `core::parse` and reports the canonical IR document.
 #[test]
-fn parse_stub_reports_e901_without_claiming_a_parse() {
+fn parse_connects_and_reports_success() {
     let text = run(&["parse", "0 * * * *"]);
-    assert_eq!(status(&text), Some(7));
-    assert!(text.stdout.is_empty(), "text errors belong on stderr");
-    let err = stderr(&text);
-    assert!(err.starts_with("error[E901]: "), "stderr was {err:?}");
-    assert!(err.contains("the parser is not connected in this build"));
+    assert_eq!(status(&text), Some(0));
+    assert!(
+        text.stderr.is_empty(),
+        "successful text parse must keep stderr empty, got {:?}",
+        String::from_utf8_lossy(&text.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&text.stdout);
+    assert!(stdout.contains("canonical:"), "stdout was {stdout:?}");
+    assert!(stdout.contains("flags:"), "stdout was {stdout:?}");
 
     let json = run(&["parse", "0 * * * *", "--format", "json"]);
-    assert_eq!(status(&json), Some(7));
-    assert!(
-        json.stderr.is_empty(),
-        "JSON mode must keep stderr empty, got {:?}",
-        json.stderr
-    );
+    assert_eq!(status(&json), Some(0));
+    assert!(json.stderr.is_empty(), "JSON mode must keep stderr empty");
     let doc: serde_json::Value =
-        serde_json::from_slice(&json.stdout).expect("the stub error must be JSON");
-    assert_eq!(doc["error"]["code"], "E901");
-    assert_eq!(doc["error"]["name"], "INTERNAL_INVARIANT");
-    let message = doc["error"]["message"]
-        .as_str()
-        .expect("the error message is a string");
-    assert!(message.contains("the parser is not connected in this build"));
+        serde_json::from_slice(&json.stdout).expect("the parse document must be JSON");
+    assert_eq!(doc["ok"], true);
+    assert_eq!(doc["ir"]["trigger"], "calendar");
+    assert_eq!(doc["ir"]["day"]["combine"], "and");
+    assert_eq!(doc["ir"]["minutes"][0], 0);
+    assert_eq!(doc["ir"]["flags"]["min"], "0");
+    assert_eq!(doc["diagnostics"].as_array().map(Vec::len), Some(0));
 }

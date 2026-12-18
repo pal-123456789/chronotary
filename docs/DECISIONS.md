@@ -148,5 +148,11 @@ repository README measures its own via docs-check, R-6).
 - `T-02-030` is now a proptest over valid vixie IRs: `to_dialect_text` either returns a
   `RenderError` or re-parses to the same canonical key. The `missing_tests.py 02` report
   shows 31 of 32 committed ids found (only T-02-006).
+- `Schedule`'s P-003 `Serialize` derive is replaced by a manual implementation of the
+  MOD-02 §5 `ir` object (`trigger`, `seconds`, `minutes`, `hours`, `day`, `months`, `years`,
+  `flags`). The IR JSON is the parse/v1 `ir` shape, not the raw `Schedule` fields.
+  Macro flag strings come from the canonical expansion text because the field spans point
+  into the expansion, not into `@daily`. `Trigger::Reboot` serializes as
+  `{"trigger":"reboot"}`; `Anchored`/`Once` carry their period/local.
 - The `parse` command and the 40 EC-VIX/LEX fixture rows are the second half of P-005; they
   are connected after the P-004B CLI shell is merged.

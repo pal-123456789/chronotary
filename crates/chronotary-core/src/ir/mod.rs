@@ -146,7 +146,6 @@ pub struct CalendarSpec {
 
 /// A complete schedule.
 #[derive(Clone, Debug, PartialEq, Eq)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize))]
 pub struct Schedule {
     /// Dialect.
     pub dialect: Dialect,
@@ -361,5 +360,305 @@ mod tests {
             weekday_from_dialect(Dialect::Quartz, 1).map(Weekday::number),
             Some(7)
         );
+    }
+}
+
+#[cfg(feature = "serde")]
+mod serde_impl {
+    use super::{
+        Bits7, Bits12, Bits31, DayCombine, DayRule, DomItem, DowItem, FieldOrigin,
+        NearestWeekdayBase, Schedule, SyntaxFlags, Trigger, Weekday, YearSpec,
+    };
+    use crate::dialect::Dialect;
+    use serde::ser::{Serialize, SerializeStruct, Serializer};
+
+    fn weekday_name(day: Weekday) -> &'static str {
+        match day {
+            Weekday::Mon => "mon",
+            Weekday::Tue => "tue",
+            Weekday::Wed => "wed",
+            Weekday::Thu => "thu",
+            Weekday::Fri => "fri",
+            Weekday::Sat => "sat",
+            Weekday::Sun => "sun",
+        }
+    }
+
+    fn field_text(source: &str, origin: &FieldOrigin) -> String {
+        source
+            .get(
+                usize::try_from(origin.text.start).unwrap_or(0)
+                    ..usize::try_from(origin.text.end).unwrap_or(0),
+            )
+            .unwrap_or("")
+            .to_string()
+    }
+
+    #[derive(serde::Serialize)]
+    struct IrFlags {
+        min: String,
+        hour: String,
+        dom: String,
+        dow: String,
+    }
+
+    impl IrFlags {
+        fn new(flags: &SyntaxFlags, source: &str, macro_fields: Option<&[String]>) -> Self {
+            let text = |origin: &FieldOrigin, index: usize| -> String {
+                if let Some(fields) = macro_fields {
+                    fields.get(index).cloned().unwrap_or_default()
+                } else {
+                    field_text(source, origin)
+                }
+            };
+            Self {
+                min: text(&flags.min, 0),
+                hour: text(&flags.hour, 1),
+                dom: text(&flags.dom, 2),
+                dow: text(&flags.dow, 4),
+            }
+        }
+    }
+
+    enum IrDaysValue {
+        Star,
+        Numbers(Vec<u8>),
+        Names(Vec<&'static str>),
+    }
+
+    impl IrDaysValue {
+        fn from31(bits: Bits31) -> Self {
+            if bits == Bits31::full() {
+                Self::Star
+            } else {
+                Self::Numbers(bits.iter().collect())
+            }
+        }
+
+        fn from7(bits: Bits7) -> Self {
+            if bits == Bits7::full() {
+                Self::Star
+            } else {
+                Self::Names(
+                    bits.iter()
+                        .filter_map(Weekday::from_iso)
+                        .map(weekday_name)
+                        .collect(),
+                )
+            }
+        }
+    }
+
+    impl Serialize for IrDaysValue {
+        fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+            match self {
+                Self::Star => serializer.serialize_str("*"),
+                Self::Numbers(values) => serde::Serialize::serialize(values, serializer),
+                Self::Names(values) => serde::Serialize::serialize(values, serializer),
+            }
+        }
+    }
+
+    struct IrNearest(NearestWeekdayBase);
+
+    impl Serialize for IrNearest {
+        fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+            match self.0 {
+                NearestWeekdayBase::Day(day) => {
+                    let mut state = serializer.serialize_struct("NearestWeekday", 1)?;
+                    state.serialize_field("day", &day)?;
+                    state.end()
+                }
+                NearestWeekdayBase::LastMinus(offset) => {
+                    let mut state = serializer.serialize_struct("NearestWeekday", 1)?;
+                    state.serialize_field("last_minus", &offset)?;
+                    state.end()
+                }
+            }
+        }
+    }
+
+    enum IrDomItem {
+        Days(Bits31),
+        Last(u8),
+        NearestWeekday(NearestWeekdayBase),
+    }
+
+    impl From<&DomItem> for IrDomItem {
+        fn from(item: &DomItem) -> Self {
+            match item {
+                DomItem::Days(bits) => Self::Days(*bits),
+                DomItem::Last { offset } => Self::Last(*offset),
+                DomItem::NearestWeekday(base) => Self::NearestWeekday(*base),
+            }
+        }
+    }
+
+    impl Serialize for IrDomItem {
+        fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+            match self {
+                Self::Days(bits) => {
+                    let value = IrDaysValue::from31(*bits);
+                    let mut state = serializer.serialize_struct("DomItem", 1)?;
+                    state.serialize_field("days", &value)?;
+                    state.end()
+                }
+                Self::Last(offset) => {
+                    let mut state = serializer.serialize_struct("DomItem", 1)?;
+                    state.serialize_field("last", offset)?;
+                    state.end()
+                }
+                Self::NearestWeekday(base) => {
+                    let mut state = serializer.serialize_struct("DomItem", 1)?;
+                    state.serialize_field("nearest_weekday", &IrNearest(*base))?;
+                    state.end()
+                }
+            }
+        }
+    }
+
+    enum IrDowItem {
+        Days(Bits7),
+        Last(Weekday),
+        Nth(Weekday, u8),
+    }
+
+    impl From<&DowItem> for IrDowItem {
+        fn from(item: &DowItem) -> Self {
+            match item {
+                DowItem::Days(bits) => Self::Days(*bits),
+                DowItem::Last(day) => Self::Last(*day),
+                DowItem::Nth(day, n) => Self::Nth(*day, *n),
+            }
+        }
+    }
+
+    impl Serialize for IrDowItem {
+        fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+            match self {
+                Self::Days(bits) => {
+                    let value = IrDaysValue::from7(*bits);
+                    let mut state = serializer.serialize_struct("DowItem", 1)?;
+                    state.serialize_field("days", &value)?;
+                    state.end()
+                }
+                Self::Last(day) => {
+                    let mut state = serializer.serialize_struct("DowItem", 1)?;
+                    state.serialize_field("last", weekday_name(*day))?;
+                    state.end()
+                }
+                Self::Nth(day, n) => {
+                    let mut state = serializer.serialize_struct("DowItem", 1)?;
+                    state.serialize_field("nth", &(weekday_name(*day), *n))?;
+                    state.end()
+                }
+            }
+        }
+    }
+
+    struct IrCombine(DayCombine);
+
+    impl Serialize for IrCombine {
+        fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+            serializer.serialize_str(match self.0 {
+                DayCombine::Or => "or",
+                DayCombine::And => "and",
+                DayCombine::DomOnly => "dom_only",
+                DayCombine::DowOnly => "dow_only",
+            })
+        }
+    }
+
+    #[derive(serde::Serialize)]
+    struct IrDay {
+        combine: IrCombine,
+        dom: Vec<IrDomItem>,
+        dow: Vec<IrDowItem>,
+    }
+
+    impl IrDay {
+        fn new(day: &DayRule) -> Self {
+            Self {
+                combine: IrCombine(day.combine),
+                dom: day.dom.iter().map(IrDomItem::from).collect(),
+                dow: day.dow.iter().map(IrDowItem::from).collect(),
+            }
+        }
+    }
+
+    struct IrMonths(Bits12);
+
+    impl Serialize for IrMonths {
+        fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+            if self.0 == Bits12::full() {
+                serializer.serialize_str("*")
+            } else {
+                let values: Vec<u8> = self.0.iter().collect();
+                serde::Serialize::serialize(&values, serializer)
+            }
+        }
+    }
+
+    struct IrYears<'a>(&'a YearSpec);
+
+    impl Serialize for IrYears<'_> {
+        fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+            match self.0 {
+                YearSpec::Any => serializer.serialize_str("*"),
+                YearSpec::Set(years) => serde::Serialize::serialize(years, serializer),
+            }
+        }
+    }
+
+    impl Serialize for Schedule {
+        fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+            match &self.trigger {
+                Trigger::Calendar(calendar) => {
+                    let macro_fields = if self.flags.macro_name.is_some() {
+                        super::to_text::to_dialect_text(self, Dialect::Vixie)
+                            .ok()
+                            .map(|text| {
+                                text.split_ascii_whitespace()
+                                    .map(str::to_string)
+                                    .collect::<Vec<_>>()
+                            })
+                    } else {
+                        None
+                    };
+                    let mut state = serializer.serialize_struct("Ir", 8)?;
+                    state.serialize_field("trigger", "calendar")?;
+                    state
+                        .serialize_field("seconds", &calendar.seconds.iter().collect::<Vec<_>>())?;
+                    state
+                        .serialize_field("minutes", &calendar.minutes.iter().collect::<Vec<_>>())?;
+                    state.serialize_field("hours", &calendar.hours.iter().collect::<Vec<_>>())?;
+                    state.serialize_field("day", &IrDay::new(&calendar.day))?;
+                    state.serialize_field("months", &IrMonths(calendar.months))?;
+                    state.serialize_field("years", &IrYears(&calendar.years))?;
+                    state.serialize_field(
+                        "flags",
+                        &IrFlags::new(&self.flags, &self.source, macro_fields.as_deref()),
+                    )?;
+                    state.end()
+                }
+                Trigger::Reboot => {
+                    let mut state = serializer.serialize_struct("Ir", 1)?;
+                    state.serialize_field("trigger", "reboot")?;
+                    state.end()
+                }
+                Trigger::Anchored { period_seconds } => {
+                    let mut state = serializer.serialize_struct("Ir", 2)?;
+                    state.serialize_field("trigger", "anchored")?;
+                    state.serialize_field("period_seconds", period_seconds)?;
+                    state.end()
+                }
+                Trigger::Once { local } => {
+                    let mut state = serializer.serialize_struct("Ir", 2)?;
+                    state.serialize_field("trigger", "once")?;
+                    state.serialize_field("local", local)?;
+                    state.end()
+                }
+            }
+        }
     }
 }

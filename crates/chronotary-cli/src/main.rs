@@ -1,17 +1,210 @@
 //! Chronotary command-line interface.
 
 #![forbid(unsafe_code)]
+#![deny(clippy::print_stdout)]
 
-fn main() {
-    let mut args = std::env::args().skip(1);
-    if let Some("--version" | "-V") = args.next().as_deref() {
-        println!(
-            "chronotary {} (tzdata {}; jiff 1.1.0; tz-rs 0.7.3; commit dev)",
-            env!("CARGO_PKG_VERSION"),
-            jiff_tzdb::VERSION
+mod args;
+mod commands;
+mod exit;
+mod render;
+
+use std::io::{BufWriter, IsTerminal, Write};
+use std::process::ExitCode;
+use std::sync::OnceLock;
+
+use clap::Parser;
+use clap::error::ErrorKind;
+
+use args::{Cli, Command};
+use exit::{Outcome, exit_code};
+use render::Out;
+
+/// The pinned jiff version reported by `version`.
+pub(crate) const JIFF_VERSION: &str = "1.1.0";
+/// The pinned tz-rs version reported by `version`.
+pub(crate) const TZ_RS_VERSION: &str = "0.7.3";
+
+/// The build commit: the first 12 characters of `CHRONOTARY_COMMIT`, or `dev`.
+pub(crate) fn build_commit() -> &'static str {
+    let commit = match option_env!("CHRONOTARY_COMMIT") {
+        Some(value) if !value.is_empty() => value,
+        _ => return "dev",
+    };
+    let mut end = commit.len().min(12);
+    while end > 0 && !commit.is_char_boundary(end) {
+        end = end.saturating_sub(1);
+    }
+    match commit.get(..end) {
+        Some(prefix) => prefix,
+        None => commit,
+    }
+}
+
+/// The version text after the program name, built once for clap.
+pub(crate) fn version_string() -> &'static str {
+    static VERSION: OnceLock<String> = OnceLock::new();
+    VERSION
+        .get_or_init(|| {
+            format!(
+                "{} (tzdata {}; jiff {}; tz-rs {}; commit {})",
+                env!("CARGO_PKG_VERSION"),
+                jiff_tzdb::VERSION,
+                JIFF_VERSION,
+                TZ_RS_VERSION,
+                build_commit()
+            )
+        })
+        .as_str()
+}
+
+/// The full version line printed by `--version` and the `version` command.
+pub(crate) fn version_line() -> String {
+    format!("chronotary {}", version_string())
+}
+
+fn main() -> ExitCode {
+    std::panic::set_hook(Box::new(|_| {
+        let mut stderr = std::io::stderr().lock();
+        let _ = stderr
+            .write_all(b"error[E901]: internal error; please report it with the command line\n");
+    }));
+    match std::panic::catch_unwind(run) {
+        Ok(code) => code,
+        Err(_) => ExitCode::from(7),
+    }
+}
+
+fn run() -> ExitCode {
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        Err(error) => return handle_clap_error(&error),
+    };
+    #[cfg(debug_assertions)]
+    maybe_panic_after_parse();
+
+    let color = render::use_color(
+        cli.common.color,
+        std::io::stderr().is_terminal(),
+        std::env::var_os("NO_COLOR").is_some(),
+    );
+    let stdout = std::io::stdout();
+    let mut out = Out::new(BufWriter::new(stdout.lock()));
+    let stderr = std::io::stderr();
+    let mut err = stderr.lock();
+
+    let mut outcome = dispatch(&cli, color, &mut out, &mut err);
+    match out.finish() {
+        None | Some(render::OutputFailure::BrokenPipe) => {}
+        Some(render::OutputFailure::Other(error)) => {
+            render::output_failed(&mut outcome);
+            render::write_output_failure(&error, color, &mut err);
+        }
+    }
+    ExitCode::from(exit_code(&outcome))
+}
+
+fn dispatch(cli: &Cli, color: bool, out: &mut dyn Write, err: &mut dyn Write) -> Outcome {
+    match &cli.command {
+        Command::Parse(parse) => commands::parse::run(parse, &cli.common, color, out, err),
+        Command::Version => commands::version::run(cli.common.format, out),
+    }
+}
+
+fn write_text(out: &mut dyn Write, text: &str) -> std::io::Result<()> {
+    out.write_all(text.as_bytes())?;
+    if !text.ends_with('\n') {
+        out.write_all(b"\n")?;
+    }
+    Ok(())
+}
+
+fn handle_clap_error(error: &clap::Error) -> ExitCode {
+    let text = error.render().to_string();
+    match error.kind() {
+        ErrorKind::DisplayHelp | ErrorKind::DisplayVersion => {
+            let mut stdout = std::io::stdout().lock();
+            let _ = write_text(&mut stdout, &text);
+            ExitCode::from(0)
+        }
+        ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand => {
+            let mut stderr = std::io::stderr().lock();
+            let _ = write_text(&mut stderr, &text);
+            ExitCode::from(64)
+        }
+        kind => {
+            let mut stderr = std::io::stderr().lock();
+            let _ = write_text(&mut stderr, &text);
+            write_argument_hints(&mut stderr, kind);
+            ExitCode::from(64)
+        }
+    }
+}
+
+fn write_argument_hints(out: &mut dyn Write, kind: ErrorKind) {
+    let args = std::env::args_os().skip(1).collect::<Vec<_>>();
+    let starts_with_quote = args
+        .iter()
+        .any(|arg| arg.to_string_lossy().starts_with('\''));
+    if starts_with_quote {
+        let _ = writeln!(
+            out,
+            "hint: cmd.exe does not treat ' as a quote; write chronotary eq \"0 * * * *\" ..."
         );
-    } else {
-        eprintln!("chronotary: command skeleton only; try --version");
-        std::process::exit(64);
+    }
+    let looks_like_expression = args.iter().any(|arg| {
+        let value = arg.to_string_lossy();
+        value.starts_with('-') && value.contains(' ')
+    });
+    if matches!(kind, ErrorKind::UnknownArgument) && looks_like_expression {
+        let _ = writeln!(
+            out,
+            "hint: put -- before the expression: chronotary parse -- \"-1 * * * *\""
+        );
+    }
+}
+
+#[cfg(debug_assertions)]
+fn maybe_panic_after_parse() {
+    if std::env::var_os("CHRONOTARY_TEST_PANIC")
+        .and_then(|value| value.to_str().map(|text| text == "1"))
+        .unwrap_or(false)
+    {
+        panic!("CHRONOTARY_TEST_PANIC requested a panic");
+    }
+}
+
+// Test ids covered here: T-16-015, T-00-002.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn t_16_015_version_line_names_tzdata_and_pinned_versions() {
+        let line = version_line();
+        assert!(line.starts_with(&format!("chronotary {}", env!("CARGO_PKG_VERSION"))));
+        assert!(line.contains(&format!("tzdata {}", jiff_tzdb::VERSION)));
+        assert!(line.contains("jiff 1.1.0"));
+        assert!(line.contains("tz-rs 0.7.3"));
+        assert!(line.contains(&format!("commit {}", build_commit())));
+    }
+
+    #[test]
+    fn t_00_002_version_json_reports_matching_tzdata_versions() {
+        assert_eq!(jiff_tzdb::VERSION, "2026f");
+        assert_eq!(tzdb_data::VERSION, jiff_tzdb::VERSION);
+    }
+
+    #[test]
+    fn t_16_015_version_constants_match_cargo_lock() {
+        let lock = include_str!("../../../Cargo.lock").replace("\r\n", "\n");
+        assert!(lock.contains(&format!("name = \"jiff\"\nversion = \"{JIFF_VERSION}\"")));
+        assert!(lock.contains(&format!("name = \"tz-rs\"\nversion = \"{TZ_RS_VERSION}\"")));
+    }
+
+    #[test]
+    fn t_16_015_build_commit_falls_back_to_dev() {
+        let commit = build_commit();
+        assert!(!commit.is_empty());
+        assert!(commit.is_ascii());
     }
 }

@@ -43,3 +43,12 @@ and the actual output is recorded here. A cut row removes its items from the gat
   P-013), T-01-074's `eq`-side half (P-008), T-03-024/026/027/036 (ST-4, P-010),
   T-03-050..054/060/061 (P-010), T-03-064..066 (P-007/P-018), T-03-067/069 (P-010) and
   T-03-062/075 (P-017).
+
+## P-007 — calendar math (CK-07)
+
+- **CK-07-1 (G-03):** `cargo test -p chronotary-core cal --locked` — 45 passed, 0 failed,
+  0 ignored, 130 filtered out. EC-CAL-004's 688 (Friday the 13th per cycle) is asserted by
+  `t_07_004_friday_the_thirteenth_is_the_most_common_thirteenth`.
+- **CK-07-2:** deferred per A-52 R-2 to the prompt where `rare` exists; the P0 half is
+  already proven by T-07-005 (29 Februaries total 97 per 400 years) and T-07-010.
+- **CK-07-3:** `cargo bench` has no gate before OD-08 (A-52 R-2); not run at P-007.

@@ -221,3 +221,25 @@ repository README measures its own via docs-check, R-6).
   is unchanged and the conflict still needs a plan ruling.
 - `fixtures/edge/parse.toml` now has 46 rows: the original 40 plus EC-VIX-042 and
   EC-POSIX-001..005. All rows pass the CLI parse driver.
+
+### P-007 — calendar math (MOD-07)
+
+- `cal/` is `mod.rs` (re-exports only), `civil.rs`, `cycle.rs`, `dayrule.rs`, `dayset.rs`
+  (MOD-00 §4, A-28). The module is `pub(crate)`; the §6 public API is unchanged.
+- Civil math is Hinnant's algorithm with explicit floor division. On Rust 1.98 the const
+  evaluation rules do not allow `From`, `TryFrom` or `Option::unwrap_or` in `const fn`, so
+  the public `const fn`s use widening casts and a private `or_zero` const helper; arithmetic
+  is `checked_*`/`saturating_*` throughout.
+- `DaySetCache` is keyed by `ir::canon::day_key`, a canonical byte key that reuses the IR
+  day-field encoding (`combine`, normalised DOM/DOW items) plus the month bits. Years are
+  not in the key: a cycle `DaySet` does not depend on them, and `YearSpec::Set` uses
+  `days_in_span(rule, months, years)` instead. The cache is bounded at eight entries, LRU
+  by move-to-front, and no cache iteration reaches output.
+- **MOD-07 §18.4 W5 disagrees with §18.3 A.** W5 prints
+  `MonthInfo{start: 9833, year_off: 26, month: 2, len: 28, w1: 1}` for February 2027, but
+  §18.3 A defines `year_off = y - 2000`, and the March-first loop has `y = 2027` for that
+  month, so `year_off` is **27** (`2027 - 2000`). The other W5 fields (`start 9833`, `w1 1`)
+  identify February 2027; February 2026 has `start 9468`, `w1 7`. The table and test use 27.
+  Smallest plan fix: change W5's `year_off: 26` to `27`.
+- CK-07-2 and CK-07-3 are deferred per A-52 R-2 (recorded in docs/GATES.md): `rare` is not
+  built yet, and `cargo bench` has no gate before OD-08.

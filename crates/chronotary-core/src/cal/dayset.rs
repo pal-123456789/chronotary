@@ -2,7 +2,8 @@
 
 use std::sync::Arc;
 
-use super::cycle::{self, CYCLE_DAYS};
+use super::civil::{days_from_civil, month_len, weekday_iso};
+use super::cycle::{self, CYCLE_DAYS, MonthInfo};
 use super::dayrule::month_mask;
 use crate::ir::canon::day_key;
 use crate::ir::{Bits12, CanonicalKey, DayRule};
@@ -402,6 +403,39 @@ impl Default for DaySetCache {
     }
 }
 
+/// The sorted unix days matched by `rule` inside `months` for exactly the listed `years`.
+///
+/// Years are sorted and deduplicated first, so the result is always sorted.
+pub(crate) fn days_in_span(rule: &DayRule, months: Bits12, years: &[u16]) -> Vec<i64> {
+    let mut sorted_years: Vec<u16> = years.to_vec();
+    sorted_years.sort_unstable();
+    sorted_years.dedup();
+    let mut days = Vec::new();
+    for year in sorted_years {
+        let year_number = i32::from(year);
+        for month in 1u8..=12 {
+            if !months.contains(month) {
+                continue;
+            }
+            let first = days_from_civil(year_number, month, 1);
+            let info = MonthInfo {
+                start: 0,
+                year_off: 0,
+                month,
+                len: month_len(year_number, month),
+                w1: weekday_iso(first),
+            };
+            let mask = month_mask(rule, &info);
+            for day in 1u8..=info.len {
+                if mask.checked_shr(u32::from(day)).unwrap_or(0) & 1 == 1 {
+                    days.push(days_from_civil(year_number, month, day));
+                }
+            }
+        }
+    }
+    days
+}
+
 // Test ids covered here: T-07-004 T-07-005 T-07-006 T-07-007 T-07-009 T-07-010 T-07-012 T-07-013
 // T-07-014 T-07-023 T-07-024 T-07-027 T-07-028 T-07-029 T-07-030 T-07-031 T-07-036 T-07-037.
 #[cfg(test)]
@@ -410,7 +444,8 @@ mod tests {
 
     use super::{CACHE_CAPACITY, PAYLOAD_BITS, WORDS};
     use crate::cal::{
-        CYCLE_DAYS, DaySet, DaySetCache, civil_from_days, cycle_day, days_from_civil, unix_day_of,
+        CYCLE_DAYS, DaySet, DaySetCache, civil_from_days, cycle_day, days_from_civil, days_in_span,
+        unix_day_of,
     };
     use crate::ir::canon::day_key;
     use crate::ir::{
@@ -908,6 +943,48 @@ mod tests {
         let kept = cache.get_or_build(&rules[4], Bits12::full());
         assert!(Arc::ptr_eq(&sets[4], &kept));
         assert_eq!(cache.entries.len(), CACHE_CAPACITY);
+    }
+
+    /// The finite-span list must sort years, drop duplicates and use only the listed years.
+    #[test]
+    fn days_in_span_lists_only_the_listed_years_in_order() {
+        let day = rule(
+            DayCombine::DomOnly,
+            vec![DomItem::Days(bits31(&[1]))],
+            Vec::new(),
+        );
+        let january = bits12(&[1]);
+        let days = days_in_span(&day, january, &[2199, 1970, 2000]);
+        assert_eq!(
+            days,
+            vec![
+                days_from_civil(1970, 1, 1),
+                days_from_civil(2000, 1, 1),
+                days_from_civil(2199, 1, 1),
+            ]
+        );
+        let duplicated = days_in_span(&day, january, &[1970, 1970, 2199]);
+        assert_eq!(
+            duplicated,
+            vec![days_from_civil(1970, 1, 1), days_from_civil(2199, 1, 1)]
+        );
+        assert!(days_in_span(&day, january, &[]).is_empty());
+    }
+
+    /// A finite span over 2096..=2104 must list the two leap days that the day set reports.
+    #[test]
+    fn days_in_span_matches_the_leap_day_window() {
+        let day = rule(
+            DayCombine::DomOnly,
+            vec![DomItem::Days(bits31(&[29]))],
+            Vec::new(),
+        );
+        let years: Vec<u16> = (2096..=2104).collect();
+        let days = days_in_span(&day, bits12(&[2]), &years);
+        assert_eq!(
+            days,
+            vec![days_from_civil(2096, 2, 29), days_from_civil(2104, 2, 29),]
+        );
     }
 
     // The independent oracle below never calls `dayrule` or `civil`: it counts days from

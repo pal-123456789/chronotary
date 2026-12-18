@@ -33,6 +33,7 @@ mod dialect_vixie;
 )]
 pub(crate) mod cal;
 
+pub mod certify;
 pub mod dialect;
 pub mod error;
 pub mod escape;
@@ -46,6 +47,7 @@ pub mod tz;
 pub(crate) mod cursor;
 pub(crate) mod field;
 
+pub use certify::{Certifier, CertifyError};
 pub use dialect::{Dialect, ParseOptions, Runtime, parse};
 pub use error::{
     Code, CodeInfo, Diagnostic, Diagnostics, ErrorCode, ExitClass, Severity, Side, WarningCode,

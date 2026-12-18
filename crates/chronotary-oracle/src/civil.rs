@@ -110,4 +110,14 @@ mod tests {
         }
         assert_eq!(rows, 40, "fixture must hold 40 dates");
     }
+
+    /// The 400-year block walk must land exactly on the 2369/2370 block boundary.
+    /// EC-ORA-027
+    #[test]
+    fn t_11_042_civil_handles_the_146097_day_block_boundary() {
+        assert_eq!(civil(146_096), (2369, 12, 31));
+        assert_eq!(civil(146_097), (2370, 1, 1));
+        assert_eq!(unix_day(2369, 12, 31), 146_096);
+        assert_eq!(unix_day(2370, 1, 1), 146_097);
+    }
 }

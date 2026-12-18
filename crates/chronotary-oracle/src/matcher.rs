@@ -101,7 +101,7 @@ fn weekday_of(first_weekday: u8, day: i64) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::matches;
-    use crate::model::{OCombine, ODow, OracleSchedule};
+    use crate::model::{OCombine, ODom, ODow, OracleSchedule};
 
     /// A fifth-weekday rule must not fire in a month that has only four such weekdays.
     /// EC-ORA-012
@@ -131,6 +131,39 @@ mod tests {
                 matches(&schedule, 2025, 3, day, 0, 0, 0),
                 day == 31,
                 "2025-03-{day}"
+            );
+        }
+    }
+
+    /// The nearest-weekday scan must pick Monday 3 Feb 2025 for 1W and Friday 26 Feb 2027 for LW.
+    /// EC-ORA-034
+    #[test]
+    fn t_11_049_nearest_weekday_scan_matches_the_hand_derivations() {
+        let schedule = |rule: ODom| OracleSchedule {
+            seconds: vec![0],
+            minutes: vec![0],
+            hours: vec![0],
+            months: vec![2],
+            dom: vec![rule],
+            dow: vec![],
+            combine: OCombine::DomOnly,
+            years: None,
+            wildcard_class: false,
+        };
+        let first = schedule(ODom::NearestWeekday(1));
+        for day in 1..=28 {
+            assert_eq!(
+                matches(&first, 2025, 2, day, 0, 0, 0),
+                day == 3,
+                "1W in February 2025 lands on {day}"
+            );
+        }
+        let last = schedule(ODom::NearestWeekdayLastMinus(0));
+        for day in 1..=28 {
+            assert_eq!(
+                matches(&last, 2027, 2, day, 0, 0, 0),
+                day == 26,
+                "LW in February 2027 lands on {day}"
             );
         }
     }

@@ -8,11 +8,20 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+pub mod adapter;
 pub mod civil;
+pub mod explain;
 pub mod matcher;
 pub mod model;
+pub mod rows;
+pub mod step;
+pub mod zone;
 
+pub use explain::explain_at;
 pub use model::{OCombine, ODom, ODow, OZone, OracleError, OracleSchedule};
+pub use rows::{FoldPolicy, GapPolicy, PolicyRow, ROWS};
+pub use step::{fire_set, fires_at};
+pub use zone::{ZoneCache, offset_at};
 
 /// The tz database release the oracle is built and tested against.
 pub const TZDATA_VERSION: &str = "2026f";

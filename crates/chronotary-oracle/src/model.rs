@@ -72,7 +72,7 @@ pub enum OZone {
 }
 
 /// Why the oracle could not answer a question.
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum OracleError {
     /// The named zone is not in the bundled database.
     #[error("unknown zone {0}")]

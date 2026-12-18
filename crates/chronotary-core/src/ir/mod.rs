@@ -238,7 +238,7 @@ impl Schedule {
     }
 }
 
-// Test ids covered here: T-02-007 T-02-008 T-02-033.
+// Test ids covered here: T-02-007 T-02-008 T-02-033 T-02-035.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -352,5 +352,14 @@ mod tests {
                 Some((iso % 7) + 1)
             );
         }
+    }
+
+    /// Quartz numbers Sunday as 1, which the IR stores as ISO day 7.
+    #[test]
+    fn t_02_035_quartz_weekday_one_is_iso_sunday() {
+        assert_eq!(
+            weekday_from_dialect(Dialect::Quartz, 1).map(Weekday::number),
+            Some(7)
+        );
     }
 }

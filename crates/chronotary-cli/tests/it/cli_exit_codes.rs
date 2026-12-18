@@ -142,8 +142,9 @@ fn bad_unicode_argument() -> OsString {
 
 #[cfg(unix)]
 fn bad_unicode_argument() -> OsString {
+    use std::ffi::OsStr;
     use std::os::unix::ffi::OsStrExt;
-    OsStrExt::from_bytes(b"\xFF".as_slice()).to_os_string()
+    OsStr::from_bytes(b"\xFF").to_os_string()
 }
 
 #[cfg(not(any(unix, windows)))]

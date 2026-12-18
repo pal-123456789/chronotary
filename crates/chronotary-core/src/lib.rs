@@ -24,6 +24,7 @@
 pub mod dialect;
 pub mod error;
 pub mod escape;
+pub(crate) mod hint;
 pub mod ir;
 pub mod limits;
 pub mod precheck;

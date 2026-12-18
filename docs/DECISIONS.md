@@ -93,3 +93,20 @@ repository README measures its own via docs-check, R-6).
   is reached. `Reboot` is kind 1; `Anchored` is kind 2 followed by its period.
 - `missing_tests.py 02` shows 17 of 32 committed ids found: the rest are S4 (P-003B) and
   T-02-006 (P-005). The P-003 check is `cargo test -p chronotary-core ir`.
+
+### P-004 — typo, lookalike and dialect hints
+
+- `hint.rs` implements the bounded Damerau-Levenshtein distance, the month/day
+  candidate tables (three-letter and full names), wrong-field detection, lookalike digit
+  repair, `H:MM` repair, Quartz dialect guessing and the Jenkins `H` marker. All lookups
+  cap input at 64 characters and the distance at 3; there is no quadratic blow-up.
+- `Cursor::read_name` accepts only the three-letter names. A wrong-field name gets the
+  field hint first; otherwise the unique nearest candidate (distance <= 2) becomes the
+  uppercase hint. Full names are hint candidates only, not accepted spellings.
+- T-01-020..026, 065 and 068..071 are unit-tested; T-01-022/023/026/071 also run through
+  `Cursor::read_name`. The full parser paths for E006/E020/E040 are P-005.
+- `hint.rs` carries a temporary `#[expect(dead_code)]` for the parser/zone consumers
+  (P-005 and P-016); remove it when those callers land.
+- The CLI caret renderer (MOD-01 S5) is part of P-004B and is not in this commit.
+- `missing_tests.py 01` shows 35 of 44 committed ids found; the remaining nine are P-005
+  (T-01-027/028, 030..050, 063, 066/067, 072/073/074).

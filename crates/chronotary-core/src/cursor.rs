@@ -159,19 +159,27 @@ impl<'a> Cursor<'a> {
                 return Ok(Some((kind.name_base.saturating_add(offset), span)));
             }
         }
-        Err(Diagnostic::new(ErrorCode::BadName)
+        let hint = crate::hint::wrong_field_hint(token, kind.name)
+            .map(str::to_string)
+            .or_else(|| crate::hint::nearest_name(token, kind.name).map(str::to_ascii_uppercase));
+        let diagnostic = Diagnostic::new(ErrorCode::BadName)
             .span(span)
             .arg("name", token)
             .arg("field", kind.name)
-            .echo(self.input))
+            .echo(self.input);
+        if let Some(hint) = hint {
+            Err(diagnostic.hint(hint))
+        } else {
+            Err(diagnostic)
+        }
     }
 }
 
-// Test ids covered here: T-01-016 T-01-017.
+// Test ids covered here: T-01-016 T-01-017 T-01-022 T-01-023 T-01-026 T-01-071.
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::field::{MINUTE, STEP};
+    use crate::field::{DOW, MINUTE, MONTH, STEP};
 
     #[test]
     fn eleven_digits_are_e008() {
@@ -243,5 +251,39 @@ mod tests {
             .expect("jan is a month")
             .expect("a name is present");
         assert_eq!(value.0, 1);
+    }
+
+    #[test]
+    fn t_01_022_janaury_gets_jan_hint() {
+        let error = Cursor::new("janaury", 0)
+            .read_name(&MONTH)
+            .expect_err("janaury is not a three-letter month");
+        assert_eq!(error.code, ErrorCode::BadName.into());
+        assert_eq!(error.hint.as_deref(), Some("JAN"));
+    }
+
+    #[test]
+    fn t_01_023_ju_tie_has_no_hint() {
+        let error = Cursor::new("ju", 0)
+            .read_name(&MONTH)
+            .expect_err("ju is not a month");
+        assert_eq!(error.hint, None);
+    }
+
+    #[test]
+    fn t_01_026_long_garbage_has_no_hint() {
+        let long = "x".repeat(200);
+        let error = Cursor::new(&long, 0)
+            .read_name(&MONTH)
+            .expect_err("long garbage is not a month");
+        assert_eq!(error.hint, None);
+    }
+
+    #[test]
+    fn t_01_071_thrusday_gets_thu_hint() {
+        let error = Cursor::new("thrusday", 0)
+            .read_name(&DOW)
+            .expect_err("thrusday is not a three-letter day");
+        assert_eq!(error.hint.as_deref(), Some("THU"));
     }
 }

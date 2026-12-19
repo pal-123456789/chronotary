@@ -1,5 +1,5 @@
-# Parse fixtures: 31 EC-VIX rows, 5 EC-MAC rows, 5 EC-LEX rows, 5 EC-POSIX rows.
-# Every row carries evidence and a checkable derivation.
+# Parse fixtures: 31 EC-VIX rows, 5 EC-MAC rows, 5 EC-LEX rows, 5 EC-POSIX rows,
+# 15 EC-GHA rows. Every row carries evidence and a checkable derivation.
 
 [[case]]
 id = "EC-VIX-001"
@@ -461,4 +461,158 @@ dialect = "posix"
 expect = { ok = true }
 derivation = "R-01 D-04: POSIX uses the vixie day rule; neither 1,15 nor 1 starts with *, so the fields combine with Or."
 source = "MOD-03 EC-POSIX-005"
+evidence = "hand"
+
+
+# GitHub Actions rows (MOD-04 S1). EC-GHA-014 is a zone-option row covered in core because
+# the parse fixture driver has no --tz field; EC-GHA-012/013 belong to the P-016 zone hook.
+
+[[case]]
+id = "EC-GHA-001"
+op = "parse"
+expr = "30 5 * * 1-5"
+dialect = "gha"
+expect = { ok = true }
+derivation = "R-02 G7/G8: minute 30, hour 5, Mon-Fri; DOM * sets the star flag so combine is And."
+source = "MOD-04 EC-GHA-001 (T-04-001)"
+evidence = "hand"
+
+[[case]]
+id = "EC-GHA-002"
+op = "parse"
+expr = "20/15 * * * *"
+dialect = "gha"
+expect = { ok = true }
+derivation = "R-02 G9: the documented 20/15 example expands to 20,35,50 (20+15=35, 35+15=50)."
+source = "MOD-04 EC-GHA-002 (T-04-002)"
+evidence = "hand"
+
+[[case]]
+id = "EC-GHA-003"
+op = "parse"
+expr = "0 0 * * 7"
+dialect = "gha"
+expect = { ok = false, code = "E010" }
+derivation = "R-02 G7: day-of-week 7 is outside the documented 0-6 and is E010."
+source = "MOD-04 EC-GHA-003 (T-04-003)"
+evidence = "hand"
+
+[[case]]
+id = "EC-GHA-004"
+op = "parse"
+expr = "@daily"
+dialect = "gha"
+expect = { ok = false, code = "E023" }
+derivation = "R-02 G10: GitHub Actions supports no macros, so @daily is E023."
+source = "MOD-04 EC-GHA-004 (T-04-004)"
+evidence = "hand"
+
+[[case]]
+id = "EC-GHA-005"
+op = "parse"
+expr = "0 0 ? * MON"
+dialect = "gha"
+expect = { ok = false, code = "E020" }
+derivation = "R-02 G8: ? is not one of the documented operators, so it is E020."
+source = "MOD-04 EC-GHA-005 (T-04-005)"
+evidence = "hand"
+
+[[case]]
+id = "EC-GHA-006"
+op = "parse"
+expr = "0 0 L * *"
+dialect = "gha"
+expect = { ok = false, code = "E020" }
+derivation = "R-02 G8: L is not one of the documented operators, so it is E020."
+source = "MOD-04 EC-GHA-006 (T-04-006)"
+evidence = "hand"
+
+[[case]]
+id = "EC-GHA-007"
+op = "parse"
+expr = "0 0 * * * *"
+dialect = "gha"
+expect = { ok = false, code = "E005" }
+derivation = "R-02 G20: GitHub Actions cron has five fields, so six fields is E005."
+source = "MOD-04 EC-GHA-007 (T-04-007)"
+evidence = "hand"
+
+[[case]]
+id = "EC-GHA-008"
+op = "parse"
+expr = "CRON_TZ=UTC 0 0 * * *"
+dialect = "gha"
+expect = { ok = false, code = "E021" }
+derivation = "R-02 G3: GitHub Actions uses the timezone key, so CRON_TZ= is E021 with hint timezone:."
+source = "MOD-04 EC-GHA-008 (T-04-008)"
+evidence = "hand"
+
+[[case]]
+id = "EC-GHA-009"
+op = "parse"
+expr = "0 0 * jan mon"
+dialect = "gha"
+expect = { ok = true }
+derivation = "R-02 G7: month and weekday names are case-insensitive; jan=1 and mon=1."
+source = "MOD-04 EC-GHA-009 (T-04-009)"
+evidence = "hand"
+
+[[case]]
+id = "EC-GHA-010"
+op = "parse"
+expr = "*/1 * * * *"
+dialect = "gha"
+expect = { ok = true }
+derivation = "R-02 G8/G11: */1 is valid step syntax; the 5-minute minimum is a lint, not a parse error."
+source = "MOD-04 EC-GHA-010 (T-04-010)"
+evidence = "hand"
+
+[[case]]
+id = "EC-GHA-011"
+op = "parse"
+expr = "0,3 0 1 1 *"
+dialect = "gha"
+expect = { ok = true }
+derivation = "R-02 G8: 0,3 is a valid minute list; the minimum-interval lint is computed later."
+source = "MOD-04 EC-GHA-011 (T-04-011)"
+evidence = "hand"
+
+[[case]]
+id = "EC-GHA-015"
+op = "parse"
+expr = "0 0 * * SUN-SAT"
+dialect = "gha"
+expect = { ok = true }
+derivation = "R-02 G7: SUN-SAT is the full documented weekday range 0-6."
+source = "MOD-04 EC-GHA-015 (T-04-072)"
+evidence = "hand"
+
+[[case]]
+id = "EC-GHA-016"
+op = "parse"
+expr = "0\t0\t*\t*\t*"
+dialect = "gha"
+expect = { ok = false, code = "E003" }
+derivation = "R-02 G2/G8: GitHub Actions fields are space-separated; TAB is E003 (DIV-GHA-TAB)."
+source = "MOD-04 EC-GHA-016 (T-04-073)"
+evidence = "hand"
+
+[[case]]
+id = "EC-GHA-017"
+op = "parse"
+expr = "*/5 * * * *"
+dialect = "gha"
+expect = { ok = true }
+derivation = "R-02 G11: */5 is valid and exactly the documented 5-minute minimum."
+source = "MOD-04 EC-GHA-017 (T-04-074)"
+evidence = "hand"
+
+[[case]]
+id = "EC-GHA-018"
+op = "parse"
+expr = "*/4 * * * *"
+dialect = "gha"
+expect = { ok = true }
+derivation = "R-02 G11: */4 is valid syntax; the shorter-than-5-minute finding is CP007 later."
+source = "MOD-04 EC-GHA-018 (T-04-075)"
 evidence = "hand"

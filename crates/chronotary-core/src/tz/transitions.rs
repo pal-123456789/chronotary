@@ -134,7 +134,7 @@ impl TransitionCache {
     }
 }
 
-// Test ids covered here: T-08-006 T-08-007 T-08-048.
+// Test ids covered here: T-08-006 T-08-007 T-08-040 T-08-042 T-08-048.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -185,6 +185,62 @@ mod tests {
         let (_, london) = cache_for("Europe/London", from, to);
         assert_eq!(dublin.in_range(from, to), london.in_range(from, to));
         assert!(!dublin.in_range(from, to).is_empty());
+    }
+
+    #[test]
+    /// Every bundled zone's last transition must fall before 2199-12-30.
+    fn t_08_040_every_zone_reaches_the_theorem_two_horizon() {
+        let from = 0i64;
+        let to = crate::cal::days_from_civil(2200, 1, 1)
+            .checked_mul(86_400)
+            .expect("2200 fits");
+        let cutoff = crate::cal::days_from_civil(2199, 12, 30)
+            .checked_mul(86_400)
+            .expect("2199 fits");
+        let database = jiff::tz::TimeZoneDatabase::bundled();
+        let mut zones = 0usize;
+        for name in database.available() {
+            let Some(zone) = ZoneRef::from_bundled_in(&database, name.as_str()) else {
+                continue;
+            };
+            zones += 1;
+            let mut cache = TransitionCache::new(&zone);
+            cache.ensure(&zone, from, to).expect("range is valid");
+            let transitions = cache.in_range(from, to);
+            if let Some(last) = transitions.last() {
+                assert!(
+                    last.at < cutoff,
+                    "{} has a transition at or after 2199-12-30",
+                    name.as_str()
+                );
+            }
+        }
+        assert!(zones > 0, "bundled tzdb is empty");
+    }
+
+    #[test]
+    /// No bundled zone may have a positive gap of four minutes or less from 1970 to 2200.
+    fn t_08_042_no_tiny_positive_gap_exists_in_the_bundled_tzdb() {
+        let from = 0i64;
+        let to = crate::cal::days_from_civil(2200, 1, 1)
+            .checked_mul(86_400)
+            .expect("2200 fits");
+        let database = jiff::tz::TimeZoneDatabase::bundled();
+        for name in database.available() {
+            let Some(zone) = ZoneRef::from_bundled_in(&database, name.as_str()) else {
+                continue;
+            };
+            let mut cache = TransitionCache::new(&zone);
+            cache.ensure(&zone, from, to).expect("range is valid");
+            for transition in cache.in_range(from, to) {
+                let delta = transition.delta();
+                assert!(
+                    delta <= 0 || delta > 4 * 60,
+                    "{} has a {delta}-second gap",
+                    name.as_str()
+                );
+            }
+        }
     }
 
     #[test]

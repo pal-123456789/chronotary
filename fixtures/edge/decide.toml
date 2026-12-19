@@ -41,7 +41,7 @@ now = "2026-12-18T18:00:00Z"
 left = { expr = "0 0 30 2 *", dialect = "vixie", runtime = "cronie" }
 right = { expr = "0 0 31 4 *", dialect = "vixie", runtime = "cronie" }
 expect = { exit = 0, verdict = "equal", evidence_prefix = "exact (period proof;" }
-derivation = "February has at most 29 days and April at most 30, so both day sets are empty; two empty products are equal (Lemma P)"
+derivation = "February has at most 29 days and April at most 30, so both day sets are empty; two empty products are equal (Lemma P, R-05 2.1)"
 source = "hand"
 evidence = "hand"
 
@@ -75,7 +75,7 @@ dialect = "vixie"
 runtime = "cronie"
 now = "2026-12-18T18:00:00Z"
 expect = { never = true }
-derivation = "February never has a 30th day, so the day set is empty and a product with an empty factor is empty (Lemma P)"
+derivation = "February never has a 30th day, so the day set is empty and a product with an empty factor is empty (Lemma P, R-05 2.1)"
 source = "hand"
 evidence = "hand"
 
@@ -90,3 +90,41 @@ expect = { never = false }
 derivation = "vixie DOM and DOW combine with OR; the impossible 30 February is ignored and every Monday in February fires (R-01 §3.2)"
 source = "hand"
 evidence = "hand"
+
+# INN-09 anti-laws: documented runtime quirks pin a "must differ" pair with a
+# certified witness. Evidence is the cited research/specification, never a run.
+[[case]]
+id = "EC-DEC-029"
+op = "eq"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "* * * * 1", dialect = "vixie", runtime = "cronie" }
+right = { expr = "* * 1-31 * 1", dialect = "vixie", runtime = "cronie" }
+expect = { exit = 1, verdict = "not_equal", witness = "2026-12-18T18:00:00Z", certified = true }
+derivation = "AM-01 (R-01 D-02): * * * * 1 requires Monday, while * * 1-31 * 1 ORs DOM 1-31 with DOW 1 because neither day field starts with *, so it fires every day; the first non-Monday minute at or after now (Friday) is 2026-12-18T18:00:00Z, where only the right side fires."
+source = "spec"
+evidence = "spec"
+cites = ["R-01 D-02", "AM-01"]
+
+[[case]]
+id = "EC-DEC-030"
+op = "eq"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "0 * * * *", dialect = "vixie", runtime = "cronie", tz = "America/New_York" }
+right = { expr = "0 0-23 * * *", dialect = "vixie", runtime = "cronie", tz = "America/New_York" }
+expect = { exit = 1, verdict = "not_equal", witness = "2027-11-07T06:00:00Z", certified = true }
+derivation = "AM-02 (R-05 fold table, CIT-CRONIE-04): the minute field starts with *, so the cronie wildcard class fires on both 01:00 passes of the 2027-11-07 fold; 0 0-23 * * * is fixed class and fires only on the first pass, so the second 01:00 EST at 2027-11-07T06:00:00Z differs."
+source = "spec"
+evidence = "spec"
+cites = ["R-05 2.4", "CIT-CRONIE-04", "AM-02"]
+
+[[case]]
+id = "EC-DEC-031"
+op = "eq"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "0 0 9 ? * 1-5", dialect = "quartz", runtime = "quartz" }
+right = { expr = "0 9 * * 1-5", dialect = "vixie", runtime = "cronie" }
+expect = { exit = 1, verdict = "not_equal", witness = "2026-12-20T09:00:00Z", certified = true }
+derivation = "AM-03 (R-03 D-QZ-02): Quartz weekday 1-5 is SUN-THU, so 0 0 9 ? * 1-5 fires on Sunday 2026-12-20 at 09:00Z; vixie 1-5 is MON-FRI, so the paste-looking rewrite differs at 2026-12-20T09:00:00Z."
+source = "spec"
+evidence = "spec"
+cites = ["R-03 D-QZ-02", "AM-03"]

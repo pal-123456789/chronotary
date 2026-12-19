@@ -1,0 +1,92 @@
+# Decision fixtures for the P-008 vertical slice (UTC and fixed offsets only).
+# Every row carries `evidence` (NN-17) and a derivation written before the run.
+
+[[case]]
+id = "EC-DEC-007"
+op = "eq"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "*/15 * * * *", dialect = "vixie", runtime = "cronie" }
+right = { expr = "0,15,30,45 * * * *", dialect = "vixie", runtime = "cronie" }
+expect = { exit = 0, verdict = "equal", evidence_prefix = "exact (period proof;" }
+derivation = "minutes {0,15,30,45} and {0,15,30,45} are equal and both day sets are every day, so Lemma P gives equal (R-05 §2.1)"
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-DEC-008"
+op = "eq"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "0 0 * * 1-5", dialect = "vixie", runtime = "cronie" }
+right = { expr = "0 0 * * MON-FRI", dialect = "vixie", runtime = "cronie" }
+expect = { exit = 0, verdict = "equal", evidence_prefix = "exact (period proof;" }
+derivation = "weekdays 1-5 and MON-FRI map to the same five weekday bits, so the two day sets are equal (R-01 §3.2)"
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-DEC-010"
+op = "eq"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "@daily", dialect = "vixie", runtime = "cronie" }
+right = { expr = "0 0 * * *", dialect = "vixie", runtime = "cronie" }
+expect = { exit = 0, verdict = "equal", evidence_prefix = "exact (period proof;" }
+derivation = "@daily expands to '0 0 * * *' in the vixie macro table, giving identical day and time sets (R-01 §3.1)"
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-DEC-042"
+op = "eq"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "0 0 30 2 *", dialect = "vixie", runtime = "cronie" }
+right = { expr = "0 0 31 4 *", dialect = "vixie", runtime = "cronie" }
+expect = { exit = 0, verdict = "equal", evidence_prefix = "exact (period proof;" }
+derivation = "February has at most 29 days and April at most 30, so both day sets are empty; two empty products are equal (Lemma P)"
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-DEC-043"
+op = "eq"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "0 0 30 2 *", dialect = "vixie", runtime = "cronie" }
+right = { expr = "0 0 * * *", dialect = "vixie", runtime = "cronie" }
+expect = { exit = 1, verdict = "not_equal", witness = "2026-12-19T00:00:00Z", certified = true }
+derivation = "the left product is empty and the right fires daily at 00:00; from 2026-12-18T18:00Z the first right firing is 2026-12-19T00:00:00Z"
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-DEC-048"
+op = "eq"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "0 9 * * 1-5", dialect = "vixie", runtime = "cronie" }
+right = { expr = "0 10 * * 1-4", dialect = "vixie", runtime = "cronie" }
+expect = { exit = 1, verdict = "not_equal", witness = "2026-12-21T09:00:00Z", certified = true }
+derivation = "Monday 2026-12-21 is in both day sets; the left fires at 09:00 and the right at 10:00, so the first left-only instant is 2026-12-21T09:00:00Z"
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-DEC-011"
+op = "never"
+expr = "0 0 30 2 *"
+dialect = "vixie"
+runtime = "cronie"
+now = "2026-12-18T18:00:00Z"
+expect = { never = true }
+derivation = "February never has a 30th day, so the day set is empty and a product with an empty factor is empty (Lemma P)"
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-DEC-012"
+op = "never"
+expr = "0 0 30 2 1"
+dialect = "vixie"
+runtime = "cronie"
+now = "2026-12-18T18:00:00Z"
+expect = { never = false }
+derivation = "vixie DOM and DOW combine with OR; the impossible 30 February is ignored and every Monday in February fires (R-01 §3.2)"
+source = "hand"
+evidence = "hand"

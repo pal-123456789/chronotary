@@ -32,6 +32,12 @@ pub(crate) struct CommonOpts {
     /// Colour policy for diagnostics.
     #[arg(long, global = true, value_enum, default_value = "auto")]
     pub(crate) color: ColorChoice,
+    /// The reference instant (`now` uses `CHRONOTARY_NOW` or the system clock).
+    #[arg(long, global = true, value_name = "INSTANT")]
+    pub(crate) now: Option<String>,
+    /// Skip independent oracle certification of witnesses.
+    #[arg(long, global = true)]
+    pub(crate) no_certify: bool,
 }
 
 /// A dialect name accepted on the command line.
@@ -145,11 +151,86 @@ pub(crate) struct ParseArgs {
     pub(crate) tz: Option<String>,
 }
 
+/// Arguments of the `eq` command (two schedules, plus common `--dialect`-family defaults).
+#[derive(Args, Debug)]
+pub(crate) struct EqArgs {
+    /// The left-hand expression.
+    #[arg(value_name = "A")]
+    pub(crate) left: String,
+    /// The right-hand expression.
+    #[arg(value_name = "B")]
+    pub(crate) right: String,
+    /// Dialect of both expressions unless overridden.
+    #[arg(long, value_enum, default_value = "vixie")]
+    pub(crate) dialect: DialectArg,
+    /// Runtime of both expressions unless overridden.
+    #[arg(long, value_enum)]
+    pub(crate) runtime: Option<RuntimeArg>,
+    /// Zone of both expressions unless overridden.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) tz: Option<String>,
+    /// Dialect of the left-hand expression.
+    #[arg(long, value_enum)]
+    pub(crate) left_dialect: Option<DialectArg>,
+    /// Runtime of the left-hand expression.
+    #[arg(long, value_enum)]
+    pub(crate) left_runtime: Option<RuntimeArg>,
+    /// Zone of the left-hand expression.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) left_tz: Option<String>,
+    /// Dialect of the right-hand expression.
+    #[arg(long, value_enum)]
+    pub(crate) right_dialect: Option<DialectArg>,
+    /// Runtime of the right-hand expression.
+    #[arg(long, value_enum)]
+    pub(crate) right_runtime: Option<RuntimeArg>,
+    /// Zone of the right-hand expression.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) right_tz: Option<String>,
+    /// Domain start for the decision (default: `--now`).
+    #[arg(long, value_name = "INSTANT")]
+    pub(crate) since: Option<String>,
+}
+
+/// Arguments of the `never` command.
+#[derive(Args, Debug)]
+pub(crate) struct NeverArgs {
+    /// The schedule expression.
+    #[arg(value_name = "EXPR")]
+    pub(crate) expr: String,
+    /// Dialect of the expression.
+    #[arg(long, value_enum, default_value = "vixie")]
+    pub(crate) dialect: DialectArg,
+    /// Runtime of the expression.
+    #[arg(long, value_enum)]
+    pub(crate) runtime: Option<RuntimeArg>,
+    /// Zone of the expression.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) tz: Option<String>,
+}
+
+/// Arguments of the `selftest` command.
+#[derive(Args, Debug)]
+pub(crate) struct SelftestArgs {
+    /// Number of differential checks.
+    #[arg(long, value_name = "N")]
+    pub(crate) checks: Option<usize>,
+    /// Differential seed.
+    #[arg(long, value_name = "N")]
+    pub(crate) seed: Option<u64>,
+}
+
 /// The `chronotary` command tree.
 #[derive(Subcommand, Debug)]
 pub(crate) enum Command {
     /// Parse an expression and show its canonical form and IR.
     Parse(ParseArgs),
+    /// Decide whether two schedules have the same firing set.
+    Eq(EqArgs),
+    /// Decide whether a schedule ever fires at or after now.
+    Never(NeverArgs),
+    /// Prove the install works: embedded cases and a small oracle differential.
+    Selftest(SelftestArgs),
     /// Print the version line and the pinned versions.
     Version,
 }

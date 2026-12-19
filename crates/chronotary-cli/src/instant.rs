@@ -1,7 +1,7 @@
 //! Parsing of `--now`, `--from`, `--to` and `--anchor` instants, plus the fixed-zone
 //! helpers used by the `eq` and `never` decisions.
 
-use chronotary_core::tz::{Classified, TransitionCache, ZoneRef, ZoneSpec, classify};
+use chronotary_core::tz::{Classified, TransitionCache, ZoneRef, ZoneSpec, classify, lookup};
 use chronotary_core::{Diagnostic, Diagnostics, ErrorCode, escape_for_display};
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
@@ -240,62 +240,11 @@ pub(crate) fn resolve_anchor(
     }
 }
 
-/// Parse a zone name; this build accepts UTC and fixed offsets only.
+/// Parse a zone name or fixed offset through the core zone lookup.
 pub(crate) fn parse_zone(text: &str) -> Result<ZoneSpec, Diagnostics> {
-    if matches!(
-        text,
-        "UTC" | "Etc/UTC" | "Z" | "Etc/Universal" | "Zulu" | "GMT"
-    ) {
-        return Ok(ZoneSpec::Utc);
-    }
-    if let Some(offset) = parse_fixed_offset(text) {
-        return Ok(ZoneSpec::Fixed {
-            offset_seconds: offset,
-        });
-    }
-    let mut diagnostic = Diagnostic::new(ErrorCode::ZoneFormUnsupported);
-    diagnostic.message = format!(
-        "zone form is not supported: this build decides UTC and fixed offsets only (got {})",
-        escape_for_display(text)
-    );
-    Err(Diagnostics::one(diagnostic))
-}
-
-/// Parse a fixed offset of the form `[UTC|GMT](+|-)HH[:MM]`.
-fn parse_fixed_offset(text: &str) -> Option<i32> {
-    let rest = text
-        .strip_prefix("UTC")
-        .or_else(|| text.strip_prefix("GMT"))
-        .unwrap_or(text);
-    let (negative, body) = match rest.as_bytes().first() {
-        Some(b'+') => (false, rest.get(1..)?),
-        Some(b'-') => (true, rest.get(1..)?),
-        _ => return None,
-    };
-    let (hour_text, minute_text) = match body.split_once(':') {
-        Some((hour, minute)) => (hour, Some(minute)),
-        None => (body, None),
-    };
-    if hour_text.is_empty() || hour_text.len() > 2 || !all_digits(hour_text) {
-        return None;
-    }
-    let hour: i32 = hour_text.parse().ok()?;
-    let minute: i32 = match minute_text {
-        None => 0,
-        Some(minute) => {
-            if minute.len() != 2 || !all_digits(minute) {
-                return None;
-            }
-            minute.parse().ok()?
-        }
-    };
-    if hour > 25 || minute > 59 {
-        return None;
-    }
-    let seconds = hour
-        .checked_mul(3_600)?
-        .checked_add(minute.checked_mul(60)?)?;
-    Some(if negative { -seconds } else { seconds })
+    lookup(text)
+        .map(|(zone, _warnings)| zone.spec().clone())
+        .map_err(Diagnostics::one)
 }
 
 fn all_digits(text: &str) -> bool {
@@ -510,7 +459,7 @@ mod tests {
     }
 
     #[test]
-    fn zone_parser_accepts_utc_and_fixed_offsets_only() {
+    fn zone_parser_accepts_utc_fixed_offsets_and_iana_zones() {
         assert_eq!(parse_zone("UTC"), Ok(ZoneSpec::Utc));
         assert_eq!(parse_zone("Z"), Ok(ZoneSpec::Utc));
         assert_eq!(
@@ -525,10 +474,9 @@ mod tests {
                 offset_seconds: -10_800
             })
         );
-        let error = parse_zone("Asia/Kathmandu").expect_err("IANA is P-019");
         assert_eq!(
-            error.0.first().map(|diagnostic| diagnostic.code),
-            Some(ErrorCode::ZoneFormUnsupported.into())
+            parse_zone("Asia/Kathmandu"),
+            Ok(ZoneSpec::Iana("Asia/Kathmandu".to_string()))
         );
         assert!(parse_zone("+26:00").is_err());
     }

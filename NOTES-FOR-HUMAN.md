@@ -55,3 +55,25 @@ here:
 - `_ =>` arms, vague names, duplicate-prone function names and Option/bool counts are printed
   by the sweep; the workspace-enum arms in `ir/to_text.rs`/`english.rs` are for the human's
   P-035 sweep.
+
+
+## P-013 (lane 4): MOD-04 S1-S3 parsers
+
+Status: P-013 is green for the parser scope (S1-S3). No blocker.
+
+- CK-04-2 is green (`parse --dialect k8s 'TZ=0'` prints E033, exit 2). CK-04-1 is
+  deferred to P-008 per A-52 R-2 because the `eq` command does not exist yet; at
+  P-013 it prints `error: unrecognized subcommand 'eq'` and exits 64. Recorded in
+  `docs/GATES.md`.
+- EC-GHA-014 is covered by the core test T-04-014, not by a parse fixture: the fixture
+  driver's `Case` schema has no `--tz` field and the CLI is frozen for this prompt. It
+  is not in `fixtures/edge/parse.toml`.
+- W002 (lower-case GHA names) is not emitted. Lower-case month/day names are accepted
+  and covered by T-04-009, but `parse` returns only `Schedule` on success and the IR
+  has no warning channel; warning plumbing is still missing.
+- The E100 zone-lookup rows are deferred to P-016 as instructed: EC-K8S-017 and
+  EC-K8S-042 are not fixture rows yet. Well-formed IANA prefix text is stored as
+  `ZoneSpec::Iana` without validation until P-016; `TZ=Local` (E101) and missing-space
+  prefixes (E033) are implemented here.
+- T-04-061 (robfig differential fixtures) waits for P-014/P-015, `@every` rows wait for
+  P-016 and the next/count rows for P-018.

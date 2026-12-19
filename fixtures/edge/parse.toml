@@ -1,5 +1,5 @@
 # Parse fixtures: 31 EC-VIX rows, 5 EC-MAC rows, 6 EC-LEX rows, 5 EC-POSIX rows,
-# 15 EC-GHA rows, 34 EC-K8S rows. Every row carries evidence and a checkable derivation.
+# 15 EC-GHA rows, 33 EC-K8S rows. Every row carries evidence and a checkable derivation.
 
 [[case]]
 id = "EC-VIX-001"

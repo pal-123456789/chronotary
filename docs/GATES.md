@@ -77,3 +77,26 @@ and the actual output is recorded here. A cut row removes its items from the gat
   `cargo clippy --workspace --all-targets --locked -- -D warnings`,
   `cargo fmt --all --check` and `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
   --locked` are green.
+
+
+## P-013 — GitHub Actions and robfig/Kubernetes parsers (MOD-04 S1-S3)
+
+- **Commits:** `16b4b30` (gha), `5bbf573` (robfig grammar), `1789f01` (TZ prefix).
+- **CK-04-2 (G-04):** `cargo run --locked -p chronotary-cli -- parse --dialect k8s 'TZ=0'`
+  prints `error[E033]: TZ=/CRON_TZ= prefix needs a space` and exits 2. GREEN.
+- **CK-04-1 (G-04):** deferred per A-52 R-2. The `eq` command is not built until P-008;
+  at P-013 the CLI prints `error: unrecognized subcommand 'eq'` and exits 64, so this
+  checkpoint is not reported green.
+- **Core tests:** `cargo test -p chronotary-core gha --locked` 18 passed;
+  `cargo test -p chronotary-core k8s --locked` 40 passed;
+  `cargo test -p chronotary-core --locked` 238 passed, 0 failed, plus 0 doc-tests.
+- **Gates:** `cargo clippy -p chronotary-core --all-targets --locked -- -D warnings`,
+  `cargo fmt --all --check` and
+  `RUSTDOCFLAGS="-D warnings" cargo doc -p chronotary-core --no-deps --locked` are green.
+- **Fixtures:** `fixtures/edge/parse.toml` has 95 rows (31 EC-VIX, 5 EC-MAC, 6 EC-LEX,
+  5 EC-POSIX, 15 EC-GHA, 33 EC-K8S); the CLI parse fixture driver passes all of them.
+- **missing_tests.py 04:** 52 of 66 committed ids found; the remaining ids are the
+  P-016 zone/`@every` rows, P-018 next/count rows and T-04-061 (robfig differential).
+- **Deferred:** EC-K8S-017/EC-K8S-042 (E100, P-016 zone lookup), EC-GHA-012/013
+  (P-016 S5), EC-K8S-018..020 and EC-K8S-034..036 (P-016 `@every`), EC-K8S-033/037/038
+  (P-018 next/count) and T-04-061 (P-014/P-015 differential fixtures).

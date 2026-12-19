@@ -289,3 +289,38 @@ repository README measures its own via docs-check, R-6).
   Smallest plan fix: change W5's `year_off: 26` to `27`.
 - CK-07-2 and CK-07-3 are deferred per A-52 R-2 (recorded in docs/GATES.md): `rare` is not
   built yet, and `cargo bench` has no gate before OD-08.
+
+### P-013 — GitHub Actions and robfig/Kubernetes parsers (MOD-04 S1-S3)
+
+- `dialect_gha.rs` implements the five-field GitHub Actions grammar: ASCII-space fields,
+  names, `N/s` steps, lists, POSIX/Vixie first-character `*` day combine (DIV-GHA-01),
+  `?`/`L`/`W`/`#` as E020, `@` macros as E023, TZ prefixes as E021 and the actionlint
+  zone refusals as E101 (DIV-GHA-02). The `timezone:` row hook and the DST rows
+  EC-GHA-012/013 stay in P-016.
+- `dialect_k8s.rs` implements robfig v3.0.1 `ParseStandard`: the descriptor table,
+  `FieldsFunc(',')` empty-item dropping, Unicode White_Space splitting, star-head
+  range ignoring, Atoi `+` numbers, `N/s` ranges, star-bit clearing for steps > 1,
+  bounds/reversed/step checks in robfig's order, DOW 0-6 and the CP016 notes
+  (DIV-ROBFIG-01). `parse` dispatches `Dialect::Gha` and `Dialect::K8s`.
+- `flags.tz_prefix` records a `TZ=`/`CRON_TZ=` prefix for both `k8s` and the `robfig`
+  alias. `--dialect robfig` is `Dialect::K8s` with `Runtime::Robfig`; the K8s CP010
+  lint itself belongs to MOD-14. `parse_k8s` keeps the `validate_k8s` parameter for
+  the MOD-04 contract; the parser currently has no lint registry to attach CP010 to.
+- **Zone lookup is deliberately absent.** A well-formed non-empty, non-`UTC`, non-`Local`
+  prefix zone is stored as `ZoneSpec::Iana` without validation, so `TZ=Asia/Tokyo`
+  parses and EC-K8S-014/015 are green. The E100 rows EC-K8S-017 and EC-K8S-042, the
+  path/`..` zone checks and the `timeZone` regex are P-016 work. `TZ=Local` (E101) and
+  missing-space prefixes (E033) do not need the zone table and are implemented here.
+- **W002 is not emitted yet.** Lower-case GHA month/day names are accepted (T-04-009),
+  but `parse` returns only `Schedule` on success and the IR has no warning channel; the
+  W002 observation must be attached when warning plumbing exists.
+- **EC-GHA-014 is core-tested, not a parse fixture.** The parse fixture driver has no
+  `--tz` field and the CLI is frozen for this prompt, so T-04-014 drives `ParseOptions`
+  directly. The fixture file has 95 rows: 31 EC-VIX, 5 EC-MAC, 6 EC-LEX, 5 EC-POSIX,
+  15 EC-GHA and 33 EC-K8S.
+- CK-04-2 is green: `parse --dialect k8s 'TZ=0'` prints E033 and exits 2. CK-04-1 needs
+  the `eq` command, which is not built until P-008; per A-52 R-2 it is deferred and
+  recorded in docs/GATES.md.
+- Deferred test ids: T-04-012/013 (P-016 S5), T-04-036/076 (P-016 E100 lookup),
+  T-04-037..039/064..066 (P-016 `@every`), T-04-052/067/068 (P-018 next/count) and
+  T-04-061 (robfig differential fixtures, P-014/P-015).

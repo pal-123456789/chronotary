@@ -1002,3 +1002,67 @@ repository README measures its own via docs-check, R-6).
 - **CQ-5 closure.** P-030's `LintCtx::for_schedule` is the constructor the P-019 CQ-5
   item called for; P-021's explain now uses it. The P-019 row records the closure and
   keeps the remaining CK-10-4/witness/rare/T-10-014/EC-DEC follow-ups open.
+
+### P-041b — P1 lint rules, engine bugs and W011/W012
+
+- **Rules.** CP013, CP017, CP018, CP020, CP022, CP023, CP024, CP026, CP027 and
+  CP029 are registered in id order (25 shipped rules in total). CP014/CP015 (ST-4),
+  CP019 (ST-7) and CP025 (P2) remain absent from `RULES` and from the generated
+  SARIF metadata. The new rule text, spans and help come from
+  `specs/LINT-RULES-SPEC.md`; the CP004 fixture companion change is recorded in
+  [EXPECT_CHANGES.md](EXPECT_CHANGES.md).
+- **CP013, A-52 `LintCtx.peers`.** `ScheduleRef` is the borrowed earlier-schedule
+  view (`schedule`, optional `name`, optional one-based `line`, optional policy row).
+  `LintCtx::with_peers` attaches the earlier schedules of the same file and
+  `with_certifier` attaches the independent certifier used for the overlap
+  witness. CP013 calls `decide_overlap` for each earlier schedule with fewer than 24
+  starts per day, reports one finding per later schedule, names the first earlier
+  overlap and adds "and N more" for extra overlaps. The finding carries the first
+  common instant and names the oracle when the witness is certified. This is the
+  core API the scanner's P-032 (`CLI lint/scan`) wiring must call.
+- **CP029.** Fires only for `SourceKind::K8sCronJob`, when
+  `k8s_concurrency_policy` is absent or `Allow`, and the exact minimum gap (the
+  shared CP007 computation, wall clock in `spec.timeZone`) is at most 900 seconds.
+  `Forbid`, `Replace` and daily schedules are silent.
+- **CP018 and cronie `~`.** The vixie parser now accepts cronie random ranges
+  (`~`, `6~15`, `~15`, `6~`) and sets `CalendarSpec.nondeterministic`; time
+  questions refuse E200 as before. CP018 also fires for `RANDOM_DELAY` in
+  `SourceMeta.crontab_env`. No Debian/Vixie4 runtime switch was added (ST-4 stays
+  refused).
+- **Engine bugs and warnings.** `tz/engine_bugs.rs` contains the pure
+  `engine_bug`, `weekday_forward_bug` and `catchup_starts` functions plus the
+  warning helpers. W011 is emitted once per query for a printed firing, witness or
+  window that touches the transition's local date (D-1..D+1), or for all-time
+  questions when the zone has such a transition after `from`; the Quartz
+  nearest-weekday forward case uses the schedule alone. With `--strict`, W011 is
+  E205 (exit 8). W012 reports cronie's repeated start for a `cronie.sys` fixed job
+  when the range contains the small spring gap; `eq` tags the warning with the
+  side. W012 never changes stdout or the verdict. `count`, `next`, `prev`, `list`
+  and the engine decision path emit the warnings; `eq`/`never`/`overlap`/`subset`/
+  `rare` reach W011 through the engine.
+- **EC-DEC-051.** The `eq` case is wired and tested through the CLI
+  (`T-10-001`): stdout is the same NOT EQUAL document, exit 1, and stderr carries
+  W012 with `right: cronie starts this job 2 times at 2027-03-14T07:00Z`. A new
+  `EC-DEC-051` row in `fixtures/edge/decide.toml` records the expectation with
+  `evidence = "spec"` (the manifest has no cronie oracle; no `foreign:cronie-*`
+  id was invented).
+- **Cronie fold wording.** The judge-panel sentence is added to the README Limits
+  section: cronie runs a `*` hour job on both passes of the repeated hour, while a
+  `0-23` fixed job runs once there; `eq` compares start times, and in March cronie
+  still starts the fixed job twice about 10 s apart (W012).
+- **Scanner.** The scanner already extracts `spec.concurrencyPolicy` and the
+  crontab command; P-041b adds `command` to the scanner `SourceMeta` and a
+  `From<&SourceMeta> for chronotary_core::SourceMeta` conversion. The scan crate
+  still does not run `lint` itself: P-032 must call the core rule path per parsed
+  schedule, pass earlier `ScheduleRef` peers plus `recheck.certifier()` for CP013,
+  enforce `collision_limit` with the "collision analysis skipped" note, and map
+  core findings to scanner findings. This is the merge-manager reconciliation for
+  the P-032 lane. No scanner rule metadata, CLI command or wasm file was changed
+  by this lane.
+- **Checkpoints.** CK-14-3 (`cargo test -p chronotary-core lint::silence_matrix`)
+  is green and includes the CP029 firing/silence rows. CK-14-1 and CK-14-2 still
+  need the `chronotary lint` subcommand, which belongs to P-032; the core T-14
+  tests prove the same CP003 and CP007 behaviour. `missing_tests.py 14` reports
+  41 of 45 committed ids found; the four remaining ids are T-14-014/015 (ST-4,
+  deliberately unregistered), T-14-032 (incident suite, P-033) and T-14-041
+  (`--disable`, P-032). `missing_tests.py 08` reports 55 of 59.

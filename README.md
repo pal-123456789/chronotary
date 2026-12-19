@@ -139,6 +139,16 @@ four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md
   UX-11 help; merged at `1bf1a56` (commits `cd96e8e`/`30604c6`/`a9eac4c`). CK-14-3 is
   green on the lane; the CK-14-1/2 CLI `lint` cases belong to P-032. CP013/peers waits
   for P-041b; the scanner's local metadata should switch to core `rules()` in P-032.
+- **P-041b merged:** the P1 lints CP013, CP017, CP018, CP020, CP022, CP023, CP024,
+  CP026, CP027 and CP029 join the registry (25 shipped rules; CP014/CP015/CP019/CP025
+  stay absent); `LintCtx` gains `ScheduleRef` peers and a certifier for proved
+  collisions, the vixie parser accepts cronie `~` random ranges, and
+  `tz/engine_bugs.rs` adds `engine_bug`, `weekday_forward_bug`, `catchup_starts`,
+  W011 and W012 for `next`/`count`/`list`/`eq` and the EC-DEC-051 case. CK-14-3 is
+  green; CK-14-1/2 still await P-032's `lint` command. The scanner extracts the
+  CP029 policy and crontab command and converts its metadata to the core type; P-032
+  still calls `lint` and the CP013 peers there. Smoke tests: core 574+75, CLI 28+118,
+  engine 4+10, scan 47+27, oracle 22+5, wasm 8, xtask 34.
 - **P-021 merged:** `english.rs`, `explain.rs`, `why.rs`, rare narrative, E900 trace
   integration, `engine::ask::explain` and `explain`/`why` CLI text+JSON; merged at
   `8873641` (`b10c128`/`3b0f264`). CK-13-1 passes; CK-13-2's literal `--runtime k8s`
@@ -230,7 +240,7 @@ Vixie4 are refused with E204 until ST-4.
 - The parser follows the vixie/cronie and strict POSIX grammars; the parse/v1 `ir` shape
   is the manual MOD-02 §5 object; every edge fixture row carries evidence and a
   derivation, and the current evidence profile is
-  <!--V:evidence_profile-->hand=190, oracle=0, foreign=8, iana=0, spec=21, property=0<!--/V-->.
+  <!--V:evidence_profile-->hand=203, oracle=0, foreign=8, iana=2, spec=32, property=0<!--/V-->.
 - ST-4 is refused, not approximated: Debian and Vixie4 return E204 and no quirks are
   implemented. The R-5 parse helper is listed in `docs/ARCHITECTURE.md`.
 - `docs/ERROR_CODES.md` is generated from the `codes!` table; T-01-064 checks every code
@@ -246,6 +256,11 @@ Vixie4 are refused with E204 until ST-4.
 
 ## Limits and cases we do not handle
 
+- **cronie and the repeated hour (W012).** cronie runs a job with a `*` hour on both
+  passes of the repeated hour; with `0-23` it is a fixed job, which runs once in that
+  hour. (`eq` compares start times; in March cronie also starts the fixed job twice,
+  10 s apart: see Limits, W012.) `count` prints the start total and `next`/`list`
+  print the W012 warning; equality still compares start times only.
 - Debian and Vixie4 runtime acceptance is not shipped; E204 is proved by
   `runtime_switches_are_refused_until_st4` and fixture `EC-VIX-042`.
 - The hostile EC-HOST 1-37 suite (`T-01-030..050`) and the K8s NBSP row (`T-01-072`) are

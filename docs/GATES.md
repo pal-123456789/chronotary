@@ -592,3 +592,57 @@ and the actual output is recorded here. A cut row removes its items from the gat
   `docs/ARCHITECTURE.md`.
 - **Not touched:** wasm, scanner, `xtask/src/docs_check.rs`, `check-history`,
   `docs/SOUNDNESS.md`, Q-2 fixture files and any fixture `expect`.
+
+## P-041b — P1 lint rules, engine bugs and W011/W012 (lane 27)
+
+- **Commits:** `41a70e4` (core P1 rules, cronie `~`, engine-bug helpers and the CP027
+  companion fixture change), `54a49a3` (W011/W012 wiring in engine/CLI and
+  EC-DEC-051), `86f48e6` (scanner metadata conversion). The later docs commit records
+  this gate note; no push or merge was performed.
+- **Scope:** the ten P1 lints CP013, CP017, CP018, CP020, CP022, CP023, CP024, CP026,
+  CP027 and CP029 are registered in id order (25 shipped rules); CP014/CP015 (ST-4),
+  CP019 (ST-7) and CP025 (P2) stay absent. CP013 uses `decide_overlap` over the
+  earlier `ScheduleRef` peers of one file with the A-42 fewer-than-24-starts rule and
+  the first-per-schedule report. CP029 fires only for scanned `CronJob`s with an
+  absent/`Allow` policy and an exact minimum gap at most 900 s. The vixie parser accepts
+  cronie `~` random ranges and marks the calendar nondeterministic. The engine-bug
+  module implements `engine_bug`, `weekday_forward_bug`, `catchup_starts`, W011 (E205
+  under `--strict`) and W012; EC-DEC-051 is wired through `eq`.
+- **CK-14-1:** `chronotary lint '0 0 1-31 * 1'` — still deferred to P-032; on this tree
+  the CLI prints `error: unrecognized subcommand 'lint'` and exits 64. The core
+  T-14-003/040 tests prove CP003 on the same input.
+- **CK-14-2:** `chronotary lint --dialect gha "0,10,12 9 15 * *"` — same deferral
+  (`error: unrecognized subcommand 'lint'`, exit 64); core T-14-047 proves the
+  `2027-01-15T09:10:00Z -> 2027-01-15T09:12:00Z` pair.
+- **CK-14-3:** `cargo test -p chronotary-core --locked lint::silence_matrix` — GREEN:
+  `test lint::silence_matrix ... ok`; 1 passed, 0 failed.
+- **CP013 exact output:** T-14-035 asserts the CP013 message
+  `collides with line 1 at 2027-03-28T03:00:00Z. Offset one job if they compete for resources.`
+  and the four T-14-013/035/045/046 tests pass. The UTC/London pair's first common
+  instant is `2027-03-28T03:00:00Z`.
+- **CP029 exact output:** the firing fixture gives
+  ``a run longer than 10 minutes starts a second copy; set concurrencyPolicy: Forbid. Set `concurrencyPolicy: Forbid` (or `Replace`) if two runs must not overlap.``
+  The CP029 firing row and the `Forbid` silence row are in the silence matrix; the
+  core tests also cover `Allow`, `Replace`, a daily job and a bare expression.
+- **Tests:** `cargo test --workspace --locked` green: CLI 28 unit + 118 integration,
+  core 574 unit + 75 integration, engine 4 + 10, oracle 22 + 5, scan 47 + 27, wasm 8,
+  xtask 34. The CLI suite adds `engine_bugs.rs` (14 tests: T-08-062..068,
+  T-08-071..074, T-05-110/111, T-10-001/EC-DEC-051). The core suite adds the P1 rule
+  unit tests and T-14-013/017/018/020/022/023/024/026/027/029/030/031/035/036/038/
+  045/046; MOD-05 now finds T-05-110/111.
+- **Fixtures:** `fixtures/edge/lint.toml` adds the P1 EC-LINT F/S rows, the edge rows
+  EC-LINT-029/030/032/038/039 and the `CP029-FIRE`/`CP029-SILENCE` rows.
+  `fixtures/edge/decide.toml` adds EC-DEC-051. The only existing `expect` changes are
+  EC-LINT-004 and EC-LINT-042 gaining CP027 as the plan's §18.4 allowed companion;
+  both carry the `revised` reason and are recorded in `docs/EXPECT_CHANGES.md`, and
+  `cargo xtask check-fixture-flips` is green. Evidence stays honest: no cronie oracle
+  exists in the manifest, so no `foreign:cronie-*` id was added; EC-DEC-051 uses
+  `spec`.
+- **missing_tests.py:** MOD-14 41 of 45 (remaining T-14-014/015 ST-4, T-14-032
+  incident suite, T-14-041 P-032 `--disable`); MOD-08 55 of 59; MOD-05 70 of 71;
+  MOD-03 42 of 59.
+- **Scanner merge note:** scanner extraction already had the CP029 policy cell; this
+  lane adds `command` and a scanner-to-core `SourceMeta` conversion. P-032 still owns
+  the per-schedule `lint` call, the CP013 peer loop with `recheck.certifier()`, the
+  `collision_limit` skip note and mapping core findings to scanner findings. Column
+  and rule metadata stay untouched for that lane.

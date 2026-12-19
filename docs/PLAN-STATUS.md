@@ -98,7 +98,7 @@ P-040 lane; P-018's CK-17-3 remains recorded.
 |---|---|---|
 | P-040 | **active in lane 25** | full playground, guard, auto-run, six binding example links; P-016T wasm follow-up (decide/explain through engine::ask) and the wasm lint/translate/occurrences exports included |
 | P-041 | queued | INN-03 audit.rs, `--audit`, `--timing`, W008, E903, T-16-125/126 |
-| P-041b | queued | P1 lints, W011/W012/engine bugs, CP029, EC-DEC-051 |
+| P-041b | done | P1 lints CP013/CP017/CP018/CP020/CP022/CP023/CP024/CP026/CP027/CP029 (25 shipped rules), CP013 `ScheduleRef` peers and certified collisions, CP029 firing/silence rows, cronie `~` random-range parsing, `tz/engine_bugs.rs` with `engine_bug`/`weekday_forward_bug`/`catchup_starts`, W011/W012 and EC-DEC-051, scanner metadata conversion for P-032; commits `41a70e4`/`54a49a3`/`86f48e6`; CK-14-3 green, CK-14-1/2 deferred to P-032's `lint`; core 574+75, CLI 28+118, engine 4+10, scan 47+27; missing_tests 14 41/45, 08 55/59 |
 | P-042 | queued | verify.html, facts, web-check, deploy-smoke, redeploy/liveness |
 | P-042b | queued | composite Action, deep job, config/policies, bounded stdin, atomic output |
 | P-043 | **human** | `v0.9.0` tag/push, liveness dispatch, G-09 time; requires human authorization |

@@ -250,6 +250,9 @@ fn parse_descriptor(
     zone: Option<ZoneSpec>,
     tz_prefix: bool,
 ) -> Result<Schedule, Diagnostics> {
+    if rest == "@every" || rest.starts_with("@every ") {
+        return parse_every(input, rest, runtime, zone, tz_prefix);
+    }
     let Some(row) = DESCRIPTORS.iter().find(|row| row.name == rest) else {
         return Err(unknown_macro(input, rest));
     };
@@ -287,6 +290,221 @@ fn unknown_macro(input: &str, rest: &str) -> Diagnostics {
         diagnostic = diagnostic.hint(hint);
     }
     Diagnostics::one(diagnostic)
+}
+
+enum DurationError {
+    MissingUnit,
+    DayUnit,
+    Trailing,
+    Overflow,
+}
+
+fn parse_every(
+    input: &str,
+    rest: &str,
+    runtime: Runtime,
+    zone: Option<ZoneSpec>,
+    tz_prefix: bool,
+) -> Result<Schedule, Diagnostics> {
+    let duration = rest.strip_prefix("@every").unwrap_or("").trim_start();
+    if duration.is_empty() {
+        return Err(every_error(
+            input,
+            "unexpected trailing text: missing duration",
+            Some("add a duration, e.g. `90m`"),
+        ));
+    }
+    let nanoseconds =
+        parse_go_duration(duration).map_err(|error| every_duration_error(input, &error))?;
+    let (period_seconds, notes) = every_period(input, nanoseconds);
+    let span = whole_span(input);
+    let origin = empty_origin(span);
+    let flags = SyntaxFlags {
+        sec: origin,
+        min: origin,
+        hour: origin,
+        dom: origin,
+        month: origin,
+        dow: origin,
+        macro_name: Some("@every"),
+        tz_prefix,
+        notes,
+    };
+    let schedule = Schedule {
+        dialect: Dialect::K8s,
+        runtime,
+        trigger: Trigger::Anchored { period_seconds },
+        flags,
+        zone,
+        source: input.to_string(),
+    };
+    schedule.validate()?;
+    Ok(schedule)
+}
+
+fn every_duration_error(input: &str, error: &DurationError) -> Diagnostics {
+    match error {
+        DurationError::Overflow => Diagnostics::one(
+            Diagnostic::new(ErrorCode::NumberOverflow)
+                .arg("field", "duration")
+                .span(whole_span(input))
+                .echo(input),
+        ),
+        DurationError::DayUnit => every_error(
+            input,
+            "unexpected trailing text: `d` has no Go duration unit",
+            Some("Go durations have no `d` unit; use `24h`"),
+        ),
+        DurationError::MissingUnit => every_error(
+            input,
+            "unexpected trailing text: duration has no unit",
+            Some("add a unit, e.g. `5m`"),
+        ),
+        DurationError::Trailing => {
+            every_error(input, "unexpected trailing text after the duration", None)
+        }
+    }
+}
+
+fn every_period(input: &str, nanoseconds: i128) -> (u64, Vec<ParseNote>) {
+    let seconds = nanoseconds / 1_000_000_000;
+    if seconds < 1 {
+        let notes = if nanoseconds < 0 {
+            vec![ParseNote {
+                lint: LintId::CP020,
+                span: whole_span(input),
+                fact: "negative duration clamped to 1s".to_string(),
+            }]
+        } else {
+            Vec::new()
+        };
+        return (1, notes);
+    }
+    (u64::try_from(seconds).unwrap_or(u64::MAX), Vec::new())
+}
+
+fn every_error(input: &str, message: &str, hint: Option<&str>) -> Diagnostics {
+    let mut diagnostic = Diagnostic::new(ErrorCode::TrailingGarbage)
+        .span(whole_span(input))
+        .echo(input);
+    diagnostic.message = message.to_string();
+    if let Some(hint) = hint {
+        diagnostic = diagnostic.hint(hint);
+    }
+    Diagnostics::one(diagnostic)
+}
+
+fn parse_go_duration(text: &str) -> Result<i128, DurationError> {
+    let (negative, body) = match text.as_bytes().first() {
+        Some(b'-') => (true, text.get(1..).unwrap_or("")),
+        Some(b'+') => (false, text.get(1..).unwrap_or("")),
+        _ => (false, text),
+    };
+    if body == "0" {
+        return Ok(0);
+    }
+    let mut position = 0usize;
+    let mut total = 0i128;
+    let mut any = false;
+    while position < body.len() {
+        let Some((mantissa, scale, next)) = parse_duration_number(body, position)? else {
+            return Err(if any {
+                DurationError::Trailing
+            } else {
+                DurationError::MissingUnit
+            });
+        };
+        let rest = body.get(next..).unwrap_or("");
+        if rest.is_empty() {
+            return Err(DurationError::MissingUnit);
+        }
+        if rest.starts_with('d') {
+            return Err(DurationError::DayUnit);
+        }
+        let Some((unit_len, factor)) = duration_unit(rest) else {
+            return Err(DurationError::Trailing);
+        };
+        let part = mantissa
+            .checked_mul(factor)
+            .and_then(|value| value.checked_div(scale))
+            .ok_or(DurationError::Overflow)?;
+        total = total.checked_add(part).ok_or(DurationError::Overflow)?;
+        position = next.saturating_add(unit_len);
+        any = true;
+    }
+    if !any {
+        return Err(DurationError::MissingUnit);
+    }
+    if negative {
+        total = total.checked_neg().ok_or(DurationError::Overflow)?;
+    }
+    if total < i128::from(i64::MIN) || total > i128::from(i64::MAX) {
+        return Err(DurationError::Overflow);
+    }
+    Ok(total)
+}
+
+fn parse_duration_number(
+    body: &str,
+    start: usize,
+) -> Result<Option<(i128, i128, usize)>, DurationError> {
+    let bytes = body.as_bytes();
+    let mut position = start;
+    let integer_start = start;
+    while position < bytes.len() && bytes.get(position).is_some_and(u8::is_ascii_digit) {
+        position = position.saturating_add(1);
+    }
+    let integer_digits = body.get(integer_start..position).unwrap_or("");
+    let mut fraction_digits = "";
+    if bytes.get(position) == Some(&b'.') {
+        position = position.saturating_add(1);
+        let fraction_start = position;
+        while position < bytes.len() && bytes.get(position).is_some_and(u8::is_ascii_digit) {
+            position = position.saturating_add(1);
+        }
+        fraction_digits = body.get(fraction_start..position).unwrap_or("");
+    }
+    if integer_digits.is_empty() && fraction_digits.is_empty() {
+        return Ok(None);
+    }
+    let mut mantissa = 0i128;
+    let mut scale = 1i128;
+    for byte in integer_digits.bytes() {
+        mantissa = mantissa
+            .checked_mul(10)
+            .and_then(|value| value.checked_add(i128::from(byte.saturating_sub(b'0'))))
+            .ok_or(DurationError::Overflow)?;
+    }
+    for byte in fraction_digits.bytes() {
+        mantissa = mantissa
+            .checked_mul(10)
+            .and_then(|value| value.checked_add(i128::from(byte.saturating_sub(b'0'))))
+            .ok_or(DurationError::Overflow)?;
+        scale = scale.checked_mul(10).ok_or(DurationError::Overflow)?;
+    }
+    Ok(Some((mantissa, scale, position)))
+}
+
+fn duration_unit(rest: &str) -> Option<(usize, i128)> {
+    if rest.starts_with("ns") {
+        return Some((2, 1));
+    }
+    if rest.starts_with("us") || rest.starts_with("\u{00b5}s") || rest.starts_with("\u{03bc}s") {
+        return Some((rest.chars().next()?.len_utf8().saturating_add(1), 1_000));
+    }
+    if rest.starts_with("ms") {
+        return Some((2, 1_000_000));
+    }
+    if rest.starts_with('s') {
+        return Some((1, 1_000_000_000));
+    }
+    if rest.starts_with('m') {
+        return Some((1, 60_000_000_000));
+    }
+    if rest.starts_with('h') {
+        return Some((1, 3_600_000_000_000));
+    }
+    None
 }
 
 fn parse_expansion(expansion: &str) -> Result<(CalendarSpec, SyntaxFlags), Diagnostics> {
@@ -1342,5 +1560,51 @@ mod tests {
                 ));
             }
         }
+    }
+
+    fn every_period(input: &str) -> u64 {
+        match &parse_ok(input).trigger {
+            Trigger::Anchored { period_seconds } => *period_seconds,
+            other => panic!("expected anchored trigger, got {other:?}"),
+        }
+    }
+
+    /// The decimal Go duration 1.5h is 5,400 seconds.
+    /// T-04-064
+    #[test]
+    fn t_04_064_every_decimal_hours_becomes_5400_seconds() {
+        assert_eq!(every_period("@every 1.5h"), 5_400);
+        assert_eq!(every_period("@every 90m"), 5_400);
+    }
+
+    /// The sub-second part of 1h0.5s is truncated to 3,600 seconds.
+    /// T-04-065
+    #[test]
+    fn t_04_065_every_subsecond_part_is_truncated() {
+        assert_eq!(every_period("@every 1h0.5s"), 3_600);
+        assert_eq!(every_period("@every 500ms"), 1);
+        assert_eq!(every_period("@every 0"), 1);
+    }
+
+    /// A `d` unit is not a Go duration and points at `24h`.
+    /// T-04-066
+    #[test]
+    fn t_04_066_every_day_unit_is_refused_with_a_hour_hint() {
+        let diagnostic = parse_err("@every 1d");
+        assert_eq!(diagnostic.code, ErrorCode::TrailingGarbage.into());
+        assert_eq!(
+            diagnostic.hint.as_deref(),
+            Some("Go durations have no `d` unit; use `24h`")
+        );
+        let missing = parse_err("@every 5");
+        assert_eq!(missing.hint.as_deref(), Some("add a unit, e.g. `5m`"));
+        let negative = parse_ok("@every -5m");
+        assert!(
+            negative
+                .flags
+                .notes
+                .iter()
+                .any(|note| note.lint == LintId::CP020)
+        );
     }
 }

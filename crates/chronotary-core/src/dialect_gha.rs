@@ -13,7 +13,7 @@ use crate::ir::{
     SyntaxFlags, Trigger, YearSpec,
 };
 use crate::span::Span;
-use crate::tz::ZoneSpec;
+use crate::tz::{ZoneSpec, lookup};
 
 /// Number shape for GitHub Actions fields.
 const GHA_NUM: NumberForm = NumberForm {
@@ -86,7 +86,7 @@ struct GhaItemResult {
 
 /// Parse a GitHub Actions schedule expression into the shared IR.
 pub(crate) fn parse_gha(input: &str, opts: &ParseOptions) -> Result<Schedule, Diagnostics> {
-    validate_zone(opts.zone.as_ref())?;
+    let zone = resolve_zone(input, opts.zone.as_ref())?;
     let trimmed = input.trim_matches(' ');
     if trimmed.starts_with("TZ=") || trimmed.starts_with("CRON_TZ=") {
         return Err(Diagnostics::one(prefix_not_in_dialect(input)));
@@ -101,25 +101,40 @@ pub(crate) fn parse_gha(input: &str, opts: &ParseOptions) -> Result<Schedule, Di
         runtime: opts.runtime.unwrap_or(Runtime::Gha),
         trigger: Trigger::Calendar(calendar),
         flags,
-        zone: opts.zone.clone(),
+        zone,
         source: input.to_string(),
     };
     schedule.validate()?;
     Ok(schedule)
 }
 
-fn validate_zone(zone: Option<&ZoneSpec>) -> Result<(), Diagnostics> {
-    if let Some(ZoneSpec::Iana(name)) = zone
-        && (name.is_empty()
-            || name.eq_ignore_ascii_case("Local")
-            || name.eq_ignore_ascii_case("UTC"))
-    {
-        // DIV-GHA-02: mirror actionlint and refuse bare UTC/Local/empty zone names.
-        return Err(Diagnostics::one(
-            Diagnostic::new(ErrorCode::ZoneFormUnsupported).hint("use `Etc/UTC`"),
-        ));
+fn resolve_zone(input: &str, zone: Option<&ZoneSpec>) -> Result<Option<ZoneSpec>, Diagnostics> {
+    match zone {
+        None => Ok(None),
+        Some(ZoneSpec::Utc | ZoneSpec::Fixed { .. }) => Ok(zone.cloned()),
+        Some(ZoneSpec::Iana(name)) => {
+            if name.is_empty()
+                || name.eq_ignore_ascii_case("Local")
+                || name.eq_ignore_ascii_case("UTC")
+            {
+                // DIV-GHA-02: mirror actionlint and refuse bare UTC/Local/empty zone names.
+                return Err(Diagnostics::one(
+                    Diagnostic::new(ErrorCode::ZoneFormUnsupported)
+                        .span(whole_span(input))
+                        .hint("use `Etc/UTC`")
+                        .echo(input),
+                ));
+            }
+            match lookup(name) {
+                Ok((resolved, _warnings)) => Ok(Some(resolved.spec().clone())),
+                Err(mut diagnostic) => {
+                    diagnostic.span = Some(whole_span(input));
+                    diagnostic = diagnostic.echo(input);
+                    Err(Diagnostics::one(diagnostic))
+                }
+            }
+        }
     }
-    Ok(())
 }
 
 fn prefix_not_in_dialect(input: &str) -> Diagnostic {
@@ -486,8 +501,8 @@ fn out_of_range(input: &str, span: Span, bounds: &Bounds, value: u32) -> Diagnos
 }
 
 // Test ids covered here: T-04-001 T-04-002 T-04-003 T-04-004 T-04-005 T-04-006
-// T-04-007 T-04-008 T-04-009 T-04-010 T-04-011 T-04-014 T-04-072 T-04-073
-// T-04-074 T-04-075.
+// T-04-007 T-04-008 T-04-009 T-04-010 T-04-011 T-04-012 T-04-013 T-04-014
+// T-04-072 T-04-073 T-04-074 T-04-075.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -692,6 +707,91 @@ mod tests {
             accepted.zone,
             Some(ZoneSpec::Iana("America/New_York".to_string()))
         );
+    }
+
+    /// A zoned GitHub Actions schedule resolves a spring-forward gap to the transition instant.
+    #[test]
+    fn t_04_012_gha_timezone_gap_advances_to_the_transition() {
+        let schedule =
+            parse_zone("30 2 * * *", "America/New_York").expect("a zoned gha schedule parses");
+        assert_eq!(
+            schedule.zone,
+            Some(ZoneSpec::Iana("America/New_York".to_string()))
+        );
+        let (zone, _) = lookup("America/New_York").expect("the zone is in the bundled tzdb");
+        let row = crate::tz::default_row(schedule.runtime, &zone).expect("gha has a row");
+        assert_eq!(row.id, "gha-tz");
+        let wall = crate::cal::days_from_civil(2027, 3, 14) * 86_400 + 2 * 3_600 + 30 * 60;
+        let mut cache = crate::tz::TransitionCache::new(&zone);
+        let result = crate::tz::resolve(wall, &zone, row, crate::ir::DstClass::Fixed, &mut cache);
+        match result {
+            crate::tz::Resolved::One(instant, note) => {
+                assert_eq!(
+                    instant,
+                    "2027-03-14T07:00:00Z"
+                        .parse::<jiff::Timestamp>()
+                        .expect("the instant parses")
+                        .as_second()
+                );
+                assert_eq!(
+                    note,
+                    Some(crate::tz::DstNote::AtTransition { row: "gha-tz" })
+                );
+            }
+            other => panic!("expected one instant, got {other:?}"),
+        }
+    }
+
+    /// A zoned GitHub Actions schedule labels a fall-back fold as runtime-dependent.
+    #[test]
+    fn t_04_013_gha_timezone_fold_is_runtime_dependent() {
+        let schedule =
+            parse_zone("30 1 * * *", "America/New_York").expect("a zoned gha schedule parses");
+        let (zone, _) = lookup("America/New_York").expect("the zone is in the bundled tzdb");
+        let row = crate::tz::default_row(schedule.runtime, &zone).expect("gha has a row");
+        assert_eq!(row.id, "gha-tz");
+        let wall = crate::cal::days_from_civil(2027, 11, 7) * 86_400 + 3_600 + 30 * 60;
+        let mut cache = crate::tz::TransitionCache::new(&zone);
+        let result = crate::tz::resolve(wall, &zone, row, crate::ir::DstClass::Fixed, &mut cache);
+        assert!(matches!(result, crate::tz::Resolved::RuntimeDependent(_)));
+    }
+
+    /// A GHA schedule without a zone stays UTC, so the policy row is `utc`.
+    #[test]
+    fn gha_without_timezone_uses_the_utc_row() {
+        let schedule = parse_ok("30 5 * * 1-5");
+        assert!(schedule.zone.is_none());
+        let utc = lookup("UTC").expect("UTC is a zone").0;
+        assert_eq!(
+            crate::tz::default_row(schedule.runtime, &utc)
+                .expect("gha has a utc row")
+                .id,
+            "utc"
+        );
+    }
+
+    /// `Etc/UTC` is accepted by GHA and resolves to the fixed UTC row, not gha-tz.
+    #[test]
+    fn gha_etc_utc_is_accepted_as_a_fixed_zone() {
+        let schedule = parse_zone("30 5 * * 1-5", "Etc/UTC").expect("Etc/UTC is accepted");
+        assert_eq!(schedule.zone, Some(ZoneSpec::Utc));
+        let utc = lookup("UTC").expect("UTC is a zone").0;
+        assert_eq!(
+            crate::tz::default_row(schedule.runtime, &utc)
+                .expect("fixed zones use utc")
+                .id,
+            "utc"
+        );
+    }
+
+    /// A zone name missing from the bundled tzdb is E100, never silently accepted.
+    #[test]
+    fn gha_unknown_zone_is_e100() {
+        for name in ["Mars/Olympus", "../etc/passwd", "America/New_Yorkk"] {
+            let error = parse_zone("30 5 * * 1-5", name).expect_err("unknown zone is refused");
+            let diagnostic = error.0.into_iter().next().expect("one diagnostic");
+            assert_eq!(diagnostic.code, ErrorCode::BadZone.into(), "zone {name:?}");
+        }
     }
 
     /// `SUN-SAT` is the full documented weekday range 0-6.

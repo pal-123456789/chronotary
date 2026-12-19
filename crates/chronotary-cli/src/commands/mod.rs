@@ -5,10 +5,8 @@ pub(crate) mod never;
 pub(crate) mod parse;
 pub(crate) mod version;
 
-use chronotary_core::{
-    Certification, Diagnostics, Evidence, ExitClass, Schedule, Side, Witness, ZoneSpec,
-    escape_for_display,
-};
+use chronotary_core::{Diagnostic, Diagnostics, Evidence, ExitClass, Schedule, ZoneSpec};
+use chronotary_engine::ask::{SideReq, WitnessOut};
 use jiff::Timestamp;
 use jiff::tz::{Offset, TimeZone};
 use serde::Serialize;
@@ -73,41 +71,25 @@ fn format_offset(offset_seconds: i32) -> String {
     }
 }
 
-/// The effective zone of a schedule for display and JSON: absent means UTC.
-pub(crate) fn schedule_zone(schedule: &Schedule) -> ZoneSpec {
-    schedule.zone.clone().unwrap_or(ZoneSpec::Utc)
-}
-
-/// Parse one expression of a two-schedule question, tagging diagnostics with the side.
-pub(crate) fn parse_side(
+/// Build the engine request for one schedule from the CLI flags.
+pub(crate) fn side_request(
     expr: &str,
     dialect: DialectArg,
     runtime: Option<RuntimeArg>,
     zone: Option<&str>,
-    side: Side,
-) -> Result<Schedule, Diagnostics> {
+) -> SideReq {
     let (core_dialect, alias_runtime) = dialect.resolve();
     let core_runtime = runtime
         .map(RuntimeArg::runtime)
         .or(alias_runtime)
         .unwrap_or_else(|| core_dialect.default_runtime());
-    let core_zone = match zone {
-        Some(text) => Some(
-            instant::parse_zone(text)
-                .map_err(|diagnostics| tag_diagnostics(diagnostics, side, expr))?,
-        ),
-        None => None,
-    };
-    chronotary_core::parse(
-        expr,
-        &chronotary_core::ParseOptions {
-            dialect: core_dialect,
-            runtime: Some(core_runtime),
-            zone: core_zone,
-            limits: chronotary_core::Limits::default(),
-        },
-    )
-    .map_err(|diagnostics| tag_diagnostics(diagnostics, side, expr))
+    SideReq {
+        expr: expr.to_owned(),
+        dialect: core_dialect,
+        runtime: Some(core_runtime),
+        tz: zone.map(str::to_owned),
+        policy: None,
+    }
 }
 
 /// Parse one expression of a single-schedule question.
@@ -135,17 +117,6 @@ pub(crate) fn parse_subject(
             limits: chronotary_core::Limits::default(),
         },
     )
-}
-
-/// Give every diagnostic of one side its side marker and echo.
-fn tag_diagnostics(mut diagnostics: Diagnostics, side: Side, expr: &str) -> Diagnostics {
-    for diagnostic in &mut diagnostics.0 {
-        diagnostic.side = Some(side);
-        if diagnostic.echo.is_none() {
-            diagnostic.echo = Some(escape_for_display(expr).into_owned());
-        }
-    }
-    diagnostics
 }
 
 /// The zone used to read a local `--now` or `--since`.
@@ -302,18 +273,16 @@ pub(crate) struct WitnessJson {
 }
 
 impl WitnessJson {
-    /// Convert one witness into its JSON object.
-    pub(crate) fn from_witness(witness: &Witness) -> Self {
-        let (certified_by, certified_from) = match &witness.certified {
-            Certification::Certified { oracle } => (Some(*oracle), Some("ir")),
-            Certification::NotCertified => (None, None),
-        };
+    /// Convert one engine witness into its JSON object.
+    pub(crate) fn from_out(witness: &WitnessOut) -> Self {
         Self {
             utc: witness.instant.to_string(),
             left_fires: witness.left_fires,
             right_fires: witness.right_fires,
-            certified_by,
-            certified_from,
+            certified_by: witness.certified_by,
+            certified_from: witness
+                .certified_from
+                .map(chronotary_engine::CertifiedFrom::as_str),
         }
     }
 }
@@ -350,7 +319,7 @@ pub(crate) fn format_instant(instant: Timestamp, zone: &ZoneSpec) -> String {
 }
 
 /// The sentence that says which side fires at a witness instant.
-pub(crate) fn fires_phrase(witness: &Witness) -> &'static str {
+pub(crate) fn fires_phrase(witness: &WitnessOut) -> &'static str {
     match (witness.left_fires, witness.right_fires) {
         (true, true) => "both fire",
         (true, false) => "left fires, right does not",
@@ -360,18 +329,20 @@ pub(crate) fn fires_phrase(witness: &Witness) -> &'static str {
 }
 
 /// The certifier name for a successful witness, if any.
-pub(crate) fn certified_name(witness: &Witness) -> Option<&'static str> {
-    match witness.certified {
-        Certification::Certified { oracle } => Some(oracle),
-        Certification::NotCertified => None,
+pub(crate) fn certified_name(witness: &WitnessOut) -> Option<&'static str> {
+    witness.certified_by
+}
+
+/// Render the warnings that accompany a decision.
+pub(crate) fn write_warnings(warnings: &[Diagnostic], color: bool, err: &mut dyn Write) {
+    for warning in warnings {
+        let _ = render::render_diagnostic(warning, color, err);
     }
 }
 
-/// The single oracle certifier value used by the CLI decision commands.
-pub(crate) fn oracle_certifier(no_certify: bool) -> Option<chronotary_engine::OracleCertifier> {
-    if no_certify {
-        None
-    } else {
-        Some(chronotary_engine::OracleCertifier)
+/// Render the `--certify-trace` lines of a decision.
+pub(crate) fn write_trace(trace: &[String], out: &mut dyn Write) {
+    for line in trace {
+        let _ = writeln!(out, "certify-trace: {line}");
     }
 }

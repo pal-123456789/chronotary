@@ -289,3 +289,28 @@ repository README measures its own via docs-check, R-6).
   Smallest plan fix: change W5's `year_off: 26` to `27`.
 - CK-07-2 and CK-07-3 are deferred per A-52 R-2 (recorded in docs/GATES.md): `rare` is not
   built yet, and `cargo bench` has no gate before OD-08.
+
+### P-016T — clean-room text parser and engine cross-parse
+
+- `crates/chronotary-oracle/src/text.rs` is written from R-01, R-02 and R-03 only; no core
+  parser source was opened. It is a split-and-expand reader with no diagnostics and no
+  source positions. `@reboot`, `@every`, `TZ=`/`CRON_TZ=` prefixes and the Quartz specials
+  `L`, `W`, `#`, `L-n`, `LW` are `ParseRejected` (W010 fallback); Quartz numeric forms,
+  wrap, `?` and the optional year field are read.
+- The oracle model stores a full starred day side as `DomOnly`/`DowOnly` where core's IR
+  stores `And` with that side full (MOD-11 §18 O7). `textcheck::cross_parse` therefore
+  compares the day sides field by field and compares the *effective* combine after
+  normalising full and empty sides; it does not weaken the comparison of the day sets.
+  This is what lets every accepted `parse.toml` calendar row agree with core.
+- **T-11-035 wording.** `parse.toml` has one accepted non-calendar row, `@reboot`
+  (EC-MAC-005). A-17 says non-calendar triggers are not modelled and must be
+  `OracleRejected`; the test therefore asserts `Agree` for every accepted calendar row and
+  `OracleRejected` for the accepted non-calendar row. The fixture `expect` is unchanged.
+- **T-11-034/T-11-037 coverage at this commit.** Core's GHA, K8s and Quartz parsers are not
+  enabled yet (they answer E034 DIALECT_NOT_ENABLED), so the generated bridge-versus-text
+  test skips a dialect only when a valid probe gets that code; it will include them when
+  P-012/P-013 land. T-11-037 uses `@reboot` as the oracle-rejected input until K8s is
+  enabled, then switches to the EC-ORA-020 `CRON_TZ=UTC` expression.
+- `text.rs` is 557 lines, above the 400-line table target in MOD-11 §18. The extra code is
+  the robfig quirks, Quartz wrap and year handling, and the split helpers that keep every
+  function under the 60-line limit; `cargo xtask smells` will warn on the file size.

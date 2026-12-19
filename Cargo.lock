@@ -260,6 +260,8 @@ dependencies = [
  "jiff-tzdb",
  "proptest",
  "serde",
+ "serde_json",
+ "sha2",
  "thiserror",
  "toml",
 ]

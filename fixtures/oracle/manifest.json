@@ -95,6 +95,42 @@
       "answer_file": "fixtures/oracle/answers/croniter-7.0.0.jsonl",
       "answer_lines": 26624,
       "answers_sha256": "bcac8088affe7d990e9a0f28e78a747eacefbfbc6d606d34025c3eacd78dfb5a"
+    },
+    {
+      "kind": "manifest",
+      "oracle": "robfig-v3.0.1",
+      "version": "v3.0.1",
+      "runtime": "go1.27.4 windows/amd64",
+      "oracle_tzdata": "2026f",
+      "script": "oracles/go/main.go",
+      "script_sha256": "45fe79136e87c9f692469ba3101938f8423ef75e7d972530a52ac0779dd8a517",
+      "queries_sha256": "1f173ab9892b443866c08525fbbaf25b1a3b6494ac1d9a8bc01001a48e85d780",
+      "sets": [
+        "k8s"
+      ],
+      "profiles": [],
+      "generated_utc": "2026-12-19T07:02:31Z",
+      "answer_file": "fixtures/oracle/answers/robfig-v3.0.1.jsonl",
+      "answer_lines": 2000,
+      "answers_sha256": "00c123987fcf99050a9d0f75403dbdb8dca6f23b50335e896cb266621090777d"
+    },
+    {
+      "kind": "manifest",
+      "oracle": "quartz-2.5.2",
+      "version": "2.5.2",
+      "runtime": "Java 25.0.4 Eclipse Adoptium",
+      "oracle_tzdata": "2026b",
+      "script": "oracles/java/QuartzOracle.java",
+      "script_sha256": "74778b7b66e734575f0fcc9f6257c99638fd49e392ead6a8c7a0c8d99412c077",
+      "queries_sha256": "f0fd163efaf3ac8fcd6fb55a9a57c8f58021456b0d5cb9bbd8e039102d2dc92e",
+      "sets": [
+        "quartz"
+      ],
+      "profiles": [],
+      "generated_utc": "2026-12-19T07:02:41Z",
+      "answer_file": "fixtures/oracle/answers/quartz-2.5.2.jsonl",
+      "answer_lines": 2500,
+      "answers_sha256": "581bac8eb9e3f865584f96b5a5238fa5fde5d019eea58a77d81101d374caadb4"
     }
   ]
 }

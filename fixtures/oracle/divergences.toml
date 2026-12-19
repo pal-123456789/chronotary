@@ -1,0 +1,79 @@
+# Machine copy of docs/DIVERGENCES.md. Each [[ruling]] excuses only the mismatch
+# lines selected by its `selector`; every ruling must carry a citation.
+#
+# The P-015 comparator applies these selectors to accepted/refused and UTC
+# membership mismatches. The `next` lists and the deeper DST/list rulings are
+# switched on at P-018; rulings that only excuse a future list difference are
+# kept in docs/DIVERGENCES.md until then.
+
+[[ruling]]
+id = "DIV-STEP-01"
+kind = "oracle-differs-by-design"
+citation = "R-06 §2.1 table (N/step: cronsim 2.9 accepts N-max/step since 2.9 #11; croniter 7.0 accepts it); MOD-03 E013 refuses a step on a single value in vixie/posix; robfig/k8s accepts it (P-013)."
+selector = { oracles = ["cronsim-2.9", "croniter-7.0.0"], outcomes = ["ok_vs_error"], codes = ["E013"] }
+
+[[ruling]]
+id = "DIV-SIX-01"
+kind = "oracle-differs-by-design"
+citation = "oracles/README.md §Python harness (cronsim and croniter read seconds-first six/seven-field expressions); R-06 §2.1/§2.2; core vixie and posix are five-field (MOD-03), so a two-word field count is E005."
+selector = { oracles = ["cronsim-2.9", "croniter-7.0.0"], outcomes = ["ok_vs_error", "no_result_vs_error"], codes = ["E005"] }
+
+[[ruling]]
+id = "DIV-CRONITER-01"
+kind = "oracle-differs-by-design"
+citation = "MOD-03 posix: names, DOW 7 and the other Vixie forms are E021 in the strict POSIX dialect; R-06 §2.1 (croniter accepts names and DOW 0-7). The croniter default profile is the exact-star DOM/DOW cross-check, not a POSIX grammar authority."
+selector = { oracles = ["croniter-7.0.0"], profiles = ["croniter:cron_bug=0"], outcomes = ["ok_vs_error", "no_result_vs_error"], codes = ["E021"] }
+
+[[ruling]]
+id = "DIV-RANGE-01"
+kind = "oracle-differs-by-design"
+citation = "R-06 EC-RANGE-01 (croniter reads the equal range a-a as the whole field, README.rst:501-514); MOD-03 E013/range rule: core vixie reads a-a as the single value a."
+selector = { oracles = ["croniter-7.0.0"], outcomes = ["membership_fail"], tags = ["ec:EC-RANGE-01"] }
+
+[[ruling]]
+id = "DIV-RANGE-02"
+kind = "oracle-differs-by-design"
+citation = "R-06 EC-RANGE-02 (croniter and Quartz wrap a reversed range; robfig and cronsim reject it); MOD-03 E011 refuses a reversed range in vixie/posix."
+selector = { oracles = ["croniter-7.0.0"], outcomes = ["ok_vs_error"], codes = ["E011"] }
+
+[[ruling]]
+id = "DIV-EXTRAS-01"
+kind = "oracle-differs-by-design"
+citation = "R-06 §2.2 table (cronsim accepts L/W/#; croniter accepts those Quartz-ish extras and ?); MOD-03 refuses L, W, # and ? in vixie/posix with E020 (EC-DOMDOW-03 for ?)."
+selector = { oracles = ["cronsim-2.9", "croniter-7.0.0"], outcomes = ["ok_vs_error"], codes = ["E020"] }
+
+[[ruling]]
+id = "DIV-CRONSIM-01"
+kind = "oracle-bug"
+citation = "R-01 §2.2 (only space and tab separate fields; NBSP gives E004, EC-VIX-24/Q18); R-06 §5 accepts non-ASCII refusal for all four oracles. cronsim 2.9 answered ok for Q-accept-000015 (measured in the committed answer file)."
+selector = { oracles = ["cronsim-2.9"], outcomes = ["ok_vs_error"], codes = ["E004"] }
+
+[[ruling]]
+id = "DIV-CRONSIM-02"
+kind = "oracle-differs-by-design"
+citation = "R-06 EC-DOMDOW-07: cronsim raises CronSimError(Bad day-of-month) when the day cannot exist; Chronotary parses it and answers never (exit 3) instead of refusing."
+selector = { oracles = ["cronsim-2.9"], outcomes = ["parse_error_vs_ok"], expr_contains_none = ["@"] }
+
+[[ruling]]
+id = "DIV-CRONSIM-03"
+kind = "unsupported-in-oracle"
+citation = "R-06 §2.1 @-macro row (cronsim support UNVERIFIED); the committed answers show CronSimError(Wrong number of fields) for @daily/@weekly/@yearly and the other macros, while MOD-03 supports the macros."
+selector = { oracles = ["cronsim-2.9"], outcomes = ["parse_error_vs_ok"], expr_contains_any = ["@"] }
+
+[[ruling]]
+id = "DIV-CRONSIM-04"
+kind = "oracle-differs-by-design"
+citation = "R-06 §2.4 DST matrix: cronsim runs a fixed gap job at the first existing minute after the gap even for the 24-hour Pacific/Apia gap; the cronie.sys row skips gaps of 180 minutes or more (MOD-08, A-52 Q-09 threshold 179)."
+selector = { oracles = ["cronsim-2.9"], sets = ["dst"], outcomes = ["membership_fail"], zones = ["Pacific/Apia"] }
+
+[[ruling]]
+id = "DIV-DOMDOW-01"
+kind = "oracle-differs-by-design"
+citation = "R-06 §2.3 table and croniter.py:511-513: with implement_cron_bug the star test runs on the expanded expression, so */n is not a star; cronie and core vixie treat a field whose first character is * as AND (entry.c:230-273)."
+selector = { oracles = ["croniter-7.0.0"], outcomes = ["membership_fail"], tags = ["dom-star-step"] }
+
+[[ruling]]
+id = "DIV-QZ-16"
+kind = "oracle-bug"
+citation = "R-03 QZ-Q16 / QZ-Q17 (Quartz 2.5.x W base earlier than the walk day and W shift without a time-of-day reset); MOD-05 §6 rules the documented W meaning. The measured prev answers for W schedules return instants that are not firings; the W bug is the upstream bug this ruling covers."
+selector = { oracles = ["quartz-2.5.2"], outcomes = ["membership_fail"], ops = ["prev"], expr_contains_any = ["W"] }

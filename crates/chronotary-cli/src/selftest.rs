@@ -193,8 +193,10 @@ struct LintFile {
 #[derive(Deserialize)]
 struct LintCase {
     id: String,
-    expr: String,
-    dialect: String,
+    #[serde(default)]
+    expr: Option<String>,
+    #[serde(default)]
+    dialect: Option<String>,
     #[serde(default)]
     runtime: Option<String>,
     #[serde(default)]
@@ -483,6 +485,11 @@ fn lint_cases(tally: &mut CaseTally) {
     match toml::from_str::<LintFile>(LINT_FIXTURES) {
         Ok(file) => {
             for case in &file.case {
+                if case.expr.is_none() || case.dialect.is_none() {
+                    // Multi-schedule peer fixtures (CP013) are scanner cases, not
+                    // single-expression selftest cases.
+                    continue;
+                }
                 tally.record(&case.id, check_lint_case(case));
             }
         }
@@ -736,10 +743,18 @@ fn build_meta(meta: Option<&LintMeta>) -> SourceMeta {
 }
 
 fn check_lint_case(case: &LintCase) -> Result<(), String> {
-    let (dialect, runtime) = resolve_parse(&case.dialect, case.runtime.as_deref())?;
+    let expr = case
+        .expr
+        .as_deref()
+        .ok_or_else(|| format!("{} has no expr", case.id))?;
+    let dialect_text = case
+        .dialect
+        .as_deref()
+        .ok_or_else(|| format!("{} has no dialect", case.id))?;
+    let (dialect, runtime) = resolve_parse(dialect_text, case.runtime.as_deref())?;
     let zone = parse_zone(case.tz.as_deref())?;
     let schedule = parse(
-        &case.expr,
+        expr,
         &ParseOptions {
             dialect,
             runtime: Some(runtime),

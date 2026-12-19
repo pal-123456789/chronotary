@@ -91,7 +91,7 @@ fn t_16_012_scan_missing_path_is_e300_exit_66() {
     assert_eq!(document["error"]["code"], "E300");
 }
 
-/// CK-15-1: the trap repo reports exactly the P0 total with exit 1.
+/// CK-15-1: the trap repo reports exactly the shipped P0+P1 total with exit 1.
 #[test]
 fn ck_15_1_scan_trap_repo_reports_the_p0_total() {
     let path = repo_path("examples/trap-repo");
@@ -100,13 +100,13 @@ fn ck_15_1_scan_trap_repo_reports_the_p0_total() {
     let text = stdout(&output);
     assert!(
         text.contains(
-            "20 files, 19 schedules, 16 findings (6 errors, 7 warnings, 3 notes); tzdata 2026f"
+            "20 files, 19 schedules, 22 findings (6 errors, 10 warnings, 6 notes); tzdata 2026f"
         ),
         "{text}"
     );
     for rule in [
         "CP001", "CP003", "CP004", "CP005", "CP006", "CP007", "CP008", "CP009", "CP010", "CP011",
-        "CP016", "CP021", "SC004", "SC010",
+        "CP013", "CP016", "CP021", "CP022", "CP023", "CP026", "CP027", "CP029", "SC004", "SC010",
     ] {
         assert!(text.contains(rule), "missing {rule} in {text}");
     }
@@ -196,7 +196,7 @@ fn t_16_008_scan_json_has_fingerprints_and_schedules() {
     assert_eq!(document["files_scanned"], 20);
     assert_eq!(document["schedules_found"], 19);
     let findings = document["findings"].as_array().expect("findings");
-    assert_eq!(findings.len(), 16);
+    assert_eq!(findings.len(), 22);
     for finding in findings {
         let fingerprint = finding["fingerprint"].as_str().expect("fingerprint");
         assert_eq!(fingerprint.len(), 64);

@@ -13,8 +13,8 @@ pub mod report;
 use std::path::Path;
 
 use chronotary_core::{
-    Certifier, Dialect, Limits, LintCtx, LintFinding, ParseOptions, Runtime, Schedule, Severity,
-    Span, ZoneSource, ZoneSpec, escape_for_display, lint, parse,
+    Certifier, Dialect, Limits, LintCtx, LintFinding, ParseOptions, Runtime, Schedule, ScheduleRef,
+    Severity, Span, ZoneSource, ZoneSpec, escape_for_display, lint, parse,
 };
 use jiff::Timestamp;
 
@@ -671,6 +671,7 @@ fn process_schedules(
     kind: SourceKind,
     parts: &mut FileParts,
 ) -> Result<(), ScanError> {
+    let mut parsed: Vec<(Extracted, Schedule)> = Vec::new();
     for mut extracted in schedules {
         apply_options(&mut extracted, opts, kind);
         let parse_options = ParseOptions {
@@ -693,17 +694,48 @@ fn process_schedules(
                 {
                     return Err(ScanError::Mismatch(message));
                 }
-                for finding in lint_schedule(&schedule, &extracted, opts.now)? {
-                    parts.drafts.push(lint_draft(&extracted, &finding));
-                }
-                parts
-                    .schedules
-                    .push(schedule_entry(&extracted, &schedule, uri, kind));
-                for mut note in extracted.notes {
-                    note.file = uri.to_string();
-                    parts.notes.push(note);
-                }
+                parsed.push((extracted, schedule));
             }
+        }
+    }
+    let collision_skipped = u32::try_from(parsed.len()).unwrap_or(u32::MAX) > opts.collision_limit;
+    if collision_skipped {
+        parts.notes.push(ScanNote::new(
+            uri,
+            1,
+            1,
+            &format!(
+                "collision analysis skipped ({} > {})",
+                parsed.len(),
+                opts.collision_limit
+            ),
+        ));
+    }
+    for index in 0..parsed.len() {
+        let (extracted, schedule) = &parsed[index];
+        let peers: Vec<ScheduleRef<'_>> = if collision_skipped {
+            Vec::new()
+        } else {
+            parsed[..index]
+                .iter()
+                .map(|(earlier, earlier_schedule)| ScheduleRef {
+                    schedule: earlier_schedule,
+                    name: earlier.name.as_deref(),
+                    line: Some(earlier.line),
+                    policy: None,
+                })
+                .collect()
+        };
+        let certifier = recheck.map(|recheck| recheck.certifier());
+        for finding in lint_schedule(schedule, extracted, &peers, certifier, opts.now)? {
+            parts.drafts.push(lint_draft(extracted, &finding));
+        }
+        parts
+            .schedules
+            .push(schedule_entry(extracted, schedule, uri, kind));
+        for mut note in extracted.notes.clone() {
+            note.file = uri.to_string();
+            parts.notes.push(note);
         }
     }
     Ok(())
@@ -775,6 +807,8 @@ fn schedule_entry(
 fn lint_schedule(
     schedule: &Schedule,
     extracted: &Extracted,
+    peers: &[ScheduleRef<'_>],
+    certifier: Option<&dyn Certifier>,
     now: i64,
 ) -> Result<Vec<LintFinding>, ScanError> {
     let now = Timestamp::from_second(now).map_err(|error| {
@@ -783,8 +817,11 @@ fn lint_schedule(
                 .arg("detail", error.to_string()),
         ))
     })?;
-    let mut cx = LintCtx::for_schedule(schedule, None, now, &extracted.meta)
-        .map_err(ScanError::Diagnostics)?;
+    let cx = LintCtx::for_schedule(schedule, None, now, &extracted.meta)
+        .map_err(ScanError::Diagnostics)?
+        .with_peers(peers)
+        .with_certifier(certifier);
+    let mut cx = cx;
     lint(schedule, &mut cx).map_err(ScanError::Diagnostics)
 }
 

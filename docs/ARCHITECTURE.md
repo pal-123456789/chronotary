@@ -403,3 +403,29 @@ it refuses, and which test proves each claim.
 - `docs/SELFTEST.md` — the judge set list, totals and the deferred P-041/P-033 groups.
 - The CLI command list now includes `lint`, `scan` and `demo`; `main.rs` rejects
   `--format sarif` on commands other than `lint`/`scan` with exit 64.
+
+## P-041b file map additions
+
+- `crates/chronotary-core/src/lint/rules/cp{013_collision,017_quartz_year_horizon,
+  018_nondeterministic_field,020_anchor_dependent,022_crontab_format,
+  023_percent_in_command,024_k8s_starting_deadline,026_hours_not_minutes,
+  027_uneven_step,029_k8s_concurrency_allow}.rs` — the ten P1 rule modules; each
+  exports only `check` and keeps its unit tests beside it.
+- `crates/chronotary-core/src/lint/min_gap.rs` — the shared exact minimum-gap helper
+  used by CP007 and CP029 (the existing shared helper file is still
+  `lint/transition_days.rs`).
+- `crates/chronotary-core/src/lint/mod.rs` — `ScheduleRef`, the `LintCtx` peers and
+  certifier hooks, and the `ScheduleRef` export in `lib.rs` (A-52).
+- `crates/chronotary-core/src/tz/engine_bugs.rs` — `EngineBug`, `engine_bug`,
+  `weekday_forward_bug`, `catchup_starts`, the W011/W012 helpers and the
+  changeover/catch-up range searches (MOD-08.7/08.8).
+- `crates/chronotary-core/src/dialect_vixie.rs` — cronie `~` random ranges parsed to
+  `CalendarSpec.nondeterministic` (MOD-03 P1).
+- `crates/chronotary-cli/tests/it/engine_bugs.rs` — R-5 CLI tests for T-08-062..068,
+  T-08-071..074, T-05-110/111 and the EC-DEC-051 warning.
+- `fixtures/edge/lint.toml` and `fixtures/edge/decide.toml` — the P1 EC-LINT F/S
+  rows, the CP029 firing/silence rows and the EC-DEC-051 row.
+- `docs/EXPECT_CHANGES.md` — the recorded CP004/CP027 companion changes.
+- `crates/chronotary-scan/src/{meta.rs,extract/crontab.rs}` — `command` on the
+  scanner metadata and its conversion to the core `SourceMeta`; the scanner still
+  leaves the per-schedule lint and CP013 peer loop to P-032.

@@ -77,8 +77,9 @@ op = "lint"
 expr = "0 0 */2 * 1"
 dialect = "vixie"
 runtime = "cronie"
-expect = { rules = ["CP004"] }
-derivation = "R-01 section 2.4 and R-02 R15: cronie reads DOM */2 as AND while robfig clears the star bit and reads OR, so CP004 fires."
+expect = { rules = ["CP004", "CP027"], companions = ["CP027"] }
+derivation = "R-01 section 2.4 and R-02 R15: cronie reads DOM */2 as AND while robfig clears the star bit and reads OR, so CP004 fires; MOD-14 section 18.4 lists CP027 as the allowed companion because 31 mod 2 is not 0."
+revised = "P-041b: CP027 is now registered; MOD-14 §18.4 lists it as the allowed companion"
 source = "hand"
 evidence = "hand"
 
@@ -408,8 +409,9 @@ op = "lint"
 expr = "0 0 */2 * *"
 dialect = "vixie"
 runtime = "cronie"
-expect = { rules = [] }
-derivation = "R-01 section 2.4: with the other day field open the AND and OR sets agree, so CP004 is silent."
+expect = { rules = ["CP027"], companions = ["CP027"] }
+derivation = "R-01 section 2.4: with the other day field open the AND and OR sets agree, so CP004 is silent; MOD-14 section 18.4 says this CP004 fixture carries CP027 because 31 mod 2 is not 0."
+revised = "P-041b: CP027 is now registered; MOD-14 §18.4 lists it as the allowed companion"
 source = "hand"
 evidence = "hand"
 
@@ -447,3 +449,324 @@ expect = { rules = ["CP011"] }
 derivation = "R-01 section 3.2: day 30 is missing only in February, so CP011 fires with Feb."
 source = "hand"
 evidence = "hand"
+
+[[case]]
+id = "EC-LINT-013"
+op = "lint"
+jobs = [
+  { expr = "0 3 * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 1 },
+  { expr = "0 4 * * *", dialect = "vixie", runtime = "cronie", tz = "Europe/London", line = 2 },
+]
+expect = { rules = ["CP013"] }
+derivation = "IANA: London is UTC in winter (04:00 local = 04:00Z) and BST in summer (04:00 local = 03:00Z), so the first common instant is 2027-03-28T03:00:00Z; the UTC job has no DST."
+source = "iana"
+evidence = "iana"
+
+[[case]]
+id = "EC-LINT-113"
+op = "lint"
+jobs = [
+  { expr = "0 3 * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 1 },
+  { expr = "30 3 * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 2 },
+]
+expect = { rules = [] }
+derivation = "R-01 and arithmetic: 03:00 and 03:30 in the same UTC zone never coincide, so CP013 is silent for the pair."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-029"
+op = "lint"
+jobs = [
+  { expr = "0 3 * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 1 },
+  { expr = "0 4 * * *", dialect = "vixie", runtime = "cronie", tz = "Europe/London", line = 2 },
+]
+expect = { rules = ["CP013"] }
+derivation = "IANA: London switches to BST at 2027-03-28T01:00Z, so its 04:00 run lands at 2027-03-28T03:00:00Z, the first instant shared with the UTC 03:00 job."
+source = "iana"
+evidence = "iana"
+
+[[case]]
+id = "EC-LINT-017"
+op = "lint"
+expr = "0 0 0 1 1 ? 2150"
+dialect = "quartz"
+runtime = "quartz"
+expect = { rules = ["CP006", "CP017"], companions = ["CP006"] }
+derivation = "R-03 D-QZ-07 and arithmetic: the demo clock is in 2026, the Quartz horizon is 2126, and explicit year 2150 is beyond it; one run in 400 years also fires the rare companion CP006."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-117"
+op = "lint"
+expr = "0 0 0 1 1 ? *"
+dialect = "quartz"
+runtime = "quartz"
+expect = { rules = [] }
+derivation = "R-03 D-QZ-07: the next run after the 2026 demo clock is 2027-01-01, inside the load-year plus 100 horizon, so CP017 is silent."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-018"
+op = "lint"
+expr = "0 6~15 * * *"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = ["CP018"] }
+derivation = "R-01 D-07: cronie picks a random minute in 6~15 when crond loads the file, so CP018 fires."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-118"
+op = "lint"
+expr = "0 6 * * *"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = [] }
+derivation = "R-01 D-07: a fixed minute 6 has no random range and no RANDOM_DELAY, so CP018 is silent."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-020"
+op = "lint"
+expr = "@every 1h"
+dialect = "k8s"
+runtime = "k8s"
+expect = { rules = ["CP020"] }
+derivation = "R-02 D-R02-06: @every counts from creation time, so the exact instants are not in the expression and CP020 fires."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-120"
+op = "lint"
+expr = "@hourly"
+dialect = "k8s"
+runtime = "k8s"
+expect = { rules = [] }
+derivation = "R-02 D-R02-06: @hourly expands to a calendar expression 0 * * * *, so CP020 is silent."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-022"
+op = "lint"
+expr = "0 0 * * *"
+dialect = "vixie"
+runtime = "cronie"
+meta = { kind = "crontab", line_ending = "crlf" }
+expect = { rules = ["CP022"] }
+derivation = "R-01 section 2.1 and crontab(5): a CRLF crontab makes cronie reject the line and Debian ignore the file, so CP022 fires."
+source = "spec"
+evidence = "spec"
+cites = ["R-01 section 2.1", "crontab(5)"]
+
+[[case]]
+id = "EC-LINT-122"
+op = "lint"
+expr = "0 0 * * *"
+dialect = "vixie"
+runtime = "cronie"
+meta = { kind = "crontab", line_ending = "lf" }
+expect = { rules = [] }
+derivation = "R-01 section 2.1: an LF crontab with a final newline has no format problem, so CP022 is silent."
+source = "spec"
+evidence = "spec"
+cites = ["R-01 section 2.1"]
+
+[[case]]
+id = "EC-LINT-023"
+op = "lint"
+expr = "0 0 * * *"
+dialect = "vixie"
+runtime = "cronie"
+meta = { kind = "crontab", command = "date +%Y" }
+expect = { rules = ["CP023"] }
+derivation = "R-01 section 2.6 and crontab(5): an unescaped % in the command becomes a newline and the rest becomes stdin, so CP023 fires."
+source = "spec"
+evidence = "spec"
+cites = ["R-01 section 2.6", "crontab(5)"]
+
+[[case]]
+id = "EC-LINT-123"
+op = "lint"
+expr = "0 0 * * *"
+dialect = "vixie"
+runtime = "cronie"
+meta = { kind = "crontab", command = "date +\\%Y" }
+expect = { rules = [] }
+derivation = "R-01 section 2.6: the backslash escapes the percent sign, so CP023 is silent for date +\\%Y."
+source = "spec"
+evidence = "spec"
+cites = ["R-01 section 2.6"]
+
+[[case]]
+id = "EC-LINT-024"
+op = "lint"
+expr = "0 0 * * *"
+dialect = "k8s"
+runtime = "k8s"
+tz = "Etc/UTC"
+meta = { kind = "k8s-cron-job", k8s_time_zone = "Etc/UTC", k8s_deadline = 5 }
+expect = { rules = ["CP024"] }
+derivation = "R-02 K19: the CronJob controller checks every 10 seconds, so startingDeadlineSeconds 5 is below its check interval and CP024 fires."
+source = "spec"
+evidence = "spec"
+cites = ["R-02 K19"]
+
+[[case]]
+id = "EC-LINT-124"
+op = "lint"
+expr = "0 0 * * *"
+dialect = "k8s"
+runtime = "k8s"
+tz = "Etc/UTC"
+meta = { kind = "k8s-cron-job", k8s_time_zone = "Etc/UTC", k8s_deadline = 60 }
+expect = { rules = [] }
+derivation = "R-02 K19: startingDeadlineSeconds 60 is above the 10-second check interval, so CP024 is silent."
+source = "spec"
+evidence = "spec"
+cites = ["R-02 K19"]
+
+[[case]]
+id = "EC-LINT-026"
+op = "lint"
+expr = "* 3 * * *"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = ["CP026"] }
+derivation = "R-07 section 3.4 and chkcrontab: minute * with hour 3 runs 60 times from 03:00 to 03:59, so CP026 fires."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-126"
+op = "lint"
+expr = "0 3 * * *"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = [] }
+derivation = "R-07 section 3.4: minute 0 is a single value rather than *, so CP026 is silent."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-027"
+op = "lint"
+expr = "*/7 * * * *"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = ["CP027"] }
+derivation = "R-07 section 3.4 and arithmetic: minute step 7 visits 0, 7, ..., 56 and then 60, a 4-minute last gap; 60 mod 7 is 4, so CP027 fires."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-127"
+op = "lint"
+expr = "*/5 * * * *"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = [] }
+derivation = "R-07 section 3.4 and arithmetic: 60 mod 5 is 0, so every gap of the */5 minute step is even and CP027 is silent."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-030"
+op = "lint"
+expr = "0 */5 * * *"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = ["CP027"] }
+derivation = "R-07 section 3.4 and arithmetic: hour step 5 visits 0, 5, 10, 15, 20 and then 24, a 4-hour last gap; 24 mod 5 is 4, so CP027 fires."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-032"
+op = "lint"
+expr = "* 3 * * *"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = ["CP026"] }
+derivation = "R-07 section 3.4: minute * with hour 3 is the 60-runs-per-hour trap and the help suggests the single-run form 0 3 * * *."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-038"
+op = "lint"
+jobs = [
+  { expr = "*/5 * * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 1 },
+  { expr = "*/5 * * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 2 },
+  { expr = "*/5 * * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 3 },
+  { expr = "*/5 * * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 4 },
+  { expr = "*/5 * * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 5 },
+  { expr = "*/5 * * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 6 },
+  { expr = "*/5 * * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 7 },
+  { expr = "*/5 * * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 8 },
+  { expr = "*/5 * * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 9 },
+  { expr = "*/5 * * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 10 },
+  { expr = "0 * * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 11 },
+  { expr = "0 * * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 12 },
+  { expr = "0 * * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 13 },
+  { expr = "0 * * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 14 },
+  { expr = "0 * * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 15 },
+  { expr = "0 * * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 16 },
+  { expr = "0 * * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 17 },
+  { expr = "0 * * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 18 },
+  { expr = "0 * * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 19 },
+  { expr = "0 * * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 20 },
+]
+expect = { rules = [] }
+derivation = "MOD-14 section 3.2b (A-42): each job starts 288 or 24 times a day, so both are at or above the 24-start noise bound and CP013 is never reported."
+source = "spec"
+evidence = "spec"
+cites = ["MOD-14 section 3.2b", "A-42"]
+
+[[case]]
+id = "EC-LINT-039"
+op = "lint"
+jobs = [
+  { expr = "0 4 * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 1 },
+  { expr = "0 4 * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 2 },
+  { expr = "0 4 * * *", dialect = "vixie", runtime = "cronie", tz = "Etc/UTC", line = 3 },
+]
+expect = { rules = ["CP013"] }
+derivation = "MOD-14 section 3.2b (A-42): each of the three 04:00 jobs starts once a day, so line 2 names line 1 and line 3 names line 1 plus one more; the rule set is CP013."
+source = "spec"
+evidence = "spec"
+cites = ["MOD-14 section 3.2b", "A-42"]
+
+[[case]]
+id = "CP029-FIRE"
+op = "lint"
+expr = "*/10 * * * *"
+dialect = "k8s"
+runtime = "k8s"
+tz = "Etc/UTC"
+meta = { kind = "k8s-cron-job", k8s_time_zone = "Etc/UTC" }
+expect = { rules = ["CP029"] }
+derivation = "R-02 K21: a CronJob with no concurrencyPolicy and a 10-minute gap of 600 seconds is at or below 900 seconds, so CP029 fires."
+source = "spec"
+evidence = "spec"
+cites = ["R-02 K21"]
+
+[[case]]
+id = "CP029-SILENCE"
+op = "lint"
+expr = "*/10 * * * *"
+dialect = "k8s"
+runtime = "k8s"
+tz = "Etc/UTC"
+meta = { kind = "k8s-cron-job", k8s_time_zone = "Etc/UTC", k8s_concurrency_policy = "Forbid" }
+expect = { rules = [] }
+derivation = "R-02 K21: concurrencyPolicy Forbid prevents a second copy, so CP029 is silent even with a 10-minute gap."
+source = "spec"
+evidence = "spec"
+cites = ["R-02 K21"]

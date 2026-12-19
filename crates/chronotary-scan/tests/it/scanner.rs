@@ -393,7 +393,7 @@ fn t_15_024_missing_root_is_noinput_exit_66() {
     assert_eq!(error.exit_code(), 66);
 }
 
-/// The trap repo yields its seeded schedules and exactly the P0 findings of the spec.
+/// The trap repo yields its seeded schedules and exactly the shipped P0+P1 findings of the spec.
 #[test]
 fn t_15_025_trap_repo_extracts_seeded_schedules_and_scanner_findings() {
     let recheck = EngineRecheck::new();
@@ -438,15 +438,21 @@ fn t_15_025_trap_repo_extracts_seeded_schedules_and_scanner_findings() {
             row(".github/workflows/yearly.yml", 4, 14, "CP005"),
             row("deploy/k8s/cleanup-cronjob.yaml", 6, 14, "CP009"),
             row("deploy/k8s/multi.yaml", 9, 7, "SC004"),
+            row("deploy/k8s/poller-cronjob.yaml", 6, 14, "CP029"),
             row("deploy/k8s/robfig-quirk.yaml", 6, 14, "CP016"),
             row("deploy/k8s/star-step.yaml", 6, 18, "CP004"),
+            row("deploy/k8s/star-step.yaml", 6, 18, "CP027"),
             row("deploy/k8s/tz-in-schedule.yaml", 6, 14, "CP010"),
             row("ops/cron/etc/cron.d/backup", 2, 1, "CP001"),
+            row("ops/cron/etc/cron.d/collide", 2, 1, "CP013"),
+            row("ops/cron/etc/cron.d/stamp", 1, 1, "CP023"),
+            row("ops/cron/hourly.crontab", 1, 1, "CP026"),
+            row("ops/cron/user.crontab", 1, 1, "CP022"),
         ]
     );
     assert_eq!(report.stats.errors, 6);
-    assert_eq!(report.stats.warnings, 7);
-    assert_eq!(report.stats.notes, 3);
+    assert_eq!(report.stats.warnings, 10);
+    assert_eq!(report.stats.notes, 6);
 }
 
 /// The clean control has seven schedules, no errors/warnings and one SC012 note.
@@ -743,7 +749,7 @@ fn trap_repo_json_lists_schedules_and_fingerprints() {
     assert_eq!(json["files_scanned"], 20);
     assert_eq!(json["schedules_found"], 19);
     let findings = json["findings"].as_array().expect("findings");
-    assert_eq!(findings.len(), 16);
+    assert_eq!(findings.len(), 22);
     for finding in findings {
         let fingerprint = finding["fingerprint"].as_str().expect("fingerprint");
         assert_eq!(fingerprint.len(), 64);

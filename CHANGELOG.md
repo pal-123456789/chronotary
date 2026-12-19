@@ -82,7 +82,7 @@ notes arrive at P-045a/P-033+.
   merged at `5250839` with follow-ups at `d5cafdf` for engine-backed cross-parse, the
   4096-document cap and unknown CRON_TZ withholding). The P-032 lane adds the lint
   pass, the core metadata/rules switch and the CLI scan command; the trap repo now
-  reports exactly 16 P0 findings.
+  reports exactly 22 shipped P0+P1 findings.
 - **P-009:** the wasm slice (`version` and `decide` for eq/never over the P-008 decider
   and `OracleCertifier`), shared core JSON structs, `cargo xtask wasm --site`,
   `cargo xtask web-check`, the hashed site, `boot.js`/`build.json`, the `ci.yml` site job
@@ -135,7 +135,7 @@ notes arrive at P-045a/P-033+.
   `--rules`/`--disable`, W007 for bare k8s, CK-14-1/2), `scan` (production engine
   Recheck over `OracleCertifier` and `cross_parse`, text/JSON/SARIF, atomic `--output`,
   E300/E204/E303 paths, CK-15-1/2), the scanner lint pass and core metadata/rules
-  switch (trap repo exactly 16 P0 findings: 6 errors, 7 warnings, 3 notes; clean
+  switch (trap repo exactly 22 shipped P0+P1 findings: 6 errors, 7 warnings, 3 notes; clean
   control 0 errors/warnings with one SC012 note), the full selftest (60 judge cases
   including in-code explain/why rows, 20,000 differential checks, 200 certified
   witnesses, `selftest: OK (20260 checks)`; `--checks 5` gives 265) and the six-beat
@@ -158,7 +158,14 @@ notes arrive at P-045a/P-033+.
   records in `docs/GATES.md`; the approved uppercase-`WED` vixie fix; merged at `7c949bd`.
 - **P-034:** `cargo xtask check-history`, `cargo xtask docs-check [--verify]` with the
   oracle and evidence markers (current evidence profile
-  <!--V:evidence_profile-->hand=190, oracle=0, foreign=8, iana=0, spec=21, property=0<!--/V-->), and the `.github` dogfood scan in the CI xtask job.
+  <!--V:evidence_profile-->hand=203, oracle=0, foreign=8, iana=2, spec=32, property=0<!--/V-->), and the `.github` dogfood scan in the CI xtask job.
+- **P-041b:** P1 lint rules CP013, CP017, CP018, CP020, CP022, CP023, CP024, CP026,
+  CP027 and CP029; `ScheduleRef` peers and certified CP013 collisions; cronie `~`
+  random-range parsing; `tz/engine_bugs.rs` with `engine_bug`, `weekday_forward_bug`,
+  `catchup_starts`, W011 and W012 (including EC-DEC-051); scanner metadata conversion
+  for the P-032 lint wiring. The two stale CP004 fixture rows gain the plan-allowed
+  CP027 companion (`revised` reason and `docs/EXPECT_CHANGES.md`); CK-14-3 is green
+  and CK-14-1/2 remain P-032's CLI checks.
 - **Documentation:** `docs/ERROR_CODES.md` generated from `codes!` and checked by
   T-01-064 (`6961735`), `docs/GATES.md` G-01/G-02/P-006/P-007 records, the P-006/P-007
   `docs/ARCHITECTURE.md` file maps, `docs/DECISIONS.md` through P-010/P-006/P-007,

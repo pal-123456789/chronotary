@@ -22,8 +22,10 @@ use chronotary_core::dialect::{Dialect, Runtime};
 use chronotary_core::limits::HARD_MAX_COUNT;
 use chronotary_core::tz::{ZoneRef, ZoneSpec, lookup};
 use chronotary_core::{
-    Diagnostic, Diagnostics, DstNote, Evidence, ExitClass, Limits, NoNextReason, Occurrence,
-    ParseOptions, Schedule, Trigger, YearSpec, parse,
+    Diagnostic, Diagnostics, DstNote, EngineBug, ErrorCode, Evidence, ExitClass, Limits,
+    NoNextReason, Occurrence, ParseOptions, Schedule, Trigger, WarningCode, YearSpec,
+    catchup_transition_in, changeover_bug_touching, changeover_warning, parse,
+    repeated_start_warning, transition_local_date, weekday_forward_bug,
 };
 use chronotary_engine::ask::{SideReq, WitnessOut};
 use jiff::Timestamp;
@@ -162,6 +164,95 @@ pub(crate) fn report_warnings(
     if format == Format::Text {
         let _ = render::render_diagnostics(&Diagnostics(warnings.to_vec()), color, err);
     }
+}
+
+/// The W011 warning for a range of printed firings or a count window.
+pub(crate) fn changeover_warning_for_range(
+    schedule: &Schedule,
+    ctx: &chronotary_core::EvalCtx<'_>,
+    from: jiff::Timestamp,
+    to: jiff::Timestamp,
+) -> Option<Diagnostic> {
+    let zone = ctx.zone();
+    if schedule.runtime == Runtime::Quartz && weekday_forward_bug(schedule) {
+        return Some(changeover_warning(
+            EngineBug::QuartzWeekdayForward,
+            zone.name(),
+            "",
+        ));
+    }
+    let row_id = ctx.row().id;
+    if !matches!(row_id, "k8s" | "quartz") {
+        return None;
+    }
+    let from_seconds = from.as_second();
+    let to_seconds = to.as_second().saturating_add(1);
+    let (bug, transition) = changeover_bug_touching(zone, row_id, from_seconds, to_seconds)?;
+    Some(changeover_warning(
+        bug,
+        zone.name(),
+        &transition_local_date(&transition),
+    ))
+}
+
+/// The W012 warning for a range of printed firings or a count window.
+pub(crate) fn repeated_start_warning_for_range(
+    schedule: &Schedule,
+    ctx: &chronotary_core::EvalCtx<'_>,
+    from: jiff::Timestamp,
+    to: jiff::Timestamp,
+) -> Option<Diagnostic> {
+    if ctx.row().id != "cronie.sys" {
+        return None;
+    }
+    let from_seconds = from.as_second();
+    let to_seconds = to.as_second().saturating_add(1);
+    let (transition, _starts) =
+        catchup_transition_in(ctx.zone(), schedule, from_seconds, to_seconds)?;
+    repeated_start_warning(schedule, &transition, None)
+}
+
+/// The warnings that belong with a printed range or window.
+pub(crate) fn engine_bug_warnings(
+    schedule: &Schedule,
+    ctx: &chronotary_core::EvalCtx<'_>,
+    from: jiff::Timestamp,
+    to: jiff::Timestamp,
+) -> Vec<Diagnostic> {
+    let mut warnings = Vec::new();
+    if let Some(warning) = changeover_warning_for_range(schedule, ctx, from, to) {
+        warnings.push(warning);
+    }
+    if let Some(warning) = repeated_start_warning_for_range(schedule, ctx, from, to) {
+        warnings.push(warning);
+    }
+    warnings
+}
+
+/// The E205 refusal when `--strict` sees a W011 changeover bug.
+pub(crate) fn strict_changeover_error(warnings: &[Diagnostic]) -> Option<Diagnostics> {
+    let warning = warnings
+        .iter()
+        .find(|warning| warning.code == WarningCode::EngineChangeoverBug.into())?;
+    let mut diagnostic = Diagnostic::new(ErrorCode::QuestionRuntimeDependent);
+    diagnostic.hint = Some(warning.message.clone());
+    Some(Diagnostics::one(diagnostic))
+}
+
+/// Report engine-bug warnings, returning E205 under `--strict`.
+pub(crate) fn report_engine_warnings(
+    warnings: &[Diagnostic],
+    strict: bool,
+    format: Format,
+    color: bool,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> Option<Outcome> {
+    if strict && let Some(diagnostics) = strict_changeover_error(warnings) {
+        return Some(emit_diagnostics(&diagnostics, format, color, out, err));
+    }
+    report_warnings(warnings, format, color, err);
+    None
 }
 
 /// The dialect label used in JSON and text output.

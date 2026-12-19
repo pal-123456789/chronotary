@@ -227,7 +227,7 @@ No blocker for the scanner itself; CK-15-1 and CK-15-2 are deferred to P-030/P-0
    P-030 merges, replace the local definitions with core's `SourceMeta` and `rules()` and
    run `lint` per extracted schedule plus CP013/CP029. `scan` currently emits SC findings
    only (SC004, SC005, SC007, SC008, SC010, SC011, SC012, SC006, SC002, SC003, SC001).
-2. **Trap total deferred.** EC-SCAN-025 expects exactly 16 P0 findings (22/21 with P1),
+2. **Trap total deferred.** EC-SCAN-025 expects exactly 22 shipped P0+P1 findings (22/21 with P1),
    which needs the lint registry. Scanner-scope trap result: 19 schedules and 3 SC
    findings (SC004 x2, SC010). The clean control is already green: 8 files, 7 schedules,
    0 errors/warnings, exactly one SC012 note. The integration-test `Recheck` double wraps

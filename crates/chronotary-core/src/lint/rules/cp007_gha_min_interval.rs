@@ -1,17 +1,15 @@
 //! CP007: GitHub Actions schedules must be at least five minutes apart.
 
-use crate::cal::{CYCLE_DAYS, DaySet, floor_div, floor_mod};
 use crate::dialect::Dialect;
 use crate::error::Diagnostics;
 use crate::ir::{LintId, Schedule};
+use crate::lint::min_gap;
 use crate::lint::{
-    LintCtx, LintFinding, calendar, day_matches, format_local, format_utc, period_evidence,
-    time_set, whole_span,
+    LintCtx, LintFinding, calendar, format_local, format_utc, period_evidence, whole_span,
 };
 use crate::tz::ZoneSpec;
 
 const MIN_GAP_SECONDS: u64 = 300;
-const DAY_SECONDS: i64 = 86_400;
 
 /// Check CP007 for one schedule.
 #[expect(
@@ -28,39 +26,20 @@ pub(crate) fn check(
     let Some(calendar) = calendar(schedule) else {
         return Ok(Vec::new());
     };
-    let times = time_set(calendar);
-    let tods: Vec<u32> = times.tods().collect();
-    if tods.is_empty() {
-        return Ok(Vec::new());
-    }
     let months = calendar.months;
     let dayset = cx.dayset(&calendar.day, months);
     if dayset.is_empty() {
         return Ok(Vec::new());
     }
-    let Some(first) = tods.first().copied() else {
+    let Some(info) = min_gap::gap_info(calendar, &dayset) else {
         return Ok(Vec::new());
     };
-    let Some(last) = tods.last().copied() else {
-        return Ok(Vec::new());
-    };
-    let g_in = inner_gap(&tods);
-    let Some(r) = min_day_distance(&dayset) else {
-        return Ok(Vec::new());
-    };
-    let g_wrap = wrap_gap(first, last, r);
-    let gap = g_in.min(g_wrap);
-    if gap >= MIN_GAP_SECONDS {
+    if info.gap >= MIN_GAP_SECONDS {
         return Ok(Vec::new());
     }
     let offset = i64::from(cx.zone().offset_at(cx.now()));
     let wall_now = cx.now().as_second().saturating_add(offset);
-    let pair = if g_in <= g_wrap {
-        first_inner_pair(calendar, &dayset, &tods, wall_now, gap)
-    } else {
-        first_wrap_pair(calendar, &dayset, first, last, wall_now)
-    };
-    let Some((a, b)) = pair else {
+    let Some((a, b)) = min_gap::first_pair(calendar, &dayset, &info, wall_now) else {
         return Ok(Vec::new());
     };
     let utc = matches!(schedule.zone, None | Some(ZoneSpec::Utc));
@@ -71,7 +50,7 @@ pub(crate) fn check(
     };
     let message = format!(
         "runs {} apart at {a_text} -> {b_text}; GitHub's minimum interval is 5 minutes.",
-        gap_text(gap)
+        min_gap::gap_text(info.gap)
     );
     Ok(vec![LintFinding {
         rule: LintId::CP007,
@@ -82,121 +61,6 @@ pub(crate) fn check(
         help: None,
         evidence: Some(period_evidence(calendar, cx.now())),
     }])
-}
-
-fn inner_gap(tods: &[u32]) -> u64 {
-    tods.iter()
-        .zip(tods.iter().skip(1))
-        .map(|(left, right)| u64::from(right.saturating_sub(*left)))
-        .min()
-        .unwrap_or(u64::MAX)
-}
-
-fn min_day_distance(days: &DaySet) -> Option<u32> {
-    let mut first = None;
-    let mut previous = None;
-    let mut best = u32::MAX;
-    for day in 0..CYCLE_DAYS {
-        if !days.contains(day) {
-            continue;
-        }
-        if let Some(previous) = previous {
-            best = best.min(day.saturating_sub(previous));
-        }
-        if first.is_none() {
-            first = Some(day);
-        }
-        previous = Some(day);
-    }
-    let (first, last) = (first?, previous?);
-    best = best.min(first.saturating_add(CYCLE_DAYS).saturating_sub(last));
-    (best != u32::MAX).then_some(best)
-}
-
-fn wrap_gap(first: u32, last: u32, r: u32) -> u64 {
-    let tail = 86_400u64.saturating_sub(u64::from(last));
-    let head = u64::from(first);
-    let between = 86_400u64.saturating_mul(u64::from(r).saturating_sub(1));
-    tail.saturating_add(head).saturating_add(between)
-}
-
-fn first_inner_pair(
-    calendar: &crate::ir::CalendarSpec,
-    dayset: &DaySet,
-    tods: &[u32],
-    wall_now: i64,
-    gap: u64,
-) -> Option<(i64, i64)> {
-    let today = floor_div(wall_now, DAY_SECONDS);
-    let now_sod = u32::try_from(floor_mod(wall_now, DAY_SECONDS)).ok()?;
-    for step in 0..=CYCLE_DAYS {
-        let day = today.saturating_add(i64::from(step));
-        if !day_matches(calendar, dayset, day) {
-            continue;
-        }
-        let start_sod = if step == 0 {
-            now_sod.saturating_add(1)
-        } else {
-            0
-        };
-        let mut previous: Option<u32> = None;
-        for &tod in tods {
-            if let Some(previous) = previous
-                && u64::from(tod.saturating_sub(previous)) == gap
-                && previous >= start_sod
-            {
-                let base = day.checked_mul(DAY_SECONDS)?;
-                return Some((
-                    base.checked_add(i64::from(previous))?,
-                    base.checked_add(i64::from(tod))?,
-                ));
-            }
-            previous = Some(tod);
-        }
-    }
-    None
-}
-
-fn first_wrap_pair(
-    calendar: &crate::ir::CalendarSpec,
-    dayset: &DaySet,
-    first: u32,
-    last: u32,
-    wall_now: i64,
-) -> Option<(i64, i64)> {
-    let today = floor_div(wall_now, DAY_SECONDS);
-    let now_sod = u32::try_from(floor_mod(wall_now, DAY_SECONDS)).ok()?;
-    let start_sod = now_sod.saturating_add(1);
-    for step in 0..=CYCLE_DAYS {
-        let day = today.saturating_add(i64::from(step));
-        let next_day = day.checked_add(1)?;
-        if !day_matches(calendar, dayset, day) || !day_matches(calendar, dayset, next_day) {
-            continue;
-        }
-        if step == 0 && last < start_sod {
-            continue;
-        }
-        let base = day.checked_mul(DAY_SECONDS)?;
-        let next = next_day.checked_mul(DAY_SECONDS)?;
-        return Some((
-            base.checked_add(i64::from(last))?,
-            next.checked_add(i64::from(first))?,
-        ));
-    }
-    None
-}
-
-fn gap_text(gap: u64) -> String {
-    if gap.is_multiple_of(60) {
-        let minutes = gap.checked_div(60).unwrap_or(0);
-        if minutes == 1 {
-            "1 minute".to_string()
-        } else {
-            format!("{minutes} minutes")
-        }
-    } else {
-        format!("{gap} seconds")
-    }
 }
 
 #[cfg(test)]

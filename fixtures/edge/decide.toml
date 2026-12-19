@@ -128,3 +128,15 @@ derivation = "AM-03 (R-03 D-QZ-02): Quartz weekday 1-5 is SUN-THU, so 0 0 9 ? * 
 source = "spec"
 evidence = "spec"
 cites = ["R-03 D-QZ-02", "AM-03"]
+
+[[case]]
+id = "EC-DEC-051"
+op = "eq"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "0 * * * *", dialect = "vixie", runtime = "cronie", tz = "America/New_York" }
+right = { expr = "0 0-23 * * *", dialect = "vixie", runtime = "cronie", tz = "America/New_York" }
+expect = { exit = 1, verdict = "not_equal", witness = "2027-11-07T06:00:00Z", certified = true }
+derivation = "R-01 D-07 and R-01 section 2.7: the wildcard class fires on the second pass of the 2027-11-07 01:00 fold while the fixed class fires once, so the witness is 2027-11-07T06:00:00Z; the range from 2026-12-18 to the witness contains the 2027-03-14T07:00Z spring gap where cronie starts the fixed job twice, so stderr carries W012 for the right side."
+source = "spec"
+evidence = "spec"
+cites = ["R-01 D-07", "R-01 section 2.7"]

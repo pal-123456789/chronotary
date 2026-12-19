@@ -186,6 +186,7 @@ fn run_comparator(root: &Path) -> Result<String, String> {
             "oracle_differential_parse",
             "--",
             "--nocapture",
+            "--test-threads=1",
         ])
         .current_dir(root)
         .output()

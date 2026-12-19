@@ -38,7 +38,7 @@ fn demo_from_the_repo_root_prints_the_real_beats() {
         "NOT EQUAL",
         "certified",
         "2026-12-19T00:00:00Z",
-        "16 findings (6 errors, 7 warnings, 3 notes); tzdata 2026f",
+        "22 findings (6 errors, 10 warnings, 6 notes); tzdata 2026f",
     ] {
         assert!(
             text.contains(needle),

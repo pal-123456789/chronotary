@@ -28,6 +28,30 @@ fn fail(
     commands::emit_diagnostics(diagnostics, common.format, color, out, err)
 }
 
+fn resolve_count(
+    result: Result<u64, Diagnostics>,
+    common: &CommonOpts,
+    color: bool,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> Result<u64, Outcome> {
+    match result {
+        Ok(count) => Ok(count),
+        Err(diagnostics) if runtime_dependent(&diagnostics) && !common.strict => {
+            match common.format {
+                Format::Text => {
+                    let _ = writeln!(out, "RUNTIME-DEPENDENT");
+                }
+                Format::Json | Format::Sarif => {
+                    let _ = crate::render::write_json_error(&diagnostics, out);
+                }
+            }
+            Err(Outcome::of(ExitClass::Undecided))
+        }
+        Err(diagnostics) => Err(fail(&diagnostics, common, color, out, err)),
+    }
+}
+
 /// Run the `count` command.
 pub(crate) fn run(
     args: &CountArgs,
@@ -62,22 +86,22 @@ pub(crate) fn run(
     if commands::needs_zone_warning(&prepared.schedule, ctx.zone_assumed()) {
         commands::report_assumed_zone(common.format, color, err);
     }
-    let result = count(&prepared.schedule, from, to, &ctx);
-    let count = match result {
+    let count = match resolve_count(
+        count(&prepared.schedule, from, to, &ctx),
+        common,
+        color,
+        out,
+        err,
+    ) {
         Ok(count) => count,
-        Err(diagnostics) if runtime_dependent(&diagnostics) && !common.strict => {
-            match common.format {
-                Format::Text => {
-                    let _ = writeln!(out, "RUNTIME-DEPENDENT");
-                }
-                Format::Json | Format::Sarif => {
-                    let _ = crate::render::write_json_error(&diagnostics, out);
-                }
-            }
-            return Outcome::of(ExitClass::Undecided);
-        }
-        Err(diagnostics) => return fail(&diagnostics, common, color, out, err),
+        Err(outcome) => return outcome,
     };
+    let warnings = commands::engine_bug_warnings(&prepared.schedule, &ctx, from, to);
+    if let Some(outcome) =
+        commands::report_engine_warnings(&warnings, common.strict, common.format, color, out, err)
+    {
+        return outcome;
+    }
     match common.format {
         Format::Text => {
             let _ = writeln!(out, "{count}");

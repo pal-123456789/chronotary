@@ -5,6 +5,7 @@ mod cli_exit_codes;
 mod decide_cli;
 mod demo;
 mod edge_driver;
+mod engine_bugs;
 mod explain_why;
 mod lint_cli;
 mod occurrences;

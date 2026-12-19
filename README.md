@@ -46,9 +46,8 @@ The seeded oracle-query set is regenerated with:
 cargo run --locked -p xtask -- gen-queries
 ```
 
-At the current checkpoint the measured test run is: 542 core, 75 core integration, 22 + 5
-At the current checkpoint the measured test run is: 542 core, 75 core integration, 22 + 5
-oracle, 4 + 10 engine, 17 wasm, 46 scan unit + 27 scan integration, 36 xtask, 28 CLI unit and 128 CLI integration tests (940 total); the CLI driver
+At the current checkpoint the measured test run is: 575 core, 76 core integration, 22 + 5
+oracle, 4 + 10 engine, 17 wasm, 47 scan unit + 27 scan integration, 36 xtask, 28 CLI unit and 150 CLI integration tests (997 total); the CLI driver
 runs 167 parse fixture rows (106 in `parse.toml` and 61 in `quartz.toml`) and the P-008
 slice adds 8 decide rows plus the lint/translate fixture rows. The selftest is 60/60 cases,
 20,000/20,000 differential checks and 200/200 certified witnesses:
@@ -117,7 +116,7 @@ xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
   `concurrencyPolicy`); 46 scan unit + 27 scan integration tests; merged at `5250839`
   with follow-ups at `d5cafdf` (engine-backed cross-parse, 4096-document cap, unknown
   CRON_TZ withholding). The P-032 lane adds the lint pass, the core metadata/rules
-  switch and the CLI scan command; the trap repo now reports 16 P0 findings.
+  switch and the CLI scan command; the trap repo now reports 22 shipped P0+P1 findings.
 - **P-032 in lane 24 (awaiting merge):** `lint` (text/JSON/SARIF, `--fail-on`,
   `--rules`/`--disable`, CK-14-1/2), `scan` (production engine Recheck, text/JSON/SARIF,
   atomic `--output`, CK-15-1/2, E300/E204/E303 exits), the full selftest (60 judge cases
@@ -152,6 +151,18 @@ xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
   UX-11 help; merged at `1bf1a56` (commits `cd96e8e`/`30604c6`/`a9eac4c`). CK-14-3 is
   green on the lane; the CK-14-1/2 CLI `lint` cases belong to P-032. CP013/peers waits
   for P-041b; the scanner's local metadata should switch to core `rules()` in P-032.
+- **P-041b merged:** the P1 lints CP013, CP017, CP018, CP020, CP022, CP023, CP024,
+  CP026, CP027 and CP029 join the registry (25 shipped rules; CP014/CP015/CP019/CP025
+  stay absent); `LintCtx` gains `ScheduleRef` peers and a certifier for proved
+  collisions, the vixie parser accepts cronie `~` random ranges, and
+  `tz/engine_bugs.rs` adds `engine_bug`, `weekday_forward_bug`, `catchup_starts`,
+  W011 and W012 for `next`/`count`/`list`/`eq` and the EC-DEC-051 case. CK-14-3 is
+  green; CK-14-1/2 are green through P-032's `lint` command. The scanner extracts the
+  CP029 policy and crontab command, converts its metadata to the core type, and now
+  passes earlier `ScheduleRef` peers and the engine certifier so CP013 fires in
+  `scan`; the trap repo reports the P0+P1 total (22 findings: 6 errors, 10 warnings,
+  6 notes). Smoke tests on the merged tree: core 575+76, CLI 28+150, engine 4+10,
+  scan 47+27, oracle 22+5, wasm 17, xtask 36.
 - **P-021 merged:** `english.rs`, `explain.rs`, `why.rs`, rare narrative, E900 trace
   integration, `engine::ask::explain` and `explain`/`why` CLI text+JSON; merged at
   `8873641` (`b10c128`/`3b0f264`). CK-13-1 passes; CK-13-2's literal `--runtime k8s`
@@ -255,7 +266,7 @@ dialects are refused with E034 until their STRETCH items ship.
 - The parser follows the vixie/cronie and strict POSIX grammars; the parse/v1 `ir` shape
   is the manual MOD-02 §5 object; every edge fixture row carries evidence and a
   derivation, and the current evidence profile is
-  <!--V:evidence_profile-->hand=190, oracle=0, foreign=8, iana=0, spec=21, property=0<!--/V-->.
+  <!--V:evidence_profile-->hand=203, oracle=0, foreign=8, iana=2, spec=32, property=0<!--/V-->.
 - ST-4 is refused, not approximated: Debian and Vixie4 return E204 and no quirks are
   implemented. The R-5 parse helper is listed in `docs/ARCHITECTURE.md`.
 - `docs/ERROR_CODES.md` is generated from the `codes!` table; T-01-064 checks every code
@@ -271,6 +282,11 @@ dialects are refused with E034 until their STRETCH items ship.
 
 ## Limits and cases we do not handle
 
+- **cronie and the repeated hour (W012).** cronie runs a job with a `*` hour on both
+  passes of the repeated hour; with `0-23` it is a fixed job, which runs once in that
+  hour. (`eq` compares start times; in March cronie also starts the fixed job twice,
+  10 s apart: see Limits, W012.) `count` prints the start total and `next`/`list`
+  print the W012 warning; equality still compares start times only.
 - Debian and Vixie4 runtime acceptance is not shipped; E204 is proved by
   `runtime_switches_are_refused_until_st4` and fixture `EC-VIX-042`.
 - The hostile EC-HOST 1-37 suite (`T-01-030..050`) and the K8s NBSP row (`T-01-072`) are

@@ -9,10 +9,12 @@ use chronotary_core::json::{
     WitnessOut as JsonWitnessOut,
 };
 use chronotary_core::{
-    Certification, DayCombine, DecideCtx, Diagnostic, Diagnostics, Dialect, DowItem, ErrorCode,
-    Evidence, Limits, Pair, ParseOptions, Runtime, Schedule, Side, Trigger, WarningCode, Weekday,
-    Witness, ZoneSpec, decide_eq, decide_never, decide_overlap, decide_rare, decide_subset,
-    escape_for_display, parse, tz::lookup,
+    Certification, DayCombine, DecideCtx, Diagnostic, Diagnostics, Dialect, DowItem, EngineBug,
+    ErrorCode, Evidence, Limits, Pair, ParseOptions, Runtime, Schedule, Side, Trigger, WarningCode,
+    Weekday, Witness, ZoneRef, ZoneSpec, catchup_transition_in, changeover_bug_in,
+    changeover_warning, decide_eq, decide_never, decide_overlap, decide_rare, decide_subset,
+    escape_for_display, parse, repeated_start_warning, transition_local_date, tz::lookup,
+    weekday_forward_bug,
 };
 use chronotary_oracle::text::ODialect;
 use chronotary_oracle::{ODom, ODow, OracleSchedule};
@@ -534,6 +536,108 @@ struct VerdictParts {
     notes: Vec<String>,
 }
 
+fn schedule_zone_ref(schedule: &Schedule) -> Option<ZoneRef> {
+    match &schedule.zone {
+        Some(ZoneSpec::Iana(name)) => lookup(name).ok().map(|(zone, _warnings)| zone),
+        Some(ZoneSpec::Utc) | None => Some(ZoneRef::utc()),
+        Some(ZoneSpec::Fixed { .. }) => None,
+    }
+}
+
+fn schedule_zone_name(schedule: &Schedule) -> String {
+    match &schedule.zone {
+        Some(ZoneSpec::Iana(name)) => name.clone(),
+        Some(ZoneSpec::Fixed { offset_seconds }) => format!("fixed({offset_seconds})"),
+        Some(ZoneSpec::Utc) | None => "UTC".to_string(),
+    }
+}
+
+fn w011_for_decision(schedule: &Schedule, from: Timestamp) -> Option<Diagnostic> {
+    let zone_name = schedule_zone_name(schedule);
+    if schedule.runtime == Runtime::Quartz && weekday_forward_bug(schedule) {
+        return Some(changeover_warning(
+            EngineBug::QuartzWeekdayForward,
+            &zone_name,
+            "",
+        ));
+    }
+    let row_id = match schedule.runtime {
+        Runtime::K8s | Runtime::Robfig => "k8s",
+        Runtime::Quartz => "quartz",
+        Runtime::Cronie
+        | Runtime::Debian
+        | Runtime::Vixie4
+        | Runtime::Posix
+        | Runtime::Gha
+        | Runtime::EventbridgeRule
+        | Runtime::EventbridgeScheduler
+        | Runtime::Spring
+        | Runtime::Systemd => return None,
+    };
+    let zone = schedule_zone_ref(schedule)?;
+    let from_seconds = from.as_second();
+    let to_seconds = from_seconds.saturating_add(400 * 366 * 86_400);
+    let (bug, transition) = changeover_bug_in(&zone, row_id, from_seconds, to_seconds)?;
+    Some(changeover_warning(
+        bug,
+        zone.name(),
+        &transition_local_date(&transition),
+    ))
+}
+
+fn w012_for_decision(
+    schedule: &Schedule,
+    from: Timestamp,
+    to: Timestamp,
+    side: Side,
+) -> Option<Diagnostic> {
+    if schedule.runtime != Runtime::Cronie {
+        return None;
+    }
+    if !matches!(schedule.zone, Some(ZoneSpec::Iana(_))) {
+        return None;
+    }
+    let zone = schedule_zone_ref(schedule)?;
+    let from_seconds = from.as_second();
+    let to_seconds = to.as_second();
+    let (transition, _starts) =
+        catchup_transition_in(&zone, schedule, from_seconds, to_seconds.saturating_add(1))?;
+    repeated_start_warning(schedule, &transition, Some(side))
+}
+
+fn decision_warnings(
+    left: &Schedule,
+    right: Option<&Schedule>,
+    from: Timestamp,
+    parts: &VerdictParts,
+) -> Vec<Diagnostic> {
+    let mut warnings = Vec::new();
+    if let Some(warning) = w011_for_decision(left, from) {
+        warnings.push(warning);
+    } else if let Some(right) = right
+        && let Some(warning) = w011_for_decision(right, from)
+    {
+        warnings.push(warning);
+    }
+    let end = parts
+        .witness
+        .as_ref()
+        .map(|witness| witness.instant)
+        .or(parts.first)
+        .or(parts.next);
+    if let Some(end) = end {
+        if let Some(warning) = w012_for_decision(left, from, end, Side::Left) {
+            warnings.push(warning);
+        }
+        if let Some(right) = right
+            && let Some(warning) = w012_for_decision(right, from, end, Side::Right)
+        {
+            warnings.push(warning);
+        }
+    }
+    warnings
+}
+
 fn validate_question(q: &PairQuestion) -> Result<(), Diagnostics> {
     if q.audit {
         return Err(internal_invariant(
@@ -705,7 +809,18 @@ fn decide_inner(
         anchor: q.anchor,
     };
     let parts = evaluate(q, &left_schedule, right_schedule.as_ref(), &ctx)?;
-    if q.strict && matches!(parts.evidence, Evidence::RuntimeDependent { .. }) {
+    warnings.extend(decision_warnings(
+        &left_schedule,
+        right_schedule.as_ref(),
+        now,
+        &parts,
+    ));
+    if q.strict
+        && (matches!(parts.evidence, Evidence::RuntimeDependent { .. })
+            || warnings
+                .iter()
+                .any(|warning| warning.code == WarningCode::EngineChangeoverBug.into()))
+    {
         return Err(Diagnostics::one(Diagnostic::new(
             ErrorCode::QuestionRuntimeDependent,
         )));

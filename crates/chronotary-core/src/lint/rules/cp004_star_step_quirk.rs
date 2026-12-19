@@ -76,7 +76,7 @@ mod tests {
     fn t_14_004_cp004_fires_on_star_step_and_is_silent_when_one_day_field_is_open() {
         let firing = schedule("0 0 */2 * 1", Dialect::Vixie, Runtime::Cronie, None);
         let found = lint_once(&firing);
-        assert_eq!(rules_of(&found), vec!["CP004"]);
+        assert_eq!(rules_of(&found), vec!["CP004", "CP027"]);
         assert!(
             found[0]
                 .message
@@ -85,15 +85,15 @@ mod tests {
         let silent = schedule("0 0 1-31/2 * 1", Dialect::Vixie, Runtime::Cronie, None);
         assert!(lint_once(&silent).is_empty());
         let open_dow = schedule("0 0 */2 * *", Dialect::Vixie, Runtime::Cronie, None);
-        assert!(lint_once(&open_dow).is_empty());
+        assert_eq!(rules_of(&lint_once(&open_dow)), vec!["CP027"]);
     }
 
-    /// T-14-048: `*/2` with an open other day field is silent because AND equals OR.
+    /// T-14-048: `*/2` with an open other day field is silent for CP004 because AND equals OR.
     #[test]
     fn t_14_048_cp004_is_silent_when_and_equals_or() {
         for expr in ["0 0 */2 * *", "0 0 * * */2"] {
             let schedule = schedule(expr, Dialect::Vixie, Runtime::Cronie, None);
-            assert!(lint_once(&schedule).is_empty(), "{expr}");
+            assert_eq!(rules_of(&lint_once(&schedule)), vec!["CP027"], "{expr}");
         }
     }
 

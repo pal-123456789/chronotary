@@ -1730,4 +1730,50 @@ mod tests {
             }
         }
     }
+
+    fn every_period(input: &str) -> u64 {
+        match &parse_ok(input).trigger {
+            Trigger::Anchored { period_seconds } => *period_seconds,
+            other => panic!("expected anchored trigger, got {other:?}"),
+        }
+    }
+
+    /// The decimal Go duration 1.5h is 5,400 seconds.
+    /// T-04-064
+    #[test]
+    fn t_04_064_every_decimal_hours_becomes_5400_seconds() {
+        assert_eq!(every_period("@every 1.5h"), 5_400);
+        assert_eq!(every_period("@every 90m"), 5_400);
+    }
+
+    /// The sub-second part of 1h0.5s is truncated to 3,600 seconds.
+    /// T-04-065
+    #[test]
+    fn t_04_065_every_subsecond_part_is_truncated() {
+        assert_eq!(every_period("@every 1h0.5s"), 3_600);
+        assert_eq!(every_period("@every 500ms"), 1);
+        assert_eq!(every_period("@every 0"), 1);
+    }
+
+    /// A `d` unit is not a Go duration and points at `24h`.
+    /// T-04-066
+    #[test]
+    fn t_04_066_every_day_unit_is_refused_with_a_hour_hint() {
+        let diagnostic = parse_err("@every 1d");
+        assert_eq!(diagnostic.code, ErrorCode::TrailingGarbage.into());
+        assert_eq!(
+            diagnostic.hint.as_deref(),
+            Some("Go durations have no `d` unit; use `24h`")
+        );
+        let missing = parse_err("@every 5");
+        assert_eq!(missing.hint.as_deref(), Some("add a unit, e.g. `5m`"));
+        let negative = parse_ok("@every -5m");
+        assert!(
+            negative
+                .flags
+                .notes
+                .iter()
+                .any(|note| note.lint == LintId::CP020)
+        );
+    }
 }

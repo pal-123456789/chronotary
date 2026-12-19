@@ -242,6 +242,23 @@ a `kind = "manifest"` record carrying the script, requirements and query digests
   graph still depends on core only; `xtask check-deps` permits those dev edges as the
   MOD-00 section 4 table does (`scan` may not depend on `engine`/`oracle` except dev).
 
+## P-018 file map additions
+
+- `crates/chronotary-core/src/occur/{mod,timeset,utc,zoned,anchored,count}.rs` — the
+  occurrence engine (MOD-00 §4, MOD-09). `mod.rs` owns `EvalCtx`, `Occurrence`,
+  `NoNextReason`, `OccurrenceIter` and the shared `DaySource`; the other files own the
+  time set, constant-offset search, zoned buffer/horizon, anchored triggers and counts.
+- `crates/chronotary-core/src/limits.rs` — the library default window cap is 400 years
+  (A-31); the CLI lowers it to 100.
+- `crates/chronotary-cli/src/instant.rs` — `--now`, `--from`, `--to` and `--anchor`
+  parsing with E110/E111/E112 diagnostics (MOD-00 §4).
+- `crates/chronotary-cli/src/commands/{next,list,count}.rs` — the four occurrence
+  commands; `next.rs` also implements `prev`.
+- `crates/chronotary-core/tests/it/{main,occur,zoned,count,properties,differential,quartz_next}.rs`
+  — R-5 test files: T-09-001..042, T-05-047..059/100 and the T-11-032 differential.
+- `crates/chronotary-cli/tests/it/occurrences.rs` — R-5 CLI tests for CK-09-1/2/3 and the
+  occurrence exits, JSON and `--now` paths.
+
 ## Explain every part (R7)
 
 This section grows with each merged module. For every module, the human can explain:

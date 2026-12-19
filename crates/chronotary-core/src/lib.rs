@@ -46,6 +46,7 @@ pub mod ir;
 #[cfg(feature = "serde")]
 pub mod json;
 pub mod limits;
+pub mod occur;
 pub mod precheck;
 pub mod span;
 pub mod tz;
@@ -69,6 +70,10 @@ pub use ir::{
     Resolution, Schedule, SyntaxFlags, Trigger, Weekday, YearSpec, to_dialect_text,
 };
 pub use limits::Limits;
+pub use occur::{
+    EvalCtx, NoNextReason, Occurrence, OccurrenceIter, SodSet, TimeSet, contains, count, iter,
+    next, next_with_reason, prev,
+};
 pub use precheck::precheck;
 pub use span::{Span, char_col, utf16_col};
 pub use tz::{

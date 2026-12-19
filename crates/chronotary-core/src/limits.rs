@@ -8,8 +8,8 @@ pub const HARD_MAX_ITEMS: usize = 256;
 pub const HARD_MAX_DIGITS: u8 = 10;
 /// Hard cap for `--count`.
 pub const HARD_MAX_COUNT: u64 = 100_000;
-/// Hard cap for a CLI window in years.
-pub const HARD_MAX_WINDOW_YEARS: u32 = 100;
+/// Hard cap for a library window in years; the CLI lowers it to 100.
+pub const HARD_MAX_WINDOW_YEARS: u32 = 400;
 /// Hard cap for printed list instants.
 pub const HARD_MAX_LIST_INSTANTS: u64 = 100_000;
 

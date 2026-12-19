@@ -63,7 +63,7 @@ fn prepare(
     let zone = common_zone(args.tz.as_deref())?;
     let now = resolve_now(common, &zone)?;
     let from = match &args.since {
-        Some(text) => crate::instant::parse_instant(text, &zone)?,
+        Some(text) => crate::instant::parse_fixed_instant(text, &zone)?,
         None => now,
     };
     let left = side_request(

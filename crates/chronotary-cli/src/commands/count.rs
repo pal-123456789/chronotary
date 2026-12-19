@@ -70,7 +70,7 @@ pub(crate) fn run(
                 Format::Text => {
                     let _ = writeln!(out, "RUNTIME-DEPENDENT");
                 }
-                Format::Json => {
+                Format::Json | Format::Sarif => {
                     let _ = crate::render::write_json_error(&diagnostics, out);
                 }
             }
@@ -82,7 +82,7 @@ pub(crate) fn run(
         Format::Text => {
             let _ = writeln!(out, "{count}");
         }
-        Format::Json => {
+        Format::Json | Format::Sarif => {
             if let Some(text) = commands::count_json(
                 commands::dialect_label(prepared.dialect),
                 commands::runtime_label(prepared.runtime),

@@ -47,7 +47,7 @@ pub(crate) fn run(
         }
     };
     match common.format {
-        Format::Json => write_json(&outcome, out),
+        Format::Json | Format::Sarif => write_json(&outcome, out),
         Format::Text => {
             write_warnings(&outcome.warnings, color, err);
             write_text(&outcome, common.no_certify, args.certify_trace, out, err);

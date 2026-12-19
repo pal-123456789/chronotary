@@ -1,0 +1,300 @@
+//! The `demo` command: a fixed-clock guided tour of the main questions.
+//!
+//! Every beat runs the real command in-process and prints its real output.
+//! A beat whose command is absent from this build (usage error) is skipped with
+//! a note instead of failing the tour.
+
+use std::io::Write;
+use std::path::Path;
+
+use crate::args::{
+    ColorChoice, CommonOpts, CrontabRuntimeArg, DemoArgs, DialectArg, EqArgs, FailOnArg, Format,
+    LintArgs, RuntimeArg, ScanArgs, ScheduleArgs, TranslateArgs, WhyArgs,
+};
+use crate::commands;
+use crate::exit::{Outcome, exit_code};
+
+const DEMO_NOW: &str = "2026-12-18T18:00:00Z";
+const TOTAL_BEATS: usize = 6;
+
+fn common() -> CommonOpts {
+    CommonOpts {
+        format: Format::Text,
+        color: ColorChoice::Auto,
+        now: Some(DEMO_NOW.to_string()),
+        no_certify: false,
+        strict: false,
+        anchor: None,
+        fold: None,
+    }
+}
+
+struct BeatResult {
+    code: u8,
+    stdout: String,
+    stderr: String,
+}
+
+fn capture<F>(run: F) -> BeatResult
+where
+    F: FnOnce(&mut dyn Write, &mut dyn Write) -> Outcome,
+{
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let outcome = run(&mut stdout, &mut stderr);
+    BeatResult {
+        code: exit_code(&outcome),
+        stdout: String::from_utf8_lossy(&stdout).into_owned(),
+        stderr: String::from_utf8_lossy(&stderr).into_owned(),
+    }
+}
+
+fn beat<F>(out: &mut dyn Write, command: &str, name: &str, run: F) -> bool
+where
+    F: FnOnce(&mut dyn Write, &mut dyn Write) -> Outcome,
+{
+    let result = capture(run);
+    let _ = writeln!(out, "$ chronotary {command}");
+    if result.code == 64 {
+        let _ = writeln!(out, "(skipped: {name} is not in this build yet)");
+        return false;
+    }
+    let _ = out.write_all(result.stdout.as_bytes());
+    let _ = out.write_all(result.stderr.as_bytes());
+    result.code == 7
+}
+
+/// Run the `demo` command and return its outcome.
+pub(crate) fn run(
+    args: &DemoArgs,
+    _common: &CommonOpts,
+    color: bool,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> Outcome {
+    let common = common();
+    let mut failed = false;
+    failed |= beat_lint(&common, color, out);
+    pause(args, 1, out, err);
+    failed |= beat_translate(&common, color, out);
+    pause(args, 2, out, err);
+    failed |= beat_cronie_fold(&common, color, out);
+    pause(args, 3, out, err);
+    failed |= beat_eq_dialects(&common, color, out);
+    pause(args, 4, out, err);
+    failed |= beat_translate_refused(&common, color, out);
+    pause(args, 5, out, err);
+    failed |= beat_scan(&common, color, out);
+    if failed {
+        Outcome::of(chronotary_core::ExitClass::InternalMismatch)
+    } else {
+        Outcome::ok()
+    }
+}
+
+fn beat_lint(common: &CommonOpts, color: bool, out: &mut dyn Write) -> bool {
+    beat(
+        out,
+        &format!("lint \"0 9 1-7 * 1\" --now {DEMO_NOW}"),
+        "lint",
+        |out, err| {
+            commands::lint::run(
+                &LintArgs {
+                    schedule: ScheduleArgs {
+                        expr: "0 9 1-7 * 1".to_string(),
+                        dialect: DialectArg::Vixie,
+                        runtime: None,
+                        tz: None,
+                    },
+                    fail_on: FailOnArg::Warning,
+                    rules: Vec::new(),
+                    disable: Vec::new(),
+                },
+                common,
+                color,
+                out,
+                err,
+            )
+        },
+    )
+}
+
+fn translate_args(to: DialectArg) -> TranslateArgs {
+    TranslateArgs {
+        expr: "0 0 9 ? * MON#1".to_string(),
+        from: DialectArg::Quartz,
+        to,
+        from_runtime: None,
+        to_runtime: None,
+        tz: None,
+        to_tz: None,
+    }
+}
+
+fn beat_translate(common: &CommonOpts, color: bool, out: &mut dyn Write) -> bool {
+    let vixie = beat(
+        out,
+        &format!("translate \"0 0 9 ? * MON#1\" --from quartz --to vixie --now {DEMO_NOW}"),
+        "translate",
+        |out, err| {
+            commands::translate::run(&translate_args(DialectArg::Vixie), common, color, out, err)
+        },
+    );
+    let k8s = beat(
+        out,
+        &format!("translate \"0 0 9 ? * MON#1\" --from quartz --to k8s --now {DEMO_NOW}"),
+        "translate",
+        |out, err| {
+            commands::translate::run(&translate_args(DialectArg::K8s), common, color, out, err)
+        },
+    );
+    vixie || k8s
+}
+
+fn eq_cronie_args() -> EqArgs {
+    EqArgs {
+        left: "30 * * * *".to_string(),
+        right: "30 0-23 * * *".to_string(),
+        dialect: DialectArg::Vixie,
+        runtime: Some(RuntimeArg::Cronie),
+        tz: Some("America/New_York".to_string()),
+        left_dialect: None,
+        left_runtime: None,
+        left_tz: None,
+        right_dialect: None,
+        right_runtime: None,
+        right_tz: None,
+        since: None,
+        certify_trace: false,
+    }
+}
+
+fn beat_cronie_fold(common: &CommonOpts, color: bool, out: &mut dyn Write) -> bool {
+    let eq = beat(
+        out,
+        &format!(
+            "eq \"30 * * * *\" \"30 0-23 * * *\" --tz America/New_York --runtime cronie --now {DEMO_NOW}"
+        ),
+        "eq",
+        |out, err| commands::eq::run(&eq_cronie_args(), common, color, out, err),
+    );
+    let why = beat(
+        out,
+        "why \"30 0-23 * * *\" --tz America/New_York --runtime cronie --at 2027-11-07T06:30:00Z",
+        "why",
+        |out, err| {
+            commands::why::run(
+                &WhyArgs {
+                    schedule: ScheduleArgs {
+                        expr: "30 0-23 * * *".to_string(),
+                        dialect: DialectArg::Vixie,
+                        runtime: Some(RuntimeArg::Cronie),
+                        tz: Some("America/New_York".to_string()),
+                    },
+                    at: "2027-11-07T06:30:00Z".to_string(),
+                },
+                common,
+                color,
+                out,
+                err,
+            )
+        },
+    );
+    eq || why
+}
+
+fn beat_eq_dialects(common: &CommonOpts, color: bool, out: &mut dyn Write) -> bool {
+    let args = EqArgs {
+        left: "0 0 */2 * 1".to_string(),
+        right: "0 0 */2 * 1".to_string(),
+        dialect: DialectArg::Vixie,
+        runtime: None,
+        tz: None,
+        left_dialect: Some(DialectArg::Vixie),
+        left_runtime: None,
+        left_tz: None,
+        right_dialect: Some(DialectArg::K8s),
+        right_runtime: None,
+        right_tz: None,
+        since: None,
+        certify_trace: false,
+    };
+    beat(
+        out,
+        &format!(
+            "eq --left-dialect vixie --right-dialect k8s \"0 0 */2 * 1\" \"0 0 */2 * 1\" --now {DEMO_NOW}"
+        ),
+        "eq",
+        |out, err| commands::eq::run(&args, common, color, out, err),
+    )
+}
+
+fn beat_translate_refused(common: &CommonOpts, color: bool, out: &mut dyn Write) -> bool {
+    beat(
+        out,
+        &format!("translate --from vixie --to k8s \"0 0 */2 * 1\" --now {DEMO_NOW}"),
+        "translate",
+        |out, err| {
+            commands::translate::run(
+                &TranslateArgs {
+                    expr: "0 0 */2 * 1".to_string(),
+                    from: DialectArg::Vixie,
+                    to: DialectArg::K8s,
+                    from_runtime: None,
+                    to_runtime: None,
+                    tz: None,
+                    to_tz: None,
+                },
+                common,
+                color,
+                out,
+                err,
+            )
+        },
+    )
+}
+
+fn beat_scan(common: &CommonOpts, color: bool, out: &mut dyn Write) -> bool {
+    let _ = writeln!(out, "$ chronotary scan examples/trap-repo --now {DEMO_NOW}");
+    if !Path::new("examples/trap-repo").exists() {
+        // P-032D embeds the trap repository in the binary and writes it to a
+        // temporary folder. This build only scans the checkout copy.
+        let _ = writeln!(
+            out,
+            "(skipped: the embedded trap repository is P-032D; run demo from the repository root)"
+        );
+        return false;
+    }
+    let result = capture(|out, err| {
+        commands::scan::run(
+            &ScanArgs {
+                path: "examples/trap-repo".to_string(),
+                output: None,
+                fail_on: FailOnArg::Warning,
+                runtime_crontab: CrontabRuntimeArg::Cronie,
+                tz_crontab: None,
+                assume_k8s_zone: None,
+                collision_limit: 200,
+                exclude: Vec::new(),
+            },
+            common,
+            color,
+            out,
+            err,
+        )
+    });
+    let _ = out.write_all(result.stdout.as_bytes());
+    let _ = out.write_all(result.stderr.as_bytes());
+    result.code == 7
+}
+
+fn pause(args: &DemoArgs, beat: usize, out: &mut dyn Write, err: &mut dyn Write) {
+    if !args.pause || beat >= TOTAL_BEATS {
+        return;
+    }
+    let _ = write!(out, "(press Enter for beat {}) ", beat + 1);
+    let _ = out.flush();
+    let mut line = String::new();
+    let _ = std::io::stdin().read_line(&mut line);
+    let _ = writeln!(err);
+}

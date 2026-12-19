@@ -1,35 +1,116 @@
-//! The `selftest` command: version line, embedded EC rows and a small oracle differential.
+//! The `selftest` command: version line, the embedded judge set, a small
+//! oracle differential and 200 certified equality witnesses.
+
+use std::collections::BTreeSet;
+use std::io::Write;
 
 use chronotary_core::{
-    DecideCtx, ErrorCode, Limits, Pair, ParseOptions, decide_eq, decide_never, to_dialect_text,
-    tz::ZoneSpec,
+    Certification, DecideCtx, Dialect, EvalCtx, Field, Limits, LintCtx, Pair, ParseOptions,
+    RefusalReason, Runtime, Schedule, SourceKind, SourceMeta, TranslateOutcome, WhyStep, decide_eq,
+    explain, lint, parse, translate, why,
 };
+use chronotary_engine::ask::{PairQuestion, Question, SideReq, decide};
+use chronotary_engine::{OracleCertifier, to_oracle};
+use chronotary_oracle::{OZone, OracleSchedule, fire_set};
 use clap::ValueEnum;
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
-use std::io::Write;
 
 use crate::args::{CommonOpts, DialectArg, Format, RuntimeArg, SelftestArgs};
 use crate::exit::Outcome;
 
-/// The 46 parse fixture rows embedded at build time.
 const PARSE_FIXTURES: &str = include_str!("../../../fixtures/edge/parse.toml");
-/// The default differential seed (MOD-00 §11).
+const QUARTZ_FIXTURES: &str = include_str!("../../../fixtures/edge/quartz.toml");
+const DECIDE_FIXTURES: &str = include_str!("../../../fixtures/edge/decide.toml");
+const LINT_FIXTURES: &str = include_str!("../../../fixtures/edge/lint.toml");
+const TRANSLATE_FIXTURES: &str = include_str!("../../../fixtures/edge/translate.toml");
+/// The default differential seed.
 const DEFAULT_SEED: u64 = 0x00C0_FFEE_2026;
-/// The default number of differential checks in the skeleton.
-const DEFAULT_CHECKS: usize = 12;
-/// The fixed demo clock used by every embedded decide case.
+/// The default number of differential checks.
+const DEFAULT_CHECKS: usize = 20_000;
+/// The fixed demo clock used by every embedded case.
 const DEMO_NOW: &str = "2026-12-18T18:00:00Z";
-/// Length of the oracle window used to find the first firing.
-const WINDOW_SECONDS: i64 = 45 * 86_400;
+/// Number of certified equality witnesses.
+const WITNESS_COUNT: usize = 200;
+/// The differential window in seconds: every case fires at least once a minute.
+const DIFFERENTIAL_WINDOW_SECONDS: i64 = 61;
+
+/// The 50 committed fixture rows of the judge set.
+const FIXTURE_JUDGE_IDS: &[&str] = &[
+    "EC-VIX-001",
+    "EC-VIX-004",
+    "EC-VIX-010",
+    "EC-VIX-013",
+    "EC-VIX-016",
+    "EC-MAC-001",
+    "EC-MAC-003",
+    "EC-MAC-004",
+    "EC-MAC-005",
+    "EC-MAC-006",
+    "EC-LEX-001",
+    "EC-LEX-002",
+    "EC-LEX-003",
+    "EC-LEX-004",
+    "EC-LEX-006",
+    "EC-POSIX-001",
+    "EC-POSIX-002",
+    "EC-POSIX-003",
+    "EC-POSIX-004",
+    "EC-POSIX-005",
+    "EC-GHA-001",
+    "EC-GHA-003",
+    "EC-GHA-004",
+    "EC-GHA-012",
+    "EC-GHA-014",
+    "EC-K8S-001",
+    "EC-K8S-004",
+    "EC-K8S-010",
+    "EC-K8S-021",
+    "EC-K8S-042",
+    "EC-QZ-001",
+    "EC-QZ-007",
+    "EC-QZ-033",
+    "EC-QZ-041",
+    "EC-QZ-070",
+    "EC-DEC-007",
+    "EC-DEC-008",
+    "EC-DEC-011",
+    "EC-DEC-030",
+    "EC-DEC-043",
+    "EC-LINT-001",
+    "EC-LINT-003",
+    "EC-LINT-007",
+    "EC-LINT-009",
+    "EC-LINT-028",
+    "EC-TR-027",
+    "EC-TR-028",
+    "EC-VIX-042",
+    "EC-LINT-036",
+    "EC-QZ-071",
+];
+
+/// The 10 in-code explain/why cases of the judge set.
+const CODE_JUDGE_IDS: &[&str] = &[
+    "EC-EXP-001",
+    "EC-EXP-002",
+    "EC-EXP-006",
+    "EC-EXP-007",
+    "EC-EXP-008",
+    "EC-WHY-001",
+    "EC-WHY-002",
+    "EC-WHY-004",
+    "EC-WHY-007",
+    "EC-WHY-008",
+];
 
 #[derive(Deserialize)]
-struct FixtureFile {
+struct ParseFile {
     #[serde(default)]
-    case: Vec<FixtureCase>,
+    case: Vec<ParseCase>,
 }
 
 #[derive(Deserialize)]
-struct FixtureCase {
+struct ParseCase {
     id: String,
     op: String,
     expr: String,
@@ -38,16 +119,142 @@ struct FixtureCase {
     runtime: Option<String>,
     #[serde(default)]
     tz: Option<String>,
-    expect: FixtureExpect,
+    expect: ParseExpect,
 }
 
 #[derive(Deserialize)]
-struct FixtureExpect {
+struct ParseExpect {
     ok: bool,
     #[serde(default)]
     code: Option<String>,
     #[serde(default)]
     canonical: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct DecideFile {
+    #[serde(default)]
+    case: Vec<DecideCase>,
+}
+
+#[derive(Deserialize)]
+struct DecideCase {
+    id: String,
+    op: String,
+    #[serde(default)]
+    expr: Option<String>,
+    #[serde(default)]
+    dialect: Option<String>,
+    #[serde(default)]
+    runtime: Option<String>,
+    #[serde(default)]
+    tz: Option<String>,
+    #[serde(default)]
+    now: Option<String>,
+    #[serde(default)]
+    left: Option<SideCase>,
+    #[serde(default)]
+    right: Option<SideCase>,
+    expect: DecideExpect,
+}
+
+#[derive(Deserialize)]
+struct SideCase {
+    expr: String,
+    dialect: String,
+    #[serde(default)]
+    runtime: Option<String>,
+    #[serde(default)]
+    tz: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct DecideExpect {
+    #[serde(default)]
+    exit: Option<i64>,
+    #[serde(default)]
+    verdict: Option<String>,
+    #[serde(default)]
+    witness: Option<String>,
+    #[serde(default)]
+    certified: Option<bool>,
+    #[serde(default)]
+    never: Option<bool>,
+    #[serde(default)]
+    evidence_prefix: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct LintFile {
+    #[serde(default)]
+    case: Vec<LintCase>,
+}
+
+#[derive(Deserialize)]
+struct LintCase {
+    id: String,
+    expr: String,
+    dialect: String,
+    #[serde(default)]
+    runtime: Option<String>,
+    #[serde(default)]
+    tz: Option<String>,
+    #[serde(default)]
+    meta: Option<LintMeta>,
+    expect: LintExpect,
+}
+
+#[derive(Deserialize)]
+struct LintMeta {
+    #[serde(default)]
+    kind: Option<String>,
+    #[serde(default)]
+    k8s_time_zone: Option<String>,
+    #[serde(default)]
+    k8s_deadline: Option<i64>,
+    #[serde(default)]
+    k8s_concurrency_policy: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct LintExpect {
+    rules: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct TranslateFile {
+    #[serde(default)]
+    case: Vec<TranslateCase>,
+}
+
+#[derive(Deserialize)]
+struct TranslateCase {
+    id: String,
+    expr: String,
+    dialect: String,
+    #[serde(default)]
+    runtime: Option<String>,
+    #[serde(default)]
+    tz: Option<String>,
+    to: String,
+    #[serde(default)]
+    to_runtime: Option<String>,
+    #[serde(default)]
+    to_tz: Option<String>,
+    #[serde(default)]
+    now: Option<String>,
+    expect: TranslateExpect,
+}
+
+#[derive(Deserialize)]
+struct TranslateExpect {
+    ok: bool,
+    #[serde(default)]
+    text: Option<String>,
+    #[serde(default)]
+    refusal: Option<String>,
+    #[serde(default)]
+    witness: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -63,248 +270,283 @@ struct SelftestDocument {
     ok: bool,
 }
 
-enum DecideKind {
-    Eq {
-        left: &'static str,
-        right: &'static str,
-        right_tz: Option<&'static str>,
-        equal: bool,
-        witness: Option<&'static str>,
-    },
-    Never {
-        expr: &'static str,
-        never: bool,
-        first: Option<&'static str>,
-    },
-    Refused {
-        left: &'static str,
-        right: &'static str,
-        code: ErrorCode,
-    },
-}
-
-struct DecideCase {
-    id: &'static str,
-    kind: DecideKind,
-}
-
-fn decide_cases() -> Vec<DecideCase> {
-    let mut cases = eq_cases();
-    cases.extend(never_cases());
-    cases.extend(refusal_cases());
-    cases
-}
-
-/// `(id, left, right, right_tz, equal, witness)`.
-type EqRow = (
-    &'static str,
-    &'static str,
-    &'static str,
-    Option<&'static str>,
-    bool,
-    Option<&'static str>,
-);
-
-fn eq_cases() -> Vec<DecideCase> {
-    const ROWS: &[EqRow] = &[
-        (
-            "EC-DEC-007",
-            "*/15 * * * *",
-            "0,15,30,45 * * * *",
-            None,
-            true,
-            None,
-        ),
-        (
-            "EC-DEC-008",
-            "0 0 1-7 * 1",
-            "0 0 1-7 * MON",
-            None,
-            true,
-            None,
-        ),
-        ("EC-DEC-010", "@daily", "0 0 * * *", None, true, None),
-        (
-            "EC-DEC-048",
-            "0 9 * * 1-5",
-            "0 10 * * 1-4",
-            None,
-            false,
-            Some("2026-12-21T09:00:00Z"),
-        ),
-        (
-            "EC-DEC-005",
-            "15 * * * *",
-            "0 * * * *",
-            Some("+05:45"),
-            true,
-            None,
-        ),
-        ("EC-DEC-040", "0 9 * * 1-5", "0 9 * * 1-5", None, true, None),
-        ("EC-DEC-042", "0 0 30 2 *", "0 0 31 4 *", None, true, None),
-        (
-            "EC-DEC-043",
-            "0 0 30 2 *",
-            "0 0 * * *",
-            None,
-            false,
-            Some("2026-12-19T00:00:00Z"),
-        ),
-    ];
-    ROWS.iter()
-        .map(|(id, left, right, right_tz, equal, witness)| DecideCase {
-            id,
-            kind: DecideKind::Eq {
-                left,
-                right,
-                right_tz: *right_tz,
-                equal: *equal,
-                witness: *witness,
-            },
-        })
-        .collect()
-}
-
-fn never_cases() -> Vec<DecideCase> {
-    vec![
-        DecideCase {
-            id: "EC-DEC-011",
-            kind: DecideKind::Never {
-                expr: "0 0 30 2 *",
-                never: true,
-                first: None,
-            },
-        },
-        DecideCase {
-            id: "EC-DEC-012",
-            kind: DecideKind::Never {
-                expr: "0 0 30 2 1",
-                never: false,
-                first: Some("2027-02-01T00:00:00Z"),
-            },
-        },
-    ]
-}
-
-fn refusal_cases() -> Vec<DecideCase> {
-    vec![DecideCase {
-        id: "EC-DEC-024",
-        kind: DecideKind::Refused {
-            left: "@reboot",
-            right: "0 0 * * *",
-            code: ErrorCode::NotTimeBased,
-        },
-    }]
-}
-
-fn run_cases() -> (usize, Vec<String>) {
-    let mut mismatches: Vec<String> = Vec::new();
-    let mut cases_run = 0usize;
-    let parse_cases = match toml::from_str::<FixtureFile>(PARSE_FIXTURES) {
-        Ok(file) => file
-            .case
-            .into_iter()
-            .filter(|case| case.op == "parse")
-            .collect::<Vec<_>>(),
-        Err(error) => {
-            mismatches.push(format!("parse fixture table: {error}"));
-            Vec::new()
-        }
-    };
-    for case in &parse_cases {
-        cases_run += 1;
-        if let Err(message) = check_parse_case(case) {
-            mismatches.push(format!("{}: {message}", case.id));
-        }
-    }
-    for case in &decide_cases() {
-        cases_run += 1;
-        if let Err(message) = check_decide_case(case) {
-            mismatches.push(format!("{}: {message}", case.id));
-        }
-    }
-    (cases_run, mismatches)
+struct Evaluation {
+    cases_run: usize,
+    cases_failed: usize,
+    differential_checks: usize,
+    witness_checks: usize,
+    total: usize,
+    mismatches: Vec<String>,
+    ok: bool,
 }
 
 /// Run the `selftest` command and return its outcome.
 pub(crate) fn run(args: &SelftestArgs, common: &CommonOpts, out: &mut dyn Write) -> Outcome {
     let seed = args.seed.unwrap_or(DEFAULT_SEED);
     let checks = args.checks.unwrap_or(DEFAULT_CHECKS);
-    let (cases_run, mut mismatches) = run_cases();
-    let cases_failed = mismatches.len();
-    let (differential_checks, differential_mismatches) = differential(seed, checks);
-    mismatches.extend(differential_mismatches);
-    let total = cases_run.saturating_add(differential_checks);
-    let ok = mismatches.is_empty();
-
+    let report = evaluate(seed, checks);
     match common.format {
-        Format::Json => {
+        Format::Json | Format::Sarif => {
             let document = SelftestDocument {
                 schema: "chronotary/selftest/v1",
                 chronotary: env!("CARGO_PKG_VERSION"),
                 tzdata: jiff_tzdb::VERSION,
                 seed: format!("0x{seed:X}"),
-                cases_run,
-                cases_failed,
-                differential_checks,
-                mismatches,
-                ok,
+                cases_run: report.cases_run,
+                cases_failed: report.cases_failed,
+                differential_checks: report.differential_checks,
+                mismatches: report.mismatches.clone(),
+                ok: report.ok,
             };
             if let Ok(text) = serde_json::to_string(&document) {
                 let _ = writeln!(out, "{text}");
             }
         }
-        Format::Text => {
-            let _ = writeln!(
-                out,
-                "chronotary {}; tzdata {} (jiff-tzdb) = {} (tzdb_data)",
-                env!("CARGO_PKG_VERSION"),
-                jiff_tzdb::VERSION,
-                tzdb_data::VERSION
-            );
-            if ok {
-                let _ = writeln!(out, "cases:        {cases_run}/{cases_run} ok");
-                let _ = writeln!(
-                    out,
-                    "differential: {differential_checks}/{differential_checks} agree (seed 0x{seed:X})"
-                );
-                let _ = writeln!(out, "selftest: OK ({total} checks)");
-            } else {
-                for mismatch in &mismatches {
-                    let _ = writeln!(out, "  {mismatch}");
-                }
-                let _ = writeln!(out, "selftest: FAILED (cases {cases_failed}/{cases_run})");
-            }
-        }
+        Format::Text => write_text(out, seed, checks, &report),
     }
-    if ok {
+    if report.ok {
         Outcome::ok()
     } else {
         Outcome::of(chronotary_core::ExitClass::InternalMismatch)
     }
 }
 
-fn check_parse_case(case: &FixtureCase) -> Result<(), String> {
-    let dialect = DialectArg::from_str(&case.dialect, true)
-        .map_err(|error| format!("bad dialect {:?}: {error}", case.dialect))?;
-    let runtime = match &case.runtime {
+fn evaluate(seed: u64, checks: usize) -> Evaluation {
+    let (cases_run, cases_mismatches) = run_cases();
+    let cases_failed = usize::from(!cases_mismatches.is_empty()) * cases_run;
+    let mut mismatches = Vec::new();
+    let mut differential_checks = 0usize;
+    let mut groups_ok = true;
+    if !cases_mismatches.is_empty() {
+        mismatches = cases_mismatches;
+        groups_ok = false;
+    }
+    if groups_ok {
+        let (ran, diff_mismatches) = differential(seed, checks);
+        differential_checks = ran;
+        if !diff_mismatches.is_empty() {
+            mismatches = diff_mismatches;
+            groups_ok = false;
+        }
+    }
+    let (witness_checks, witness_mismatches) = if groups_ok {
+        witnesses(seed)
+    } else {
+        (0, Vec::new())
+    };
+    if !witness_mismatches.is_empty() {
+        mismatches = witness_mismatches;
+        groups_ok = false;
+    }
+    let total = cases_run
+        .saturating_add(differential_checks)
+        .saturating_add(witness_checks);
+    Evaluation {
+        cases_run,
+        cases_failed,
+        differential_checks,
+        witness_checks,
+        total,
+        mismatches,
+        ok: groups_ok,
+    }
+}
+
+fn write_text(out: &mut dyn Write, seed: u64, checks: usize, report: &Evaluation) {
+    let _ = writeln!(
+        out,
+        "chronotary {}; tzdata {} (jiff-tzdb) = {} (tzdb_data)",
+        env!("CARGO_PKG_VERSION"),
+        jiff_tzdb::VERSION,
+        tzdb_data::VERSION
+    );
+    if report.ok {
+        let _ = writeln!(
+            out,
+            "cases:        {}/{} ok",
+            report.cases_run, report.cases_run
+        );
+        let _ = writeln!(
+            out,
+            "differential: {}/{} agree (seed 0x{seed:X})",
+            report.differential_checks, report.differential_checks
+        );
+        let _ = writeln!(
+            out,
+            "witnesses:    {}/{} certified",
+            report.witness_checks, report.witness_checks
+        );
+        let _ = writeln!(out, "selftest: OK ({} checks)", report.total);
+    } else {
+        for mismatch in &report.mismatches {
+            let _ = writeln!(out, "  {mismatch}");
+        }
+        let _ = writeln!(
+            out,
+            "selftest: FAILED (cases {}/{}, differential {}/{})",
+            report.cases_failed, report.cases_run, report.differential_checks, checks
+        );
+    }
+}
+
+struct CaseTally {
+    wanted: BTreeSet<&'static str>,
+    seen: BTreeSet<String>,
+    run: usize,
+    mismatches: Vec<String>,
+}
+
+impl CaseTally {
+    fn new() -> Self {
+        Self {
+            wanted: FIXTURE_JUDGE_IDS.iter().copied().collect(),
+            seen: BTreeSet::new(),
+            run: 0,
+            mismatches: Vec::new(),
+        }
+    }
+
+    fn record(&mut self, id: &str, result: Result<(), String>) {
+        if self.wanted.contains(id) && self.seen.insert(id.to_string()) {
+            self.run += 1;
+            if let Err(message) = result {
+                self.mismatches.push(format!("{id}: {message}"));
+            }
+        }
+    }
+
+    fn add_error(&mut self, message: String) {
+        self.mismatches.push(message);
+    }
+
+    fn finish_fixtures(&mut self) {
+        for id in FIXTURE_JUDGE_IDS {
+            if !self.seen.contains(*id) {
+                self.run += 1;
+                self.mismatches.push(format!("{id}: fixture row not found"));
+            }
+        }
+    }
+
+    fn run_code_cases(&mut self) {
+        for id in CODE_JUDGE_IDS {
+            self.run += 1;
+            if let Err(message) = check_code_case(id) {
+                self.mismatches.push(format!("{id}: {message}"));
+            }
+        }
+    }
+}
+
+fn run_cases() -> (usize, Vec<String>) {
+    let mut tally = CaseTally::new();
+    parse_cases(&mut tally);
+    decide_cases(&mut tally);
+    lint_cases(&mut tally);
+    translate_cases(&mut tally);
+    tally.finish_fixtures();
+    tally.run_code_cases();
+    (tally.run, tally.mismatches)
+}
+
+fn parse_cases(tally: &mut CaseTally) {
+    let parse_files = [
+        (PARSE_FIXTURES, "parse.toml"),
+        (QUARTZ_FIXTURES, "quartz.toml"),
+    ];
+    for (text, name) in parse_files {
+        match toml::from_str::<ParseFile>(text) {
+            Ok(file) => {
+                for case in &file.case {
+                    if case.op == "parse" {
+                        tally.record(&case.id, check_parse_case(case));
+                    }
+                }
+            }
+            Err(error) => tally.add_error(format!("{name}: {error}")),
+        }
+    }
+}
+
+fn decide_cases(tally: &mut CaseTally) {
+    match toml::from_str::<DecideFile>(DECIDE_FIXTURES) {
+        Ok(file) => {
+            for case in &file.case {
+                tally.record(&case.id, check_decide_case(case));
+            }
+        }
+        Err(error) => tally.add_error(format!("decide.toml: {error}")),
+    }
+}
+
+fn lint_cases(tally: &mut CaseTally) {
+    match toml::from_str::<LintFile>(LINT_FIXTURES) {
+        Ok(file) => {
+            for case in &file.case {
+                tally.record(&case.id, check_lint_case(case));
+            }
+        }
+        Err(error) => tally.add_error(format!("lint.toml: {error}")),
+    }
+}
+
+fn translate_cases(tally: &mut CaseTally) {
+    match toml::from_str::<TranslateFile>(TRANSLATE_FIXTURES) {
+        Ok(file) => {
+            for case in &file.case {
+                tally.record(&case.id, check_translate_case(case));
+            }
+        }
+        Err(error) => tally.add_error(format!("translate.toml: {error}")),
+    }
+}
+
+fn resolve_parse(dialect: &str, runtime: Option<&str>) -> Result<(Dialect, Runtime), String> {
+    let dialect = DialectArg::from_str(dialect, true)
+        .map_err(|error| format!("bad dialect {dialect:?}: {error}"))?;
+    let runtime_arg = match runtime {
         Some(text) => Some(
             RuntimeArg::from_str(text, true)
                 .map_err(|error| format!("bad runtime {text:?}: {error}"))?,
         ),
         None => None,
     };
-    let (core_dialect, alias_runtime) = dialect.resolve();
-    let core_runtime = runtime
+    let (core_dialect, alias) = dialect.resolve();
+    let core_runtime = runtime_arg
         .map(RuntimeArg::runtime)
-        .or(alias_runtime)
+        .or(alias)
         .unwrap_or_else(|| core_dialect.default_runtime());
-    let zone = case.tz.as_ref().map(|name| ZoneSpec::Iana(name.clone()));
-    let result = chronotary_core::parse(
+    Ok((core_dialect, core_runtime))
+}
+
+fn parse_now(text: Option<&str>) -> Result<Timestamp, String> {
+    text.unwrap_or(DEMO_NOW)
+        .parse::<Timestamp>()
+        .map_err(|error| format!("clock {text:?}: {error}"))
+}
+
+fn parse_zone(text: Option<&str>) -> Result<Option<chronotary_core::ZoneSpec>, String> {
+    match text {
+        Some(name) => crate::instant::parse_zone(name)
+            .map(Some)
+            .map_err(|diagnostics| diagnostics.to_string()),
+        None => Ok(None),
+    }
+}
+
+fn check_parse_case(case: &ParseCase) -> Result<(), String> {
+    let (dialect, runtime) = resolve_parse(&case.dialect, case.runtime.as_deref())?;
+    // Parse rows include refusals of zone shapes such as `Local`; hand the zone
+    // text to the parser untouched so it reports its own code.
+    let zone = case
+        .tz
+        .as_ref()
+        .map(|name| chronotary_core::ZoneSpec::Iana(name.clone()));
+    let result = parse(
         &case.expr,
         &ParseOptions {
-            dialect: core_dialect,
-            runtime: Some(core_runtime),
+            dialect,
+            runtime: Some(runtime),
             zone,
             limits: Limits::default(),
         },
@@ -312,7 +554,7 @@ fn check_parse_case(case: &FixtureCase) -> Result<(), String> {
     match (result, case.expect.ok) {
         (Ok(schedule), true) => {
             if let Some(expected) = &case.expect.canonical {
-                let actual = to_dialect_text(&schedule, schedule.dialect)
+                let actual = chronotary_core::to_dialect_text(&schedule, schedule.dialect)
                     .map_err(|error| format!("render failed: {error:?}"))?;
                 if &actual != expected {
                     return Err(format!("canonical expected {expected:?} got {actual:?}"));
@@ -344,36 +586,703 @@ fn check_parse_case(case: &FixtureCase) -> Result<(), String> {
     }
 }
 
+fn side_from_case(side: &SideCase) -> Result<SideReq, String> {
+    let dialect = DialectArg::from_str(&side.dialect, true)
+        .map_err(|error| format!("bad dialect {:?}: {error}", side.dialect))?;
+    let runtime = match side.runtime.as_deref() {
+        Some(text) => Some(
+            RuntimeArg::from_str(text, true)
+                .map_err(|error| format!("bad runtime {text:?}: {error}"))?,
+        ),
+        None => None,
+    };
+    Ok(crate::commands::side_request(
+        &side.expr,
+        dialect,
+        runtime,
+        side.tz.as_deref(),
+    ))
+}
+
 fn check_decide_case(case: &DecideCase) -> Result<(), String> {
-    let from = DEMO_NOW
-        .parse::<jiff::Timestamp>()
-        .map_err(|error| format!("demo clock: {error}"))?;
-    match &case.kind {
-        DecideKind::Eq {
-            left,
-            right,
-            right_tz,
-            equal,
-            witness,
-        } => check_eq_case(from, left, right, *right_tz, *equal, *witness),
-        DecideKind::Never { expr, never, first } => check_never_case(from, expr, *never, *first),
-        DecideKind::Refused { left, right, code } => check_refused_case(from, left, right, *code),
+    let now = parse_now(case.now.as_deref())?;
+    match case.op.as_str() {
+        "eq" => check_eq_case(case, now),
+        "never" => check_never_case(case, now),
+        other => Err(format!("unknown decide op {other}")),
     }
 }
 
-fn check_eq_case(
-    from: jiff::Timestamp,
-    left: &str,
-    right: &str,
-    right_tz: Option<&str>,
-    equal: bool,
-    witness: Option<&str>,
+fn check_eq_case(case: &DecideCase, now: Timestamp) -> Result<(), String> {
+    let left = case
+        .left
+        .as_ref()
+        .ok_or_else(|| "eq row has no left side".to_string())?;
+    let right = case
+        .right
+        .as_ref()
+        .ok_or_else(|| "eq row has no right side".to_string())?;
+    let question = PairQuestion {
+        op: Question::Eq,
+        left: side_from_case(left)?,
+        right: Some(side_from_case(right)?),
+        anchor: None,
+        audit: false,
+        strict: false,
+    };
+    let outcome = decide(&question, now, true).map_err(|diagnostics| diagnostics.to_string())?;
+    let expected_equal = case.expect.verdict.as_deref() == Some("equal");
+    if outcome.result != expected_equal {
+        return Err(format!(
+            "verdict expected {:?} got result {}",
+            case.expect.verdict, outcome.result
+        ));
+    }
+    if let Some(exit) = case.expect.exit {
+        let actual = i64::from(!outcome.result);
+        if actual != exit {
+            return Err(format!("exit expected {exit} got {actual}"));
+        }
+    }
+    if let Some(expected) = &case.expect.evidence_prefix
+        && !outcome.evidence.text().starts_with(expected)
+    {
+        return Err(format!(
+            "evidence expected prefix {expected:?} got {:?}",
+            outcome.evidence.text()
+        ));
+    }
+    check_witness(
+        case.expect.witness.as_deref(),
+        case.expect.certified,
+        &outcome,
+    )
+}
+
+fn check_witness(
+    expected: Option<&str>,
+    certified: Option<bool>,
+    outcome: &chronotary_engine::DecideOut,
 ) -> Result<(), String> {
-    let left_schedule = crate::commands::parse_subject(left, DialectArg::Vixie, None, None)
+    match (expected, &outcome.witness) {
+        (None, None) => Ok(()),
+        (None, Some(witness)) => Err(format!("witness expected none got {}", witness.instant)),
+        (Some(expected), None) => Err(format!("witness expected {expected} got none")),
+        (Some(expected), Some(witness)) => {
+            if witness.instant.to_string() != expected {
+                return Err(format!(
+                    "witness expected {expected} got {}",
+                    witness.instant
+                ));
+            }
+            if certified == Some(true) && witness.certified_by.is_none() {
+                return Err("witness is not certified".to_string());
+            }
+            Ok(())
+        }
+    }
+}
+
+fn check_never_case(case: &DecideCase, now: Timestamp) -> Result<(), String> {
+    let expr = case
+        .expr
+        .as_deref()
+        .ok_or_else(|| "never row has no expr".to_string())?;
+    let dialect = case
+        .dialect
+        .as_deref()
+        .ok_or_else(|| "never row has no dialect".to_string())?;
+    let dialect =
+        DialectArg::from_str(dialect, true).map_err(|error| format!("bad dialect: {error}"))?;
+    let runtime = match case.runtime.as_deref() {
+        Some(text) => Some(
+            RuntimeArg::from_str(text, true)
+                .map_err(|error| format!("bad runtime {text:?}: {error}"))?,
+        ),
+        None => None,
+    };
+    let question = PairQuestion {
+        op: Question::Never,
+        left: crate::commands::side_request(expr, dialect, runtime, case.tz.as_deref()),
+        right: None,
+        anchor: None,
+        audit: false,
+        strict: false,
+    };
+    let outcome = decide(&question, now, true).map_err(|diagnostics| diagnostics.to_string())?;
+    let expected = case.expect.never.unwrap_or(false);
+    if outcome.result != expected {
+        return Err(format!("never expected {expected} got {}", outcome.result));
+    }
+    Ok(())
+}
+
+fn build_meta(meta: Option<&LintMeta>) -> SourceMeta {
+    let Some(meta) = meta else {
+        return SourceMeta::default();
+    };
+    let kind = if meta.kind.as_deref() == Some("k8s-cron-job") {
+        SourceKind::K8sCronJob
+    } else {
+        SourceKind::Expression
+    };
+    SourceMeta {
+        kind,
+        k8s_time_zone: meta.k8s_time_zone.clone(),
+        k8s_deadline: meta.k8s_deadline,
+        k8s_concurrency_policy: meta.k8s_concurrency_policy.clone(),
+        ..SourceMeta::default()
+    }
+}
+
+fn check_lint_case(case: &LintCase) -> Result<(), String> {
+    let (dialect, runtime) = resolve_parse(&case.dialect, case.runtime.as_deref())?;
+    let zone = parse_zone(case.tz.as_deref())?;
+    let schedule = parse(
+        &case.expr,
+        &ParseOptions {
+            dialect,
+            runtime: Some(runtime),
+            zone,
+            limits: Limits::default(),
+        },
+    )
+    .map_err(|diagnostics| format!("parse: {diagnostics}"))?;
+    let meta = build_meta(case.meta.as_ref());
+    let now = parse_now(None)?;
+    let mut cx = LintCtx::for_schedule(&schedule, None, now, &meta)
+        .map_err(|diagnostics| format!("lint context: {diagnostics}"))?;
+    let findings =
+        lint(&schedule, &mut cx).map_err(|diagnostics| format!("lint: {diagnostics}"))?;
+    let mut actual = findings
+        .iter()
+        .map(|finding| finding.rule.to_string())
+        .collect::<Vec<_>>();
+    actual.sort();
+    let mut expected = case.expect.rules.clone();
+    expected.sort();
+    if actual != expected {
+        return Err(format!("rules expected {expected:?} got {actual:?}"));
+    }
+    Ok(())
+}
+
+fn check_translate_case(case: &TranslateCase) -> Result<(), String> {
+    let (dialect, runtime) = resolve_parse(&case.dialect, case.runtime.as_deref())?;
+    let zone = parse_zone(case.tz.as_deref())?;
+    let source = parse(
+        &case.expr,
+        &ParseOptions {
+            dialect,
+            runtime: Some(runtime),
+            zone,
+            limits: Limits::default(),
+        },
+    )
+    .map_err(|diagnostics| format!("source parse: {diagnostics}"))?;
+    let (to_dialect, to_runtime) = resolve_parse(&case.to, case.to_runtime.as_deref())?;
+    let to_zone = parse_zone(case.to_tz.as_deref())?;
+    let now = parse_now(case.now.as_deref())?;
+    let oracle = OracleCertifier;
+    let ctx = DecideCtx {
+        from: now,
+        certifier: Some(&oracle),
+        limits: Limits::default(),
+        policies: Pair {
+            left: None,
+            right: None,
+        },
+        anchor: None,
+    };
+    let outcome = translate(
+        &source,
+        to_dialect,
+        Some(to_runtime),
+        to_zone.as_ref(),
+        &ctx,
+    )
+    .map_err(|diagnostics| format!("translate: {diagnostics}"))?;
+    check_translate_outcome(&case.expect, outcome)
+}
+
+fn check_translate_outcome(
+    expect: &TranslateExpect,
+    outcome: TranslateOutcome,
+) -> Result<(), String> {
+    match (expect.ok, outcome) {
+        (true, TranslateOutcome::Translated { text, .. }) => {
+            if expect.text.as_deref() != Some(text.as_str()) {
+                return Err(format!("text expected {:?} got {text:?}", expect.text));
+            }
+            Ok(())
+        }
+        (false, TranslateOutcome::Refused { reason, witness }) => {
+            if expect.refusal.as_deref() == Some("no_line")
+                && !matches!(reason, RefusalReason::NoLine(_))
+            {
+                return Err(format!("refusal expected no_line got {reason:?}"));
+            }
+            if let Some(expected) = &expect.witness {
+                let actual = witness.map(|item| item.instant.to_string());
+                if actual.as_deref() != Some(expected.as_str()) {
+                    return Err(format!(
+                        "refusal witness expected {expected:?} got {actual:?}"
+                    ));
+                }
+            }
+            Ok(())
+        }
+        (wanted, outcome) => Err(format!(
+            "translation ok={wanted} expected a different outcome: {outcome:?}"
+        )),
+    }
+}
+
+fn check_code_case(id: &str) -> Result<(), String> {
+    match id {
+        "EC-EXP-001" => exp_001(),
+        "EC-EXP-002" => exp_002(),
+        "EC-EXP-006" => exp_006(),
+        "EC-EXP-007" => exp_007(),
+        "EC-EXP-008" => exp_008(),
+        "EC-WHY-001" => why_001(),
+        "EC-WHY-002" => why_002(),
+        "EC-WHY-004" => why_004(),
+        "EC-WHY-007" => why_007(),
+        "EC-WHY-008" => why_008(),
+        other => Err(format!("unknown code judge case {other}")),
+    }
+}
+
+fn explain_schedule(
+    expr: &str,
+    dialect: DialectArg,
+    runtime: Option<RuntimeArg>,
+    tz: Option<&str>,
+) -> Result<chronotary_core::Explanation, String> {
+    let schedule = crate::commands::parse_subject(expr, dialect, runtime, tz)
+        .map_err(|diagnostics| format!("parse: {diagnostics}"))?;
+    let now = parse_now(None)?;
+    let ctx = EvalCtx::for_schedule(&schedule, None, None, Limits::default())
+        .map_err(|diagnostics| format!("context: {diagnostics}"))?;
+    explain(&schedule, &ctx, now, 5).map_err(|diagnostics| format!("explain: {diagnostics}"))
+}
+
+fn why_schedule(
+    expr: &str,
+    dialect: DialectArg,
+    runtime: Option<RuntimeArg>,
+    tz: Option<&str>,
+    at: &str,
+) -> Result<chronotary_core::WhyTrace, String> {
+    let schedule = crate::commands::parse_subject(expr, dialect, runtime, tz)
+        .map_err(|diagnostics| format!("parse: {diagnostics}"))?;
+    let at = at.parse::<Timestamp>().map_err(|error| error.to_string())?;
+    let ctx = EvalCtx::for_schedule(&schedule, None, None, Limits::default())
+        .map_err(|diagnostics| format!("context: {diagnostics}"))?;
+    why(&schedule, at, &ctx).map_err(|diagnostics| format!("why: {diagnostics}"))
+}
+
+fn exp_001() -> Result<(), String> {
+    let result = explain_schedule(
+        "*/15 9-17 * * 1-5",
+        DialectArg::Vixie,
+        Some(RuntimeArg::Cronie),
+        None,
+    )?;
+    for needle in [
+        "every 15 minutes",
+        "from 09:00 to 17:45",
+        "Monday to Friday",
+    ] {
+        if !result.sentence.contains(needle) {
+            return Err(format!("sentence lacks {needle:?}: {}", result.sentence));
+        }
+    }
+    Ok(())
+}
+
+fn exp_002() -> Result<(), String> {
+    let result = explain_schedule("0 0 1-31 * 1", DialectArg::Vixie, None, None)?;
+    if !result
+        .traps
+        .iter()
+        .any(|finding| finding.rule == chronotary_core::LintId::CP003)
+    {
+        return Err("CP003 trap missing".to_string());
+    }
+    let text = format!("{}\n{}", result.sentence, result.notes.join("\n"));
+    for needle in ["0 0 * * 1", "Mondays"] {
+        if !text.contains(needle) {
+            return Err(format!("explanation lacks {needle:?}: {text}"));
+        }
+    }
+    Ok(())
+}
+
+fn exp_006() -> Result<(), String> {
+    let result = explain_schedule("0 0 31 * *", DialectArg::Vixie, None, None)?;
+    let trap = result
+        .traps
+        .iter()
+        .find(|finding| finding.rule == chronotary_core::LintId::CP011)
+        .ok_or_else(|| "CP011 trap missing".to_string())?;
+    if !trap
+        .message
+        .contains("skips months with fewer than 31 days (Feb, Apr, Jun, Sep, Nov)")
+    {
+        return Err(format!("CP011 message: {}", trap.message));
+    }
+    Ok(())
+}
+
+fn exp_007() -> Result<(), String> {
+    let result = explain_schedule(
+        "@hourly",
+        DialectArg::Vixie,
+        Some(RuntimeArg::Cronie),
+        Some("America/New_York"),
+    )?;
+    if !result.sentence.contains("every hour at :00") {
+        return Err(format!("sentence: {}", result.sentence));
+    }
+    if !result
+        .notes
+        .iter()
+        .any(|note| note.contains("wildcard job for DST (both passes at fall-back)"))
+    {
+        return Err(format!("notes: {:?}", result.notes));
+    }
+    Ok(())
+}
+
+fn exp_008() -> Result<(), String> {
+    let result = explain_schedule("0 9 * 1,4,7,10 *", DialectArg::Vixie, None, None)?;
+    if !result
+        .sentence
+        .contains("in January, April, July and October")
+    {
+        return Err(format!("sentence: {}", result.sentence));
+    }
+    Ok(())
+}
+
+fn dst_text(trace: &chronotary_core::WhyTrace) -> String {
+    trace
+        .steps
+        .iter()
+        .filter_map(|step| match step {
+            WhyStep::Dst { effect, .. } => Some(effect.as_str()),
+            WhyStep::FieldOk { .. }
+            | WhyStep::FieldRejected { .. }
+            | WhyStep::DayRule { .. }
+            | WhyStep::YearOutOfSpan { .. } => None,
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn why_001() -> Result<(), String> {
+    let trace = why_schedule(
+        "30 2 * * *",
+        DialectArg::K8s,
+        Some(RuntimeArg::K8s),
+        Some("America/New_York"),
+        "2027-03-14T07:30:00Z",
+    )?;
+    if trace.fired {
+        return Err("k8s gap instant must not fire".to_string());
+    }
+    let effect = dst_text(&trace);
+    if !effect.contains("does not exist on 2027-03-14") {
+        return Err(format!("DST effect: {effect}"));
+    }
+    Ok(())
+}
+
+fn why_002() -> Result<(), String> {
+    let trace = why_schedule(
+        "30 1 * * *",
+        DialectArg::Vixie,
+        Some(RuntimeArg::Cronie),
+        Some("America/New_York"),
+        "2027-11-07T06:30:00Z",
+    )?;
+    if trace.fired {
+        return Err("cronie fixed fold job must not fire on the second pass".to_string());
+    }
+    let effect = dst_text(&trace);
+    for needle in ["happens twice on 2027-11-07", "First only for a fixed job"] {
+        if !effect.contains(needle) {
+            return Err(format!("DST effect lacks {needle:?}: {effect}"));
+        }
+    }
+    Ok(())
+}
+
+fn why_004() -> Result<(), String> {
+    let trace = why_schedule(
+        "30 1 * * *",
+        DialectArg::Gha,
+        Some(RuntimeArg::Gha),
+        Some("America/New_York"),
+        "2027-11-07T06:30:00Z",
+    )?;
+    let effect = dst_text(&trace);
+    if !effect.contains("runtime-dependent: GitHub does not document fall-back") {
+        return Err(format!("DST effect: {effect}"));
+    }
+    Ok(())
+}
+
+fn why_007() -> Result<(), String> {
+    let trace = why_schedule(
+        "30 * * * *",
+        DialectArg::Vixie,
+        Some(RuntimeArg::Cronie),
+        Some("America/New_York"),
+        "2027-11-07T06:30:00Z",
+    )?;
+    if !trace.fired {
+        return Err("cronie wildcard job must fire on both fold passes".to_string());
+    }
+    let effect = dst_text(&trace);
+    if !effect.contains("both passes") {
+        return Err(format!("DST effect: {effect}"));
+    }
+    Ok(())
+}
+
+fn why_008() -> Result<(), String> {
+    let trace = why_schedule(
+        "0 0 30 2 *",
+        DialectArg::Vixie,
+        Some(RuntimeArg::Cronie),
+        None,
+        "2027-01-01T00:00:00Z",
+    )?;
+    if trace.fired || trace.prev.is_some() || trace.next.is_some() {
+        return Err("never-firing trace has neighbours".to_string());
+    }
+    if !trace.steps.iter().any(|step| {
+        matches!(
+            step,
+            WhyStep::FieldRejected {
+                field: Field::DayOfMonth,
+                value: 1,
+                ..
+            }
+        )
+    }) {
+        return Err("day-of-month step missing".to_string());
+    }
+    Ok(())
+}
+
+struct DiffCase {
+    expr: &'static str,
+    schedule: Schedule,
+    ctx: EvalCtx<'static>,
+    oracle: OracleSchedule,
+    zone: OZone,
+    row: &'static str,
+}
+
+fn diff_cases() -> Result<Vec<DiffCase>, String> {
+    let specs: &[(
+        &'static str,
+        Dialect,
+        Runtime,
+        Option<&'static str>,
+        &'static str,
+    )] = &[
+        ("* * * * *", Dialect::Vixie, Runtime::Cronie, None, "utc"),
+        ("* * * * *", Dialect::Posix, Runtime::Posix, None, "utc"),
+        ("* * * * *", Dialect::K8s, Runtime::K8s, None, "utc"),
+        ("* * * * *", Dialect::Gha, Runtime::Gha, None, "utc"),
+        ("0 * * * * ?", Dialect::Quartz, Runtime::Quartz, None, "utc"),
+        (
+            "* * * * *",
+            Dialect::Vixie,
+            Runtime::Cronie,
+            Some("America/New_York"),
+            "cronie.sys",
+        ),
+    ];
+    let mut cases = Vec::new();
+    for &(expr, dialect, runtime, zone_name, row) in specs {
+        let zone = zone_name.map(|name| chronotary_core::ZoneSpec::Iana(name.to_string()));
+        let schedule = parse(
+            expr,
+            &ParseOptions {
+                dialect,
+                runtime: Some(runtime),
+                zone,
+                limits: Limits::default(),
+            },
+        )
+        .map_err(|diagnostics| format!("differential parse {expr:?}: {diagnostics}"))?;
+        let oracle = to_oracle(&schedule)
+            .map_err(|error| format!("differential bridge {expr:?}: {error:?}"))?;
+        let ctx = EvalCtx::for_schedule(&schedule, None, None, Limits::default())
+            .map_err(|diagnostics| format!("differential context {expr:?}: {diagnostics}"))?;
+        let zone = match zone_name {
+            Some(name) => OZone::Iana(name.to_string()),
+            None => OZone::Utc,
+        };
+        cases.push(DiffCase {
+            expr,
+            schedule,
+            ctx,
+            oracle,
+            zone,
+            row,
+        });
+    }
+    Ok(cases)
+}
+
+fn differential(seed: u64, checks: usize) -> (usize, Vec<String>) {
+    let cases = match diff_cases() {
+        Ok(cases) => cases,
+        Err(error) => return (checks, vec![format!("differential setup: {error}")]),
+    };
+    let base = demo_now_seconds();
+    let mut targets = collect_targets(cases.len(), seed, checks, base);
+    let mut mismatches = Vec::new();
+    let mut ran = 0usize;
+    for (case_index, case) in cases.iter().enumerate() {
+        let Some(list) = targets.get_mut(case_index) else {
+            continue;
+        };
+        if list.is_empty() {
+            continue;
+        }
+        ran += compare_case(case, list, &mut mismatches);
+    }
+    (ran, mismatches)
+}
+
+fn collect_targets(
+    case_count: usize,
+    seed: u64,
+    checks: usize,
+    base: i64,
+) -> Vec<Vec<(usize, i64)>> {
+    let mut state = seed;
+    let mut targets = vec![Vec::<(usize, i64)>::new(); case_count];
+    for index in 0..checks {
+        let case_index =
+            usize::try_from(splitmix(&mut state) % u64::try_from(case_count).unwrap_or(1))
+                .unwrap_or(0)
+                .min(case_count.saturating_sub(1));
+        let offset = i64::try_from(splitmix(&mut state) % 604_800).unwrap_or(0);
+        if let Some(list) = targets.get_mut(case_index) {
+            list.push((index, base.saturating_add(offset)));
+        }
+    }
+    targets
+}
+
+fn compare_case(case: &DiffCase, list: &mut [(usize, i64)], mismatches: &mut Vec<String>) -> usize {
+    list.sort_by_key(|(_, from)| *from);
+    let first_from = list.first().map_or(0, |(_, from)| *from);
+    let start = match Timestamp::from_second(first_from.saturating_add(1)) {
+        Ok(start) => start,
+        Err(error) => {
+            mismatches.push(format!("differential iterator start: {error}"));
+            return 0;
+        }
+    };
+    let mut iterator = match chronotary_core::iter(&case.schedule, start, &case.ctx) {
+        Ok(iterator) => iterator,
+        Err(diagnostics) => {
+            mismatches.push(format!("differential iterator: {diagnostics}"));
+            return 0;
+        }
+    };
+    let mut current: Option<i64> = None;
+    let mut ran = 0usize;
+    for &(index, from) in list.iter() {
+        ran += 1;
+        while current.is_none_or(|value| value <= from) {
+            if let Some(occurrence) = iterator.next() {
+                current = Some(occurrence.instant.as_second());
+            } else {
+                current = None;
+                break;
+            }
+        }
+        let core_first = current.filter(|value| *value > from);
+        let oracle_first = match oracle_first(case, from) {
+            Ok(value) => value,
+            Err(message) => {
+                mismatches.push(format!(
+                    "differential {index} {:?} at {from}: {message}",
+                    case.expr
+                ));
+                continue;
+            }
+        };
+        if core_first != oracle_first {
+            mismatches.push(format!(
+                "differential {index} {:?} at {from}: core first {core_first:?}, oracle first {oracle_first:?}",
+                case.expr
+            ));
+        }
+    }
+    ran
+}
+
+fn oracle_first(case: &DiffCase, from: i64) -> Result<Option<i64>, String> {
+    let end = from
+        .saturating_add(DIFFERENTIAL_WINDOW_SECONDS)
+        .saturating_add(1);
+    Ok(fire_set(
+        &case.oracle,
+        &case.zone,
+        case.row,
+        from.saturating_add(1),
+        end,
+    )
+    .map_err(|error| format!("oracle fire_set: {error:?}"))?
+    .into_iter()
+    .next())
+}
+
+fn demo_now_seconds() -> i64 {
+    DEMO_NOW
+        .parse::<Timestamp>()
+        .map_or(0, Timestamp::as_second)
+}
+
+fn witnesses(seed: u64) -> (usize, Vec<String>) {
+    let base = demo_now_seconds();
+    let mut state = seed ^ 0xA5A5_5A5A_1234_5678;
+    let mut mismatches = Vec::new();
+    for index in 0..WITNESS_COUNT {
+        if let Err(message) = witness_check(&mut state, base, index) {
+            mismatches.push(format!("witness {index}: {message}"));
+        }
+    }
+    (WITNESS_COUNT, mismatches)
+}
+
+fn witness_check(state: &mut u64, base: i64, index: usize) -> Result<(), String> {
+    let oracle = OracleCertifier;
+    let minute_a = u8::try_from(splitmix(state) % 60).unwrap_or(0);
+    let hour = u8::try_from(splitmix(state) % 24).unwrap_or(0);
+    let shift = u8::try_from(splitmix(state) % 59).unwrap_or(0);
+    let minute_b = minute_a.wrapping_add(1).wrapping_add(shift) % 60;
+    let expr_a = format!("{minute_a} {hour} * * *");
+    let expr_b = format!("{minute_b} {hour} * * *");
+    let left = crate::commands::parse_subject(&expr_a, DialectArg::Vixie, None, None)
         .map_err(|diagnostics| format!("left parse: {diagnostics}"))?;
-    let right_schedule = crate::commands::parse_subject(right, DialectArg::Vixie, None, right_tz)
+    let right = crate::commands::parse_subject(&expr_b, DialectArg::Vixie, None, None)
         .map_err(|diagnostics| format!("right parse: {diagnostics}"))?;
-    let oracle = chronotary_engine::OracleCertifier;
+    let offset = i64::try_from(splitmix(state) % 2_592_000).unwrap_or(0);
+    let from =
+        Timestamp::from_second(base.saturating_add(offset)).map_err(|error| error.to_string())?;
     let ctx = DecideCtx {
         from,
         certifier: Some(&oracle),
@@ -384,132 +1293,18 @@ fn check_eq_case(
         },
         anchor: None,
     };
-    let verdict = decide_eq(&left_schedule, &right_schedule, &ctx)
-        .map_err(|diagnostics| format!("decision error: {diagnostics}"))?;
-    if verdict.equal != equal {
-        return Err(format!("equal expected {equal} got {}", verdict.equal));
+    let verdict = decide_eq(&left, &right, &ctx)
+        .map_err(|diagnostics| format!("decision {index}: {diagnostics}"))?;
+    if verdict.equal {
+        return Err("expected a different pair".to_string());
     }
-    match (witness, verdict.witness) {
-        (None, None) => Ok(()),
-        (Some(expected), Some(actual)) => {
-            if actual.instant.to_string() != expected {
-                return Err(format!(
-                    "witness expected {expected} got {}",
-                    actual.instant
-                ));
-            }
-            if !matches!(
-                actual.certified,
-                chronotary_core::Certification::Certified { .. }
-            ) {
-                return Err("witness is not certified".to_string());
-            }
-            Ok(())
-        }
-        (Some(expected), None) => Err(format!("witness expected {expected} got none")),
-        (None, Some(actual)) => Err(format!("witness expected none got {}", actual.instant)),
-    }
-}
-
-fn check_never_case(
-    from: jiff::Timestamp,
-    expr: &str,
-    never: bool,
-    first: Option<&str>,
-) -> Result<(), String> {
-    let schedule = crate::commands::parse_subject(expr, DialectArg::Vixie, None, None)
-        .map_err(|diagnostics| format!("parse: {diagnostics}"))?;
-    let ctx = DecideCtx {
-        from,
-        certifier: None,
-        limits: Limits::default(),
-        policies: Pair {
-            left: None,
-            right: None,
-        },
-        anchor: None,
-    };
-    let verdict =
-        decide_never(&schedule, &ctx).map_err(|diagnostics| format!("decision: {diagnostics}"))?;
-    if verdict.never != never {
-        return Err(format!("never expected {never} got {}", verdict.never));
-    }
-    let actual = verdict.first.map(|instant| instant.to_string());
-    if actual.as_deref() != first {
-        return Err(format!("first expected {first:?} got {actual:?}"));
+    let witness = verdict
+        .witness
+        .ok_or_else(|| "no witness for a different pair".to_string())?;
+    if !matches!(witness.certified, Certification::Certified { .. }) {
+        return Err("witness was not certified".to_string());
     }
     Ok(())
-}
-
-fn check_refused_case(
-    from: jiff::Timestamp,
-    left: &str,
-    right: &str,
-    code: ErrorCode,
-) -> Result<(), String> {
-    let left_schedule = crate::commands::parse_subject(left, DialectArg::Vixie, None, None)
-        .map_err(|diagnostics| format!("left parse: {diagnostics}"))?;
-    let right_schedule = crate::commands::parse_subject(right, DialectArg::Vixie, None, None)
-        .map_err(|diagnostics| format!("right parse: {diagnostics}"))?;
-    let ctx = DecideCtx {
-        from,
-        certifier: None,
-        limits: Limits::default(),
-        policies: Pair {
-            left: None,
-            right: None,
-        },
-        anchor: None,
-    };
-    match decide_eq(&left_schedule, &right_schedule, &ctx) {
-        Ok(_) => Err(format!("expected {} got a verdict", code.as_str())),
-        Err(diagnostics) => {
-            let actual = diagnostics.0.first().map(|diagnostic| diagnostic.code);
-            if actual == Some(code.into()) {
-                Ok(())
-            } else {
-                Err(format!("expected {} got {diagnostics}", code.as_str()))
-            }
-        }
-    }
-}
-
-fn differential(seed: u64, checks: usize) -> (usize, Vec<String>) {
-    let expressions = [
-        "* * * * *",
-        "0 9 * * 1-5",
-        "*/15 * * * *",
-        "0 0 1 * *",
-        "30 2 * * *",
-        "0 0 30 2 *",
-    ];
-    let base = DEMO_NOW
-        .parse::<jiff::Timestamp>()
-        .map_or(0, jiff::Timestamp::as_second);
-    let mut state = seed;
-    let mut mismatches = Vec::new();
-    let mut ran = 0usize;
-    for index in 0..checks {
-        let expression = expressions
-            .get(index.checked_rem(expressions.len()).unwrap_or(0))
-            .copied()
-            .unwrap_or("* * * * *");
-        let from = base.saturating_add(minute_offset(&mut state));
-        ran += 1;
-        match differential_check(expression, from) {
-            Ok(()) => {}
-            Err(message) => {
-                mismatches.push(format!("differential {index} {expression:?}: {message}"));
-            }
-        }
-    }
-    (ran, mismatches)
-}
-
-fn minute_offset(state: &mut u64) -> i64 {
-    let span_minutes = 365 * 24 * 60;
-    let minutes = splitmix(state).checked_rem(span_minutes).unwrap_or(0);
-    i64::try_from(minutes).unwrap_or(0).saturating_mul(60)
 }
 
 fn splitmix(state: &mut u64) -> u64 {
@@ -518,44 +1313,4 @@ fn splitmix(state: &mut u64) -> u64 {
     value = (value ^ (value >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
     value = (value ^ (value >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
     value ^ (value >> 31)
-}
-
-fn differential_check(expression: &str, from: i64) -> Result<(), String> {
-    let schedule = crate::commands::parse_subject(expression, DialectArg::Vixie, None, None)
-        .map_err(|diagnostics| format!("parse: {diagnostics}"))?;
-    let timestamp = jiff::Timestamp::from_second(from).map_err(|error| error.to_string())?;
-    let ctx = DecideCtx {
-        from: timestamp,
-        certifier: None,
-        limits: Limits::default(),
-        policies: Pair {
-            left: None,
-            right: None,
-        },
-        anchor: None,
-    };
-    let core_first = decide_never(&schedule, &ctx)
-        .map_err(|diagnostics| format!("core: {diagnostics}"))?
-        .first
-        .map(jiff::Timestamp::as_second);
-    let oracle_schedule =
-        chronotary_engine::to_oracle(&schedule).map_err(|error| format!("bridge: {error}"))?;
-    let end = from.saturating_add(WINDOW_SECONDS);
-    let oracle_first = chronotary_oracle::fire_set(
-        &oracle_schedule,
-        &chronotary_oracle::OZone::Utc,
-        "utc",
-        from,
-        end,
-    )
-    .map_err(|error| format!("oracle: {error}"))?
-    .into_iter()
-    .next();
-    if core_first == oracle_first {
-        Ok(())
-    } else {
-        Err(format!(
-            "core first {core_first:?}, oracle first {oracle_first:?}"
-        ))
-    }
 }

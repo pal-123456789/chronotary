@@ -3,12 +3,14 @@
 pub(crate) mod count;
 pub(crate) mod eq;
 pub(crate) mod explain;
+pub(crate) mod lint;
 pub(crate) mod list;
 pub(crate) mod never;
 pub(crate) mod next;
 pub(crate) mod overlap;
 pub(crate) mod parse;
 pub(crate) mod rare;
+pub(crate) mod scan;
 pub(crate) mod subset;
 pub(crate) mod translate;
 pub(crate) mod version;
@@ -143,7 +145,7 @@ pub(crate) fn emit_diagnostics(
         Format::Text => {
             let _ = render::render_diagnostics(diagnostics, color, err);
         }
-        Format::Json => {
+        Format::Json | Format::Sarif => {
             let _ = render::write_json_error(diagnostics, out);
         }
     }

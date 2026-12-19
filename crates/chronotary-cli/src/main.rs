@@ -5,6 +5,7 @@
 
 mod args;
 mod commands;
+mod demo;
 mod exit;
 mod instant;
 mod render;
@@ -17,7 +18,7 @@ use std::sync::OnceLock;
 use clap::Parser;
 use clap::error::ErrorKind;
 
-use args::{Cli, Command};
+use args::{Cli, Command, Format};
 use exit::{Outcome, exit_code};
 use render::Out;
 
@@ -83,6 +84,16 @@ fn run() -> ExitCode {
     };
     #[cfg(debug_assertions)]
     maybe_panic_after_parse();
+    if cli.common.format == Format::Sarif
+        && !matches!(cli.command, Command::Lint(_) | Command::Scan(_))
+    {
+        let mut stderr = std::io::stderr().lock();
+        let _ = writeln!(
+            stderr,
+            "error: --format sarif is only supported by the lint and scan commands"
+        );
+        return ExitCode::from(64);
+    }
 
     let color = render::use_color(
         cli.common.color,
@@ -133,6 +144,9 @@ fn dispatch(cli: &Cli, color: bool, out: &mut dyn Write, err: &mut dyn Write) ->
         Command::List(list) => commands::list::run(list, &cli.common, color, out, err),
         Command::Count(count) => commands::count::run(count, &cli.common, color, out, err),
         Command::Version => commands::version::run(cli.common.format, out),
+        Command::Lint(lint) => commands::lint::run(lint, &cli.common, color, out, err),
+        Command::Scan(scan) => commands::scan::run(scan, &cli.common, color, out, err),
+        Command::Demo(demo) => demo::run(demo, &cli.common, color, out, err),
         Command::Explain(explain) => commands::explain::run(explain, &cli.common, color, out, err),
         Command::Why(why) => commands::why::run(why, &cli.common, color, out, err),
         Command::Translate(translate) => {

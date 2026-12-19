@@ -121,7 +121,7 @@ fn render_success(schedule: &Schedule, format: Format, out: &mut dyn Write) {
             let _ = writeln!(out, "notes: {}", schedule.flags.notes.len());
             let _ = writeln!(out, "ir: {ir}");
         }
-        Format::Json => {
+        Format::Json | Format::Sarif => {
             let document = ParseDocument {
                 schema: "chronotary/parse/v1",
                 chronotary: env!("CARGO_PKG_VERSION"),
@@ -158,7 +158,7 @@ pub(crate) fn run(
                 Format::Text => {
                     let _ = render::render_diagnostics(&diagnostics, color, err);
                 }
-                Format::Json => {
+                Format::Json | Format::Sarif => {
                     let _ = render::write_json_error(&diagnostics, out);
                 }
             }

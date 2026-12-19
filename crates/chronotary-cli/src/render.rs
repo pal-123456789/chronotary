@@ -5,7 +5,9 @@ use chronotary_core::json::ErrorDocument;
 use chronotary_core::{
     Diagnostic, Diagnostics, ErrorCode, ExitClass, Severity, Side, char_col, escape_for_display,
 };
+use std::fs::File;
 use std::io::Write;
+use std::path::{Path, PathBuf};
 
 use crate::args::ColorChoice;
 
@@ -209,6 +211,27 @@ pub(crate) fn write_output_failure(error: &std::io::Error, color: bool, out: &mu
 /// Add the output-failure class to an outcome; kept here so main maps one way.
 pub(crate) fn output_failed(outcome: &mut crate::exit::Outcome) {
     outcome.push(ExitClass::OutputFailed);
+}
+
+/// Write `bytes` to `FILE.chronotary-tmp`, flush it and rename it over `path`.
+///
+/// On any error the temporary file is removed and the existing `path` keeps
+/// its old bytes.
+pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut tmp_name = path.as_os_str().to_os_string();
+    tmp_name.push(".chronotary-tmp");
+    let tmp = PathBuf::from(tmp_name);
+    let result = (|| {
+        let mut file = File::create(&tmp)?;
+        file.write_all(bytes)?;
+        file.flush()?;
+        drop(file);
+        std::fs::rename(&tmp, path)
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    result
 }
 
 // Test ids covered here: T-01-074.

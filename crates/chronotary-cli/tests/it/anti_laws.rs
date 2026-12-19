@@ -32,8 +32,7 @@ fn case<'a>(table: &'a toml::Table, id: &str) -> &'a toml::Table {
         .unwrap_or_else(|| panic!("fixture row {id} exists"))
 }
 
-fn assert_anti_law_row(row: &toml::Table, id: &str, witness: &str) {
-    let _ = id;
+fn assert_anti_law_row(row: &toml::Table, witness: &str) {
     assert_eq!(
         row.get("evidence").and_then(toml::Value::as_str),
         Some("spec")
@@ -87,12 +86,12 @@ fn oracle_schedule(expr: &str, dialect: ODialect) -> chronotary_oracle::OracleSc
     parse_text(dialect, expr).expect("oracle parses the anti-law expression")
 }
 
-/// T-18-125 / EC-DEC-029: AM-01 pins the vixie first-character star rule.
+/// T-18-125: AM-01 pins the vixie first-character star rule.
 #[test]
 fn t_18_125_anti_law_am01_vixie_star_rule_must_differ() {
     let table = decide_rows();
     let row = case(&table, "EC-DEC-029");
-    assert_anti_law_row(row, "EC-DEC-029", "2026-12-18T18:00:00Z");
+    assert_anti_law_row(row, "2026-12-18T18:00:00Z");
     let left = oracle_schedule("* * * * 1", ODialect::Cronie);
     let right = oracle_schedule("* * 1-31 * 1", ODialect::Cronie);
     let at = oracle_instant("2026-12-18T18:00:00Z");
@@ -126,12 +125,12 @@ fn t_18_125_anti_law_am01_vixie_star_rule_must_differ() {
     );
 }
 
-/// T-18-126 / EC-DEC-030: AM-02 pins the cronie wildcard fold class.
+/// T-18-126: AM-02 pins the cronie wildcard fold class.
 #[test]
 fn t_18_126_anti_law_am02_cronie_wildcard_fold_must_differ() {
     let table = decide_rows();
     let row = case(&table, "EC-DEC-030");
-    assert_anti_law_row(row, "EC-DEC-030", "2027-11-07T06:00:00Z");
+    assert_anti_law_row(row, "2027-11-07T06:00:00Z");
     let left = oracle_schedule("0 * * * *", ODialect::Cronie);
     let right = oracle_schedule("0 0-23 * * *", ODialect::Cronie);
     let zone = OZone::Iana("America/New_York".to_owned());
@@ -156,12 +155,12 @@ fn t_18_126_anti_law_am02_cronie_wildcard_fold_must_differ() {
     assert_eq!(fixed.flags.dst_class(), DstClass::Fixed);
 }
 
-/// T-18-127 / EC-DEC-031: AM-03 pins the Quartz/Vixie weekday paste trap.
+/// T-18-127: AM-03 pins the Quartz/Vixie weekday paste trap.
 #[test]
 fn t_18_127_anti_law_am03_quartz_vixie_paste_trap_must_differ() {
     let table = decide_rows();
     let row = case(&table, "EC-DEC-031");
-    assert_anti_law_row(row, "EC-DEC-031", "2026-12-20T09:00:00Z");
+    assert_anti_law_row(row, "2026-12-20T09:00:00Z");
     let left = oracle_schedule("0 0 9 ? * 1-5", ODialect::Quartz);
     let right = oracle_schedule("0 9 * * 1-5", ODialect::Cronie);
     let at = oracle_instant("2026-12-20T09:00:00Z");

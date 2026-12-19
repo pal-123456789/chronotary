@@ -218,3 +218,36 @@ and the actual output is recorded here. A cut row removes its items from the gat
 - **Smells:** files over 400 lines increased by `tz/policy.rs` (402), `tz/resolve.rs` (754)
   and `tz/zone.rs` (741) because their unit tests live next to the code; there are no new
   unlisted `.rs` files.
+
+## P-016S - MOD-04 zone hook and @every (P-016 remainder)
+
+- **Commits:** `3cff12c` (k8s `@every` and TZ zone lookup), `685485f` (gha timezone
+  hook), the docs commit that adds this section.
+- **CK-04-2 (G-04):** `cargo run --locked -p chronotary-cli -- parse --dialect k8s 'TZ=0'`
+  prints `error[E033]: TZ=/CRON_TZ= prefix needs a space` and exits 2. GREEN.
+- **E100 lookups:** `parse --dialect k8s 'TZ=0 * * * * *'` prints
+  `error[E100]: unknown zone 0` and exits 4; `parse --dialect k8s '@every 1h30m'` prints
+  `ir: {"period_seconds":5400,"trigger":"anchored"}` and exits 0; `@every 1d` prints
+  E006 with the hint `Go durations have no \`d\` unit; use \`24h\`` and exits 2;
+  `parse --dialect gha --tz America/New_York '30 2 * * *'` is accepted.
+- **Deferred per A-52 R-2 (not reported green):** CK-04-1 (`eq` is absent, exit 64),
+  CK-04-3 (no `oracle_differential_parse` test in this tree yet) and CK-08-1/2/3
+  (`next` is absent, exit 64). The CK-08 behaviour is asserted at core level by
+  T-04-012/013 (GHA gap at the transition, fold runtime-dependent), T-08-030 and T-08-053.
+- **Local:** `cargo test -p chronotary-core --locked` - 352 passed, 0 failed;
+  `cargo test --workspace --locked` is green; `cargo clippy --workspace --all-targets
+  --locked -- -D warnings`, `cargo fmt --all --check`,
+  `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked` and
+  `cargo xtask smells` are green.
+- **Fixtures:** `fixtures/edge/parse.toml` has 106 rows (18 EC-GHA, 41 EC-K8S); the
+  optional `tz` field passes `--tz` to the CLI. `missing_tests.py 04` reports 62 of 66
+  (T-04-052/061/067/068 remain deferred); `missing_tests.py 08` reports 43 of 59
+  (unchanged; this remainder adds no T-08 test).
+- **Cross-parse:** T-11-034..038 pass; `@every` rows are non-calendar so T-11-035 takes
+  `OracleRejected`, and the K8s `CRON_TZ=` rows stay unmodelled for the text oracle
+  (T-11-037). No oracle file was edited.
+- **UTC0 ruling:** EC-K8S-042/MOD-04.3 require E100 for `TZ=0` and `CRON_TZ=UTC0`;
+  `tz::lookup("UTC0")` alone classifies that shape as a POSIX TZ string (E101), so the
+  K8s prefix path maps every non-`Local` lookup failure to E100 and keeps the suggestion
+  hint. `TZ=Local` stays E101 and missing-space prefixes stay E033. Recorded in
+  `docs/DECISIONS.md` and `NOTES-FOR-HUMAN.md`.

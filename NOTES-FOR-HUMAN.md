@@ -136,3 +136,25 @@ exercise First/Second and assert the STRETCH ids are absent.
 **Deferred.** CK-08-1/2/3 need the `next` command (the CLI has `parse` and `version`; all
 three exit 64). T-08-051/052, 058/059, 061..068 and 071..074 belong to later prompts;
 `missing_tests.py 08` reports 43/59.
+
+**P-016S (lane 9): remainder done.** The parser hook is wired now that P-013 is merged:
+`@every` lowers to `Trigger::Anchored` (EC-K8S-018..020, 034..036; E006 hints for `1d`
+and a bare number, E008 above the i64 nanosecond bound, 1 s clamp), GHA zones are
+validated through `tz::lookup` and select `gha-tz` while no zone stays `None` (runtime
+default UTC, row `utc`), and K8s `TZ=`/`CRON_TZ=` zones are validated with E100
+(EC-K8S-017/042). `TZ=Local` stays E101 and a missing space stays E033.
+
+- **EC-K8S-042 UTC0.** The lane's P-016 notes contained no explicit UTC0 ruling at
+  `e7ae7ec`. `tz::lookup("UTC0")` classifies that shape as a POSIX TZ string (E101,
+  MOD-08 section 18.3 A.4), while EC-K8S-042/MOD-04.3 require E100 (robfig's "unknown
+  time zone", no panic). Per A-52 R-1 the EC row/plan wins: the K8s prefix path maps
+  every non-`Local` lookup failure to E100 and keeps any suggestion hint. Recorded in
+  `docs/DECISIONS.md` and `docs/GATES.md`.
+- **GHA no zone.** `Schedule.zone` stays `None` on purpose; `default_row(Runtime::Gha, ...)`
+  then gets the fixed UTC zone and returns `utc`, while a zoned schedule returns `gha-tz`.
+  `Etc/UTC` is accepted and resolves to the fixed `utc` row.
+- **Fixtures.** `fixtures/edge/parse.toml` now has 106 rows (18 EC-GHA, 41 EC-K8S), with
+  the optional `tz` field passing `--tz`. `missing_tests.py 04` reports 62/66
+  (T-04-052/061/067/068 remain deferred); `08` stays 43/59.
+- **Still deferred.** CK-08-1/2/3 (`next` absent, exit 64), CK-04-1 (`eq` absent, exit 64)
+  and CK-04-3 (no `oracle_differential_parse` test in this tree) are not green.

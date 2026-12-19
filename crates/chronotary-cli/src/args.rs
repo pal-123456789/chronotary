@@ -259,6 +259,26 @@ pub(crate) struct NeverArgs {
     pub(crate) certify_trace: bool,
 }
 
+/// Arguments of the `explain` command.
+#[derive(Args, Debug)]
+pub(crate) struct ExplainArgs {
+    #[command(flatten)]
+    pub(crate) schedule: ScheduleArgs,
+    /// Number of next firings to print (default 5, at most 1000).
+    #[arg(long, default_value_t = 5, value_parser = clap::value_parser!(u64).range(0..=1000))]
+    pub(crate) next: u64,
+}
+
+/// Arguments of the `why` command.
+#[derive(Args, Debug)]
+pub(crate) struct WhyArgs {
+    #[command(flatten)]
+    pub(crate) schedule: ScheduleArgs,
+    /// The instant to explain; it must carry Z or an offset.
+    #[arg(long, value_name = "INSTANT")]
+    pub(crate) at: String,
+}
+
 /// Arguments of the `selftest` command.
 #[derive(Args, Debug)]
 pub(crate) struct SelftestArgs {
@@ -464,6 +484,10 @@ pub(crate) enum Command {
     Count(CountArgs),
     /// Print the version line and the pinned versions.
     Version,
+    /// Explain a schedule in English with traps and next firings.
+    Explain(ExplainArgs),
+    /// Explain why a schedule did or did not fire at an instant.
+    Why(WhyArgs),
     /// Translate a schedule to another dialect, proving it equal or refusing.
     Translate(TranslateArgs),
 }

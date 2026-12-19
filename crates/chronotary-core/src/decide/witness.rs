@@ -128,10 +128,29 @@ fn mismatch(
 
 fn core_trace(schedule: &Schedule, zone: &ZoneSpec, row: &str, instant: i64) -> String {
     let source = crate::escape::escape_for_display(&schedule.source);
-    format!(
+    let base = format!(
         "schedule \"{source}\" zone={} row={row} instant={instant}",
         zone_label(zone)
-    )
+    );
+    let Ok(at) = Timestamp::from_second(instant) else {
+        return base;
+    };
+    let mut traced = schedule.clone();
+    traced.zone = Some(zone.clone());
+    let policy = crate::tz::row(row);
+    let Ok(ctx) = EvalCtx::for_schedule(&traced, policy, None, crate::limits::Limits::default())
+    else {
+        return base;
+    };
+    match crate::why::why(&traced, at, &ctx) {
+        Ok(trace) => format!(
+            "{base}; fired={}; why: {}; english: {}",
+            trace.fired,
+            crate::why::steps_text(&trace),
+            crate::english::sentence(&traced)
+        ),
+        Err(_) => base,
+    }
 }
 
 fn zone_label(zone: &ZoneSpec) -> String {

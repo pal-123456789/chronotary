@@ -919,3 +919,65 @@ repository README measures its own via docs-check, R-6).
   --all --check`, `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
   --locked`, `cargo xtask check-deps`, `check-workflows`, `check-fixture-flips`,
   `smells` and `docs-check --verify` are green on the lane22 worktree.
+
+
+### P-021 — explain, why, rare narrative and the first four lints
+
+- **Lane and base.** Work is only in `D:\co26\lane23`, branch `lane23` at `bebe136`.
+  `CARGO_TARGET_DIR` was `D:\co26\target-lane23`. No push, merge, rebase, plan edit,
+  wasm edit, scanner edit, xtask edit, SOUNDNESS edit or fixture `expect` change.
+- **Core files.** `english.rs` (exhaustive deterministic sentences, the §18.2
+  templates, ASCII only, `sentence` is `pub(crate)`), `explain.rs` (sentence, the four
+  traps, next N, notes, the CP003 suggestion, the wildcard DST note, the Quartz W003
+  horizon note and `rare_narrative`), `why.rs` (`WhyTrace`, the field walk, the day
+  rule, gap/fold DST steps with the row id and citations, `fired` from
+  `occur::contains`, prev/next, the other-runtimes clause) and
+  `lint/{mod.rs,registry.rs,rules/cp003_dom_dow_or_trap.rs,
+  cp004_star_step_quirk.rs,cp011_month_end_skip.rs,
+  cp012_weekday_numbering_paste.rs}`. `json.rs` gains `ExplainOut`, `OccurrenceOut`,
+  `DstNoteOut`, `TrapOut`; `lib.rs` exports the new types and the public functions
+  `explain`, `why` and `rare_narrative`. `decide/witness.rs`'s E900 `core_trace`
+  now prints the why steps and the English sentence for each side.
+- **Engine and CLI.** `ask::explain(SideReq, now, n) -> json::ExplainOut` is the one
+  explain path; the new CLI commands are `commands/explain.rs` and `commands/why.rs`,
+  with `ExplainArgs`/`WhyArgs`, `instant::parse_offset_instant` for `why --at` (E112
+  with the offset hint for naive local times), and dispatch in `main.rs`.
+- **Lints implemented here, P-030 still owns the rest.** CP003, CP004, CP011 and
+  CP012 are implemented with their ids, default severities, confidence, help strings,
+  spans and §18.3 first sentences. Because P-030's `RuleSpec` registry is not in
+  `main`, `lint/` here is a small isolated registry (`RULES` has only those four rows;
+  `RuleSpec` has `id`, `severity`, `confidence`, `help`, `check`). Each rule file
+  exports the MOD-14 §18.1 `check(s, cx) -> Result<Vec<LintFinding>, Diagnostics>`
+  signature and uses only `LintCtx::for_schedule`/`dayset` and the shared helpers
+  `calendar`, `field_text` and `day_fields_span`. P-030 should keep its own
+  `lint/mod.rs` and `lint/registry.rs` and merge these four `rules/*.rs` files plus
+  their `RULES` rows and its CP005/CP003 precedence; `lint` remains the MOD-00 §6
+  public function. No `lint` CLI command, SARIF metadata, silence matrix or P0 rule
+  beyond these four is implemented here (P-030/P-032).
+- **Rare narrative and P-019 S6.** `explain::rare_narrative` is a public core helper
+  that returns the density line, the Quartz W003 note (only for `Dialect::Quartz`) and
+  the robfig/Kubernetes note (only for `Runtime::K8s|Robfig`, next > 5 years). It
+  composes `DaySet`/`TimeSet` and the occurrence engine; it does not add
+  `decide_rare` or a `rare` CLI command. P-019 S6 (`decide_rare`, `RareVerdict`,
+  `rare` CLI, zoned `eq`/`never` wiring) stays in lane 20; the merge manager can wire
+  the `rare` command to `rare_narrative` or to S6's `RareVerdict`.
+- **CK-13-2 wording.** The literal command in MOD-13 §12
+  (`why '30 2 * * *' --tz America/New_York --runtime k8s --at ...`) omits
+  `--dialect k8s`; under MOD-00 §5.1/§7.2 `--runtime k8s` with the default vixie
+  dialect is E204 RUNTIME_NOT_ALLOWED (exit 2), not an E101. The same check passes
+  with `--dialect k8s` (and with `--dialect k8s --runtime k8s`), which is how the CLI
+  test CK-13-2 runs. The why/explain commands resolve IANA zones through
+  `prepare_schedule`/`lookup` and do not use the fixed-zone-only `common_zone`, so
+  they do not hit E101; the remaining P-019 S6/CQ-5 wiring for `eq`/`never`/`rare`
+  is untouched.
+- **Tests.** Core unit tests cover T-13-001..013, T-13-015..019, T-13-022..026,
+  T-13-030, T-13-031 and T-13-045 (T-13-014 is the CLI E112 test); CLI integration
+  tests are in `crates/chronotary-cli/tests/it/explain_why.rs` with CK-13-1/CK-13-2.
+  `missing_tests.py 13` reports 25 of 30: the five absent ids are T-13-040..044, the
+  P2-1 replay tests that are not part of P-021 and whose `replay` command is absent
+  until the P2 queue opens.
+- **Fixtures.** No fixture rows were added or edited. `EC-EXP-*` are not driver ops, so
+  the test comments/data are enough; `EC-WHY-*` and `EC-RARE-*` rows are driver rows
+  for P-033's driver/meta-test and are left for that prompt. Adding hand `why`/`rare`
+  rows now would make the current INN-05 triangulation fail loudly (it has no
+  triangulation for those ops) and would change the evidence-profile markers.

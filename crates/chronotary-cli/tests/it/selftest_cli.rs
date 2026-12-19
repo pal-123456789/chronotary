@@ -14,8 +14,7 @@ fn run(args: &[&str]) -> Output {
 
 /// EC-CLI-022: `selftest --checks 5` reports the judge groups and the total.
 ///
-/// The audit group is P-041 (INN-03) and is absent on this base; MOD-16 18.3
-/// gives 60 + 5 + 200 = 265 without it (the plan's 285 includes 20 audits).
+/// MOD-16 18.3 gives 60 + 5 + 200 + 20 = 285 with the audit group.
 #[test]
 fn t_16_107_selftest_small_run_prints_the_judge_groups() {
     let output = run(&["selftest", "--checks", "5"]);
@@ -32,7 +31,11 @@ fn t_16_107_selftest_small_run_prints_the_judge_groups() {
         lines.get(3).copied(),
         Some("witnesses:    200/200 certified")
     );
-    assert_eq!(lines.get(4).copied(), Some("selftest: OK (265 checks)"));
+    assert_eq!(
+        lines.get(4).copied(),
+        Some("audit:        20/20 agree (146097 days each)")
+    );
+    assert_eq!(lines.get(5).copied(), Some("selftest: OK (285 checks)"));
     assert!(
         lines
             .last()

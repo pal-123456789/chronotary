@@ -149,6 +149,7 @@ fn common() -> CommonOpts {
         strict: false,
         anchor: None,
         fold: None,
+        timing: false,
     }
 }
 
@@ -289,6 +290,7 @@ fn eq_cronie_args() -> EqArgs {
         right_tz: None,
         since: None,
         certify_trace: false,
+        audit: false,
     }
 }
 
@@ -341,6 +343,7 @@ fn beat_eq_dialects(common: &CommonOpts, color: bool, out: &mut dyn Write) -> bo
         right_tz: None,
         since: None,
         certify_trace: false,
+        audit: false,
     };
     beat(
         out,

@@ -492,6 +492,10 @@ pub(crate) fn ask_decide(
     if std::env::var_os("CHRONOTARY_TEST_BRIDGE_SHIFT").is_some() {
         return chronotary_engine::ask::decide_with_shifted_bridge(question, now, certify);
     }
+    #[cfg(debug_assertions)]
+    if std::env::var_os("CHRONOTARY_TEST_AUDIT_SHIFT").is_some() {
+        return chronotary_engine::ask::decide_with_corrupt_audit(question, now, certify);
+    }
     chronotary_engine::ask::decide(question, now, certify)
 }
 

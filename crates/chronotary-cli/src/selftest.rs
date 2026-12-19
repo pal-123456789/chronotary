@@ -1,5 +1,5 @@
 //! The `selftest` command: version line, the embedded judge set, a small
-//! oracle differential and 200 certified equality witnesses.
+//! oracle differential, 200 certified equality witnesses and the audit group.
 
 use std::collections::BTreeSet;
 use std::io::Write;
@@ -17,6 +17,7 @@ use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::args::{CommonOpts, DialectArg, Format, RuntimeArg, SelftestArgs};
+use crate::audit_render::run_audit_group;
 use crate::exit::Outcome;
 
 const PARSE_FIXTURES: &str = include_str!("../../../fixtures/edge/parse.toml");
@@ -260,6 +261,12 @@ struct TranslateExpect {
 }
 
 #[derive(Serialize)]
+struct SelftestAuditDocument {
+    pairs: usize,
+    agreed: usize,
+}
+
+#[derive(Serialize)]
 struct SelftestDocument {
     schema: &'static str,
     chronotary: &'static str,
@@ -269,6 +276,7 @@ struct SelftestDocument {
     cases_failed: usize,
     differential_checks: usize,
     mismatches: Vec<String>,
+    audit: SelftestAuditDocument,
     ok: bool,
 }
 
@@ -277,6 +285,8 @@ struct Evaluation {
     cases_failed: usize,
     differential_checks: usize,
     witness_checks: usize,
+    audit_checks: usize,
+    audit_agreed: usize,
     total: usize,
     mismatches: Vec<String>,
     ok: bool,
@@ -298,6 +308,10 @@ pub(crate) fn run(args: &SelftestArgs, common: &CommonOpts, out: &mut dyn Write)
                 cases_failed: report.cases_failed,
                 differential_checks: report.differential_checks,
                 mismatches: report.mismatches.clone(),
+                audit: SelftestAuditDocument {
+                    pairs: report.audit_checks,
+                    agreed: report.audit_agreed,
+                },
                 ok: report.ok,
             };
             if let Ok(text) = serde_json::to_string(&document) {
@@ -340,17 +354,39 @@ fn evaluate(seed: u64, checks: usize) -> Evaluation {
         mismatches = witness_mismatches;
         groups_ok = false;
     }
+    let (audit_checks, audit_agreed, audit_mismatches) = if groups_ok {
+        audit_group()
+    } else {
+        (0, 0, Vec::new())
+    };
+    if !audit_mismatches.is_empty() {
+        mismatches = audit_mismatches;
+        groups_ok = false;
+    }
     let total = cases_run
         .saturating_add(differential_checks)
-        .saturating_add(witness_checks);
+        .saturating_add(witness_checks)
+        .saturating_add(audit_checks);
     Evaluation {
         cases_run,
         cases_failed,
         differential_checks,
         witness_checks,
+        audit_checks,
+        audit_agreed,
         total,
         mismatches,
         ok: groups_ok,
+    }
+}
+
+fn audit_group() -> (usize, usize, Vec<String>) {
+    match parse_now(None) {
+        Ok(now) => {
+            let group = run_audit_group(now);
+            (group.pairs, group.agreed, group.mismatches)
+        }
+        Err(message) => (0, 0, vec![format!("audit setup: {message}")]),
     }
 }
 
@@ -378,6 +414,11 @@ fn write_text(out: &mut dyn Write, seed: u64, checks: usize, report: &Evaluation
             "witnesses:    {}/{} certified",
             report.witness_checks, report.witness_checks
         );
+        let _ = writeln!(
+            out,
+            "audit:        {}/{} agree (146097 days each)",
+            report.audit_agreed, report.audit_checks
+        );
         let _ = writeln!(out, "selftest: OK ({} checks)", report.total);
     } else {
         for mismatch in &report.mismatches {
@@ -385,8 +426,13 @@ fn write_text(out: &mut dyn Write, seed: u64, checks: usize, report: &Evaluation
         }
         let _ = writeln!(
             out,
-            "selftest: FAILED (cases {}/{}, differential {}/{})",
-            report.cases_failed, report.cases_run, report.differential_checks, checks
+            "selftest: FAILED (cases {}/{}, differential {}/{}, audit {}/{})",
+            report.cases_failed,
+            report.cases_run,
+            report.differential_checks,
+            checks,
+            report.audit_agreed,
+            report.audit_checks
         );
     }
 }

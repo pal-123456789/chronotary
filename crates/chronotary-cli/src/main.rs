@@ -4,6 +4,7 @@
 #![deny(clippy::print_stdout)]
 
 mod args;
+mod audit_render;
 mod commands;
 mod demo;
 mod exit;
@@ -84,6 +85,7 @@ fn run() -> ExitCode {
     };
     #[cfg(debug_assertions)]
     maybe_panic_after_parse();
+    let started = std::time::Instant::now();
     if cli.common.format == Format::Sarif
         && !matches!(cli.command, Command::Lint(_) | Command::Scan(_))
     {
@@ -112,6 +114,9 @@ fn run() -> ExitCode {
             render::output_failed(&mut outcome);
             render::write_output_failure(&error, color, &mut err);
         }
+    }
+    if cli.common.timing {
+        let _ = writeln!(err, "elapsed: {} ms", started.elapsed().as_millis());
     }
     ExitCode::from(exit_code(&outcome))
 }

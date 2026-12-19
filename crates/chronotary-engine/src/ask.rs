@@ -5,8 +5,8 @@
 //! two readings agree; a mismatch is E902, and an unmodelled text is W010.
 
 use chronotary_core::json::{
-    DecisionOut, NeverOut as JsonNeverOut, PairDecisionOut, RareOut, SideOut as JsonSideOut,
-    WitnessOut as JsonWitnessOut,
+    AuditFieldOut, AuditOut, DecisionOut, NeverOut as JsonNeverOut, PairDecisionOut, RareOut,
+    SideOut as JsonSideOut, WitnessOut as JsonWitnessOut,
 };
 use chronotary_core::{
     Certification, DayCombine, DecideCtx, Diagnostic, Diagnostics, Dialect, DowItem, EngineBug,
@@ -17,11 +17,14 @@ use chronotary_core::{
     weekday_forward_bug,
 };
 use chronotary_oracle::text::ODialect;
-use chronotary_oracle::{ODom, ODow, OracleSchedule};
+use chronotary_oracle::{AuditRelation, OCombine, ODom, ODow, OracleSchedule, relate};
 use jiff::Timestamp;
 
 use crate::bridge::{OracleCertifier, to_oracle};
 use crate::textcheck::{CrossParse, cross_parse};
+
+/// The independent oracle's name and pinned versions.
+const ORACLE_NAME: &str = "chronotary-oracle (tz-rs 0.7.3, tzdata 2026f)";
 
 /// A decision question. `Rare` is filled in by the rare-decider slice.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -130,6 +133,28 @@ pub struct WitnessOut {
     pub certified_from: Option<CertifiedFrom>,
 }
 
+/// The result of a completed 146,097-day audit.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AuditCycle {
+    /// The oracle's relation label for the question.
+    pub relation_oracle: &'static str,
+    /// The number of cycle days on which the firing sets differ.
+    pub differing_days: u32,
+    /// The first differing cycle day at or after the domain start.
+    pub first_differing_day: Option<u32>,
+    /// Firings per 400-year cycle, `(left, right)`.
+    pub firings_per_400y: (u64, u64),
+}
+
+/// The audit outcome attached to one decision.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum AuditReport {
+    /// The oracle recomputed the whole cycle and agreed with the verdict.
+    Cycle(AuditCycle),
+    /// The question is outside the audited scope; the verdict is unchanged.
+    NotApplicable(&'static str),
+}
+
 /// The result of one decision request.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DecideOut {
@@ -159,6 +184,8 @@ pub struct DecideOut {
     pub warnings: Vec<Diagnostic>,
     /// The `--certify-trace` lines for the cross-parse and witness check.
     pub trace: Vec<String>,
+    /// The audit outcome when `--audit` was requested.
+    pub audit: Option<AuditReport>,
 }
 
 impl DecideOut {
@@ -171,33 +198,57 @@ impl DecideOut {
                     .right
                     .as_ref()
                     .ok_or_else(|| internal_invariant("a pair question has no right side"))?;
-                Ok(DecisionOut::Pair(PairDecisionOut::new(
-                    self.question.label(),
+                Ok(DecisionOut::Pair(
+                    PairDecisionOut::new(
+                        self.question.label(),
+                        left,
+                        json_side(right),
+                        self.result,
+                        &self.evidence,
+                        self.witness.as_ref().map(json_witness),
+                        chronotary,
+                    )
+                    .with_audit(self.audit.as_ref().map(audit_field)),
+                ))
+            }
+            Question::Never => Ok(DecisionOut::Never(
+                JsonNeverOut::new(
                     left,
-                    json_side(right),
                     self.result,
                     &self.evidence,
-                    self.witness.as_ref().map(json_witness),
+                    self.first.map(|instant| instant.to_string()),
                     chronotary,
-                )))
-            }
-            Question::Never => Ok(DecisionOut::Never(JsonNeverOut::new(
-                left,
-                self.result,
-                &self.evidence,
-                self.first.map(|instant| instant.to_string()),
-                chronotary,
-            ))),
-            Question::Rare => Ok(DecisionOut::Rare(RareOut::new(
-                left,
-                self.result,
-                &self.evidence,
-                self.next.map(|instant| instant.to_string()),
-                self.firings_per_400y,
-                self.longest_gap_days,
-                chronotary,
-            ))),
+                )
+                .with_audit(self.audit.as_ref().map(audit_field)),
+            )),
+            Question::Rare => Ok(DecisionOut::Rare(
+                RareOut::new(
+                    left,
+                    self.result,
+                    &self.evidence,
+                    self.next.map(|instant| instant.to_string()),
+                    self.firings_per_400y,
+                    self.longest_gap_days,
+                    chronotary,
+                )
+                .with_audit(self.audit.as_ref().map(audit_field)),
+            )),
         }
+    }
+}
+
+fn audit_field(report: &AuditReport) -> AuditFieldOut {
+    match report {
+        AuditReport::Cycle(cycle) => AuditFieldOut::Applicable(AuditOut::new(
+            cycle.differing_days,
+            cycle.first_differing_day,
+            cycle.firings_per_400y,
+            cycle.relation_oracle,
+            ORACLE_NAME,
+        )),
+        AuditReport::NotApplicable(reason) => AuditFieldOut::NotApplicable {
+            not_applicable: reason,
+        },
     }
 }
 
@@ -639,11 +690,6 @@ fn decision_warnings(
 }
 
 fn validate_question(q: &PairQuestion) -> Result<(), Diagnostics> {
-    if q.audit {
-        return Err(internal_invariant(
-            "the full-cycle audit is not implemented in ask",
-        ));
-    }
     let needs_right = matches!(q.op, Question::Eq | Question::Subset | Question::Overlap);
     if needs_right && q.right.is_none() {
         return Err(internal_invariant("this question needs a right side"));
@@ -766,7 +812,7 @@ fn evaluate_rare(left: &Schedule, ctx: &DecideCtx<'_>) -> Result<VerdictParts, D
 /// `now` is the domain start (the CLI passes `--since` when present, else
 /// `--now`). With `certify` false the witness is left uncertified.
 pub fn decide(q: &PairQuestion, now: Timestamp, certify: bool) -> Result<DecideOut, Diagnostics> {
-    decide_inner(q, now, certify, false)
+    decide_inner(q, now, certify, false, false)
 }
 
 /// Test hook: like [`decide`], but shifts the left bridge day rule before the
@@ -778,7 +824,19 @@ pub fn decide_with_shifted_bridge(
     now: Timestamp,
     certify: bool,
 ) -> Result<DecideOut, Diagnostics> {
-    decide_inner(q, now, certify, true)
+    decide_inner(q, now, certify, true, false)
+}
+
+/// Test hook: like [`decide`], but corrupts the oracle relation so an audit
+/// mismatch reaches the E903 path.
+#[cfg(debug_assertions)]
+#[doc(hidden)]
+pub fn decide_with_corrupt_audit(
+    q: &PairQuestion,
+    now: Timestamp,
+    certify: bool,
+) -> Result<DecideOut, Diagnostics> {
+    decide_inner(q, now, certify, false, true)
 }
 
 fn decide_inner(
@@ -786,6 +844,7 @@ fn decide_inner(
     now: Timestamp,
     certify: bool,
     shift_left: bool,
+    corrupt_audit: bool,
 ) -> Result<DecideOut, Diagnostics> {
     validate_question(q)?;
     let (left_schedule, right_schedule, left_check, right_check) = parse_sides(q, shift_left)?;
@@ -815,16 +874,16 @@ fn decide_inner(
         now,
         &parts,
     ));
-    if q.strict
-        && (matches!(parts.evidence, Evidence::RuntimeDependent { .. })
-            || warnings
-                .iter()
-                .any(|warning| warning.code == WarningCode::EngineChangeoverBug.into()))
-    {
-        return Err(Diagnostics::one(Diagnostic::new(
-            ErrorCode::QuestionRuntimeDependent,
-        )));
-    }
+    let audit = attach_audit(
+        q,
+        &left_schedule,
+        right_schedule.as_ref(),
+        now,
+        &parts,
+        corrupt_audit,
+        &mut warnings,
+    )?;
+    strict_refusal(q, &parts, &warnings)?;
     let witness = parts.witness.map(|value| witness_out(&value, all_text));
     trace_witness(&mut trace, witness.as_ref());
     Ok(DecideOut {
@@ -844,7 +903,306 @@ fn decide_inner(
         notes: parts.notes,
         warnings,
         trace,
+        audit,
     })
+}
+
+fn attach_audit(
+    q: &PairQuestion,
+    left: &Schedule,
+    right: Option<&Schedule>,
+    now: Timestamp,
+    parts: &VerdictParts,
+    corrupt: bool,
+    warnings: &mut Vec<Diagnostic>,
+) -> Result<Option<AuditReport>, Diagnostics> {
+    if !q.audit {
+        return Ok(None);
+    }
+    let report = audit_decision(q, left, right, now, parts, corrupt)?;
+    if let AuditReport::NotApplicable(reason) = report {
+        warnings.push(not_applicable_warning(reason));
+    }
+    Ok(Some(report))
+}
+
+fn strict_refusal(
+    q: &PairQuestion,
+    parts: &VerdictParts,
+    warnings: &[Diagnostic],
+) -> Result<(), Diagnostics> {
+    if q.strict
+        && (matches!(parts.evidence, Evidence::RuntimeDependent { .. })
+            || warnings
+                .iter()
+                .any(|warning| warning.code == WarningCode::EngineChangeoverBug.into()))
+    {
+        return Err(Diagnostics::one(Diagnostic::new(
+            ErrorCode::QuestionRuntimeDependent,
+        )));
+    }
+    Ok(())
+}
+
+fn not_applicable_warning(reason: &'static str) -> Diagnostic {
+    let mut diagnostic = Diagnostic::new(WarningCode::AuditNotApplicable);
+    diagnostic.message = format!("{reason}: not audited");
+    diagnostic.hint = Some(
+        "the audit covers UTC or one shared fixed offset, without a year field or anchor; the verdict and exit code are unchanged"
+            .to_string(),
+    );
+    diagnostic
+}
+
+fn audit_decision(
+    q: &PairQuestion,
+    left: &Schedule,
+    right: Option<&Schedule>,
+    from: Timestamp,
+    parts: &VerdictParts,
+    corrupt: bool,
+) -> Result<AuditReport, Diagnostics> {
+    if let Some(reason) = audit_not_applicable(q, left, right) {
+        return Ok(AuditReport::NotApplicable(reason));
+    }
+    let offset = shared_offset(left, right);
+    let left_oracle = audit_oracle(left, "left")?;
+    let from_local = from.as_second().saturating_add(i64::from(offset));
+    let relation = match q.op {
+        Question::Eq | Question::Subset | Question::Overlap => {
+            let right =
+                right.ok_or_else(|| internal_invariant("this pair question has no right side"))?;
+            let right_oracle = audit_oracle(right, "right")?;
+            relate(&left_oracle, &right_oracle, from_local)
+        }
+        Question::Never | Question::Rare => relate(&left_oracle, &empty_oracle(), from_local),
+    };
+    let cycle = audit_cycle(q.op, &relation, parts, offset, corrupt)?;
+    Ok(AuditReport::Cycle(cycle))
+}
+
+fn audit_not_applicable(
+    q: &PairQuestion,
+    left: &Schedule,
+    right: Option<&Schedule>,
+) -> Option<&'static str> {
+    if q.anchor.is_some() {
+        return Some("anchored");
+    }
+    let schedules = std::iter::once(left).chain(right);
+    if schedules.clone().any(Schedule::has_year_restriction) {
+        return Some("year-field");
+    }
+    if schedules
+        .clone()
+        .any(|schedule| !matches!(schedule.trigger, Trigger::Calendar(_)))
+    {
+        return Some("anchored");
+    }
+    let mut offsets = Vec::new();
+    for schedule in schedules {
+        match &schedule.zone {
+            Some(ZoneSpec::Iana(_)) => return Some("zoned"),
+            Some(ZoneSpec::Fixed { offset_seconds }) => offsets.push(*offset_seconds),
+            Some(ZoneSpec::Utc) | None => offsets.push(0),
+        }
+    }
+    let first = offsets.first().copied().unwrap_or(0);
+    if offsets.iter().any(|offset| *offset != first) {
+        return Some("mixed-offset");
+    }
+    None
+}
+
+fn shared_offset(left: &Schedule, right: Option<&Schedule>) -> i32 {
+    let mut offset = 0;
+    for schedule in std::iter::once(left).chain(right) {
+        if let Some(ZoneSpec::Fixed { offset_seconds }) = &schedule.zone {
+            offset = *offset_seconds;
+        }
+    }
+    offset
+}
+
+fn audit_oracle(schedule: &Schedule, side: &str) -> Result<OracleSchedule, Diagnostics> {
+    to_oracle(schedule).map_err(|error| {
+        let mut diagnostic = Diagnostic::new(ErrorCode::InternalInvariant);
+        diagnostic.message = format!("audit bridge failed for {side}: {error}");
+        Diagnostics::one(diagnostic)
+    })
+}
+
+fn empty_oracle() -> OracleSchedule {
+    OracleSchedule {
+        seconds: vec![0],
+        minutes: vec![0],
+        hours: vec![0],
+        months: (1..=12).collect(),
+        dom: Vec::new(),
+        dow: Vec::new(),
+        combine: OCombine::DomOnly,
+        years: None,
+        wildcard_class: false,
+    }
+}
+
+fn audit_cycle(
+    op: Question,
+    relation: &AuditRelation,
+    parts: &VerdictParts,
+    offset: i32,
+    corrupt: bool,
+) -> Result<AuditCycle, Diagnostics> {
+    let (left_count, right_count) = relation.firings_per_400y;
+    let days = audit_day_text(relation.first_differing_day);
+    let counts =
+        format!("firings left {left_count}, right {right_count}; first differing day {days}");
+    let label = match op {
+        Question::Eq => audit_eq(relation, parts, offset, corrupt, &counts)?,
+        Question::Subset => audit_subset(relation, parts, corrupt, &counts)?,
+        Question::Overlap => audit_overlap(relation, parts, corrupt, &counts)?,
+        Question::Never => audit_never(relation, parts, corrupt, &counts)?,
+        Question::Rare => audit_rare(relation, parts, corrupt, &days)?,
+    };
+    Ok(AuditCycle {
+        relation_oracle: label,
+        differing_days: relation.differing_days,
+        first_differing_day: relation.first_differing_day,
+        firings_per_400y: relation.firings_per_400y,
+    })
+}
+
+fn audit_eq(
+    relation: &AuditRelation,
+    parts: &VerdictParts,
+    offset: i32,
+    corrupt: bool,
+    counts: &str,
+) -> Result<&'static str, Diagnostics> {
+    let oracle = relation.equal ^ corrupt;
+    let label = if oracle { "equal" } else { "not_equal" };
+    let core = if parts.result { "equal" } else { "not_equal" };
+    if oracle != parts.result {
+        return Err(audit_mismatch(&format!(
+            "core verdict {core}, oracle relation {label}; {counts}"
+        )));
+    }
+    if !oracle && let Some(witness) = &parts.witness {
+        let witness_day = local_cycle_day(witness.instant.as_second(), offset);
+        if relation.first_differing_day != Some(witness_day) {
+            return Err(audit_mismatch(&format!(
+                "first differing day {} is not the witness day {}",
+                audit_day_text(relation.first_differing_day),
+                audit_day_text(Some(witness_day))
+            )));
+        }
+    }
+    Ok(label)
+}
+
+fn audit_subset(
+    relation: &AuditRelation,
+    parts: &VerdictParts,
+    corrupt: bool,
+    counts: &str,
+) -> Result<&'static str, Diagnostics> {
+    let oracle = relation.a_subset_b ^ corrupt;
+    let label = if oracle { "subset" } else { "not_subset" };
+    let core = if parts.result { "subset" } else { "not_subset" };
+    if oracle != parts.result {
+        return Err(audit_mismatch(&format!(
+            "core verdict {core}, oracle relation {label}; {counts}"
+        )));
+    }
+    Ok(label)
+}
+
+fn audit_overlap(
+    relation: &AuditRelation,
+    parts: &VerdictParts,
+    corrupt: bool,
+    counts: &str,
+) -> Result<&'static str, Diagnostics> {
+    let oracle = relation.overlap ^ corrupt;
+    let label = if oracle { "overlap" } else { "no_overlap" };
+    let core = if parts.result {
+        "overlap"
+    } else {
+        "no_overlap"
+    };
+    if oracle != parts.result {
+        return Err(audit_mismatch(&format!(
+            "core verdict {core}, oracle relation {label}; {counts}"
+        )));
+    }
+    Ok(label)
+}
+
+fn audit_never(
+    relation: &AuditRelation,
+    parts: &VerdictParts,
+    corrupt: bool,
+    counts: &str,
+) -> Result<&'static str, Diagnostics> {
+    let oracle = (relation.firings_per_400y.0 == 0) ^ corrupt;
+    let label = if oracle { "never" } else { "fires" };
+    let core = if parts.result { "never" } else { "fires" };
+    if oracle != parts.result {
+        return Err(audit_mismatch(&format!(
+            "core verdict {core}, oracle relation {label}; {counts}"
+        )));
+    }
+    Ok(label)
+}
+
+fn audit_rare(
+    relation: &AuditRelation,
+    parts: &VerdictParts,
+    corrupt: bool,
+    days: &str,
+) -> Result<&'static str, Diagnostics> {
+    let left_count = relation.firings_per_400y.0;
+    let Some(core_count) = parts.firings_per_400y else {
+        return Err(internal_invariant("a rare answer has no firings count"));
+    };
+    if core_count != left_count {
+        return Err(audit_mismatch(&format!(
+            "core firings per 400 years {core_count}, oracle {left_count}; first differing day {days}"
+        )));
+    }
+    let oracle_rare = (left_count < 12) ^ corrupt;
+    let label = if oracle_rare { "rare" } else { "not_rare" };
+    if oracle_rare && !parts.result {
+        return Err(audit_mismatch(&format!(
+            "core verdict not_rare but oracle count {left_count} is rare; first differing day {days}"
+        )));
+    }
+    Ok(label)
+}
+
+fn audit_mismatch(message: &str) -> Diagnostics {
+    let mut diagnostic = Diagnostic::new(ErrorCode::AuditMismatch);
+    diagnostic.message = format!("audit mismatch: {message}");
+    diagnostic.hint = Some(
+        "please report: both relations and the first differing day are printed above".to_string(),
+    );
+    Diagnostics::one(diagnostic)
+}
+
+fn audit_day_text(day: Option<u32>) -> String {
+    match day {
+        Some(day) => {
+            let (year, month, date) = chronotary_oracle::civil::civil(i64::from(day));
+            format!("{year:04}-{month:02}-{date:02} (cycle day {day})")
+        }
+        None => "none".to_string(),
+    }
+}
+
+fn local_cycle_day(seconds: i64, offset: i32) -> u32 {
+    let local = seconds.saturating_add(i64::from(offset));
+    let day = local.div_euclid(86_400).rem_euclid(146_097);
+    u32::try_from(day).unwrap_or(0)
 }
 
 /// Explain one schedule in English, with its first traps and next N firings.

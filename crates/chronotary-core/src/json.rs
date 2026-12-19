@@ -183,6 +183,80 @@ impl WitnessOut {
     }
 }
 
+/// Firings per 400-year cycle for the two sides of an audit.
+#[derive(Serialize)]
+pub struct AuditFiringsOut {
+    /// Firings of the left or single schedule.
+    pub left: u64,
+    /// Firings of the right schedule, or zero for a single schedule.
+    pub right: u64,
+}
+
+/// The `chronotary/audit/v1` object embedded in a decision document.
+#[derive(Serialize)]
+pub struct AuditOut {
+    /// The schema id.
+    pub schema: &'static str,
+    /// The audit mode.
+    pub mode: &'static str,
+    /// The number of days in the audited cycle.
+    pub days: u32,
+    /// The number of cycle days on which the firing sets differ.
+    pub differing_days: u32,
+    /// The first differing cycle day at or after the domain start.
+    pub first_differing_day: Option<u32>,
+    /// Firings per 400-year cycle per side.
+    pub firings_per_400y: AuditFiringsOut,
+    /// The oracle's relation label for the question.
+    pub relation_oracle: &'static str,
+    /// The independent oracle's name and pinned versions.
+    pub oracle: &'static str,
+    /// The tzdata release.
+    pub tzdata: &'static str,
+    /// The assumptions the audit shares with the decider.
+    pub shared_assumptions: Vec<&'static str>,
+}
+
+impl AuditOut {
+    /// Build one audit/v1 object from a completed full-cycle relation.
+    pub fn new(
+        differing_days: u32,
+        first_differing_day: Option<u32>,
+        firings_per_400y: (u64, u64),
+        relation_oracle: &'static str,
+        oracle: &'static str,
+    ) -> Self {
+        Self {
+            schema: "chronotary/audit/v1",
+            mode: "cycle",
+            days: 146_097,
+            differing_days,
+            first_differing_day,
+            firings_per_400y: AuditFiringsOut {
+                left: firings_per_400y.0,
+                right: firings_per_400y.1,
+            },
+            relation_oracle,
+            oracle,
+            tzdata: tzdata_version(),
+            shared_assumptions: vec!["400-year Gregorian period"],
+        }
+    }
+}
+
+/// The additive `audit` key of a `chronotary/decide/v1` document.
+#[derive(Serialize)]
+#[serde(untagged)]
+pub enum AuditFieldOut {
+    /// A completed full-cycle audit.
+    Applicable(AuditOut),
+    /// The question was outside the audited scope.
+    NotApplicable {
+        /// Why the audit was skipped.
+        not_applicable: &'static str,
+    },
+}
+
 /// The `chronotary/decide/v1` document for an equality question.
 #[derive(Serialize)]
 pub struct EqOut {
@@ -249,6 +323,9 @@ pub struct PairDecisionOut {
     pub evidence: EvidenceOut,
     /// The witness, if any.
     pub witness: Option<WitnessOut>,
+    /// The audit object when `--audit` was requested.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub audit: Option<AuditFieldOut>,
 }
 
 impl PairDecisionOut {
@@ -272,7 +349,15 @@ impl PairDecisionOut {
             result,
             evidence: EvidenceOut::from_evidence(evidence),
             witness,
+            audit: None,
         }
+    }
+
+    /// Attach the audit object when `--audit` was requested.
+    #[must_use]
+    pub fn with_audit(mut self, audit: Option<AuditFieldOut>) -> Self {
+        self.audit = audit;
+        self
     }
 }
 
@@ -295,6 +380,9 @@ pub struct NeverOut {
     pub evidence: EvidenceOut,
     /// The first firing, if one exists.
     pub first: Option<String>,
+    /// The audit object when `--audit` was requested.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub audit: Option<AuditFieldOut>,
 }
 
 impl NeverOut {
@@ -309,6 +397,7 @@ impl NeverOut {
             result: verdict.never,
             evidence: EvidenceOut::from_evidence(&verdict.evidence),
             first: verdict.first.map(|instant| instant.to_string()),
+            audit: None,
         }
     }
 
@@ -329,7 +418,15 @@ impl NeverOut {
             result,
             evidence: EvidenceOut::from_evidence(evidence),
             first,
+            audit: None,
         }
+    }
+
+    /// Attach the audit object when `--audit` was requested.
+    #[must_use]
+    pub fn with_audit(mut self, audit: Option<AuditFieldOut>) -> Self {
+        self.audit = audit;
+        self
     }
 }
 
@@ -356,6 +453,9 @@ pub struct RareOut {
     pub firings_per_400y: Option<u64>,
     /// Longest firing-to-firing distance in days.
     pub longest_gap_days: Option<u32>,
+    /// The audit object when `--audit` was requested.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub audit: Option<AuditFieldOut>,
 }
 
 impl RareOut {
@@ -380,7 +480,15 @@ impl RareOut {
             next,
             firings_per_400y,
             longest_gap_days,
+            audit: None,
         }
+    }
+
+    /// Attach the audit object when `--audit` was requested.
+    #[must_use]
+    pub fn with_audit(mut self, audit: Option<AuditFieldOut>) -> Self {
+        self.audit = audit;
+        self
     }
 }
 

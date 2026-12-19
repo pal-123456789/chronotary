@@ -1215,3 +1215,50 @@ repository README measures its own via docs-check, R-6).
   41 of 45 committed ids found; the four remaining ids are T-14-014/015 (ST-4,
   deliberately unregistered), T-14-032 (incident suite, P-033) and T-14-041
   (`--disable`, P-032). `missing_tests.py 08` reports 55 of 59.
+
+### P-042 — verify page, facts, deploy-smoke, redeploy and liveness (lane 31)
+
+- **Facts are collected, not typed.** `cargo xtask facts --site out/site` calls the
+  same collectors as `docs-check`: the P-015 comparator supplies the per-oracle
+  `queries`/`agree`/`ruled` rows and `unruled`, `test_count` comes from
+  `cargo test --workspace --locked -- --list --format terse`, and `ec_count` from
+  the `[[case]]` rows in `fixtures/edge/*.toml`. The command refuses to write
+  `facts.json` when the README markers disagree with those values (T-20-016). This
+  is why `docs-check` now also runs the test-list collector; the extra build time
+  is accepted so the marker and the shipped facts have one source.
+- **Unavailable values are explicit.** P-033's meta-test, INN-04's small scope and
+  P-041's audit group are not on this base. `facts.json` writes `unavailable` for
+  `meta_test`, `small_scope` and `audit_selftest`, and `mutation` is
+  `{ "score": null, "as_of": null }`; `verify.js` renders the same. The verify page
+  lists only the selftest/eq/cargo checks that the current binary supports and says
+  that `--hostile` (P-033) and `--audit` (P-041) are not in this build. No unshipped
+  flag is presented as working.
+- **Verify page safety.** `verify.html` carries the binding CSP and referrer metas
+  and loads only `./boot.js`; `verify.js` renders every value with `textContent`,
+  never builds HTML, and reports `hash unavailable here; use sha256sum` when
+  `crypto.subtle` is absent. `web-check` requires the verify ids, the copy-paste
+  commands, the fallback string and the facts schema; it also requires the five
+  hashed assets so a build cannot silently drop `verify.js`.
+- **Deploy-smoke is real.** `.github/scripts/deploy-smoke.sh` checks the served
+  commit, byte equality of `build.json` and `facts.json`, WASM content type, every
+  asset on the artifact and on the served site, the CSP meta and the headless
+  `data-ready="1"` and `wasm-hash-status>match<` markers. `DEPLOY_SMOKE_LOCAL=1`
+  removes only the GitHub compare/snapshot calls. Local runs on this Windows host
+  used `HEADLESS_BASE_URL=http://127.0.0.1:...` so Chrome sees a secure context; a
+  small local adapter ran Windows Chrome synchronously from WSL because a direct
+  WSL call to the Windows executable returns before `--dump-dom` writes. The
+  adapter is not committed.
+- **Workflows.** `ci.yml` runs `facts` before `web-check` in `site`, unpacks the
+  snapshots only after `sha256sum -c` in `pages`, and runs `deploy-smoke` only after a
+  successful `pages` job. `redeploy.yml` is dispatch-only, verifies the release
+  tarball and snapshots before unpacking and widens only the pages job. `liveness.yml`
+  is the read-only `41 */6 * * *` watch with `pages`, `release`, `binary`, warn-only
+  `links` and `summary` jobs. Its `binary` job keeps the planned `selftest --hostile`
+  call; that call needs P-033 at the first real release, so it is a deliberate
+  forward dependency, not a claim about this base. No tag, push, release or Pages
+  setting was changed from the lane.
+- **Local verification.** `check-workflows` is green; `web-check out/site` is green
+  after `wasm` + `facts`; the positive local deploy-smoke passes and the negative runs
+  fail with `EC-REL-009`, `EC-REL-014` or `playground did not initialise` as expected.
+  The CI `ubuntu-latest` Chrome availability (U-D6) and the live Pages smoke remain
+  deferred to the next `main` push / the human deployment.

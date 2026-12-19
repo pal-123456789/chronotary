@@ -28,9 +28,10 @@ merged at `8873641`; CK-17-3 merged at `56e0559`; P-040 merged at `6798066` (com
 `86f48e6`/`eda8579`/`3de43d1`/`a450b43`). The full selftest is 60/60 cases,
 20,000/20,000 differential checks and 200/200 certified witnesses (`20,260` checks;
 `--checks 5` gives 265; the plan's 285 includes the P-041 audit group). The P-016T wasm
-follow-up is closed by P-040's engine::ask routing. P-032D (embedded trap repo/T-16-014),
-P-041, P-033, P-035, P-042, P-042b, P-045a, P-045 and the P-019 witness/rare follow-ups
-remain. P-019's remaining items are recorded in its row.
+follow-up is closed by P-040's engine::ask routing. P-042 is active in lane 31 (the
+implementable scope is built and locally verified; it awaits merge). P-032D (embedded
+trap repo/T-16-014), P-041, P-033, P-035, P-042b, P-045a, P-045 and the P-019
+witness/rare follow-ups remain. P-019's remaining items are recorded in its row.
 
 ## Phase A and Q-1
 
@@ -101,7 +102,7 @@ remain. P-019's remaining items are recorded in its row.
 | P-040 | done | six wasm exports (`version`, `decide`, `explain`, `lint`, `translate`, `occurrences`), shared core JSON, and the offline playground with the guard, auto-run of example 1 on an empty hash and the six binding example links; 17 wasm tests, 10 CLI/wasm parity tests and 36 xtask tests; merged (commits `32f3004`/`be0d153`/`0fe7156`/`15f7cc0`); CK-19-1, M-19-6 and M-19-7 headless evidence is in GATES. No deploy-smoke, Pages deploy, tag or push from the lane; P-042 and the human deployment remain |
 | P-041 | queued | INN-03 audit.rs, `--audit`, `--timing`, W008, E903, T-16-125/126 |
 | P-041b | done | P1 lints CP013/CP017/CP018/CP020/CP022/CP023/CP024/CP026/CP027/CP029 (25 shipped rules), CP013 `ScheduleRef` peers and certified collisions, CP029 firing/silence rows, cronie `~` random-range parsing, `tz/engine_bugs.rs` with `engine_bug`/`weekday_forward_bug`/`catchup_starts`, W011/W012 and EC-DEC-051, scanner metadata conversion for P-032; commits `41a70e4`/`54a49a3`/`86f48e6`/`eda8579`/`3de43d1`/`a450b43`; CK-14-3 green and CK-14-1/2 green through P-032's `lint`; the merge wires scanner CP013 peers/certifier and the P0+P1 trap count 22; final core 575+76, CLI 28+150, engine 4+10, scan 47+27; missing_tests 14 41/45, 08 55/59 |
-| P-042 | queued | verify.html, facts, web-check, deploy-smoke, redeploy/liveness |
+| P-042 | **active in lane 31** | implementable scope built and locally verified: `verify.html`/`verify.js`, `cargo xtask facts --site out/site` (`chronotary/facts/v1`; tests 1011, edge cases 245; P-033/INN-04/P-041 values `unavailable`), strengthened `web-check`, local deploy-smoke positive plus three negative failures, `ci.yml` site/pages/deploy-smoke, `redeploy.yml`, `liveness.yml`, README verify block; xtask 51 tests; `docs-check`, `check-workflows`, `web-check` green locally. Awaiting merge; live Pages smoke and `liveness.yml` dispatch are deferred to the next `main` push / the human P-043/P-045 steps. P-042b Action/config/policies and P-033/P-041 flags stay absent |
 | P-042b | queued | composite Action, deep job, config/policies, bounded stdin, atomic output |
 | P-043 | **human** | `v0.9.0` tag/push, liveness dispatch, G-09 time; requires human authorization |
 | P-044 | **human/queue** | queue lanes only after G-09; P2-0..P2-8, ST-1..ST-8, OD-01..OD-12 |

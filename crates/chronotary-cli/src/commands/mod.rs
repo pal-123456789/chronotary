@@ -235,33 +235,6 @@ pub(crate) fn dst_note_text(note: &DstNote) -> String {
     }
 }
 
-/// The JSON representation of one DST note.
-pub(crate) fn dst_note_json(note: &DstNote) -> serde_json::Value {
-    match note {
-        DstNote::ShiftedFromGap { wall, row } => serde_json::json!({
-            "kind": "shifted_from_gap",
-            "wall": wall.to_string(),
-            "row": row,
-        }),
-        DstNote::FoldFirst { row } => serde_json::json!({
-            "kind": "fold_first",
-            "row": row,
-        }),
-        DstNote::FoldSecond { row } => serde_json::json!({
-            "kind": "fold_second",
-            "row": row,
-        }),
-        DstNote::AtTransition { row } => serde_json::json!({
-            "kind": "at_transition",
-            "row": row,
-        }),
-        DstNote::RuntimeDependent { reason } => serde_json::json!({
-            "kind": "runtime_dependent",
-            "reason": reason,
-        }),
-    }
-}
-
 /// One occurrence as a text line.
 pub(crate) fn occurrence_text(occurrence: &Occurrence, show_local: bool) -> String {
     let mut line = format_utc(occurrence.instant);
@@ -281,61 +254,24 @@ pub(crate) fn show_local(zone: Option<&ZoneRef>) -> bool {
     !zone.is_none_or(|zone| matches!(zone.spec(), ZoneSpec::Utc))
 }
 
-#[derive(Serialize)]
-struct OccurrenceJson {
-    utc: String,
-    local: String,
-    offset: i32,
-    dst_note: Option<serde_json::Value>,
-}
-
-impl OccurrenceJson {
-    fn from_occurrence(occurrence: &Occurrence) -> Self {
-        Self {
-            utc: format_utc(occurrence.instant),
-            local: format_local(occurrence),
-            offset: occurrence.offset_seconds,
-            dst_note: occurrence.dst_note.as_ref().map(dst_note_json),
-        }
-    }
-}
-
-#[derive(Serialize)]
-struct OccurrencesDocument<'a> {
-    schema: &'static str,
-    chronotary: &'static str,
-    tzdata: &'static str,
-    dialect: &'a str,
-    runtime: &'a str,
-    zone: &'a str,
-    policy_row: &'a str,
-    occurrences: Vec<OccurrenceJson>,
-    truncated: bool,
-}
-
 /// Serialize an occurrences/v1 document.
 pub(crate) fn occurrences_json(
-    dialect: &str,
-    runtime: &str,
+    dialect: &'static str,
+    runtime: &'static str,
     zone: &str,
-    policy_row: &str,
+    policy_row: &'static str,
     occurrences: &[Occurrence],
     truncated: bool,
 ) -> Option<String> {
-    let document = OccurrencesDocument {
-        schema: "chronotary/occurrences/v1",
-        chronotary: env!("CARGO_PKG_VERSION"),
-        tzdata: jiff_tzdb::VERSION,
+    let document = chronotary_core::json::OccurrencesOut::new(
         dialect,
         runtime,
         zone,
         policy_row,
-        occurrences: occurrences
-            .iter()
-            .map(OccurrenceJson::from_occurrence)
-            .collect(),
+        occurrences,
         truncated,
-    };
+        env!("CARGO_PKG_VERSION"),
+    );
     serde_json::to_string(&document).ok()
 }
 
@@ -528,128 +464,6 @@ pub(crate) fn decided_outcome(evidence: &Evidence, positive: bool) -> Outcome {
         Outcome::of(ExitClass::Ok)
     } else {
         Outcome::of(ExitClass::Finding)
-    }
-}
-
-/// The JSON evidence object (MOD-00 §8.1).
-#[derive(Serialize)]
-pub(crate) struct EvidenceJson {
-    kind: &'static str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    tzdata: Option<&'static str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    from: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    first_year: Option<u16>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    last_year: Option<u16>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    window_start: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    window_end: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    reason: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    policy_row: Option<&'static str>,
-    text: String,
-}
-
-impl EvidenceJson {
-    /// Convert one evidence value into its JSON object.
-    pub(crate) fn from_evidence(evidence: &Evidence) -> Self {
-        let text = evidence.text();
-        match evidence {
-            Evidence::ExactPeriodProof { tzdata, from } => Self {
-                kind: evidence.kind(),
-                tzdata: Some(*tzdata),
-                from: Some(from.to_string()),
-                first_year: None,
-                last_year: None,
-                window_start: None,
-                window_end: None,
-                reason: None,
-                policy_row: None,
-                text,
-            },
-            Evidence::ExactFiniteSpan {
-                first_year,
-                last_year,
-                tzdata,
-            } => Self {
-                kind: evidence.kind(),
-                tzdata: Some(*tzdata),
-                from: None,
-                first_year: Some(*first_year),
-                last_year: Some(*last_year),
-                window_start: None,
-                window_end: None,
-                reason: None,
-                policy_row: None,
-                text,
-            },
-            Evidence::Checked {
-                window_start,
-                window_end,
-                tzdata,
-            } => Self {
-                kind: evidence.kind(),
-                tzdata: Some(*tzdata),
-                from: None,
-                first_year: None,
-                last_year: None,
-                window_start: Some(window_start.to_string()),
-                window_end: Some(window_end.to_string()),
-                reason: None,
-                policy_row: None,
-                text,
-            },
-            Evidence::RuntimeDependent { reason, policy_row } => Self {
-                kind: evidence.kind(),
-                tzdata: None,
-                from: None,
-                first_year: None,
-                last_year: None,
-                window_start: None,
-                window_end: None,
-                reason: Some(reason.clone()),
-                policy_row: *policy_row,
-                text,
-            },
-        }
-    }
-}
-
-/// The JSON side object of a decision question.
-#[derive(Serialize)]
-pub(crate) struct SideJson<'a> {
-    pub(crate) expr: &'a str,
-    pub(crate) dialect: &'a str,
-    pub(crate) runtime: &'a str,
-    pub(crate) zone: &'a str,
-}
-
-/// The JSON witness object (MOD-00 §8.2).
-#[derive(Serialize)]
-pub(crate) struct WitnessJson {
-    utc: String,
-    left_fires: bool,
-    right_fires: bool,
-    certified_by: Option<&'static str>,
-    certified_from: Option<&'static str>,
-}
-
-impl WitnessJson {
-    /// Convert one engine witness into its JSON object.
-    pub(crate) fn from_out(witness: &WitnessOut) -> Self {
-        Self {
-            utc: witness.instant.to_string(),
-            left_fires: witness.left_fires,
-            right_fires: witness.right_fires,
-            certified_by: witness.certified_by,
-            certified_from: witness
-                .certified_from
-                .map(chronotary_engine::CertifiedFrom::as_str),
-        }
     }
 }
 

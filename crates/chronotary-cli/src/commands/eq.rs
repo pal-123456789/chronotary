@@ -2,29 +2,14 @@
 
 use chronotary_core::{Diagnostics, Evidence};
 use chronotary_engine::ask::{DecideOut, PairQuestion, Question, WitnessOut};
-use serde::Serialize;
 use std::io::Write;
 
 use crate::args::{CommonOpts, EqArgs, Format};
 use crate::commands::{
-    EvidenceJson, SideJson, WitnessJson, ask_decide, common_zone, decided_outcome, dialect_label,
-    format_instant, report_diagnostics, resolve_now, runtime_label, side_request, write_trace,
-    write_warnings, zone_label,
+    ask_decide, common_zone, decided_outcome, format_instant, report_diagnostics, resolve_now,
+    side_request, write_trace, write_warnings,
 };
 use crate::exit::Outcome;
-
-#[derive(Serialize)]
-struct DecideDocument<'a> {
-    schema: &'static str,
-    chronotary: &'static str,
-    tzdata: &'static str,
-    question: &'a str,
-    left: SideJson<'a>,
-    right: SideJson<'a>,
-    result: bool,
-    evidence: EvidenceJson,
-    witness: Option<WitnessJson>,
-}
 
 /// Run the `eq` command and return its outcome.
 pub(crate) fn run(
@@ -92,34 +77,15 @@ fn prepare(
 }
 
 fn write_json(outcome: &DecideOut, out: &mut dyn Write) {
-    let Some(right) = &outcome.right else {
-        return;
-    };
-    let left_zone = zone_label(&outcome.left.zone);
-    let right_zone = zone_label(&right.zone);
-    let document = DecideDocument {
-        schema: "chronotary/decide/v1",
-        chronotary: env!("CARGO_PKG_VERSION"),
-        tzdata: jiff_tzdb::VERSION,
-        question: "eq",
-        left: SideJson {
-            expr: &outcome.left.expr,
-            dialect: dialect_label(outcome.left.dialect),
-            runtime: runtime_label(outcome.left.runtime),
-            zone: &left_zone,
-        },
-        right: SideJson {
-            expr: &right.expr,
-            dialect: dialect_label(right.dialect),
-            runtime: runtime_label(right.runtime),
-            zone: &right_zone,
-        },
-        result: outcome.result,
-        evidence: EvidenceJson::from_evidence(&outcome.evidence),
-        witness: outcome.witness.as_ref().map(WitnessJson::from_out),
-    };
-    if let Ok(text) = serde_json::to_string(&document) {
-        let _ = writeln!(out, "{text}");
+    match outcome.document(env!("CARGO_PKG_VERSION")) {
+        Ok(document) => {
+            if let Ok(text) = serde_json::to_string(&document) {
+                let _ = writeln!(out, "{text}");
+            }
+        }
+        Err(diagnostics) => {
+            let _ = crate::render::write_json_error(&diagnostics, out);
+        }
     }
 }
 

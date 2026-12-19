@@ -4,6 +4,10 @@
 //! clean-room text oracle. The bridge IR may certify a witness only after the
 //! two readings agree; a mismatch is E902, and an unmodelled text is W010.
 
+use chronotary_core::json::{
+    DecisionOut, NeverOut as JsonNeverOut, PairDecisionOut, RareOut, SideOut as JsonSideOut,
+    WitnessOut as JsonWitnessOut,
+};
 use chronotary_core::{
     Certification, DayCombine, DecideCtx, Diagnostic, Diagnostics, Dialect, DowItem, ErrorCode,
     Evidence, Limits, Pair, ParseOptions, Runtime, Schedule, Side, Trigger, WarningCode, Weekday,
@@ -153,6 +157,60 @@ pub struct DecideOut {
     pub warnings: Vec<Diagnostic>,
     /// The `--certify-trace` lines for the cross-parse and witness check.
     pub trace: Vec<String>,
+}
+
+impl DecideOut {
+    /// Build the `chronotary/decide/v1` document shared by the CLI and wasm.
+    pub fn document(&self, chronotary: &str) -> Result<DecisionOut, Diagnostics> {
+        let left = json_side(&self.left);
+        match self.question {
+            Question::Eq | Question::Subset | Question::Overlap => {
+                let right = self
+                    .right
+                    .as_ref()
+                    .ok_or_else(|| internal_invariant("a pair question has no right side"))?;
+                Ok(DecisionOut::Pair(PairDecisionOut::new(
+                    self.question.label(),
+                    left,
+                    json_side(right),
+                    self.result,
+                    &self.evidence,
+                    self.witness.as_ref().map(json_witness),
+                    chronotary,
+                )))
+            }
+            Question::Never => Ok(DecisionOut::Never(JsonNeverOut::new(
+                left,
+                self.result,
+                &self.evidence,
+                self.first.map(|instant| instant.to_string()),
+                chronotary,
+            ))),
+            Question::Rare => Ok(DecisionOut::Rare(RareOut::new(
+                left,
+                self.result,
+                &self.evidence,
+                self.next.map(|instant| instant.to_string()),
+                self.firings_per_400y,
+                self.longest_gap_days,
+                chronotary,
+            ))),
+        }
+    }
+}
+
+fn json_side(side: &SideOut) -> JsonSideOut {
+    JsonSideOut::new(&side.expr, side.dialect, side.runtime, &side.zone)
+}
+
+fn json_witness(witness: &WitnessOut) -> JsonWitnessOut {
+    JsonWitnessOut::new(
+        witness.instant.to_string(),
+        witness.left_fires,
+        witness.right_fires,
+        witness.certified_by,
+        witness.certified_from.map(CertifiedFrom::as_str),
+    )
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

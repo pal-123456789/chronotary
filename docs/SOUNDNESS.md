@@ -112,7 +112,7 @@ Certification still has two shared inputs, and this file must not overstate its 
   bounded 400-day window; a mismatch prints both values and the derivation
   (`T-18-142`). The area floor fails an EC area with five or more all-hand rows
   (`T-18-143`). The evidence profile is computed by the test module and printed by
-  `T-18-144`; the `<!--V:evidence_profile-->` marker and the generated docs numbers are
+  `T-18-144`; the `evidence_profile` marker and the generated docs numbers are
   **P-034 docs-check's** job and are not claimed by this lane.
 - **INN-06.** The comparator's used-ruling set must cover every ruling in
   `fixtures/oracle/divergences.toml` (`T-17-024`); a mismatch matched by two selectors

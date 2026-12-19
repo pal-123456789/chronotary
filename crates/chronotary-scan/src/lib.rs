@@ -729,11 +729,11 @@ fn process_schedules(
     Ok(())
 }
 
-fn earlier_peers<'a>(
-    parsed: &'a [(Extracted, Schedule)],
+fn earlier_peers(
+    parsed: &[(Extracted, Schedule)],
     index: usize,
     collision_skipped: bool,
-) -> Vec<ScheduleRef<'a>> {
+) -> Vec<ScheduleRef<'_>> {
     if collision_skipped {
         return Vec::new();
     }

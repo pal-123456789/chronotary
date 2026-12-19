@@ -469,7 +469,8 @@ repository README measures its own via docs-check, R-6).
   comment (local `./` reusable workflows are allowed); workflow-level permissions are
   exactly `{ contents: read }`; `${{ inputs.* }}` never appears in a `run:` script; an
   archive extraction has an earlier `sha256sum -c` (or `shasum -a 256 -c`) in the same
-  script; the `pages` job needs test/lint/xtask/selftest/site (and release when present),
+  job (a checksum step may precede the unpack step, as the planned liveness job does);
+  the `pages` job needs test/lint/xtask/selftest/site (and release when present),
   gates every need on success (release may be skipped), requires the push event and the
   `startsWith(github.ref, 'refs/tags/v')` clause, and allows only `refs/heads/main` or a
   tag ref; the `release` caller job is tag-only, needs the five green jobs and has the

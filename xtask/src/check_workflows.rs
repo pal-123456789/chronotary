@@ -413,6 +413,7 @@ fn is_extraction(line: &str) -> bool {
 fn run_problems(file: &str, workflow: &Workflow) -> Vec<String> {
     let mut problems = Vec::new();
     for job in &workflow.jobs {
+        let mut verified = false;
         for (index, step) in job.steps.iter().enumerate() {
             if step.run.contains("${{ inputs.") {
                 problems.push(format!(
@@ -421,15 +422,12 @@ fn run_problems(file: &str, workflow: &Workflow) -> Vec<String> {
                     index + 1
                 ));
             }
-            let lines: Vec<&str> = step.run.lines().collect();
-            for (line_index, line) in lines.iter().enumerate() {
-                if !is_extraction(line) {
+            for line in step.run.lines() {
+                if line.contains("sha256sum -c") || line.contains("shasum -a 256 -c") {
+                    verified = true;
                     continue;
                 }
-                let verified = lines[..line_index].iter().any(|earlier| {
-                    earlier.contains("sha256sum -c") || earlier.contains("shasum -a 256 -c")
-                });
-                if !verified {
+                if is_extraction(line) && !verified {
                     problems.push(format!(
                         "{file} job {} step {}: archive extracted before sha256sum -c",
                         job.name,
@@ -733,6 +731,8 @@ mod tests {
             "tar -xzf site-v1.0.0.tar.gz",
         ]);
         assert!(problems_for("ci.yml", &good).is_empty());
+        let later_step = "name: ci\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          sha256sum -c SHA256SUMS\n      - run: |\n          tar -xzf site-v1.0.0.tar.gz\n";
+        assert!(problems_for("ci.yml", later_step).is_empty());
         let bad = one_run(&[
             "gh release download v1.0.0",
             "tar -xzf site-v1.0.0.tar.gz",

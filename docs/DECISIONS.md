@@ -707,3 +707,74 @@ repository README measures its own via docs-check, R-6).
 - **Smells.** `cargo xtask smells` exits 0 and reports the scan files over 400 lines and
   the two R-5 `tests/it` files; `Recheck` is the expected single-implementor trait until
   the CLI implements it.
+
+### Q-2 b/c/d/e — INN-05 evidence, INN-06 earned divergences, INN-09 anti-laws and SOUNDNESS
+
+- **Lane and base.** Work is only in `D:\co26\lane19`, branch `lane19` at `ee7b134`
+  (the main commit at the start of the lane). `CARGO_TARGET_DIR` was
+  `D:\co26\target-lane19`. No production code, parser, core behaviour or fixture
+  `expect` changed. No plan file was edited.
+- **INN-05 files.** `crates/chronotary-core/tests/it/fixture_evidence.rs` carries the
+  all-op fixture loader, the evidence-class/citation/derivation lint, the area floor,
+  the computed evidence profile, and bounded oracle triangulation of `hand` decision
+  rows. `T-18-140..144` have synthetic bad-input tests (temporary TOML for the loader,
+  phrase and area-floor cases) and real-fixture checks. `T-18-148`'s
+  `foreign:<id>`-must-be-in-the-manifest rule is enforced by the same lint.
+- **Triangulation scope.** The plan's `audit::relate` (P-041) is not in this lane, so
+  the oracle recomputation of `hand` `eq` rows compares oracle fire sets over a bounded
+  400-day window from `now`; a `not_equal` row must differ at its witness. `never` rows
+  use the same bounded oracle fire-set window. Current hand decision rows are
+  `EC-DEC-007/008/010/042/043/048/011/012` (8 cross-graded). A `hand` row with another
+  triangulation op fails loudly until its oracle recomputation is implemented; no such
+  row exists today. A mismatch prints the row id, both oracle values and the derivation.
+- **Evidence metadata fixes.** Existing expectations were not touched. Four parse rows
+  were reclassified from `hand` to `spec` with their existing research citations so
+  every area with five or more rows has a non-hand row: `EC-MAC-001` (`R-01 2.5`),
+  `EC-LEX-001` (`R-01 2.1`), `EC-POSIX-001` (`R-01 Q53`, `A-52 Q-08`) and `EC-GHA-001`
+  (`R-02 G7`, `R-02 G8`). `EC-DEC-029..031` (see INN-09) make area `DEC` non-hand.
+  The derivations of `EC-DEC-042` and `EC-DEC-011` gained the citation `R-05 2.1`
+  (they already argued from Lemma P); no expected value changed. The computed profile is
+  printed by the INN-05 test as
+  `rows=178 (foreign:quartz-2.5.2=7, foreign:robfig-v3.0.1=1, hand=158, spec=12); hand cross-graded=8`.
+- **INN-06 files.** `crates/chronotary-core/tests/it/oracle_rulings.rs` adds dead-ruling,
+  double-excuse and link checks. The P-015 comparator now caches its report
+  (`shared_report`) and uses the shared `matching_ruling_ids`/`single_excuse` helper.
+  `T-17-024..027` each have a synthetic bad-input test: a ruling with zero uses is a
+  "dead ruling"; two selectors matching one key are a "double excuse" naming both; a
+  `links.ec` id with no edge fixture row is a "broken link"; a linked `T-…` id in
+  `docs/DIVERGENCES.md` with no test function fails; and a `runtime-dependent` ruling
+  whose policy row does not print RD fails. `EC-ORX-015..018` are covered. The docs and
+  machine files also pass a check that no EC id is expected both accepted and refused.
+- **INN-09 files.** `fixtures/edge/decide.toml` gains new rows `EC-DEC-029..031` (no
+  existing row changed): `evidence = "spec"`, non-empty `cites`, `now =
+  "2026-12-18T18:00:00Z"` and `certified = true`. `crates/chronotary-cli/tests/it/anti_laws.rs`
+  adds `T-18-125..127`. AM-01 and AM-03 run through the CLI `eq` path and print the
+  expected certified witnesses. AM-02 is proven now by the independent oracle at
+  `2027-11-07T06:00:00Z` and by the core wildcard/fixed parse classes; the end-to-end
+  CLI `eq` path for a zoned pair is blocked on P-019's zoned decider (`E101` today) and
+  is not claimed as green here.
+- **T-11-030 exposed by SOUNDNESS.** The oracle's policy rows said `T-11-030` compares
+  them "once core's table exists", but the test was absent. This lane adds
+  `crates/chronotary-core/tests/it/policy_rows.rs` /
+  `t_11_030_policy_rows_agree_between_core_and_oracle`, comparing id, runtime, gap and
+  fold cells, thresholds and citations field by field. No policy value changed.
+- **P-034 coordination (no duplicate claim).** `xtask/src/docs_check.rs`,
+  `xtask/src/check_history.rs`, `xtask/src/main.rs`, README markers and `ci.yml` are
+  owned by active P-034 lane 18 and were **not** edited; none of those files/commands
+  exists in lane 19 at `ee7b134`. P-034's `cargo xtask docs-check` owns the marker
+  registry (`oracle_count`, `oracle_names`, `oracle_table`, `oracle_agree`,
+  `oracle_lines`, `div_count`, `agree_unruled`, `evidence_profile`, plus the MOD-21
+  counts), marker rewriting/`--verify`, generated `ERROR_CODES.md`, `DST_POLICY.md`,
+  `CLI.md`, `SUPPORT_MATRIX.md`, `EXPECT_CHANGES.md`, `check-history`, and the CI job.
+  This lane adds no xtask command, writes no marker and claims none of those. The
+  INN-05 module computes the evidence profile for tests only and prints it; P-034 can
+  reuse that computation if useful, but the marker remains P-034's claim.
+- **SOUNDNESS.** `docs/SOUNDNESS.md` carries the MOD-10 soundness argument with the
+  current status of each theorem (UTC/fixed implemented; Theorem 2/zoned, finite spans
+  and `rare` not in this lane), the required "What certification trusts" paragraph and
+  its current INN-02 status, named refusals, the evidence/divergence/anti-law checks,
+  and the list of plan items that are not merged here. It is prose for human review; no
+  production or plan claim was upgraded.
+- **Smells note.** The new files sit under `crates/*/tests/it/`, an R-5 allowed place;
+  `cargo xtask smells` will list them as not in MOD-00 §4, like the existing
+  `edge_driver.rs`; it is warn-only and exits 0.

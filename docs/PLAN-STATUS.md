@@ -25,7 +25,10 @@ property=0). P-019 S4/S5 merged at `66210fb`; S6 merged at `2511b60`. P-020 merg
 merged at `8873641`; CK-17-3 merged at `56e0559`; P-040 merged at `6798066` (commits
 `32f3004`/`be0d153`/`0fe7156`/`15f7cc0`); P-032 merged at `0dba820` (commits `c7cb2e0`/
 `da69d6e`/`7e2f8e6`/`a2da7e9`); P-041b merged now (commits `41a70e4`/`54a49a3`/
-`86f48e6`/`eda8579`/`3de43d1`/`a450b43`). The full selftest is 60/60 cases,
+`86f48e6`/`eda8579`/`3de43d1`/`a450b43`). P-042b is implemented in lane 32 on top of
+`42a9c38` and is not merged yet; its local evidence is 1015 tests, the T-20 Action
+shell checks, `check-workflows`, `check-deps`, `check-fixture-flips`, clippy/rustdoc and
+`docs-check --verify`. The full selftest is 60/60 cases,
 20,000/20,000 differential checks and 200/200 certified witnesses (`20,260` checks;
 `--checks 5` gives 265; the plan's 285 includes the P-041 audit group). The P-016T wasm
 follow-up is closed by P-040's engine::ask routing. P-032D (embedded trap repo/T-16-014),
@@ -102,7 +105,7 @@ remain. P-019's remaining items are recorded in its row.
 | P-041 | queued | INN-03 audit.rs, `--audit`, `--timing`, W008, E903, T-16-125/126 |
 | P-041b | done | P1 lints CP013/CP017/CP018/CP020/CP022/CP023/CP024/CP026/CP027/CP029 (25 shipped rules), CP013 `ScheduleRef` peers and certified collisions, CP029 firing/silence rows, cronie `~` random-range parsing, `tz/engine_bugs.rs` with `engine_bug`/`weekday_forward_bug`/`catchup_starts`, W011/W012 and EC-DEC-051, scanner metadata conversion for P-032; commits `41a70e4`/`54a49a3`/`86f48e6`/`eda8579`/`3de43d1`/`a450b43`; CK-14-3 green and CK-14-1/2 green through P-032's `lint`; the merge wires scanner CP013 peers/certifier and the P0+P1 trap count 22; final core 575+76, CLI 28+150, engine 4+10, scan 47+27; missing_tests 14 41/45, 08 55/59 |
 | P-042 | queued | verify.html, facts, web-check, deploy-smoke, redeploy/liveness |
-| P-042b | queued | composite Action, deep job, config/policies, bounded stdin, atomic output |
+| P-042b | **active in lane 32** | composite `action.yml` + `scripts/action-*.sh`, `ci.yml` `action` and `deep` jobs, `mutants.yml`, `.cargo/mutants.toml`, `xtask mutants-summary`, `.chronotary.toml` config/`--no-config`, `policies`, `--policy` row-id/what-if through `engine::ask`, occurrence/lint/explain/why paths, bounded stdin, E110 `CHRONOTARY_NOW`, atomic `--output` verified; T-16-008/011/017/122/124, policy tests and the T-20-004/005/008/023 shell checks. Not merged; CK-20-3/4 are human/CI evidence and `small_scope` (P-033)/`audit_minute_sweep` (P-041) remain pending |
 | P-043 | **human** | `v0.9.0` tag/push, liveness dispatch, G-09 time; requires human authorization |
 | P-044 | **human/queue** | queue lanes only after G-09; P2-0..P2-8, ST-1..ST-8, OD-01..OD-12 |
 | P-045a | queued | final README, docs, devcontainer, check-secrets, "Not shipped" |

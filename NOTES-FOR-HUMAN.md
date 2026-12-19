@@ -303,3 +303,38 @@ Status: implemented in lane 24 on main `4c858d3`; not merged into main and not p
    one module. It is not a correctness issue.
 6. **CP028 help.** P-030's fallback help (`Check the date inside the job.`) remains;
    tightening it to the `translate` suggestion is left for P-045a.
+
+## P-042b (lane 32): composite Action, workflows, config/policies and stdin
+
+Status: implemented in lane 32 on top of main `42a9c38`; not merged and not pushed.
+No tag, release or Pages deploy was created.
+
+1. **Action `version` default.** `action.yml` keeps `default: "latest"` until the P-045
+   tag-pin commit changes it to `v1.0.0`, matching MOD-20 §18.5's staged default. The
+   README's consumer snippet is marked "once the P-045 tag exists"; every shell test
+   passes `version` explicitly. If the human wants the default flipped in this lane,
+   it is a one-line change after the release tag exists.
+2. **CK-20-3 / CK-20-4 are not green here.** CK-20-3 is the human `v0.9.0` tag/release
+   step (P-043); CK-20-4 needs the `chronotary-trap-demo` repository and visible
+   code-scanning alerts. The local `action` shell tests (T-20-004/005/008/023 and the
+   macOS asset selection) are green, but they are not a release or a demo-repo run.
+3. **Pending deep checks.** The `deep` job records `small_scope` (P-033) and
+   `audit_minute_sweep` (P-041) as pending instead of faking them. `selftest` is still
+   the 60-case / 20,000-differential / 200-witness run (`20,260` checks), not the
+   P-041 total.
+4. **Mutants and oracles.** `mutants.yml`, `.cargo/mutants.toml` and
+   `xtask mutants-summary` are present, but no mutation run was executed, so there is
+   no mutation score in the README. `oracles.yml` is not added because the `oracles`
+   xtask command and the Node harness are not on this base; the wasm build remains in
+   the existing `site` job.
+5. **What-if evidence wording.** The core `Evidence` enum is unchanged. For a what-if
+   selection the CLI prints the note on stderr in text mode and appends `; row what-if`
+   to text and JSON `evidence.text`; occurrence JSON already carries
+   `policy_row: "what-if"`. Real-runtime evidence strings stay byte-identical.
+6. **`[gha] ghes`.** The key is parsed and validated, but CP025 (GHES version gating)
+   is P2 and not registered, so it does not change lint output.
+7. **Smell sweep.** `cargo xtask smells` is warn-only and green. The new `.rs` files
+   (`config.rs`, `commands/policies.rs`, `xtask/src/mutants_summary.rs`) are in the
+   MOD-00 §4 tree; the existing unlisted-test-file list is unchanged. `next.rs` and the
+   other touched CLI files remain over the 400-line warn-only threshold where they
+   already were.

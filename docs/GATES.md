@@ -762,3 +762,42 @@ and the actual output is recorded here. A cut row removes its items from the gat
   the per-schedule `lint` call, the CP013 peer loop with `recheck.certifier()`, the
   `collision_limit` skip note and mapping core findings to scanner findings. Column
   and rule metadata stay untouched for that lane.
+
+## P-042b — composite Action, deep/mutants workflows, config/policies and stdin (lane 32)
+
+- **Status:** implemented in lane 32 on top of main `42a9c38`; not merged, not pushed,
+  and no tag or release was created.
+- **Tests:** `cargo test --workspace --locked` green: core 577 unit + 76 integration,
+  CLI 28 unit + 164 integration, engine 4 + 10, oracle 22 + 5, scan 46 + 27, wasm 17,
+  xtask 39 (1015 total). New/extended CLI tests cover T-16-008 (policies JSON),
+  T-16-011 (config E301 and `--no-config`), T-16-017 (bad `CHRONOTARY_NOW`), T-16-122
+  (4,097-byte E002, newline stripping, empty E001, terminal exit 64), the policies text
+  table, the row-id/what-if policy grammar, EC-OCC-013 via `--policy gap=shift`, and
+  the what-if text/JSON evidence row marker. Existing P-032/P-041b assertions are
+  unchanged.
+- **Clippy/format/docs:** `cargo fmt --all --check`, `cargo clippy --workspace
+  --all-targets --locked -- -D warnings` and `RUSTDOCFLAGS="-D warnings" cargo doc
+  --workspace --no-deps --locked` are green. `cargo xtask check-deps` prints the five
+  layer/banned/unsafe/lockstep checks and `xtask check-deps: OK`; `check-workflows`,
+  `check-fixture-flips` and warn-only `smells` are green. `docs-check` and
+  `docs-check --verify` are green after the marker refresh.
+- **Action shell tests:** `bash scripts/action-test.sh` prints `T-20-023: ok`
+  (unsupported runner Linux-ARM64 exits 2 with the `::error::` line), `T-20-008: ok`
+  (tampered `SHA256SUMS` fails before extraction), `macOS assets in SHA256SUMS: ok`
+  (both mac assets are selected and verified), `T-20-004: ok` (scan exit 2 is a tool
+  error and records `code=2`), `T-20-005: ok` (scan exit 1 still runs the summary and
+  the final check is red), and `action shell tests: OK`.
+- **CK-20-3 / CK-20-4:** not run in this lane. CK-20-3 is the human `v0.9.0` tag/release
+  step (P-043) and CK-20-4 needs the `chronotary-trap-demo` repository with visible
+  code-scanning alerts. The local `ci.yml` has the `action` shell-test job and the
+  `deep` job; `release.yml` still names Windows, Linux and both macOS targets. No tag,
+  push, release or Pages deploy was performed.
+- **Deep-job pending items:** `small_scope` (P-033) and `audit_minute_sweep` (P-041)
+  are recorded as pending in the `deep` job and in `docs/DECISIONS.md`; they are not
+  claimed green. The base `selftest` remains 60 cases / 20,000 differential / 200
+  witnesses (`20,260` checks), not the P-041 total.
+- **Mutants:** `.github/workflows/mutants.yml` has eight shards, no fixed `--timeout`,
+  `PROPTEST_CASES=32` and shard artifacts; `.cargo/mutants.toml` scopes the run.
+  `cargo test -p xtask --locked mutants_summary` is green (3 tests). No mutation run
+  was executed, so no mutation score is recorded or claimed. `oracles.yml` is not added
+  (its `cargo xtask oracles` command and Node harness are not on this base).

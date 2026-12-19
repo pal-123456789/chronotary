@@ -429,3 +429,42 @@ it refuses, and which test proves each claim.
 - `crates/chronotary-scan/src/{meta.rs,extract/crontab.rs}` — `command` on the
   scanner metadata and its conversion to the core `SourceMeta`; the scanner still
   leaves the per-schedule lint and CP013 peer loop to P-032.
+
+## P-042b file map additions
+
+- `action.yml` — the composite GitHub Action: inputs `path`, `version`, `fail-on`
+  (default `error`), `upload-sarif`, `category` and `args`; the download/verify step,
+  SARIF scan, text step summary, upload with `continue-on-error` and `::notice::`, and
+  the final fail step. The `version` default stays `latest` until the P-045 tag-pin
+  commit changes it to `v1.0.0`.
+- `scripts/action-{download,scan,summary}.sh` — the Action's shell bodies factored out
+  for the local shell tests: checksum verification before extraction, exit 0/1 handling
+  and the step-summary fence.
+- `scripts/action-test.sh` — the T-20-004/005/008/023 shell checks with mock `gh`,
+  `tar` and `chronotary`; it also checks the two macOS assets against `SHA256SUMS`.
+- `.github/workflows/ci.yml` — the `action` job runs the shell checks; the `deep` job
+  runs release tests and `selftest --checks 200000` on main and records the
+  `small_scope` (P-033) and `audit_minute_sweep` (P-041) steps as pending.
+- `.github/workflows/mutants.yml` — eight shards of `cargo mutants -p chronotary-core`
+  with no fixed `--timeout`, job-level `PROPTEST_CASES=32`, `mutants.out` artifacts and
+  a summary job.
+- `.cargo/mutants.toml` — the mutation scope (`cal/`, `decide/`, `occur/`,
+  `tz/resolve.rs`, `dialect_*.rs`) and no timeout key.
+- `xtask/src/mutants_summary.rs` — `cargo xtask mutants-summary FILE...`; counts
+  caught/missed/timeout/unviable and prints caught / (caught + missed + timeout).
+- `crates/chronotary-core/src/tz/policy.rs` — `PolicySelection` and `parse_policy` for
+  the row-id or `gap=...,fold=...` what-if grammar; the what-if row is owned by the
+  caller and borrowed into `EvalCtx`/`DecideCtx`/`LintCtx`.
+- `crates/chronotary-engine/src/ask.rs` — `SideReq.policy` now selects a shipped row or
+  a local what-if row for decisions and explain; no policy is leaked or ignored.
+- `crates/chronotary-cli/src/config.rs` — `.chronotary.toml` discovery (upward, stops
+  at `.git`), strict validation (E301), defaults for `[defaults]`, `[lint]`, `[scan]`
+  and the accepted `[gha] ghes` key; CLI flags win by argv presence.
+- `crates/chronotary-cli/src/commands/policies.rs` — the `policies` text table and
+  `chronotary/policies/v1` JSON with citations and the `--runtime` filter.
+- `crates/chronotary-cli/src/args.rs`, `main.rs`, `commands/mod.rs` — `--policy` and
+  `--no-config` common flags, bounded stdin (`take(4097)`), the what-if note and the
+  text/JSON evidence row marker, and the `policies` dispatch.
+- `crates/chronotary-cli/tests/it/{cli_exit_codes,decide_cli}.rs` — T-16-008 (policies
+  JSON), T-16-011 (config E301/--no-config), T-16-017 (bad `CHRONOTARY_NOW`), T-16-122
+  (stdin bounds/newline/terminal), policy grammar and what-if decision tests.

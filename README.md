@@ -13,11 +13,14 @@ should come with a proof, a certified counterexample, or an honest "I cannot dec
 > (`3f89141`), the P-019 S4/S5/S6 merge (`2511b60`), the P-020 translator merge
 > (`54466e5`, with the zoned-stage follow-up `bc910ed`), the P-030 lint merge
 > (`1bf1a56`), the P-021 explain/why merge (`8873641`), the CK-17-3 next-list
-> comparator (P-018/P-015), the P-040 wasm playground (`6798066`) and the P-032 CLI
-> lint/scan, selftest and demo, with the P-019 witness/rare follow-ups still open.
-> The P-016T wasm follow-up is closed by P-040. The P-034 oracle/evidence markers are
-> live; other checkpoint counts remain historical gate records until the final judge
-> path, screenshots, claim table and measured counts are added at P-045a.
+> comparator (P-018/P-015), the P-040 wasm playground (`6798066`), the P-032 CLI
+> lint/scan, selftest and demo, and the P-041b P1 lints/engine bugs (`e106a18`), with
+> the P-019 witness/rare follow-ups still open. P-042b (composite Action, config and
+> policies, `--policy`, bounded stdin) is implemented in lane 32 on top of this base and
+> is not merged yet. The P-016T wasm follow-up is closed by P-040. The P-034
+> oracle/evidence markers are live; other checkpoint counts remain historical gate
+> records until the final judge path, screenshots, claim table and measured counts are
+> added at P-045a.
 
 ## Run the tests
 
@@ -46,15 +49,16 @@ The seeded oracle-query set is regenerated with:
 cargo run --locked -p xtask -- gen-queries
 ```
 
-At the current checkpoint the measured test run is: 575 core, 76 core integration, 22 + 5
-oracle, 4 + 10 engine, 17 wasm, 47 scan unit + 27 scan integration, 36 xtask, 28 CLI unit and 150 CLI integration tests (997 total); the CLI driver
-runs 167 parse fixture rows (106 in `parse.toml` and 61 in `quartz.toml`) and the P-008
-slice adds 8 decide rows plus the lint/translate fixture rows. The selftest is 60/60 cases,
-20,000/20,000 differential checks and 200/200 certified witnesses:
-`selftest: OK (20260 checks)`; `--checks 5` gives 265 checks (the plan's 285 includes the
-P-041 audit group). The generated registry has 72 error codes and 12 warning codes. The
-P-012 query set adds 13,312 generated rows; its SplitMix64 vector is one of the four
-xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
+At the current checkpoint the measured test run is: 577 core, 76 core integration, 22 + 5
+oracle, 4 + 10 engine, 17 wasm, 46 scan unit + 27 scan integration, 39 xtask, 28 CLI unit
+and 164 CLI integration tests (1015 total); the CLI driver runs 167 parse fixture rows
+(106 in `parse.toml` and 61 in `quartz.toml`) and the P-008 slice adds 8 decide rows plus
+the lint/translate fixture rows. The selftest is 60/60 cases, 20,000/20,000 differential
+checks and 200/200 certified witnesses: `selftest: OK (20260 checks)`; `--checks 5` gives
+265 checks (the plan's 285 includes the P-041 audit group). The generated registry has 72
+error codes and 12 warning codes. The P-012 query set adds 13,312 generated rows; its
+SplitMix64 vector is one of the xtask tests. Commands and gate records are in
+[docs/GATES.md](docs/GATES.md).
 
 ## Current checkpoint
 
@@ -180,6 +184,25 @@ xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
   17 wasm, 28+112 CLI and 36 xtask tests. The heatmap and 30-day timeline are ST-5
   and not built. No deploy-smoke, Pages deploy, tag or push; P-042 and the human
   deployment remain.
+- **P-041b merged:** the P1 lints CP013, CP017, CP018, CP020, CP022, CP023, CP024,
+  CP026, CP027 and CP029 (25 shipped rules), `ScheduleRef` peers and CP013 collisions,
+  cronie `~` random ranges, `tz/engine_bugs.rs` with W011/W012 and EC-DEC-051; merged
+  at `e106a18` (commits `41a70e4`..`a450b43`). The smoke run is core 577 unit + 76
+  integration, CLI 28 unit + 150 integration, engine 4 + 10, oracle 22 + 5, scan 46 + 27,
+  wasm 17 and xtask 36 before this lane.
+- **P-042b in lane 32 (awaiting merge):** the composite Action (`action.yml` plus
+  `scripts/action-*.sh`) with `fail-on: error`, a `version` input, SARIF upload with
+  `continue-on-error` and a `::notice::`, the text step summary, and macOS assets
+  verified from `SHA256SUMS`; `.github/workflows/ci.yml` gains the `action` and `deep`
+  jobs (the latter records `small_scope`/`audit_minute_sweep` as pending for P-033/P-041);
+  `mutants.yml`, `.cargo/mutants.toml` and `xtask mutants-summary`; CLI `.chronotary.toml`
+  loading (`--no-config`, E301), the `policies` command, the `--policy` row-id/what-if
+  grammar wired through `engine::ask` and the occurrence, lint, explain and why paths,
+  bounded stdin (4,097 bytes -> E002, one trailing line break stripped, empty -> E001,
+  terminal -> exit 64 with the hint), and invalid `CHRONOTARY_NOW` -> E110. The atomic
+  `--output` path from P-032 is verified by T-16-124. CK-20-3/CK-20-4 (the release and
+  the demo repository) are human/CI evidence and are not claimed green here; no tag,
+  push or release was made.
 - **P-016T merged:** the engine `ask` path, CLI `eq`/`never` routed through it,
   `--certify-trace`, `certified_from` (`text`/`ir`), W010/E902 and the T-11-036/037 CLI
   assertions; engine 4+7 and CLI 27+42 tests; merged at `f1c466d`. The wasm slice still
@@ -223,10 +246,11 @@ rulings; the P-015 comparator test fails on any unruled mismatch.
 | Oracle | UTC-stepping oracle, its policy rows, gaps/folds/trace and the clean-room text parser |
 | Engine | `OracleCertifier` bridge and the cross-parse `CrossParse` |
 | Scan | bounded scanner, GHA/K8s/crontab extraction, core lint findings, SARIF/JSON/text reports, CLI `scan` |
-| Lint | 15 P0 CP rules, silence matrix, CLI `lint` with text/JSON/SARIF and filters |
+| Lint | 25 shipped CP rules (P0 + P1), silence matrix, CLI `lint` with text/JSON/SARIF and filters |
 | Wasm | `version`, `decide` (eq/overlap/subset/never/rare), `explain`, `lint`, `translate` and `occurrences` over the certified engine and core; hashed site; offline playground |
-| CLI | `parse`, `next`/`prev`/`list`/`count`, `eq`/`overlap`/`subset`/`never`/`rare`, `translate`, `explain`/`why`, `lint`, `scan`, `selftest`, `demo`, `version`; stable exit codes, JSON/SARIF/caret |
-| xtask | `check-deps`, `check-history`, `docs-check`, `dogfood`, `smells`, `gen-queries`, `check-workflows`, `check-fixture-flips`, `wasm`, `web-check` |
+| CLI | `parse`, `next`/`prev`/`list`/`count`, `eq`/`overlap`/`subset`/`never`/`rare`, `translate`, `explain`/`why`, `lint`, `scan`, `selftest`, `demo`, `policies`, `version`; stable exit codes, JSON/SARIF/caret, bounded stdin `-`, `.chronotary.toml` and `--policy` (lane 32) |
+| Action | `action.yml` composite Action for Linux, Windows and macOS with checksum verification, `fail-on: error`, SARIF upload `continue-on-error`, notice and job summary; shell-tested locally |
+| xtask | `check-deps`, `check-history`, `docs-check`, `dogfood`, `smells`, `gen-queries`, `mutants-summary`, `check-workflows`, `check-fixture-flips`, `wasm`, `web-check` |
 | Registry | 72 errors + 12 warnings, generated in [docs/ERROR_CODES.md](docs/ERROR_CODES.md) |
 
 Try the parser:
@@ -243,14 +267,56 @@ cargo run --locked -p chronotary-cli -- parse '0 0 * * *' --runtime debian
 The last two are intentional refusals: E022 with the `@daily` hint, and E204 because
 Debian is ST-4 and is not shipped.
 
+## Composite Action (lane 32)
+
+`action.yml` is a composite Action that downloads the release binary for Linux, Windows
+or macOS, verifies it against `SHA256SUMS`, runs `chronotary scan --format sarif`, writes
+the text report to the job summary, uploads SARIF with `continue-on-error` and a
+`::notice::` when the upload fails, and fails the job only when findings meet `fail-on`
+(default `error`). Once the P-045 tag exists, the consumer block is:
+
+```yaml
+permissions: { contents: read, security-events: write }
+steps:
+  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  - uses: pal-123456789/chronotary@v1.0.0
+```
+
+Code-scanning alerts need public repos or GitHub Code Security on private ones; without
+it set `upload-sarif: false`. Errors block; warnings appear as code-scanning alerts.
+Tighten with `fail-on: warning` once clean, or silence a rule with `args: --disable CP009`.
+Fork PRs cannot upload because their token is read-only; run the Action on push or a
+schedule. The `version` input defaults to `latest` until the P-045 tag-pin commit changes
+it to `v1.0.0`.
+
+## Cron lines that surprise people
+
+| Line | What it looks like | What it does |
+|---|---|---|
+| `0 9 1-7 * 1` | the first Monday of the month | cron and Kubernetes run it on days 1 to 7 **and** on every Monday: 124 days in 2027, not 12 |
+| `MON-FRI/2` | Monday, Wednesday, Friday | Kubernetes: yes. Quartz 2.5.2 ignores the `/2` and runs all five days |
+| `0 2,3 * * *` in New York, 14 March 2027 | two runs, an hour apart | cron starts it twice within seconds at 3:00; Kubernetes runs it once |
+| `0 9 * * *` in a GitHub workflow, meant as 09:00 New York | 09:00 in New York | GitHub runs it at 09:00 UTC: 04:00 EST in winter and 05:00 EDT from 14 Mar 2027 |
+
+The fourth row is a certified refusal rather than a UTC rewrite:
+
+```text
+$ chronotary translate "0 9 * * *" --from vixie --tz America/New_York --to gha --now 2026-12-18T18:00:00Z
+cannot translate: same text, different runtime behaviour
+counterexample: 2027-03-14T13:00:00Z (Sunday 14th): the source fires, the rewrite does not (certified by chronotary-oracle (tz-rs 0.7.3, tzdata 2026f))
+hint: GitHub Actions runs cron in UTC; set `timezone:` in the workflow or pass `--to-tz`.
+```
+
 ## Not merged yet
 
-The P-032 CLI lint/scan, full selftest and demo are merged; the P-040 playground is
-merged; P-032D owns the embedded temporary-folder trap repository and T-16-014. The
-P-041 audit group, the P-041b P1 lints, P-033's driver/hostile rows/claims and release
-assets (P-033+) are not merged. The P-019 witness/rare follow-ups remain. The AWS,
-Spring and systemd parsers are STRETCH and are not shipped. No claim is made for any
-of these until they are merged and tested.
+The P-032 CLI lint/scan, full selftest and demo are merged; the P-040 playground and the
+P-041b P1 lints/engine bugs are merged; P-032D owns the embedded temporary-folder trap
+repository and T-16-014. P-041's audit group (`--audit`, `--timing`, the selftest audit
+line and the `audit_minute_sweep` deep check), P-033's driver/hostile rows/claims and
+`small_scope`, P-042's verify/facts/deploy-smoke, P-045a's final README and the release
+assets are not merged. P-042b is implemented in lane 32 and is not merged yet. The
+P-019 witness/rare follow-ups remain. The AWS, Spring and systemd parsers are STRETCH and
+are not shipped. No claim is made for any of these until they are merged and tested.
 
 Debian and Vixie4 are refused with E204 until ST-4, and the AWS, Spring and systemd
 dialects are refused with E034 until their STRETCH items ship.
@@ -278,7 +344,8 @@ dialects are refused with E034 until their STRETCH items ship.
   MOD-03's lower-case `mon` hint conflicts with the shared upper-case `MON`; the code
   keeps `MON`. The rulings are requested in [NOTES-FOR-HUMAN.md](NOTES-FOR-HUMAN.md).
 - The final README at P-045a will carry the complete judge path, claim table and
-  measured counts; this checkpoint README lists only merged surfaces.
+  measured counts; this checkpoint README lists merged surfaces and labels the lane-32
+  P-042b work separately.
 
 ## Limits and cases we do not handle
 
@@ -296,9 +363,17 @@ dialects are refused with E034 until their STRETCH items ship.
 - The unshipped dialects (`aws`, `spring`, `systemd`) are refused by the E034 branch in
   `crates/chronotary-core/src/dialect.rs`; they are STRETCH and are not shipped. The P0
   Quartz/GHA/K8s parsers and their tests are merged.
-- The P-041 audit group (`--audit`, `--timing`, the selftest audit line), the P-041b P1
-  lints, the P-032D embedded demo trap repository and P-033's hostile rows/claims are
-  not shipped at this checkpoint; no claim is made for them.
+- The P-041 audit group (`--audit`, `--timing`, the selftest audit line and the
+  `audit_minute_sweep` deep check), the P-032D embedded demo trap repository and P-033's
+  hostile rows/claims and `small_scope` are not shipped at this checkpoint; no claim is
+  made for them.
+- An expression read from stdin (`-`) is capped at 4,096 bytes; 4,097 bytes gives E002
+  exit 6 (`t_16_122_stdin_size_limit_and_empty_input`). Exactly one trailing line break
+  is stripped (`t_16_122_stdin_strips_exactly_one_line_break`), and a terminal on stdin
+  exits 64 with the hint (`t_16_122_terminal_stdin_is_refused_with_exit_64`).
+- `.chronotary.toml` is searched from the current directory upward and stops at `.git`;
+  invalid content is E301 exit 64 (`t_16_011_invalid_config_is_e301_exit_64`).
+  `[gha] ghes` is accepted and validated but CP025 GHES gating is P2 and not shipped.
 - The final judge path and the 8 tests to read first (`tests/README.md`) arrive with
   P-045a; the committed fixture rows and the module tests are the current evidence.
 

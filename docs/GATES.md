@@ -1,4 +1,4 @@
-# Gates
+﻿# Gates
 
 Every gate is a deadline, not a start time. Commands are run by the human or the agent
 and the actual output is recorded here. A cut row removes its items from the gate list
@@ -304,3 +304,37 @@ and the actual output is recorded here. A cut row removes its items from the gat
   rearguard-form, so the cronie isdst guard at Africa/Casablanca 2026-09-20T01:00Z
   sees a flip; and the `cronie.sys` `fold_large` cell has no reachable tzdata row
   after the isdst guard, so it is pinned by `effective_fold` unit boundaries).
+
+## P-019R — release workflow, deploy gates and fixture-flip check
+
+- **Workflows:** `.github/workflows/release.yml` is a reusable `workflow_call` workflow
+  (workflow-level `permissions: contents: read`) with four build legs: windows-msvc
+  (static CRT zip), linux-musl (`musl-tools` and a `cargo tree -i cc` guard), macOS
+  aarch64 native and macOS x86_64 cross (A-45). The `publish` job downloads `site` and
+  `notes`, makes `site-<tag>.tar.gz`, writes `SHA256SUMS`, attests `dist/*` with
+  `actions/attest-build-provenance` (pinned `v4.2.2`) and creates the GitHub release.
+  `.github/workflows/ci.yml` gains the `xtask` job (`check-deps`, `check-workflows`,
+  `check-fixture-flips`, `fetch-depth: 0`) and the tag-only `release` job (needs test,
+  lint, xtask, selftest, site), and the `pages` gate now includes xtask, selftest and
+  release (release may be skipped).
+- **Checks:** `cargo run --locked -p xtask -- check-workflows` → `xtask check-workflows: OK`.
+  `cargo run --locked -p xtask -- check-fixture-flips` → `xtask check-fixture-flips: OK`.
+  A dangling base commit whose `EC-DEC-007` `expect` differed (built with a temporary
+  index under ignored `out/`) made `check-fixture-flips --base <commit>` print one problem
+  naming `EC-DEC-007`, both `expect` tables and `without revised = "<reason>"`, and exit 1.
+- **Tests:** `cargo test -p xtask --locked` — 13 passed, 0 failed; includes T-20-018
+  (unpinned action), T-20-019 (pages needs gate and version tags), T-20-020 (`sha256sum -c`
+  before `tar -x`) and T-20-021 (publish attestation step with the three write permissions)
+  plus five DM-6 fixture-flip unit tests.
+- **Workspace:** `cargo test --workspace --locked`, `cargo clippy --workspace --all-targets
+  --locked -- -D warnings`, `cargo fmt --all --check` and
+  `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked` are green.
+  Both workflow files parse with PyYAML (`ci.yml` jobs: test, lint, xtask, selftest, site,
+  release, pages; `release.yml` jobs: build, publish); `actionlint` is not installed here.
+- **Deferred, not green:** no tag or release was created (the prompt forbids it). The
+  end-to-end release run needs the release asset build and the `site`/`notes` artifacts
+  from P-033/P-042, `cargo xtask release-notes` from P-041, and `selftest --checks 2000`
+  from P-032/P-033; the `site` job is still the G-01 placeholder until P-009/P-042.
+  The mac x86_64 cross leg's self-test needs Rosetta on `macos-latest`; it is unverified
+  until the ST-1 dry-run tag. The CycloneDX SBOM is OVERDRIVE OD-09 (P-078) and is absent
+  per A-51, not implemented here.

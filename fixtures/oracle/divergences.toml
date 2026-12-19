@@ -3,8 +3,8 @@
 #
 # The P-015 comparator applies these selectors to accepted/refused and UTC
 # membership mismatches. The `next` lists and the deeper DST/list rulings are
-# switched on at P-018; rulings that only excuse a future list difference are
-# kept in docs/DIVERGENCES.md until then.
+# switched on at P-018; the three list rulings below are the seed rulings from
+# docs/DIVERGENCES.md and use the `list_mismatch` outcome.
 
 [[ruling]]
 id = "DIV-STEP-01"
@@ -77,3 +77,21 @@ id = "DIV-QZ-16"
 kind = "oracle-bug"
 citation = "R-03 QZ-Q16 / QZ-Q17 (Quartz 2.5.x W base earlier than the walk day and W shift without a time-of-day reset); MOD-05 §6 rules the documented W meaning. The measured prev answers for W schedules return instants that are not firings; the W bug is the upstream bug this ruling covers."
 selector = { oracles = ["quartz-2.5.2"], outcomes = ["membership_fail"], ops = ["prev"], expr_contains_any = ["W"] }
+
+[[ruling]]
+id = "DIV-DOMDOW-02"
+kind = "oracle-differs-by-design"
+citation = "R-06 §2.3 table and docs/DIVERGENCES.md DIV-DOMDOW-02: cronie treats a day field whose first character is * as AND (entry.c:230-273), while the exact-star libraries treat it as OR. The measured cronsim next list for Q-vixie-001927 follows its OR rule."
+selector = { oracles = ["cronsim-2.9"], outcomes = ["list_mismatch"], tags = ["dom-star-text"] }
+
+[[ruling]]
+id = "DIV-QZ-32"
+kind = "oracle-bug"
+citation = "R-03 QZ-Q16/QZ-Q17 and docs/DIVERGENCES.md DIV-QZ-32: Quartz 2.5.2 keeps only the first run of a day when W moves forward (two NearestWeekday items or more than one time per day); MOD-05 §6 rules the documented W meaning. Q-quartz-000004 (EC-QZ-079) measures the jar losing 2027-05-31; the other measured list rows are the same upstream W bug."
+selector = { oracles = ["quartz-2.5.2"], outcomes = ["list_mismatch"], ops = ["next"], expr_contains_any = ["W"] }
+
+[[ruling]]
+id = "DIV-PREV-01"
+kind = "oracle-differs-by-design"
+citation = "docs/DIVERGENCES.md DIV-PREV-01: Quartz 2.5.x getTimeBefore is a binary search; its prev answers are compared and labelled prev_kind=derived. The W schedules' prev answers are the derived binary-search results, not the documented firing set."
+selector = { oracles = ["quartz-2.5.2"], outcomes = ["list_mismatch"], ops = ["prev"], expr_contains_any = ["W"] }

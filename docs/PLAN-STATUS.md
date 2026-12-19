@@ -23,8 +23,9 @@ hand=188, spec=21, foreign=8, oracle=0, iana=0, property=0). P-019 S4/S5 merged 
 follow-up `bc910ed`; P-030 merged at `1bf1a56`; P-021 merged at `8873641` (core 542+75,
 CLI 28+104, engine 4+10, oracle 22+5, scan 46+27, wasm 8, xtask 34; local fmt, clippy,
 tests, check-deps and docs-check --verify green). P-032 is active in lane 24. P-019's
-remaining items are recorded in its row; P-016T's wasm wiring and P-018's CK-17-3 remain
-recorded follow-ups.
+remaining items are recorded in its row; P-016T's wasm wiring remains recorded. CK-17-3
+is measured in lane 26 (0 unruled next-list/DST mismatches, 15 seed list rulings) and
+is ready to merge.
 
 ## Phase A and Q-1
 
@@ -57,12 +58,12 @@ recorded follow-ups.
 | P-012 | done | query generator, Python harness, 13,312 cronsim + 26,624 croniter answers |
 | P-013 | done | GHA/K8s parsers; E100 hook was P-016S |
 | P-014 | done | Go robfig / Java Quartz harnesses and answers; EC-QZ-079 |
-| P-015 | done | comparator over 44,436 answers: agree 18,551, ruled 2,991, mismatch 0, not-computable 22,894; CK-17-2 robfig/k8s 2000/2000; Quartz 2,285 agree + 17 DIV-QZ-16; approved uppercase-WED vixie fix; 9 core integration tests; merged `7c949bd`. Next-list/DIV-QZ-32 comparison waits for P-018; the Apia finding is in NOTES-FOR-HUMAN |
+| P-015 | done | comparator over 44,436 answers: agree 18,536, ruled 3,006, mismatch 0, not-computable 22,894 (the exact next/prev list half reduces agree by 15 and increases ruled by 15); CK-17-2 robfig/k8s 2000/2000; Quartz 2,271 agree + 31 ruled; approved uppercase-WED vixie fix; merged `7c949bd`. The next-list/DIV-QZ-32 comparison is measured by P-018's CK-17-3; the Apia finding is in NOTES-FOR-HUMAN |
 | P-016 | done | bundled zones, transitions, classify, six shipped policy rows |
 | P-016S | done | GHA `timezone:` hook, K8s lookup, `@every`; merged `47ec79d` |
 | P-016T | done (wasm follow-up open) | text oracle + CrossParse + engine `ask`, CLI eq/never wiring, `--certify-trace`, `certified_from`, W010/E902, T-11-036/037 CLI; engine 4+7 and CLI 27+42; merged `f1c466d`. The wasm slice still uses the P-008 decider directly; `ask::explain` waits for P-021 |
 | P-017 | done | 163 transition rows, four control zones, 45 policy-cell cases; merged `db1c4d5` |
-| P-018 | done (CK-17-3 follow-up open) | occurrence engine S1-S5, next/prev/list/count CLI, count/anchored, core oracle differential and T-05-100 tests; 39/39 MOD-09 ids; CK-09-1/2/3 and CK-08-3 measured; core 432+57 and CLI 27+65; merged at `5e42585`. CK-17-3 (foreign-oracle next-list comparison with P-015) is the remaining follow-up |
+| P-018 | done | occurrence engine S1-S5, next/prev/list/count CLI, count/anchored, core oracle differential and T-05-100 tests; 39/39 MOD-09 ids; CK-09-1/2/3 and CK-08-3 measured; core 432+57 and CLI 27+65; merged at `5e42585`. CK-17-3 is measured: exact next/prev lists and the DST set agree or are ruled (0 unruled mismatches); the 15 list differences are covered by DIV-DOMDOW-02, DIV-QZ-32 and DIV-PREV-01; `oracle_differential_next_lists_and_dst_agree_or_are_ruled` passes |
 | P-019 | done (documented follow-ups) | S4 zoned Theorem 2 (RD-aware scan, policy pairs), S5 finite spans and S6 never/rare/overlap/subset plus the zoned CLI merged at `2511b60` (from `aebaa9c`/`d76c330`/`de707b0`); core 452+71, CLI 27+73, engine 4+10; CK-10-1/2/3 measured (CK-10-2 witness `2027-11-07T06:00:00Z`, CK-10-3 witness `1970-01-01T00:15:00Z`). CQ-5 `LintCtx::for_schedule` is now supplied by P-030's lint engine and used by P-021's explain. Open: CK-10-4 benchmark (OD-08), local witness text still prints UTC, rare DST note absent, T-10-014 waits for ST-6, EC-DEC rows are P-032/P-033 |
 | P-019R | done | release.yml, macOS legs, checks, check-workflows/fixture-flips; merged `5fce821`; end-to-end release/SBOM deferred/not green |
 | P-019T | **human** | `v0.1.0-rc1` dry-run tag/push; must wait for the release workflow to be usable |

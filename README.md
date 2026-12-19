@@ -12,8 +12,9 @@ should come with a proof, a certified counterexample, or an honest "I cannot dec
 > P-011/P-012/P-013/P-014/P-016/P-016T merges, the P-016 core TZ/DST merge
 > (`3f89141`), the P-019 S4/S5/S6 merge (`2511b60`), the P-020 translator merge
 > (`54466e5`, with the zoned-stage follow-up `bc910ed`), the P-030 lint merge
-> (`1bf1a56`) and the P-021 explain/why merge (`8873641`), with P-032 in progress and
-> the P-016T wasm, P-019 witness/rare follow-ups and P-018 CK-17-3 still open. The
+> (`1bf1a56`), the P-021 explain/why merge (`8873641`) and the CK-17-3 next-list
+> comparator (P-018/P-015), with P-032 in progress and the P-016T wasm and P-019
+> witness/rare follow-ups still open. The
 > P-034 oracle/evidence markers are live; other checkpoint counts remain historical
 > gate records until the final judge path, screenshots, claim table and measured
 > counts are added at P-045a.
@@ -117,8 +118,9 @@ four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md
 - **P-018 merged:** the occurrence engine (field-jumping, UTC/fixed, DST-correct zoned,
   never-again horizon, count/anchored) and `next`/`prev`/`list`/`count` CLI; core 432+57
   and CLI 27+65 tests; 39/39 MOD-09 ids; CK-09-1/2/3 and CK-08-3 measured; merged at
-  `5e42585`. CK-17-3's foreign-oracle next-list comparison with P-015 is the remaining
-  follow-up.
+  `5e42585`. CK-17-3 is measured: the exact next/prev list comparison over the committed
+  answers has 0 unruled mismatches, with the 15 list differences covered by the
+  DIV-DOMDOW-02, DIV-QZ-32 and DIV-PREV-01 seed rulings.
 - **P-019 S4/S5/S6 merged:** the zoned Theorem 2 decider with RD-aware scan, finite spans,
   never/rare/overlap/subset decisions, `Pair<T>` policies, and the zoned CLI
   (`eq`/`never`/`overlap`/`subset`/`rare`, `--strict`, `--fail-on-overlap`, IANA `--tz`);
@@ -152,11 +154,12 @@ four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md
   calls the decider directly (follow-up); `ask::explain` waits for P-021.
 - **P-015 merged:** the foreign-oracle comparator (<!--V:oracle_count-->4<!--/V--> foreign
   implementations: <!--V:oracle_names-->cronsim 2.9, croniter 7.0.0, robfig/cron v3.0.1, Quartz 2.5.2<!--/V-->) over <!--V:oracle_lines-->44436<!--/V--> committed
-  answers (agree <!--V:oracle_agree-->18551<!--/V-->, unruled mismatch <!--V:agree_unruled-->0<!--/V-->,
-  <!--V:div_count-->12<!--/V--> earned rulings; the per-oracle breakdown is in the generated table
+  answers (agree <!--V:oracle_agree-->18536<!--/V-->, unruled mismatch <!--V:agree_unruled-->0<!--/V-->,
+  <!--V:div_count-->15<!--/V--> earned rulings; the per-oracle breakdown is in the generated table
   below), the CK-17-2 robfig/k8s and Quartz DIV-QZ-16 results in docs/GATES.md, and the
   approved uppercase-`WED` vixie fix; core integration comparator tests (`ee8d44f`,
-  `cd5275b`, merged at `7c949bd`). Next lists and DIV-QZ-32 stay with P-018; the
+  `cd5275b`, merged at `7c949bd`). The next-list/DIV-QZ-32 half is measured by P-018's
+  CK-17-3 (the seed list rulings are in the comparator); the
   EC-ORX-008 Apia finding is in NOTES-FOR-HUMAN.
 - **P-034 merged:** `cargo xtask check-history`, `cargo xtask docs-check [--verify]` with the
   oracle and evidence markers, and the `.github` dogfood step in the CI xtask job.
@@ -170,11 +173,11 @@ rulings; the P-015 comparator test fails on any unruled mismatch.
 
 <!--V:oracle_table-->| Oracle | Answers | Agree | Ruled | Unruled | Not computable |
 |---|---:|---:|---:|---:|---:|
-| cronsim 2.9 | 13312 | 12035 | 1275 | 0 | 2 |
+| cronsim 2.9 | 13312 | 12034 | 1276 | 0 | 2 |
 | croniter 7.0.0 | 26624 | 2231 | 1699 | 0 | 22694 |
 | robfig/cron v3.0.1 | 2000 | 2000 | 0 | 0 | 0 |
-| Quartz 2.5.2 | 2500 | 2285 | 17 | 0 | 198 |
-| **total** | 44436 | 18551 | 2991 | 0 | 22894 |
+| Quartz 2.5.2 | 2500 | 2271 | 31 | 0 | 198 |
+| **total** | 44436 | 18536 | 3006 | 0 | 22894 |
 <!--/V-->
 
 ## What works now

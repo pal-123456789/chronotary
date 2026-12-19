@@ -124,10 +124,15 @@ and the actual output is recorded here. A cut row removes its items from the gat
   - per oracle exit classes: cronsim 0=8,896, 2=4,414, 4=2; croniter 0=14,444,
     2=12,176, 4=4; quartz 0=2,500; robfig 0=1,998, 2=1, 4=1.
 - **CK-17-2 (robfig k8s set):** `CK-17-2 robfig-v3.0.1 k8s: agree=2000 ruled=0
-  decided=2000/2000 = 100.00% (parse acceptance + UTC membership; next lists deferred to
-  P-018)`. The 1,998 deferred rows are the `ok` and `no_result` answers whose list
-  comparison waits for P-018; the two `parse_error` rows (`Q-k8s-000001` zone `0`,
+  decided=2000/2000 = 100.00% (parse acceptance + UTC membership; next lists compared in
+  CK-17-3)`. The two `parse_error` rows (`Q-k8s-000001` zone `0`,
   `Q-k8s-000002` DOW 7) agree by status and the 1 `no_result` row is `Q-k8s-000869`.
+- **CK-17-3 (next/prev lists and DST set):** the exact list comparison is active in
+  lane 26: `oracle_differential_next_lists_and_dst_agree_or_are_ruled` passes with 0
+  unruled mismatches. The 15 previously unruled list differences are covered by the
+  seed rulings `DIV-DOMDOW-02` (cronsim exact-star OR vs cronie AND),
+  `DIV-QZ-32` (Quartz W forward bug) and `DIV-PREV-01` (Quartz binary-search prev);
+  totals become agree 18,536, ruled 3,006, mismatch 0, not-computable 22,894.
 - **Quartz:** 2,285 agree, 17 ruled `DIV-QZ-16` (all `prev`, all W schedules), 198
   skipped_tzdata, 0 mismatch. `Q-quartz-000004` (EC-QZ-079) is in the 2,285 agreed
   membership rows; its committed answer has 24 instants, all firing under core, and
@@ -540,11 +545,9 @@ and the actual output is recorded here. A cut row removes its items from the gat
 - **missing_tests.py:** MOD-09 `39 of 39 committed tests found`; MOD-05 `68 of 71
   committed tests found` (remaining T-05-091 differential and T-05-110/111 W011
   engine-bug rows).
-- **Deferred / blockers:** CK-17-3 (foreign-oracle next comparator) is not runnable on
-  this tree because the P-015 comparator is not merged on main; the T-11-032
-  core-vs-oracle differential is implemented in `crates/chronotary-core/tests/it`.
-  W012/catchup starts (P-041b), the `--policy` CLI what-if (P1 S6) and ST-3 `Once` are
-  not implemented.
+- **Deferred / blockers:** the T-11-032 core-vs-oracle differential is implemented in
+  `crates/chronotary-core/tests/it`. W012/catchup starts (P-041b), the `--policy` CLI
+  what-if (P1 S6) and ST-3 `Once` are not implemented.
 - **Smells:** `cargo xtask smells` reports `occur/mod.rs` (619), `occur/count.rs` (419)
   and `occur/timeset.rs` (454) over 400 lines; the new test files are listed in
   `docs/ARCHITECTURE.md`.

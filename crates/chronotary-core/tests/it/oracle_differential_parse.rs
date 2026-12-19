@@ -5,8 +5,10 @@ use std::fs;
 use std::path::Path;
 use std::sync::OnceLock;
 
+use chronotary_core::occur::{next, prev};
 use chronotary_core::{
-    DomItem, ExitClass, Limits, ParseOptions, Schedule, Trigger, ZoneRef, parse, tz::lookup,
+    DomItem, EvalCtx, ExitClass, Limits, ParseOptions, Schedule, Trigger, ZoneRef, parse,
+    tz::lookup,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -598,7 +600,7 @@ fn classify_ok(
         };
     };
     match row.query.op.as_str() {
-        "next" | "prev" => check_instant_list(&answer.result, &mut membership),
+        "next" | "prev" => check_instant_list(row, profile, core, &answer.result, &mut membership),
         "match" => check_match(&row.query.probes, &answer.result, &mut membership),
         other => RowResult {
             kind: RowKind::NotComputable {
@@ -610,31 +612,139 @@ fn classify_ok(
     }
 }
 
-fn check_instant_list(result: &Value, membership: &mut Membership) -> RowResult {
-    let Some(array) = result.as_array() else {
-        return shape_mismatch("result is not an array");
+fn check_instant_list(
+    row: &QueryRow,
+    profile: Profile,
+    core: &CoreResult,
+    result: &Value,
+    membership: &mut Membership,
+) -> RowResult {
+    let actual = match check_answer_instants(result, membership) {
+        Ok(actual) => actual,
+        Err(result) => return result,
     };
+    let expected = match expected_instant_list(row, profile, core) {
+        Ok(expected) => expected,
+        Err(result) => return result,
+    };
+    if expected != actual {
+        return RowResult {
+            kind: RowKind::Mismatch {
+                class: "list_mismatch",
+                detail: format!("core {expected:?} vs oracle {actual:?}"),
+            },
+            deferred: false,
+        };
+    }
+    RowResult {
+        kind: RowKind::Agree,
+        deferred: false,
+    }
+}
+
+fn list_meta(detail: impl Into<String>) -> RowResult {
+    RowResult {
+        kind: RowKind::NotComputable {
+            class: "list_meta",
+            detail: detail.into(),
+        },
+        deferred: false,
+    }
+}
+
+fn check_answer_instants(
+    result: &Value,
+    membership: &mut Membership,
+) -> Result<Vec<i64>, RowResult> {
+    let Some(array) = result.as_array() else {
+        return Err(shape_mismatch("result is not an array"));
+    };
+    let mut actual = Vec::with_capacity(array.len());
     for (index, item) in array.iter().enumerate() {
         let Some(text) = item.as_str() else {
-            return shape_mismatch("result item is not an instant string");
+            return Err(shape_mismatch("result item is not an instant string"));
         };
         let Some(instant) = parse_instant(text) else {
-            return shape_mismatch("result item is not a UTC instant");
+            return Err(shape_mismatch("result item is not a UTC instant"));
         };
         if !membership.fires_at(instant) {
-            return RowResult {
+            return Err(RowResult {
                 kind: RowKind::Mismatch {
                     class: "membership_fail",
                     detail: format!("result[{index}] = {text} is not in DaySet x TimeSet"),
                 },
                 deferred: false,
-            };
+            });
+        }
+        actual.push(instant);
+    }
+    Ok(actual)
+}
+
+fn list_bounds(row: &QueryRow) -> Result<(i64, usize), RowResult> {
+    let Some(from_text) = row.query.from.as_deref() else {
+        return Err(list_meta("next/prev query has no from"));
+    };
+    let Some(from) = parse_instant(from_text) else {
+        return Err(list_meta(format!(
+            "from {from_text:?} is not a UTC instant"
+        )));
+    };
+    let Some(count) = row.query.n else {
+        return Err(list_meta("next/prev query has no n"));
+    };
+    Ok((from, count))
+}
+
+fn list_context(
+    profile: Profile,
+    core: &CoreResult,
+) -> Result<(EvalCtx<'static>, &Schedule), RowResult> {
+    let Some(schedule) = core.schedule.as_ref() else {
+        return Err(list_meta("core has no schedule for the list"));
+    };
+    let Some(policy) = chronotary_core::row(profile.policy_row()) else {
+        return Err(RowResult {
+            kind: RowKind::NotComputable {
+                class: "no_policy_row",
+                detail: format!("policy row {} is not compiled in", profile.policy_row()),
+            },
+            deferred: false,
+        });
+    };
+    let Ok(ctx) = EvalCtx::for_schedule(schedule, Some(policy), None, Limits::default()) else {
+        return Err(list_meta("the occurrence context could not be built"));
+    };
+    Ok((ctx, schedule))
+}
+
+fn expected_instant_list(
+    row: &QueryRow,
+    profile: Profile,
+    core: &CoreResult,
+) -> Result<Vec<i64>, RowResult> {
+    let (from, count) = list_bounds(row)?;
+    let (ctx, schedule) = list_context(profile, core)?;
+    let Ok(mut cursor) = jiff::Timestamp::from_second(from) else {
+        return Err(list_meta("from is outside the timestamp range"));
+    };
+    let mut expected = Vec::new();
+    for _ in 0..count {
+        let found = if row.query.op == "next" {
+            next(schedule, cursor, &ctx)
+        } else {
+            prev(schedule, cursor, &ctx)
+        };
+        match found {
+            Ok(Some(occurrence)) => {
+                expected.push(occurrence.instant.as_second());
+                cursor = occurrence.instant;
+            }
+            Ok(None) => break,
+            Err(_) => return Err(list_meta("the occurrence engine refused the list")),
         }
     }
-    RowResult {
-        kind: RowKind::Agree,
-        deferred: true,
-    }
+    Ok(expected)
 }
 
 fn check_match(probes: &[String], result: &Value, membership: &mut Membership) -> RowResult {
@@ -877,10 +987,21 @@ fn oracle_differential_parse_accepts_and_membership_agree_or_are_ruled() {
     );
     let (decided, agree, ruled, rows) = ck_17_2(report).expect("robfig k8s row exists");
     println!(
-        "CK-17-2 robfig-v3.0.1 k8s: agree={agree} ruled={ruled} decided={decided}/{rows} = {:.2}% (parse acceptance + UTC membership; next lists deferred to P-018)",
+        "CK-17-2 robfig-v3.0.1 k8s: agree={agree} ruled={ruled} decided={decided}/{rows} = {:.2}% (parse acceptance + UTC membership; next lists compared in CK-17-3)",
         percent(decided, rows)
     );
     assert_eq!(decided, rows, "CK-17-2 requires agree + ruled = 100%");
+}
+
+/// CK-17-3: the next/prev lists and the DST set agree with core or are ruled.
+#[test]
+fn oracle_differential_next_lists_and_dst_agree_or_are_ruled() {
+    let report = shared_report();
+    assert!(
+        report.mismatches.is_empty(),
+        "CK-17-3: {} unruled next-list/DST mismatches; see the MISMATCH lines above",
+        report.mismatches.len()
+    );
 }
 
 /// The divergence file must stay well formed and every ruling must name a known kind.

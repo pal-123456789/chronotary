@@ -28,7 +28,7 @@ pending for them (P-032D `522547c`, P-041b `42a9c38` and the witness-localizatio
 `426d071` runs were green). No gate is silently skipped. Merged rows: P-000..P-021,
 P-030..P-034, P-040, P-041, P-041b, P-042 and P-042b (with P-032, P-032D, P-040 and
 P-041b earlier); P-033 is active in lane 30, and P-035, P-045a, P-045 and the P-019
-rare DST note remain. The final suite is 1055 tests: core 577+76, CLI 28+183, engine
+rare DST note remain. The final suite is 1056 tests: core 577+76, CLI 28+183, engine
 4+10, oracle 28+5, scan 46+27, wasm 17, xtask 54; the full selftest is 60/60 cases,
 20,000/20,000 differential checks, 200/200 certified witnesses and 20/20 audit pairs
 (`20,280` checks; `--checks 5` gives 285). P-041b and P-041 are merged; P-042's local

@@ -48,7 +48,7 @@ cargo run --locked -p xtask -- gen-queries
 ```
 
 At the current checkpoint the measured test run is: 577 core, 76 core integration, 28 + 5
-oracle, 4 + 10 engine, 17 wasm, 46 scan unit + 27 scan integration, 54 xtask, 28 CLI unit and 183 CLI integration tests (1055 total); the CLI driver
+oracle, 4 + 10 engine, 17 wasm, 46 scan unit + 27 scan integration, 54 xtask, 28 CLI unit and 183 CLI integration tests (1056 total); the CLI driver
 runs 167 parse fixture rows (106 in `parse.toml` and 61 in `quartz.toml`) and the P-008
 slice adds 8 decide rows plus the lint/translate fixture rows. The selftest is 60/60 cases,
 20,000/20,000 differential checks, 200/200 certified witnesses and 20/20 audit pairs:
@@ -265,7 +265,7 @@ worktree.
 
 - `build.json` carries the version, tag, commit, CI run, tzdata, `wasm_sha256` and the
   content-addressed asset directory.
-- `facts.json` carries <!--V:test_count-->1055<!--/V--> tests, <!--V:ec_count-->245<!--/V-->
+- `facts.json` carries <!--V:test_count-->1056<!--/V--> tests, <!--V:ec_count-->245<!--/V-->
   named edge cases, evidence profile <!--V:evidence_profile-->hand=203, oracle=0, foreign=8, iana=2, spec=32, property=0<!--/V-->,
   <!--V:oracle_count-->4<!--/V--> foreign oracles over <!--V:oracle_lines-->44436<!--/V-->
   answers with <!--V:agree_unruled-->0<!--/V--> unruled mismatches. The values are

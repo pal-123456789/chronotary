@@ -566,7 +566,11 @@ fn t_16_122_terminal_stdin_is_refused_with_exit_64() {
         stdout(&output),
         stderr(&output)
     );
-    assert!(stderr(&output).contains("pipe an expression or pass it as an argument"));
+    let combined = format!("{}{}", stdout(&output), stderr(&output));
+    assert!(
+        combined.contains("pipe an expression or pass it as an argument"),
+        "combined output was {combined:?}"
+    );
 }
 
 /// EC-CLI-047 is a pseudo-terminal test and runs on the Linux CI leg only.

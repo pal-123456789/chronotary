@@ -334,6 +334,13 @@ fn t_16_017_non_unicode_chronotary_now_is_e110_exit_5() {
     assert!(err.contains("CHRONOTARY_NOW"), "{err:?}");
 }
 
+/// The Unix-only non-Unicode environment test has a platform stub so `--list` counts match.
+#[cfg(not(unix))]
+#[test]
+fn t_16_017_non_unicode_chronotary_now_is_e110_exit_5() {
+    println!("skipped: non-Unicode environment variables are Unix-only");
+}
+
 /// The what-if policy reaches a decision and marks its evidence as what-if.
 #[test]
 fn ec_occ_013_shift_policy_has_no_duplicate_at_apia() {

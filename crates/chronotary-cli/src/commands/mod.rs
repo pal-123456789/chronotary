@@ -22,8 +22,8 @@ use chronotary_core::tz::{ZoneRef, ZoneSpec, lookup};
 use chronotary_core::{
     Diagnostic, Diagnostics, DstNote, EngineBug, ErrorCode, Evidence, ExitClass, Limits,
     NoNextReason, Occurrence, ParseOptions, Schedule, Trigger, WarningCode, YearSpec,
-    catchup_transition_in, changeover_bug_in, changeover_warning, parse, repeated_start_warning,
-    transition_local_date, weekday_forward_bug,
+    catchup_transition_in, changeover_bug_touching, changeover_warning, parse,
+    repeated_start_warning, transition_local_date, weekday_forward_bug,
 };
 use chronotary_engine::ask::{SideReq, WitnessOut};
 use jiff::Timestamp;
@@ -185,7 +185,7 @@ pub(crate) fn changeover_warning_for_range(
     }
     let from_seconds = from.as_second();
     let to_seconds = to.as_second().saturating_add(1);
-    let (bug, transition) = changeover_bug_in(zone, row_id, from_seconds, to_seconds)?;
+    let (bug, transition) = changeover_bug_touching(zone, row_id, from_seconds, to_seconds)?;
     Some(changeover_warning(
         bug,
         zone.name(),

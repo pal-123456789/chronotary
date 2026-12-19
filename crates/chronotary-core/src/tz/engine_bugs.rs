@@ -134,6 +134,50 @@ pub fn changeover_bug_in(
     None
 }
 
+/// The first measured changeover bug whose local date D-1..D+1 touches `[from, to]`.
+///
+/// This is the W011 rule for printed firings and windows: the transition itself
+/// may sit just outside the range while a printed local date is D-1 or D+1.
+pub fn changeover_bug_touching(
+    zone: &ZoneRef,
+    row_id: &str,
+    from: i64,
+    to: i64,
+) -> Option<(EngineBug, Transition)> {
+    let from_day = local_day(zone, from)?;
+    let to_day = local_day(zone, to)?;
+    let (low, high) = if from_day <= to_day {
+        (from_day, to_day)
+    } else {
+        (to_day, from_day)
+    };
+    let search_from = from.min(to).saturating_sub(2 * DAY_SECONDS);
+    let search_to = from.max(to).saturating_add(2 * DAY_SECONDS);
+    let mut cache = TransitionCache::new(zone);
+    cache
+        .ensure(zone, search_from, search_to.saturating_add(1))
+        .ok()?;
+    for transition in cache.in_range(search_from, search_to.saturating_add(1)) {
+        let Some(bug) = engine_bug(row_id, transition) else {
+            continue;
+        };
+        let day = floor_div(
+            transition.at.saturating_add(i64::from(transition.after)),
+            DAY_SECONDS,
+        );
+        if day.saturating_sub(1) <= high && day.saturating_add(1) >= low {
+            return Some((bug, *transition));
+        }
+    }
+    None
+}
+
+fn local_day(zone: &ZoneRef, at: i64) -> Option<i64> {
+    let timestamp = jiff::Timestamp::from_second(at).ok()?;
+    let offset = i64::from(zone.offset_at(timestamp));
+    Some(floor_div(at.saturating_add(offset), DAY_SECONDS))
+}
+
 /// The first transition in `[from, to)` with at least two cronie catch-up starts.
 pub fn catchup_transition_in(
     zone: &ZoneRef,
@@ -376,6 +420,16 @@ mod tests {
     fn t_08_062_lord_howe_is_a_robfig_odd_change() {
         let t = transition("Australia/Lord_Howe", "2027-04-03T15:00:00Z");
         assert_eq!(engine_bug("k8s", &t), Some(EngineBug::RobfigOddChange));
+    }
+
+    /// A printed local date on D-1 still touches a buggy transition's D-1..D+1 window.
+    #[test]
+    fn changeover_bug_touching_includes_the_day_before() {
+        let zone = zone("Australia/Lord_Howe");
+        let from = timestamp("2027-04-02T12:00:00Z");
+        let to = timestamp("2027-04-02T22:30:00Z");
+        let found = changeover_bug_touching(&zone, "k8s", from, to);
+        assert_eq!(found.map(|(bug, _)| bug), Some(EngineBug::RobfigOddChange));
     }
 
     /// T-08-063: Chatham's 45-minute offset is a robfig odd change.

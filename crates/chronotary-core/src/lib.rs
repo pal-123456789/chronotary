@@ -34,6 +34,7 @@ mod dialect_vixie;
 pub(crate) mod cal;
 
 pub mod certify;
+pub mod decide;
 pub mod dialect;
 pub mod error;
 pub mod escape;
@@ -48,6 +49,10 @@ pub(crate) mod cursor;
 pub(crate) mod field;
 
 pub use certify::{Certifier, CertifyError};
+pub use decide::{
+    Certification, DecideCtx, EqVerdict, Evidence, NeverVerdict, OverlapVerdict, Pair,
+    SubsetVerdict, Witness, decide_eq, decide_never, decide_overlap, decide_subset,
+};
 pub use dialect::{Dialect, ParseOptions, Runtime, parse};
 pub use error::{
     Code, CodeInfo, Diagnostic, Diagnostics, ErrorCode, ExitClass, Severity, Side, WarningCode,

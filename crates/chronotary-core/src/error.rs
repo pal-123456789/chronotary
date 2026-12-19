@@ -411,10 +411,6 @@ impl From<Vec<Diagnostic>> for Diagnostics {
 }
 
 /// Internal failures that become diagnostics.
-#[expect(
-    dead_code,
-    reason = "constructed by the parser and IR modules in P-005"
-)]
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum CoreError {
     /// A value was outside its invariant range.

@@ -1,19 +1,19 @@
-# Gates
+﻿# Gates
 
 Every gate is a deadline, not a start time. Commands are run by the human or the agent
 and the actual output is recorded here. A cut row removes its items from the gate list
 (A-52 Q-05) and the cut is logged in `docs/DECISIONS.md`.
 
-## G-01 — skeleton + placeholder live — GREEN
+## G-01 â€” skeleton + placeholder live â€” GREEN
 
 - **When:** 2026-12-18 18:11 UTC / 23:41 IST, H+0:11 (gate commit `4745107463504c2e4b01c207d5b63d6645605065`).
 - **Local:** `cargo test --workspace --locked` green; `cargo run --locked -p chronotary-cli -- --version` prints `chronotary 0.1.0 (tzdata 2026f; jiff 1.1.0; tz-rs 0.7.3; commit dev)`.
-- **CI:** run 50357120546 — all five test legs (Windows/Ubuntu 1.98.0 + stable, macOS stable), lint, site and pages jobs green.
+- **CI:** run 50357120546 â€” all five test legs (Windows/Ubuntu 1.98.0 + stable, macOS stable), lint, site and pages jobs green.
 - **Pages:** `build.json.commit` = `4745107463504c2e4b01c207d5b63d6645605065` = `git rev-parse HEAD`; root returns 200.
 - **Probe:** `probe.wasm` returns 200, `Content-Type: application/wasm`, `Content-Length: 8`; root `Content-Type: text/html; charset=utf-8`, `Cache-Control: max-age=600`, HSTS present.
 - **Live:** <https://pal-123456789.github.io/chronotary/> (placeholder; P-040 replaces the page).
 
-## G-02 — vixie parse, 40 EC-VIX/LEX and parse/v1 — GREEN
+## G-02 â€” vixie parse, 40 EC-VIX/LEX and parse/v1 â€” GREEN
 
 - **When:** 2026-12-18 20:17 UTC / 2026-12-19 01:47 IST, H+2:17 (early; the gate window opens
   2026-12-19 00:00 UTC / 05:30 IST). Gate commit `b9cf08e0bfdb4f273ef527ccaf989d3427629921`
@@ -27,7 +27,7 @@ and the actual output is recorded here. A cut row removes its items from the gat
   `\u{1b}` echo with exit 2.
 - **Fixtures:** 40 parse cases and 40 `evidence` rows at the G-02 checkpoint (30 EC-VIX,
   5 EC-MAC, 5 EC-LEX). The CLI driver comparison test is enabled and passes all 40; the
-  `parse` JSON uses the manual MOD-02 §5 `ir` shape and the text output prints canonical,
+  `parse` JSON uses the manual MOD-02 Â§5 `ir` shape and the text output prints canonical,
   canonical-key, flags, notes and IR. After G-02, P-010 adds EC-VIX-042 and
   EC-POSIX-001..005, so the current file has 46 rows.
 - **Registry:** `docs/ERROR_CODES.md` is generated from the `codes!` table (72 errors,
@@ -44,20 +44,20 @@ and the actual output is recorded here. A cut row removes its items from the gat
   T-03-050..054/060/061 (P-010), T-03-064..066 (P-007/P-018), T-03-067/069 (P-010) and
   T-03-062/075 (P-017).
 
-## P-007 — calendar math (CK-07)
+## P-007 â€” calendar math (CK-07)
 
-- **CK-07-1 (G-03):** `cargo test -p chronotary-core cal --locked` — 45 passed, 0 failed,
+- **CK-07-1 (G-03):** `cargo test -p chronotary-core cal --locked` â€” 45 passed, 0 failed,
   0 ignored, 130 filtered out. EC-CAL-004's 688 (Friday the 13th per cycle) is asserted by
   `t_07_004_friday_the_thirteenth_is_the_most_common_thirteenth`.
 - **CK-07-2:** deferred per A-52 R-2 to the prompt where `rare` exists; the P0 half is
   already proven by T-07-005 (29 Februaries total 97 per 400 years) and T-07-010.
 - **CK-07-3:** `cargo bench` has no gate before OD-08 (A-52 R-2); not run at P-007.
 
-## P-006 — oracle S3-S4, check-deps and smells (CK-11-1/2)
+## P-006 â€” oracle S3-S4, check-deps and smells (CK-11-1/2)
 
 - **When:** 2026-12-19 02:33 IST / 2026-12-18 21:03 UTC, gate commit `6c1fca0`.
-- **CK-11-1 (G-04):** `cargo test -p chronotary-oracle --locked` → 22 passed, 0 failed.
-- **CK-11-2 (G-04):** `cargo run --locked -p xtask -- check-deps` → `oracle independent: ok`,
+- **CK-11-1 (G-04):** `cargo test -p chronotary-oracle --locked` â†’ 22 passed, 0 failed.
+- **CK-11-2 (G-04):** `cargo run --locked -p xtask -- check-deps` â†’ `oracle independent: ok`,
   `dependency layers: ok`, `banned crates: ok`,
   `tzdata lockstep: ok (jiff-tzdb 1.0.0, tzdb_data 0.2.6)`, `forbid unsafe_code: ok` and
   `xtask check-deps: OK`.
@@ -67,7 +67,7 @@ and the actual output is recorded here. A cut row removes its items from the gat
   traits: 1 (`Certifier`), Option/bool in core: 112, unlisted `.rs`: 1
   (`crates/chronotary-cli/tests/it/edge_driver.rs`, an R-5 helper). The report is in
   `NOTES-FOR-HUMAN.md`.
-- **Plan finding:** MOD-11 §18.3 C.2 and §18.6 EC-ORA-028/T-11-043's "no fold wider than two
+- **Plan finding:** MOD-11 Â§18.3 C.2 and Â§18.6 EC-ORA-028/T-11-043's "no fold wider than two
   hours after 1970" is false in tzdata 2026f. The measured widest fold is 7 h at
   `Antarctica/Vostok` (1994-01-31T17:00Z); `Antarctica/Casey` has a 3 h fold
   (2010-03-04T15:00Z). The oracle now uses a one-day probe and T-11-043 asserts the
@@ -78,7 +78,7 @@ and the actual output is recorded here. A cut row removes its items from the gat
   `cargo fmt --all --check` and `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
   --locked` are green.
 
-## P-014 — Go robfig and Java Quartz harnesses
+## P-014 â€” Go robfig and Java Quartz harnesses
 
 - **When:** 2026-12-19 07:03 UTC. S3 commit `dd8660d`; the S4 commit adds this section.
 - **CK-17-2 (harness stage):** `robfig.exe < fixtures/oracle/queries/k8s.jsonl` (Go
@@ -97,7 +97,7 @@ and the actual output is recorded here. A cut row removes its items from the gat
   oracles/java/QuartzOracle.java < fixtures/oracle/queries/quartz.jsonl` wrote 2,500
   answers plus the manifest in about 2.6 s: 2,392 `ok`, 108 `no_result`, 0
   `parse_error`, 0 `crashed`.
-## P-011 — Quartz parser (lane 3)
+## P-011 â€” Quartz parser (lane 3)
 
 - **CK-05-2 (G-04, runnable now):** `chronotary parse --dialect quartz '0 99 * * * ?'`
   prints `error[E010]: minute 99 is out of range 0-59` with the caret on column 3 and
@@ -112,3 +112,46 @@ and the actual output is recorded here. A cut row removes its items from the gat
 - **Deferred detail:** the explicit-year W003 warning needs a load year (core has no
   clock); the parser notes the unbounded case and `year_horizon_warning` takes the load
   year. See `NOTES-FOR-HUMAN.md`.
+## P-012 â€” gen-queries and the Python harness (CK-17-1)
+
+- **When:** 2026-12-19 07:08 UTC, H+13:08; commits `ff056b1` (S1), `e617817` (S2) and
+  `7819f25` (S2 LF answer-file fix).
+- **S1 generator:** `cargo run --locked -p xtask -- gen-queries --seed 20261218` exits 0
+  and prints `xtask gen-queries: OK (13312 queries, seed 20261218)`: vixie 3,000,
+  k8s 2,000, quartz 2,500, dst 4,112, accept 1,500, rare 200. A second run with the same
+  seed leaves `fixtures/oracle/queries/` unchanged (`git diff --quiet` exit 0), which is
+  the EC-ORX-021 / T-17-029 determinism evidence.
+- **Python environment:** `D:\co26\venvs\oracles\Scripts\python.exe` is CPython 3.14.6
+  with cronsim 2.9, croniter 7.0.0, python-dateutil 4.0.0 and tzdata 2026.6
+  (`IANA_VERSION` 2026f). `python -I oracles\python\run.py --self-test` prints
+  `oracle self-test: OK (12 checks)` and exits 0.
+- **CK-17-1 smoke:** 1,000 vixie queries through both Python oracles,
+  `python -I oracles\python\run.py --stats --limit 1000 fixtures\oracle\queries\vixie.jsonl`:
+  ```
+  cronsim-2.9: 1000 queries -> 1000 answers in 505 ms
+  croniter-7.0.0: 1000 queries -> 2000 answers in 2071 ms
+  oracle harness: 1000 queries, 3000 answer lines, 2576 ms total
+  ```
+  Exit 0, 3,002 lines including the two manifests. R-06 Â§2.11 estimates are 1-4 min
+  (croniter) and 1-3 min (cronsim) for the full corpus; the measured full run below is
+  far inside Â±3Ã— of those estimates.
+- **Full answer generation:** all 13,312 queries. cronsim:
+  `13312 queries -> 13312 answers in 4147 ms`; croniter:
+  `13312 queries -> 26624 answers in 21815 ms` (two profiles). Committed under
+  `fixtures/oracle/answers/cronsim-2.9.jsonl` (3,911,878 B) and
+  `fixtures/oracle/answers/croniter-7.0.0.jsonl` (9,128,521 B), both with manifest first
+  lines. The harness writes answer JSONL as LF bytes so a Windows checkout does not
+  change the file hash. `fixtures/oracle/manifest.json` aggregates them; the combined
+  query digest is
+  `f2c62737cb43becafccef290dfed50cb85f8fa8854145661463511b1d3ae9984`.
+- **Tests/lint:** `cargo test --workspace --locked` green (all legs), `cargo clippy
+  --workspace --all-targets --locked -- -D warnings` green, `cargo fmt --all --check`
+  green. `cargo run -q -p xtask --locked -- smells` exits 0 and reports 9 files over
+  400 lines (including `xtask/src/gen_queries.rs`), and 3 unlisted `.rs` files: the
+  existing R-5 helper `crates/chronotary-cli/tests/it/edge_driver.rs` plus the R-5
+  extras `xtask/src/rng.rs` and `xtask/src/zones.rs`, both named in MOD-17 Â§10/Â§18.1 and
+  in `docs/ARCHITECTURE.md`.
+- **Plan finding:** the dst grid is 4,104 rows, not 4,056, because tzdata 2026f has three
+  `Pacific/Apia` transitions in 2011, not one. See `docs/DIVERGENCES.md` and
+  `docs/DECISIONS.md`.
+

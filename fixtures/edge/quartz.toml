@@ -467,3 +467,43 @@ derivation = "R-03 and MOD-05 18.5: 2#5 is the fifth Monday, DowItem::Nth(Mon, 5
 source = "MOD-05 EC-QZ-068"
 evidence = "hand"
 
+[[case]]
+id = "EC-QZ-024"
+op = "parse"
+expr = "0 0 0 1 1 ? 1969"
+dialect = "quartz"
+expect = { ok = false, code = "E032" }
+derivation = "R-03 2.6: Quartz accepts 1969 and never fires; Chronotary refuses years outside 1970-2199 as E032."
+source = "MOD-05 EC-QZ-024"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-025"
+op = "parse"
+expr = "0 0 0 1 1 ? *"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 2.6: a * year is unbounded in the IR and real Quartz stops at load year + 100, which is the W003 note."
+source = "MOD-05 EC-QZ-025"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-064"
+op = "parse"
+expr = "0 0 0 1 1 ? 2027/3"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 and MOD-05 18.3: year 2027/3 gives 2027,2030,...,2198, which is 58 values (2027+3*57=2198)."
+source = "MOD-05 EC-QZ-064"
+evidence = "hand"
+
+[[case]]
+id = "EC-IR-006"
+op = "parse"
+expr = "0 0 0 1 1 ? 1969"
+dialect = "quartz"
+expect = { ok = false, code = "E032" }
+derivation = "R-03 2.6 and MOD-02 EC-IR-006: a YearSpec value of 1969 is outside 1970-2199 and is refused at parse time as E032."
+source = "MOD-02 EC-IR-006"
+evidence = "hand"
+

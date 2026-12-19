@@ -429,3 +429,43 @@ it refuses, and which test proves each claim.
 - `crates/chronotary-scan/src/{meta.rs,extract/crontab.rs}` — `command` on the
   scanner metadata and its conversion to the core `SourceMeta`; the scanner still
   leaves the per-schedule lint and CP013 peer loop to P-032.
+
+## P-041 file map additions
+
+- `crates/chronotary-oracle/src/audit.rs` — the full-cycle audit:
+  `cycle_days` (146,097-bit day set over an incremental civil walk),
+  `time_set` (sorted, deduplicated second-of-day product), `relate` and
+  `AuditRelation`; `first_differing_day` is a cycle day searched from `from`'s
+  cycle day, skipping a start-day difference whose times are all before `from`.
+- `crates/chronotary-oracle/src/matcher.rs` — `day_matches_context`, the same
+  month-scanning day rules with the month length and ISO weekdays passed in by
+  the cycle walk; `day_matches` keeps its existing behavior and signature.
+- `crates/chronotary-oracle/src/lib.rs` — exports the `audit` module and its
+  four public items.
+- `crates/chronotary-engine/src/ask.rs` — `AuditReport`/`AuditCycle` on
+  `DecideOut`; the audit applicability check (W008 `zoned`, `mixed-offset`,
+  `year-field`, `anchored`), the oracle relation comparison (E903), the
+  eq-not-equal witness-day check, and the debug-only `decide_with_corrupt_audit`
+  hook used by T-16-103. The audit runs after P-041b's W011/W012 warnings and
+  before the strict E205 check; it does not change those paths.
+- `crates/chronotary-core/src/json.rs` — `AuditOut`, `AuditFiringsOut` and
+  `AuditFieldOut`; the additive `audit` key on `PairDecisionOut`, `NeverOut` and
+  `RareOut` is omitted unless `--audit` is requested.
+- `crates/chronotary-cli/src/args.rs` — `--audit` on `eq`, `overlap`, `subset`,
+  `never` and `rare`, and the global `--timing` flag.
+- `crates/chronotary-cli/src/audit_render.rs` — the `audited:`/`audit:` text
+  lines, cycle-day date formatting and the 20 fixed selftest audit pairs.
+- `crates/chronotary-cli/src/commands/{eq,overlap,subset,never,rare}.rs` — pass
+  the `--audit` bit to `engine::ask` and render the audit lines in text mode.
+- `crates/chronotary-cli/src/selftest.rs` — the audit group, its `audit:`
+  line, the 20-check total (20,280 full; 285 with `--checks 5`) and the JSON
+  `audit: {pairs, agreed}` object.
+- `crates/chronotary-cli/src/main.rs` — `--timing` writes `elapsed: <ms> ms` to
+  stderr only, after the dispatch outcome is decided, so JSON stdout is
+  unchanged.
+- `crates/chronotary-cli/src/commands/mod.rs` — the debug-only
+  `CHRONOTARY_TEST_AUDIT_SHIFT` hook alongside the existing bridge-shift hook.
+- `crates/chronotary-cli/tests/it/audit.rs` — R-5 CLI tests for T-16-100..105,
+  T-16-108, T-16-125 and T-16-126, plus the registered W008/E903 exit classes.
+- `crates/chronotary-oracle/src/audit.rs` unit tests — T-11-040 and T-11-041
+  hand checks for the cycle counts, time set, witness pair and differing times.

@@ -762,3 +762,99 @@ and the actual output is recorded here. A cut row removes its items from the gat
   the per-schedule `lint` call, the CP013 peer loop with `recheck.certifier()`, the
   `collision_limit` skip note and mapping core findings to scanner findings. Column
   and rule metadata stay untouched for that lane.
+
+## P-041 — INN-03 full-cycle audit (lane 29)
+
+- **Base and scope:** lane 29 at `42a9c38` (main with P-041b merged); no push, merge or
+  tag. The oracle `audit.rs` (`cycle_days`, `time_set`, `relate`), the engine
+  composition (`AuditReport`, W008, E903, witness-day check), the CLI `--audit` on
+  `eq`/`subset`/`overlap`/`never`/`rare`, `--timing`, the additive JSON `audit` key
+  and the selftest audit group. P-041b's W011/W012 code is untouched.
+- **T-16-100 exact text (exit 0):**
+  `eq "0 9 * * 1-5" "0 9 * * MON-FRI" --audit --now 2026-12-18T18:00:00Z`
+
+  ```text
+  EQUAL
+  evidence: exact (period proof; tzdata 2026f; from 2026-12-18T18:00Z)
+  audited: 146097 days, 0 differences
+  ```
+
+- **T-16-101 exact text (exit 1, witness and audit lines):**
+  `eq "0 0 1,15 * 5" "0 0 1,15 * *" --audit --now 2026-12-18T18:00:00Z`
+
+  ```text
+  NOT EQUAL
+  evidence: exact (period proof; tzdata 2026f; from 2026-12-18T18:00Z)
+  witness:  2026-12-25 00:00 UTC (2026-12-25T00:00:00Z)  left fires, right does not
+            certified by chronotary-oracle (tz-rs 0.7.3, tzdata 2026f)
+  audited: 146097 days, 19497 differences
+  audit: first differing day 2026-12-25
+  ```
+
+  The JSON `audit.first_differing_day` is the cycle day `20812`, equal to the
+  certified witness's day; `firings_per_400y` is 29,097 / 9,600.
+
+- **T-16-102 exact warning (exit 0, verdict unchanged):**
+  `eq "0 9 * * 1-5" "0 9 * * MON-FRI" --tz America/New_York --audit --now 2026-12-18T18:00:00Z`
+  prints the same `EQUAL`/`evidence` stdout as a run without `--audit`, and on stderr:
+
+  ```text
+  warning[W008]: zoned: not audited
+    = hint: the audit covers UTC or one shared fixed offset, without a year field or anchor; the verdict and exit code are unchanged
+  ```
+
+  The JSON form keeps stderr empty and carries
+  `"audit":{"not_applicable":"zoned"}`.
+
+- **T-16-125 exact text (exit 0):**
+  `eq "0 9 */31,2-7 * 1" "0 0 9 ? * MON#1" --right-dialect quartz --audit --now 2026-12-18T18:00:00Z`
+
+  ```text
+  EQUAL
+  evidence: exact (period proof; tzdata 2026f; from 2026-12-18T18:00Z)
+  audited: 146097 days, 0 differences
+  ```
+
+  Stderr carries `warning[W010]` for the right-hand Quartz `MON#1` before P2-7; the
+  JSON audit reports `firings_per_400y` 4,800 / 4,800.
+
+- **T-16-126 exact output (exit 1):**
+  `eq "0 9 1-7 * 1" "0 0 9 ? * MON#1" --right-dialect quartz --now 2026-12-18T18:00:00Z`
+  prints `NOT EQUAL`, witness `2026-12-21T09:00:00Z`, `left fires, right does not`,
+  and `certified by chronotary-oracle`; stderr carries W010. The JSON witness has
+  `left_fires: true`, `right_fires: false`, `certified_from: "ir"`.
+
+- **T-16-108 / timing:** `--timing` prints `elapsed: <n> ms` on stderr only; stdout is
+  byte-identical to the same run without the flag in text and JSON, and the JSON
+  document contains no elapsed field.
+
+- **Selftest:** `selftest` prints `audit:        20/20 agree (146097 days each)` and
+  ends `selftest: OK (20280 checks)`; `selftest --checks 5` prints
+  `audit:        20/20 agree (146097 days each)` and
+  `selftest: OK (285 checks)`; `--checks 0` gives 280. The JSON form carries
+  `"audit":{"pairs":20,"agreed":20}`. The 20-pair list is in `docs/SELFTEST.md`.
+
+- **Tests:** T-11-040/041 in the oracle unit tests; T-16-100..105, T-16-108, T-16-125
+  and T-16-126 in `crates/chronotary-cli/tests/it/audit.rs`; the updated totals in
+  `decide_cli.rs` and `selftest_cli.rs`. The registered W008/E903 classes are asserted
+  directly (`Ok` / `InternalMismatch`); the E903 path is exercised through the
+  debug-only `CHRONOTARY_TEST_AUDIT_SHIFT` hook (the release binary has no trigger), as
+  T-16-103 specifies for the test constructor. No fixture `expect` value changed.
+- **Local checks:** `cargo test --workspace --locked` GREEN: core 575 unit + 76
+  integration, CLI 28 unit + 169 integration, engine 4 + 10, oracle 28 + 5, scan 46 +
+  27, wasm 17, xtask 36 (1,021 tests; all doc-test crates 0 tests). `cargo fmt --all
+  --check` OK; `cargo clippy --workspace --all-targets --locked -- -D warnings` OK;
+  `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked` OK;
+  `cargo xtask check-deps` OK (`oracle independent: ok`, layers, banned crates, tzdata
+  lockstep and forbid unsafe all ok); `cargo xtask check-workflows` OK;
+  `cargo xtask check-fixture-flips` OK; `cargo xtask smells` exits 0 (warn-only). The
+  smells report lists the two new audit files over the 400-line threshold
+  (`crates/chronotary-oracle/src/audit.rs` 481 lines and
+  `crates/chronotary-cli/tests/it/audit.rs` 579 lines); all new `.rs` files are in the
+  planned tree. `cargo xtask docs-check` refreshed markers: OK (`0 markers in 0 files
+  updated`); `cargo xtask docs-check --verify`: OK. The markers are unchanged because no
+  fixture row was added or edited.
+- **Commits:** `da7efae` (oracle audit), `d805b14` (core JSON + engine audit), `4f3fcd5`
+  (CLI `--audit`/`--timing`, selftest group), `0a0ffdd` (CLI audit tests), plus the P-041
+  docs commit. No push, merge, rebase, reset or tag; no plan, fixture `expect` or secret
+  edit.

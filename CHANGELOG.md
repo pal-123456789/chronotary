@@ -166,6 +166,16 @@ notes arrive at P-045a/P-033+.
   for the P-032 lint wiring. The two stale CP004 fixture rows gain the plan-allowed
   CP027 companion (`revised` reason and `docs/EXPECT_CHANGES.md`); CK-14-3 is green
   and CK-14-1/2 remain P-032's CLI checks.
+- **P-041 (lane 29, awaiting merge):** the INN-03 full-cycle audit. The oracle adds
+  `audit.rs` (`cycle_days`, `time_set`, `relate`, `AuditRelation`) with its own
+  incremental civil walk and month-scanning day rules; the engine compares the
+  oracle relation and counts with the verdict, emits W008 for zoned/mixed-offset/
+  year-field/anchored questions and E903 (exit 7) on disagreement, and the CLI adds
+  `--audit` to `eq`, `subset`, `overlap`, `never` and `rare` plus the global
+  `--timing` on stderr only. The decide/v1 JSON gains the additive `audit` key.
+  `selftest` gains the 20-pair audit group: `audit: 20/20 agree (146097 days each)`,
+  20,280 checks (285 with `--checks 5`). T-11-040/041 and T-16-100..105/108/125/126
+  are added; no fixture `expect` value was changed.
 - **Documentation:** `docs/ERROR_CODES.md` generated from `codes!` and checked by
   T-01-064 (`6961735`), `docs/GATES.md` G-01/G-02/P-006/P-007 records, the P-006/P-007
   `docs/ARCHITECTURE.md` file maps, `docs/DECISIONS.md` through P-010/P-006/P-007,
@@ -205,10 +215,10 @@ notes arrive at P-045a/P-033+.
 - **MOD-03 T-03-072:** the plan expects a lower-case `mon` hint; the shared cursor and
   T-01-071 emit `MON`. Production code is unchanged; the conflict is recorded in
   `docs/DECISIONS.md`.
-- **Not merged at this checkpoint:** P-032's lane-24 implementation (implemented and
-  awaiting merge into main), P-032D, P-033+, P-040, P-041 and later P0/P1 steps. G-03 is
-  reached; P-008, P-009, P-015, P-016S, P-016T, P-017, P-018, P-019R, P-020, P-021,
-  P-030 and P-031 are merged.
+- **Not merged at this checkpoint:** P-032D, P-033+ and later P0/P1 steps; P-041 is
+  implemented in lane 29 (branch `lane29`, base `42a9c38`) and awaits merge into main.
+  G-03 is reached; P-008, P-009, P-015, P-016S, P-016T, P-017, P-018, P-019R, P-020,
+  P-021, P-030, P-031, P-032, P-040 and P-041b are merged.
 - **Not shipped (STRETCH):** Debian/Vixie4 quirks, AWS EventBridge Tier B, Spring,
   systemd Tier C, LSP, macOS release legs, Node oracle harnesses and the playground
   heatmap/timeline. The shipped surfaces refuse loudly (E034/E204); no STRETCH claim

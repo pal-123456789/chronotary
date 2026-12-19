@@ -1215,3 +1215,95 @@ repository README measures its own via docs-check, R-6).
   41 of 45 committed ids found; the four remaining ids are T-14-014/015 (ST-4,
   deliberately unregistered), T-14-032 (incident suite, P-033) and T-14-041
   (`--disable`, P-032). `missing_tests.py 08` reports 55 of 59.
+
+### P-041 — INN-03 full-cycle audit
+
+- **Oracle API.** `crates/chronotary-oracle/src/audit.rs` exposes
+  `cycle_days`, `time_set`, `relate(a, b, from)` and `AuditRelation` (A-52's
+  `from` is unix seconds). `cycle_days` walks the 146,097 days incrementally
+  with the oracle's own month lengths and the matcher's month-scanning rules
+  through the new `day_matches_context` helper; it does not call core or jiff.
+  `time_set` is the sorted, deduplicated product of the hour, minute and
+  second sets.
+- **Relation and counts.** Equality follows MOD-11 §18.3 E:
+  `(emptyA && emptyB) || (Da == Db && Ta == Tb)`. Subset, both subset
+  directions and overlap compare the per-day products directly; the empty
+  product cases are handled explicitly. `firings_per_400y` is
+  `popcount(D) * |T|` per side. `differing_days` follows the A-43 rule:
+  `popcount(Da xor Db)` when the time sets are equal, otherwise
+  `popcount(Da or Db)`.
+- **First differing day.** `AuditRelation.first_differing_day` is a **cycle
+  day** `0..146096` (as in MOD-11 §18.9's "first differing cycle day 1 =
+  1970-01-02"), not an absolute unix day. The search starts at `from`'s cycle
+  day (`from.div_euclid(86400).rem_euclid(146097)`), and a difference on the
+  start day only counts when a differing time-of-day is at or after `from`'s
+  time-of-day; otherwise the search continues to the next differing day
+  (wrapping the cycle). This is the fix for `0 9 * * *` against
+  `0 10 * * *`, whose day sets match but whose time sets differ.
+- **Shared fixed offset.** The engine passes local seconds
+  (`from + shared_offset`) to `relate`, so the local civil days and the
+  witness-day comparison use the same calendar. Relations and counts are
+  offset-invariant. UTC and fixed offsets are the only audited zones.
+- **Applicability and W008.** The engine checks, in order: an explicit
+  `--anchor` (`anchored`), a year restriction (`year-field`), a non-calendar
+  trigger (`anchored`), any IANA zone (`zoned`), and unequal fixed offsets
+  (`mixed-offset`). Everything else is audited. The warning is the registered
+  W008 (`AUDIT_NOT_APPLICABLE`, exit class `Ok`), with the text
+  `<reason>: not audited`; text mode prints it on stderr and leaves the
+  verdict and exit code unchanged. JSON mode keeps stderr empty and carries
+  `audit: {"not_applicable": "<reason>"}` in the decide/v1 document.
+- **Comparison and E903.** For `eq`, `subset`, `overlap` and `never` the
+  oracle relation/zero-count must equal the core verdict bit; for `eq` with a
+  not-equal verdict, the audit's first differing day must also equal the
+  certified witness's local cycle day. For `rare` the core
+  `firings_per_400y` must equal the oracle's count; the audit also rejects a
+  core `not_rare` when the oracle count is below 12, but it does not
+  re-derive the longest-gap criterion, so a core `RARE` with a count of 12 or
+  more is allowed. `relation_oracle` is `rare`/`not_rare` from that count
+  criterion. Any disagreement returns the registered E903
+  (`AUDIT_MISMATCH`, exit 7) with both relation labels, both counts and the
+  first differing day in the message and the registry hint.
+- **Audit input and trust boundary.** The audit evaluates the bridge
+  `OracleSchedule` from core's parse. The text cross-parse already ran before
+  the decision: when it agrees the bridge and text readings are identical,
+  and when the text parser rejects a construct (for example Quartz `L`, `W`,
+  `#` before P2-7) the engine has already emitted W010 and the witness is
+  labelled `certified_from: "ir"`. The audit therefore re-derives the
+  evaluation over the full cycle, not the parse or the DST policy rows. For
+  UTC and fixed offsets no DST policy is used; the shared assumption is the
+  400-year Gregorian period, which the JSON states.
+- **JSON and text.** The additive `chronotary/decide/v1` key `audit` is
+  emitted only with `--audit`. Its key order is schema, mode, days,
+  differing_days, first_differing_day, firings_per_400y{left, right},
+  relation_oracle, oracle, tzdata, shared_assumptions. `first_differing_day`
+  is the cycle-day number or null. Text mode prints
+  `audited: 146097 days, <n> differences`, plus
+  `audit: first differing day YYYY-MM-DD` when a differing day exists. The
+  exact MOD-16 §18.6 literal `146097` is used (no comma) and fixed strings are
+  ASCII, as A-34/§18.1 require; the design prose's middle dot and comma are
+  not printed. Single-schedule `never`/`rare` audits compare the subject with
+  an empty-day schedule, so `firings_per_400y.right` is 0.
+- **Timing.** `--timing` is a global switch; `main` measures from just after
+  argument parsing and prints `elapsed: <ms> ms` to stderr after dispatch.
+  Stdout (including the JSON document) is byte-identical to a run without the
+  flag, and the shared elapsed time is never in JSON (NN-13, T-16-108). The
+  help/version clap paths return before the measurement.
+- **W011/W012 composition.** P-041b's warning code is untouched. The audit
+  runs after `decision_warnings`, so W011/W012 are still emitted exactly as
+  before; W008 is appended to the same warning list. The audit runs before the
+  `--strict` E205 check, so an E903 (exit 7) beats E205 (exit 8), matching the
+  exit precedence table. `--audit` does not change verdicts, W012, or the
+  certifier.
+- **Selftest.** The audit group runs 20 fixed UTC vixie/cronie pairs (8 `eq`,
+  3 `subset`, 3 `overlap`, 3 `never`, 3 `rare`) through `engine::ask::decide`
+  with `audit = true`; each pair must be applicable and agree, or the group
+  fails. The full text total is `60 + 20000 + 200 + 20 = 20280`; `--checks 5`
+  gives 285 and `--checks 0` gives 280. The JSON document carries
+  `audit: {pairs, agreed}`. This matches MOD-16 §18.3's 20,280 and 285.
+- **Tests.** T-11-040/041 are in `crates/chronotary-oracle/src/audit.rs`;
+  T-16-100..105, T-16-108, T-16-125 and T-16-126 are in
+  `crates/chronotary-cli/tests/it/audit.rs` (with the selftest assertions in
+  `selftest_cli.rs` and `decide_cli.rs`). EC-ORA-022/023/024/025/026 are
+  covered by the rare/never/mixed/year/mismatch tests; EC-ORA-021 (Quartz
+  `L`/`W` pairs) is covered by the bridge-IR audit test with W010. No fixture
+  `expect` value, plan file, tag or secret was changed.

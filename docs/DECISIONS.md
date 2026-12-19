@@ -455,3 +455,34 @@ repository README measures its own via docs-check, R-6).
   `differential: 12/12 agree (seed 0xC0FFEE2026)` and ends `selftest: OK (118 checks)`.
   The full selftest is P-032. The G-03 acceptance commands are recorded in
   `docs/GATES.md`; the gate was reached at 13:13 IST on 2026-12-19 (1 h 43 late).
+
+### P-019R — release workflow, deploy gates and fixture-flip check
+
+- `release.yml` follows DEPLOY-PLAN §12.2 with the A-45 macOS legs included:
+  `aarch64-apple-darwin` native and `x86_64-apple-darwin` cross on `macos-latest`.
+  The attestation action is `actions/attest-build-provenance` at the H0-8 pin
+  (`4d101475d8b20a2381f78447822ac1eab6504dd8`, `v4.2.2`). No tag or release was created.
+- The SBOM is **not** added: CycloneDX SBOM is OVERDRIVE OD-09 (P-078) and A-51 says
+  unshipped OVERDRIVE surfaces are absent (no file, job or claim). It is recorded as
+  deferred, not green.
+- `check-workflows` enforces: every remote `uses:` is a 40-hex SHA with a non-empty tag
+  comment (local `./` reusable workflows are allowed); workflow-level permissions are
+  exactly `{ contents: read }`; `${{ inputs.* }}` never appears in a `run:` script; an
+  archive extraction has an earlier `sha256sum -c` (or `shasum -a 256 -c`) in the same
+  script; the `pages` job needs test/lint/xtask/selftest/site (and release when present),
+  gates every need on success (release may be skipped), requires the push event and the
+  `startsWith(github.ref, 'refs/tags/v')` clause, and allows only `refs/heads/main` or a
+  tag ref; the `release` caller job is tag-only, needs the five green jobs and has the
+  three write permissions; `publish` has the attestation step and exactly the three write
+  permissions; `build` does not widen permissions; `release.yml` names all four targets.
+- The `pages` job in `ci.yml` was widened to `needs: [test, lint, xtask, selftest, site,
+  release]` with release allowed to be skipped, matching DEPLOY-PLAN §12.1. The `site`
+  job body is untouched for P-009/P-042.
+- `check-fixture-flips` resolves its base as `--base REV`, else on a PR
+  (`GITHUB_BASE_REF`) `git merge-base HEAD origin/<base>`, else `HEAD~1`; a first commit
+  has no base and prints OK. It reads rows with `git show <base>:<file>`, parses both as
+  `toml::Value`, and requires a changed `expect` to carry an added or changed
+  `revised = "<reason>"`. Values are shown with `toml::Value`'s Debug form because the
+  pinned `toml` features do not enable `Display`.
+- The workflow and fixture checks are CI steps in the new `xtask` job; `check-fixture-flips`
+  compares against the previous commit on push and the merge base on a pull request.

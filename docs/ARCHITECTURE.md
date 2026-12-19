@@ -147,6 +147,17 @@ a `kind = "manifest"` record carrying the script, requirements and query digests
 - `fixtures/edge/decide.toml` — the 8 P-008 decide rows with evidence and derivations.
 - `.github/workflows/ci.yml` — the selftest step added by P-008.
 
+## P-019R file map additions
+
+- `.github/workflows/release.yml` — the reusable release workflow: windows-msvc and
+  linux-musl builds, the two A-45 macOS legs, the site tarball and `SHA256SUMS`, the
+  build-provenance attestation and the GitHub release (MOD-00 §4, DEPLOY-PLAN §12.2).
+- `.github/workflows/ci.yml` — the `xtask` job (`check-deps`, `check-workflows`,
+  `check-fixture-flips`), the tag-only `release` job and the widened `pages` needs gate.
+- `xtask/src/check_workflows.rs` where the workflow checks and the T-20-018..021 unit
+  tests live; `xtask/src/check_fixture_flips.rs` is the A-48 DM-6 fixture-flip check with
+  its unit tests. Both files are in the MOD-00 §4 tree; no new `.rs` file is unlisted.
+
 ## Explain every part (R7)
 
 This section grows with each merged module. For every module, the human can explain:

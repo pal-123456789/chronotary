@@ -90,10 +90,11 @@ pub use span::{Span, char_col, utf16_col};
 pub use synth::{Blocked, NoLine, NoLinePart};
 pub use translate::{RefusalReason, TranslateOutcome, translate};
 pub use tz::{
-    Classified, DstNote, EngineBug, FoldPolicy, GapPolicy, PolicyRow, ROWS, Resolved, Transition,
-    TransitionCache, WallClass, ZoneRef, ZoneSource, ZoneSpec, catchup_starts,
-    catchup_transition_in, changeover_bug_in, changeover_bug_touching, changeover_warning,
-    classify, default_row, engine_bug, lookup, policy_table, repeated_start_warning, resolve, row,
-    transition_local_date, tzdata_version, weekday_forward_bug,
+    Classified, DstNote, EngineBug, FoldPolicy, GapPolicy, PolicyRow, PolicySelection, ROWS,
+    Resolved, Transition, TransitionCache, WallClass, ZoneRef, ZoneSource, ZoneSpec,
+    catchup_starts, catchup_transition_in, changeover_bug_in, changeover_bug_touching,
+    changeover_warning, classify, default_row, engine_bug, lookup, parse_policy, policy_table,
+    repeated_start_warning, resolve, row, transition_local_date, tzdata_version,
+    weekday_forward_bug,
 };
 pub use why::{Field, WhyStep, WhyTrace, why};

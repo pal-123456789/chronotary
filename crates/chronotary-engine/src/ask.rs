@@ -10,11 +10,11 @@ use chronotary_core::json::{
 };
 use chronotary_core::{
     Certification, DayCombine, DecideCtx, Diagnostic, Diagnostics, Dialect, DowItem, EngineBug,
-    ErrorCode, Evidence, Limits, Pair, ParseOptions, Runtime, Schedule, Side, Trigger, WarningCode,
-    Weekday, Witness, ZoneRef, ZoneSpec, catchup_transition_in, changeover_bug_in,
-    changeover_warning, decide_eq, decide_never, decide_overlap, decide_rare, decide_subset,
-    escape_for_display, parse, repeated_start_warning, transition_local_date, tz::lookup,
-    weekday_forward_bug,
+    ErrorCode, Evidence, Limits, Pair, ParseOptions, PolicySelection, Runtime, Schedule, Side,
+    Trigger, WarningCode, Weekday, Witness, ZoneRef, ZoneSpec, catchup_transition_in,
+    changeover_bug_in, changeover_warning, decide_eq, decide_never, decide_overlap, decide_rare,
+    decide_subset, escape_for_display, parse, parse_policy, repeated_start_warning,
+    transition_local_date, tz::lookup, weekday_forward_bug,
 };
 use chronotary_oracle::text::ODialect;
 use chronotary_oracle::{ODom, ODow, OracleSchedule};
@@ -281,12 +281,16 @@ fn side_label(side: Side) -> &'static str {
     }
 }
 
-fn parse_side(req: &SideReq, side: Side) -> Result<Schedule, Diagnostics> {
-    if req.policy.is_some() {
-        return Err(internal_invariant(
-            "policy overrides are not implemented in ask",
-        ));
-    }
+struct ParsedSide {
+    schedule: Schedule,
+    policy: Option<PolicySelection>,
+}
+
+fn parse_side(req: &SideReq, side: Side) -> Result<ParsedSide, Diagnostics> {
+    let policy = match &req.policy {
+        Some(text) => Some(parse_policy(text).map_err(Diagnostics::one)?),
+        None => None,
+    };
     let runtime = req.runtime.unwrap_or_else(|| req.dialect.default_runtime());
     let zone = match &req.tz {
         Some(text) => match lookup(text) {
@@ -301,7 +305,7 @@ fn parse_side(req: &SideReq, side: Side) -> Result<Schedule, Diagnostics> {
         },
         None => None,
     };
-    parse(
+    let schedule = parse(
         &req.expr,
         &ParseOptions {
             dialect: req.dialect,
@@ -310,7 +314,8 @@ fn parse_side(req: &SideReq, side: Side) -> Result<Schedule, Diagnostics> {
             limits: Limits::default(),
         },
     )
-    .map_err(|diagnostics| tag_diagnostics(diagnostics, side, &req.expr))
+    .map_err(|diagnostics| tag_diagnostics(diagnostics, side, &req.expr))?;
+    Ok(ParsedSide { schedule, policy })
 }
 
 fn unparsed_warning(side: Side, expr: &str, reason: &str) -> Diagnostic {
@@ -654,10 +659,18 @@ fn validate_question(q: &PairQuestion) -> Result<(), Diagnostics> {
     Ok(())
 }
 
-type ParsedSides = (Schedule, Option<Schedule>, SideCheck, Option<SideCheck>);
+struct ParsedSides {
+    left: Schedule,
+    right: Option<Schedule>,
+    left_check: SideCheck,
+    right_check: Option<SideCheck>,
+    left_policy: Option<PolicySelection>,
+    right_policy: Option<PolicySelection>,
+}
 
 fn parse_sides(q: &PairQuestion, shift_left: bool) -> Result<ParsedSides, Diagnostics> {
-    let mut left_schedule = parse_side(&q.left, Side::Left)?;
+    let left = parse_side(&q.left, Side::Left)?;
+    let mut left_schedule = left.schedule;
     if shift_left {
         shift_left_schedule(&mut left_schedule);
     }
@@ -668,16 +681,30 @@ fn parse_sides(q: &PairQuestion, shift_left: bool) -> Result<ParsedSides, Diagno
     let left_check = check_side(&q.left, Side::Left, &left_schedule, left_runtime)?;
     let right = match &q.right {
         Some(req) => {
-            let schedule = parse_side(req, Side::Right)?;
+            let parsed = parse_side(req, Side::Right)?;
             let runtime = req.runtime.unwrap_or_else(|| req.dialect.default_runtime());
-            let check = check_side(req, Side::Right, &schedule, runtime)?;
-            Some((schedule, check))
+            let check = check_side(req, Side::Right, &parsed.schedule, runtime)?;
+            Some((parsed.schedule, check, parsed.policy))
         }
         None => None,
     };
     Ok(match right {
-        Some((schedule, check)) => (left_schedule, Some(schedule), left_check, Some(check)),
-        None => (left_schedule, None, left_check, None),
+        Some((schedule, check, policy)) => ParsedSides {
+            left: left_schedule,
+            right: Some(schedule),
+            left_check,
+            right_check: Some(check),
+            left_policy: left.policy,
+            right_policy: policy,
+        },
+        None => ParsedSides {
+            left: left_schedule,
+            right: None,
+            left_check,
+            right_check: None,
+            left_policy: left.policy,
+            right_policy: None,
+        },
     })
 }
 
@@ -781,6 +808,36 @@ pub fn decide_with_shifted_bridge(
     decide_inner(q, now, certify, true)
 }
 
+fn side_checks(left: SideCheck, right: Option<SideCheck>) -> (Vec<Diagnostic>, Vec<String>, bool) {
+    let mut warnings = left.warnings;
+    let mut trace = vec![left.trace];
+    let mut all_text = left.source == Source::Text;
+    if let Some(check) = right {
+        warnings.extend(check.warnings);
+        trace.push(check.trace);
+        all_text = all_text && check.source == Source::Text;
+    }
+    (warnings, trace, all_text)
+}
+
+fn strict_decision_error(
+    q: &PairQuestion,
+    evidence: &Evidence,
+    warnings: &[Diagnostic],
+) -> Result<(), Diagnostics> {
+    if q.strict
+        && (matches!(evidence, Evidence::RuntimeDependent { .. })
+            || warnings
+                .iter()
+                .any(|warning| warning.code == WarningCode::EngineChangeoverBug.into()))
+    {
+        return Err(Diagnostics::one(Diagnostic::new(
+            ErrorCode::QuestionRuntimeDependent,
+        )));
+    }
+    Ok(())
+}
+
 fn decide_inner(
     q: &PairQuestion,
     now: Timestamp,
@@ -788,23 +845,24 @@ fn decide_inner(
     shift_left: bool,
 ) -> Result<DecideOut, Diagnostics> {
     validate_question(q)?;
-    let (left_schedule, right_schedule, left_check, right_check) = parse_sides(q, shift_left)?;
-    let mut warnings = left_check.warnings;
-    let mut trace = vec![left_check.trace];
-    let mut all_text = left_check.source == Source::Text;
-    if let Some(check) = right_check {
-        warnings.extend(check.warnings);
-        trace.push(check.trace);
-        all_text = all_text && check.source == Source::Text;
-    }
+    let parsed = parse_sides(q, shift_left)?;
+    let ParsedSides {
+        left: left_schedule,
+        right: right_schedule,
+        left_check,
+        right_check,
+        left_policy,
+        right_policy,
+    } = parsed;
+    let (mut warnings, mut trace, all_text) = side_checks(left_check, right_check);
     let certifier = OracleCertifier;
     let ctx = DecideCtx {
         from: now,
         certifier: if certify { Some(&certifier) } else { None },
         limits: Limits::default(),
         policies: Pair {
-            left: None,
-            right: None,
+            left: left_policy.as_ref().map(PolicySelection::row),
+            right: right_policy.as_ref().map(PolicySelection::row),
         },
         anchor: q.anchor,
     };
@@ -815,18 +873,17 @@ fn decide_inner(
         now,
         &parts,
     ));
-    if q.strict
-        && (matches!(parts.evidence, Evidence::RuntimeDependent { .. })
-            || warnings
-                .iter()
-                .any(|warning| warning.code == WarningCode::EngineChangeoverBug.into()))
-    {
-        return Err(Diagnostics::one(Diagnostic::new(
-            ErrorCode::QuestionRuntimeDependent,
-        )));
-    }
+    strict_decision_error(q, &parts.evidence, &warnings)?;
     let witness = parts.witness.map(|value| witness_out(&value, all_text));
     trace_witness(&mut trace, witness.as_ref());
+    let mut notes = parts.notes;
+    if let Some(note) = left_policy
+        .as_ref()
+        .or(right_policy.as_ref())
+        .and_then(PolicySelection::note)
+    {
+        notes.push(note);
+    }
     Ok(DecideOut {
         question: q.op,
         left: side_out(&q.left, &left_schedule),
@@ -841,7 +898,7 @@ fn decide_inner(
         next: parts.next,
         firings_per_400y: parts.firings_per_400y,
         longest_gap_days: parts.longest_gap_days,
-        notes: parts.notes,
+        notes,
         warnings,
         trace,
     })
@@ -856,9 +913,19 @@ pub fn explain(
     now: Timestamp,
     n: usize,
 ) -> Result<chronotary_core::json::ExplainOut, Diagnostics> {
-    let schedule = parse_side(req, Side::Left)?;
-    let ctx = chronotary_core::EvalCtx::for_schedule(&schedule, None, None, Limits::default())?;
-    let explanation = chronotary_core::explain(&schedule, &ctx, now, n)?;
+    let parsed = parse_side(req, Side::Left)?;
+    let schedule = parsed.schedule;
+    let policy = parsed.policy;
+    let ctx = chronotary_core::EvalCtx::for_schedule(
+        &schedule,
+        policy.as_ref().map(PolicySelection::row),
+        None,
+        Limits::default(),
+    )?;
+    let mut explanation = chronotary_core::explain(&schedule, &ctx, now, n)?;
+    if let Some(note) = policy.as_ref().and_then(PolicySelection::note) {
+        explanation.notes.push(note);
+    }
     Ok(chronotary_core::json::ExplainOut::from_explanation(
         &explanation,
         env!("CARGO_PKG_VERSION"),

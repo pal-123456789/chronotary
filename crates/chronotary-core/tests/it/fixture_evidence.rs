@@ -419,8 +419,7 @@ fn oracle_dialect(dialect: &str, runtime: Option<&str>) -> Option<ODialect> {
 
 fn oracle_zone(tz: Option<&str>) -> Option<OZone> {
     match tz {
-        None => Some(OZone::Utc),
-        Some("UTC" | "Etc/UTC" | "Z" | "GMT") => Some(OZone::Utc),
+        None | Some("UTC" | "Etc/UTC" | "Z" | "GMT") => Some(OZone::Utc),
         Some(text) if text.starts_with('+') || text.starts_with('-') => {
             parse_fixed_offset(text).map(OZone::Fixed)
         }
@@ -432,10 +431,9 @@ fn oracle_zone(tz: Option<&str>) -> Option<OZone> {
 fn parse_fixed_offset(text: &str) -> Option<i32> {
     let (sign, rest) = if let Some(rest) = text.strip_prefix('+') {
         (1, rest)
-    } else if let Some(rest) = text.strip_prefix('-') {
-        (-1, rest)
     } else {
-        return None;
+        let rest = text.strip_prefix('-')?;
+        (-1, rest)
     };
     let (hours, minutes) = rest.split_once(':')?;
     let hours: i32 = hours.parse().ok()?;
@@ -694,7 +692,7 @@ evidence = "{evidence}"
     )
 }
 
-/// EC-TST-019: a row without evidence fails loading and names the id.
+/// T-18-140 / EC-TST-019: a row without evidence fails loading and names the id.
 #[test]
 fn t_18_140_missing_evidence_fails_loading_naming_the_id() {
     let text = r#"
@@ -723,7 +721,7 @@ fn edge_fixture_rows_pass_the_evidence_lint() {
     lint_rows(&rows, &known).expect("every edge row must pass the evidence lint");
 }
 
-/// EC-TST-020: a hand derivation with a transcript phrase fails the lint.
+/// T-18-141 / EC-TST-020: a hand derivation with a transcript phrase fails the lint.
 #[test]
 fn t_18_141_hand_derivation_with_transcript_phrase_fails_lint() {
     let text = r#"
@@ -744,7 +742,7 @@ evidence = "hand"
     assert!(error.contains("transcript phrase"), "error was {error}");
 }
 
-/// EC-TST-021: a hand row the oracle contradicts fails triangulation and prints both values.
+/// T-18-142 / EC-TST-021: a hand row the oracle contradicts fails triangulation and prints both values.
 #[test]
 fn t_18_142_hand_row_contradicted_by_oracle_fails_triangulation() {
     let text = r#"
@@ -770,7 +768,7 @@ evidence = "hand"
     );
 }
 
-/// EC-TST-022: an area with five or more all-hand rows fails the area floor.
+/// T-18-143 / EC-TST-022: an area with five or more all-hand rows fails the area floor.
 #[test]
 fn t_18_143_area_with_five_hand_rows_fails_area_floor() {
     let mut text = String::new();
@@ -792,7 +790,7 @@ fn edge_fixtures_meet_the_area_floor() {
     area_floor(&rows).expect("every area with five or more rows has a non-hand row");
 }
 
-/// EC-TST-021 / T-18-144: the profile counts every row and reports cross-graded hand rows.
+/// T-18-144 / EC-TST-021: the profile counts every row and reports cross-graded hand rows.
 #[test]
 fn t_18_144_evidence_profile_counts_every_row_and_cross_graded_hand_rows() {
     let mut text = sample_row("EC-TST-911", "hand");

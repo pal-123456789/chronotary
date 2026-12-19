@@ -196,7 +196,7 @@ fn contains_test_fn(source: &str, id: &str) -> bool {
     source.match_indices(&prefix).any(|(start, _)| {
         matches!(
             source.as_bytes().get(start + prefix.len()).copied(),
-            Some(b'_') | Some(b'(')
+            Some(b'_' | b'(')
         )
     })
 }
@@ -269,7 +269,7 @@ fn dummy_key<'a>() -> MatchKey<'a> {
     }
 }
 
-/// EC-ORX-015: a ruling that excuses no mismatch is reported as a dead ruling.
+/// T-17-024 / EC-ORX-015: a ruling that excuses no mismatch is reported as a dead ruling.
 #[test]
 fn t_17_024_dead_ruling_fails_the_comparator() {
     let rulings = Divergences {
@@ -295,7 +295,7 @@ fn t_17_024_dead_ruling_fails_the_comparator() {
     assert!(real_errors.is_empty(), "{}", real_errors.join("\n"));
 }
 
-/// EC-ORX-016: one mismatch excused by two rulings fails naming both.
+/// T-17-025 / EC-ORX-016: one mismatch excused by two rulings fails naming both.
 #[test]
 fn t_17_025_one_mismatch_is_excused_by_exactly_one_ruling() {
     let rulings = Divergences {
@@ -320,7 +320,7 @@ fn t_17_025_one_mismatch_is_excused_by_exactly_one_ruling() {
     );
 }
 
-/// EC-ORX-017: a broken EC link or a missing linked test fails the link check.
+/// T-17-026 / EC-ORX-017: a broken EC link or a missing linked test fails the link check.
 #[test]
 fn t_17_026_broken_link_fails_the_link_check() {
     let known_ids: BTreeSet<String> = ["EC-ABC-001".to_owned()].into_iter().collect();
@@ -367,7 +367,7 @@ fn t_17_026_broken_link_fails_the_link_check() {
     assert!(link_errors.is_empty(), "{}", link_errors.join("\n"));
 }
 
-/// EC-ORX-018: a runtime-dependent ruling needs a policy row that prints RD.
+/// T-17-027 / EC-ORX-018: a runtime-dependent ruling needs a policy row that prints RD.
 #[test]
 fn t_17_027_runtime_dependent_ruling_requires_rd_policy_row() {
     let fixture_ids = BTreeSet::new();

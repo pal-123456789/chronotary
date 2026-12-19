@@ -156,12 +156,13 @@ is a planned surface, not a verdict; no code or output is claimed for it here.
 The following plan items are **not merged in lane 19** and are not claimed as done by
 this file: P-018 (occurrence engine and next/prev/list/count CLI), P-019 (zoned decider,
 finite spans and the remaining contexts), P-020 (translator), P-021 (explain/why and
-first lints), P-030 (full lint rules and silence matrix), P-031's CLI integration and
-P-032/P-033 (full edge driver, hostile suite, claims ledger, support matrix), P-034
-(`check-history`, `docs-check` markers, generated docs and CI wiring), P-035 (freeze
-sweep), P-040/P-042 (site, facts and deploy checks), P-041 (audit/rare), and
-P-045a/P-045 (final docs, agreement command and release). The post-G-09 P2/STRETCH/
-OVERDRIVE queue is not open here; its surfaces are absent, not silently approximated.
+first lints), P-030 (full lint rules and silence matrix), P-031's scanner crate is
+present but its CLI `scan` wiring and Recheck path are P-032; P-032/P-033 (full edge
+driver, hostile suite, claims ledger, support matrix), P-034 (`check-history`,
+`docs-check` markers, generated docs and CI wiring), P-035 (freeze sweep), P-040/P-042
+(site, facts and deploy checks), P-041 (audit/rare), and P-045a/P-045 (final docs,
+agreement command and release). The post-G-09 P2/STRETCH/OVERDRIVE queue is not open
+here; its surfaces are absent, not silently approximated.
 
 This lane adds no production parser/decider change. It adds test-only checks, the
 three anti-law fixture rows, the cited evidence metadata on four existing parse rows,

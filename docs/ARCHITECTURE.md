@@ -290,3 +290,25 @@ it refuses, and which test proves each claim.
 - **engine**: the only place that joins the two; CLI and wasm call it.
 - **scan**: bounded repository walk; all user bytes are escaped before output.
 - **cli**: thin rendering and exit-code layer; it contains no schedule logic.
+
+## P-021 file map additions
+
+- `crates/chronotary-core/src/{english,explain,why}.rs` — MOD-13 deterministic English,
+  the explanation (sentence, the first four traps, next N, notes, rare narrative) and
+  the per-field/gap/fold `why` trace. `sentence` is `pub(crate)`; `explain`, `why` and
+  `rare_narrative` are public core helpers.
+- `crates/chronotary-core/src/lint/{mod.rs,registry.rs,rules/cp003_dom_dow_or_trap.rs,
+  rules/cp004_star_step_quirk.rs,rules/cp011_month_end_skip.rs,
+  rules/cp012_weekday_numbering_paste.rs}` — the four rules `explain` prints in this
+  lane, with an isolated `RuleSpec` registry. P-030 owns the full registry, the other
+  P0 rules, the silence matrix, SARIF metadata and the `lint` command.
+- `crates/chronotary-core/src/json.rs` — `ExplainOut`, `OccurrenceOut`, `DstNoteOut`,
+  `TrapOut` for `chronotary/explain/v1`.
+- `crates/chronotary-engine/src/ask.rs` — `explain` (the one explain path).
+- `crates/chronotary-cli/src/commands/{explain.rs,why.rs}` and
+  `crates/chronotary-cli/src/{args.rs,main.rs,commands/mod.rs,instant.rs}` — the
+  `explain`/`why` commands, `--at` offset parsing (E112) and dispatch.
+- `crates/chronotary-cli/tests/it/explain_why.rs` — R-5 CLI integration tests for
+  CK-13-1, CK-13-2 and the explain/why edge cases.
+- `crates/chronotary-core/src/decide/witness.rs` — the E900 trace now prints the why
+  steps and English sentence for each side, next to the oracle's `explain_at`.

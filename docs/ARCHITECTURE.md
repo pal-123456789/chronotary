@@ -429,3 +429,11 @@ it refuses, and which test proves each claim.
 - `crates/chronotary-scan/src/{meta.rs,extract/crontab.rs}` — `command` on the
   scanner metadata and its conversion to the core `SourceMeta`; the scanner still
   leaves the per-schedule lint and CP013 peer loop to P-032.
+
+## P-033: test arsenal (MOD-18)
+
+- **Driver.** `crates/chronotary-core/tests/common/mod.rs` holds the MOD-18 testkit: strict `Case` loading (`deny_unknown_fields`), `load_cases`, `load_all_rows`, `CHRONOTARY_CASE` filtering, library-API dispatch for parse/next/prev/list/count/eq/overlap/subset/never/rare/translate/why/lint, the test certifier (clean-room oracle text parser) and the exact A-41 failure block. `judges.toml` rows are exempt from required metadata. The CLI parse driver remains as the CLI-level check; the core driver is the library-level check.
+- **Suites.** `meta_edge_catalogue.rs` (T-18-001..007, 010, 011, 147, 148), `hostile.rs` (80 rows of 01-STRATEGY 6.3 + EC-HOST-001..010), `props.rs` (T-18-100..124), `support_matrix.rs`, `claims.rs` (T-03-062, T-14-030, T-17-001, T-17-037), `readme_claims.rs` (T-18-200..204), `determinism.rs` (T-18-300..302), `json_shape.rs` (T-18-118).
+- **Fixtures.** `fixtures/edge/judges.toml` (one judge row), `fixtures/edge/hostile.toml` (90 hostile rows with class, args, exact exit/code, setup, evidence), new translate/quartz/lint rows; `tests/tiers.toml` and `tests/claims.toml` are the catalogue and claim ledgers.
+- **Docs.** `docs/EDGE_CASES.md` (main shipped table, "Planned, not shipped" appendix, deferred P0 list) and `docs/SUPPORT_MATRIX.md` (dialect x construct; unshipped columns E034).
+- **CLI.** `selftest --hostile` runs the fixture rows and prints one line per row and per class.

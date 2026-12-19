@@ -21,11 +21,15 @@ should come with a proof, a certified counterexample, or an honest "I cannot dec
 
 ## Run the tests
 
-The full local gate is one command:
+The first block is the exact judge path (three commands):
 
 ```text
-cargo test --workspace --locked
+cargo test --workspace --locked                    # the whole suite, one command. Needs Rust >= 1.98 (rustup update stable); the first run downloads crates, later runs are offline
+cargo run --locked -p chronotary-cli -- selftest   # the judge set + a differential against the independent oracle, inside the binary
+cargo run --locked -p chronotary-cli -- demo       # the guided tour, fixed clock 2026-12-18T18:00:00Z
 ```
+Debug builds run 10 % of the differential lines and 1 in 16 small-scope strings; `cargo test --workspace --release --locked` runs every line.
+To type `chronotary` as in the rest of this page: `cargo install --path crates/chronotary-cli --locked`, or use a release binary.
 
 The other locked checks are:
 
@@ -46,10 +50,12 @@ The seeded oracle-query set is regenerated with:
 cargo run --locked -p xtask -- gen-queries
 ```
 
-At the current checkpoint the measured test run is: 575 core, 76 core integration, 22 + 5
-oracle, 4 + 10 engine, 17 wasm, 47 scan unit + 27 scan integration, 36 xtask, 28 CLI unit and 150 CLI integration tests (997 total); the CLI driver
-runs 167 parse fixture rows (106 in `parse.toml` and 61 in `quartz.toml`) and the P-008
-slice adds 8 decide rows plus the lint/translate fixture rows. The selftest is 60/60 cases,
+At the current checkpoint the measured test run is: 576 core unit, 118 core integration,
+22 + 5 oracle, 4 + 10 engine, 17 wasm, 46 scan unit + 28 scan integration, 38 xtask,
+28 CLI unit and 250 CLI integration tests (1142 total); the CLI driver runs 167 parse
+fixture rows (106 in `parse.toml` and 61 in `quartz.toml`), and the MOD-18 catalogue has
+377 shipped edge-case ids and 348 fixture rows (including the 90 hostile rows and the
+judge row). The selftest is 60/60 cases,
 20,000/20,000 differential checks and 200/200 certified witnesses:
 `selftest: OK (20260 checks)`; `--checks 5` gives 265 checks (the plan's 285 includes the
 P-041 audit group). The generated registry has 72 error codes and 12 warning codes. The
@@ -124,7 +130,9 @@ xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
   `selftest: OK (20260 checks)`) and the six-beat demo. The trap repo is exactly 16
   findings (6 errors, 7 warnings, 3 notes) and the clean control stays at 0
   errors/warnings with one SC012 note. P-032D owns the embedded temporary-folder trap
-  repository and T-16-014; the P-041 audit group and P-033 hostile rows are absent.
+  repository and T-16-014; the P-041 audit group is absent. The P-033 lane adds the
+  MOD-18 driver, hostile suite, claims ledger, support matrix and property/meta tests
+  (awaiting merge).
 - **P-018 merged:** the occurrence engine (field-jumping, UTC/fixed, DST-correct zoned,
   never-again horizon, count/anchored) and `next`/`prev`/`list`/`count` CLI; core 432+57
   and CLI 27+65 tests; 39/39 MOD-09 ids; CK-09-1/2/3 and CK-08-3 measured; merged at
@@ -247,10 +255,13 @@ Debian is ST-4 and is not shipped.
 
 The P-032 CLI lint/scan, full selftest and demo are merged; the P-040 playground is
 merged; P-032D owns the embedded temporary-folder trap repository and T-16-014. The
-P-041 audit group, the P-041b P1 lints, P-033's driver/hostile rows/claims and release
-assets (P-033+) are not merged. The P-019 witness/rare follow-ups remain. The AWS,
-Spring and systemd parsers are STRETCH and are not shipped. No claim is made for any
-of these until they are merged and tested.
+P-041 audit group, P-041b P1 lints and release assets (P-033+) are not merged. The
+P-033 lane implements the MOD-18 driver (`tests/common`), the 80-row hostile suite plus
+EC-HOST-001..010, the meta-test, the T-18 property tests, the claims ledger
+(`tests/claims.toml`), `tests/tiers.toml` and the support matrix; it is awaiting merge.
+The P-019 witness/rare follow-ups remain. The AWS, Spring and systemd parsers are
+STRETCH and are not shipped. No claim is made for any of these until they are merged
+and tested.
 
 Debian and Vixie4 are refused with E204 until ST-4, and the AWS, Spring and systemd
 dialects are refused with E034 until their STRETCH items ship.
@@ -266,7 +277,7 @@ dialects are refused with E034 until their STRETCH items ship.
 - The parser follows the vixie/cronie and strict POSIX grammars; the parse/v1 `ir` shape
   is the manual MOD-02 §5 object; every edge fixture row carries evidence and a
   derivation, and the current evidence profile is
-  <!--V:evidence_profile-->hand=203, oracle=0, foreign=8, iana=2, spec=32, property=0<!--/V-->.
+  <!--V:evidence_profile-->hand=212, oracle=0, foreign=8, iana=2, spec=126, property=0<!--/V-->.
 - ST-4 is refused, not approximated: Debian and Vixie4 return E204 and no quirks are
   implemented. The R-5 parse helper is listed in `docs/ARCHITECTURE.md`.
 - `docs/ERROR_CODES.md` is generated from the `codes!` table; T-01-064 checks every code
@@ -289,16 +300,18 @@ dialects are refused with E034 until their STRETCH items ship.
   print the W012 warning; equality still compares start times only.
 - Debian and Vixie4 runtime acceptance is not shipped; E204 is proved by
   `runtime_switches_are_refused_until_st4` and fixture `EC-VIX-042`.
-- The hostile EC-HOST 1-37 suite (`T-01-030..050`) and the K8s NBSP row (`T-01-072`) are
-  pending. The current hostile checks are the 4097-byte E002, ESC E003, tab and
-  no-panic property `t_01_063_parse_never_panics`; the CLI parse rows are run by
+- The 80 hostile rows of 01-STRATEGY section 6.3 and EC-HOST-001..010 run from
+  `fixtures/edge/hostile.toml` in `hostile.rs` and `selftest --hostile`; every row
+  asserts its exact exit/code and that stdout/stderr are printable ASCII (or newline).
+  The CLI parse rows are also run by
   `edge_driver::parse_fixture_rows_match_the_cli_parse_command`.
 - The unshipped dialects (`aws`, `spring`, `systemd`) are refused by the E034 branch in
   `crates/chronotary-core/src/dialect.rs`; they are STRETCH and are not shipped. The P0
   Quartz/GHA/K8s parsers and their tests are merged.
-- The P-041 audit group (`--audit`, `--timing`, the selftest audit line), the P-041b P1
-  lints, the P-032D embedded demo trap repository and P-033's hostile rows/claims are
-  not shipped at this checkpoint; no claim is made for them.
+- The P-041 audit group (`--audit`, `--timing`, the selftest audit line), the P-032D
+  embedded demo trap repository and the unwired P0 fixture rows listed in
+  `docs/EDGE_CASES.md` under Deferred are not shipped at this checkpoint; no claim is
+  made for them.
 - The final judge path and the 8 tests to read first (`tests/README.md`) arrive with
   P-045a; the committed fixture rows and the module tests are the current evidence.
 
@@ -321,6 +334,48 @@ Debian/Vixie4. No STRETCH claim is made.
   was run, and gaps are listed under Limits. No measured claim is invented.
 - No percentage of AI involvement is claimed here; the human owner is responsible for the
   submission, the final review and the remaining rulings.
+
+## Claims
+
+Every capability below is a ledger claim in `specs/README-CLAIMS-LEDGER.md` (the
+read-only plan folder) and is checked by the tests named in `tests/claims.toml`.
+Claims of unshipped tiers are absent from this page.
+
+- [C-01] Equivalence, overlap, subset and never-fires are decided **exactly** over all future time: a period proof over the 400-year Gregorian cycle, not a sampled window.
+- [C-02] Every counterexample is re-checked by an independent oracle (different tz library, different civil-date algorithm) before it is printed.
+- [C-03] Every answer states its evidence class: exact period proof, exact finite span, checked window, or runtime-dependent.
+- [C-04] No input crashes Chronotary. Every rejection has a stable code and exit status, every rejection of an expression points a caret at the offending character, and a hint appears when exactly one fix is likely.
+- [C-05] DST behaviour is modelled per runtime (cronie, Kubernetes/robfig, Quartz, GitHub Actions), each row cited to upstream code or docs; anything uncited is reported as runtime-dependent.
+- [C-06] `next` never gives up: rare schedules (Feb 29 after 2096 -> 2104-02-29, an 8-year gap past robfig's 5-year limit) are found, and 'never again' is proved.
+- [C-07] When the runtime's behaviour is undocumented, Chronotary says *runtime-dependent* instead of guessing.
+- [C-08] The oracle shares no code and no time-zone library with the core.
+- [C-09] Every translation is either proved equivalent or refused with a certified counterexample.
+- [C-10] `*` and `0-23` are different schedules to cronie during DST; Chronotary keeps that distinction.
+- [C-11] The Vixie day-of-month/day-of-week rule is reproduced exactly, including cronie's first-character star flag.
+- [C-12] Kubernetes (robfig) and cronie disagree on `0 0 */2 * 1`; Chronotary decides both and certifies the difference.
+- [C-13] GitHub Actions `timezone:` is supported with GitHub's documented spring-forward rule; fall-back is labelled runtime-dependent.
+- [C-14] The Quartz parser refuses 20+ inputs that Quartz itself silently misreads.
+- [C-17] Cron reads `0 0 13 * 5` as the 13th OR any Friday: 24,983 days per 400 years, not the 688 Friday-the-13ths people expect; `rare` and lint CP028 say so.
+- [C-18] `why` explains every fire or no-fire with the runtime's cited DST rule.
+- [C-19] Every lint rule has a firing fixture and a silence fixture.
+- [C-20] The GitHub Actions 5-minute minimum is decided over the whole schedule. Example: `0,10,12 9 15 * *` runs twice within 2 minutes; a check that looks only at the first two runs misses it.
+- [C-21] SARIF output that GitHub code scanning accepts.
+- [C-22] Hostile repositories (YAML bombs, symlink loops, ANSI in values) never crash the scanner.
+- [C-23] One binary, no runtime dependencies, works offline.
+- [C-24] <!--V:ec_count-->377<!--/V--> named edge cases (generated); a meta-test fails if a case has no test or a test names an unknown case; <!--V:ec_fixture_rows-->348<!--/V--> of them are data rows checked against their written expected value.
+- [C-25] Every unsupported construct in every dialect is refused with a named code (support matrix).
+- [C-26] The browser playground runs the same core as the CLI, locally.
+- [C-27] Every number in this README is regenerated by `cargo xtask docs-check` in CI.
+- [C-30] Counterexamples are certified from your original text: a second, independently written parser inside the oracle re-reads every expression, and if it disagrees with the main parser Chronotary stops with exit 7 instead of answering.
+- [C-32] Every named edge case declares where its expected value came from (hand derivation, oracle, foreign implementation, IANA data, specification or property); every hand-derived value the oracle can compute is recomputed by it in `cargo test` (<!--V:evidence_profile-->hand=212, oracle=0, foreign=8, iana=2, spec=126, property=0<!--/V-->).
+- [C-33] Every disagreement with a foreign implementation is ruled in DIVERGENCES.md with a citation; a test fails if any ruling excuses no real mismatch or any mismatch is excused twice. Unruled mismatches: <!--V:agree_unruled-->0<!--/V-->.
+- [C-36] Three documented runtime quirks are pinned as anti-laws: rewrites that look harmless must change the schedule, and Chronotary proves each difference with a certified witness.
+- [C-40] Correctness is graded against <!--V:oracle_count-->4<!--/V--> foreign implementations (<!--V:oracle_names-->cronsim 2.9, croniter 7.0.0, robfig/cron v3.0.1, Quartz 2.5.2<!--/V-->), an independent oracle crate, an IANA-derived DST table and hand derivations.
+- [C-41] Chronotary tells you when the scheduler itself gets a clock change wrong: robfig/cron v3.0.1 drops the 09:00 run in Australia/Lord_Howe on changeover day, and Quartz 2.5.2 runs no hourly job at all in America/Nuuk on the Sunday after the spring change. Both are reproduced by `oracles/`.
+- [C-44] Quartz silently ignores a step after a name: `MON-FRI/2` runs every weekday. Chronotary refuses it and prints the form that works.
+- [C-45] If no single line in the target syntax can express a schedule, Chronotary proves it and names the dates that show it. Scope: cronie, Kubernetes, POSIX and Quartz, equal or fixed offsets.
+- [C-46] GitHub runs `0 9 * * *` at 09:00 UTC: 04:00 in New York in winter and 05:00 from 14 March 2027. `chronotary translate --to gha` refuses a New York 09:00 schedule, prints the certified first instant where the UTC line runs at the wrong hour (2027-03-14T13:00:00Z) and points to `timezone:`.
+- [C-47] `eq` also looks backwards with `--since`: `0 12 * * *` in Asia/Kathmandu and `15 6 * * *` in UTC are equal today, but not before 1986, when Nepal moved from +05:30 to +05:45 (first difference 1970-01-01T06:15:00Z).
 
 ## Documentation
 

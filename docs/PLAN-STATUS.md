@@ -29,8 +29,8 @@ merged at `8873641`; CK-17-3 merged at `56e0559`; P-040 merged at `6798066` (com
 20,000/20,000 differential checks and 200/200 certified witnesses (`20,260` checks;
 `--checks 5` gives 265; the plan's 285 includes the P-041 audit group). The P-016T wasm
 follow-up is closed by P-040's engine::ask routing. P-032D (embedded trap repo/T-16-014),
-P-041, P-033, P-035, P-042, P-042b, P-045a, P-045 and the P-019 witness/rare follow-ups
-remain. P-019's remaining items are recorded in its row.
+P-041, P-035, P-042, P-042b, P-045a, P-045 and the P-019 witness/rare follow-ups remain;
+P-033 is implemented in lane 30 awaiting merge. P-019's remaining items are recorded in its row.
 
 ## Phase A and Q-1
 
@@ -90,7 +90,7 @@ remain. P-019's remaining items are recorded in its row.
 | P-031 | done | scanner, GHA/K8s/crontab extractors, SARIF/JSON/text reports, INN-02 engine-backed cross-parse, 4096-doc cap, CRON_TZ withholding, SC012/concurrencyPolicy; 46 unit + 27 integration scan tests; merged at `5250839` with follow-ups `d5cafdf`. The P-032/P-041b merges add the lint pass, core metadata/rules switch, CP013 peers/certifier and the real CLI Recheck; the trap repo reports exactly 22 shipped P0+P1 findings (6 errors, 10 warnings, 6 notes) and the clean control stays at 0 errors/warnings with one SC012 note |
 | P-032 | done (P-032D/P-041/P-033 items deferred) | CLI `lint` (text/JSON/SARIF, `--fail-on`/`--rules`/`--disable`, CK-14-1/2), CLI `scan` with the production engine Recheck and atomic `--output` (CK-15-1/2, T-16-012), full selftest (60 judge cases incl. explain/why, 20,000 differential, 200 witnesses, 20,260 checks), demo beats 0-5 (beat 5 scans the checkout; the embedded trap copy is P-032D); tests in `lint_cli.rs`, `scan_cli.rs`, `selftest_cli.rs`, `demo.rs`; docs/SELFTEST.md; merged (commits `c7cb2e0`/`da69d6e`/`7e2f8e6`/`a2da7e9`); after P-041b the trap repo reports the shipped P0+P1 total of 22 findings (6 errors, 10 warnings, 6 notes). Deferred: P-032D embedded trap repo/T-16-014, P-041 audit group (20 checks), P-033 hostile rows. See docs/DECISIONS.md and docs/GATES.md P-032 |
 | P-032D | queued | demo beat 5 trap repo from temp folder; T-16-014; beats 0-1 |
-| P-033 | queued | MOD-18 full driver, hostile rows, claims, support matrix, README claims |
+| P-033 | done in lane 30 (awaiting merge; P0 fixture wiring partially deferred) | MOD-18 driver in `crates/chronotary-core/tests/common` with the exact A-41 failure block, `judges.toml` and `CHRONOTARY_CASE`; `meta_edge_catalogue.rs` (T-18-001..007/010/011/147/148), `hostile.rs` (80 rows + EC-HOST-001..010, DM-14 ASCII), `props.rs` (T-18-100..124), `support_matrix.rs`, `readme_claims.rs` with `tests/claims.toml` (C-01..C-47) and `tests/tiers.toml`, `determinism.rs` (T-18-300..302); `selftest --hostile`; `docs/EDGE_CASES.md`, `docs/SUPPORT_MATRIX.md`, README G-1 block/sampling/claims. Shipped catalogue: 377 ids, 349 fixture rows, 138 doc-linked. Deferred P0 fixture rows: 527 ids listed in `docs/EDGE_CASES.md`; P-032D/T-16-014, P-041 audit and INN-04/P-035 items are not claimed. `docs-check --verify` pending in this lane |
 | P-034 | done | `xtask check-history`, `docs-check`/`--verify` markers, INN-08 `.github` dogfood; 34 xtask tests; merged `3b754f8`; `docs-check --verify`, `check-history`, `check-workflows` green. The final docs markers remain live as later prompts change the numbers |
 | P-035 | queued | freeze sweep, `test-all`, smell sweep, hostile-judge pass; G-08 |
 

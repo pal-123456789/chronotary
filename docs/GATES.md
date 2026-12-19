@@ -77,3 +77,23 @@ and the actual output is recorded here. A cut row removes its items from the gat
   `cargo clippy --workspace --all-targets --locked -- -D warnings`,
   `cargo fmt --all --check` and `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
   --locked` are green.
+
+## P-014 — Go robfig and Java Quartz harnesses
+
+- **When:** 2026-12-19 07:03 UTC. S3 commit `dd8660d`; the S4 commit adds this section.
+- **CK-17-2 (harness stage):** `robfig.exe < fixtures/oracle/queries/k8s.jsonl` (Go
+  1.27.4, robfig v3.0.1, 2026f `ZONEINFO` zip) wrote 2,000 answers plus the manifest in
+  about 2.1 s: 1,997 `ok`, 2 `parse_error` (`Q-k8s-000001` zone `0`; `Q-k8s-000002`
+  DOW 7), 1 `no_result` (`Q-k8s-000869`, `7 * 31 9 *`), 0 `crashed`. The witness
+  `Q-k8s-002000` (`0 0 */2 * 1`) is `2026-12-19T00:00:00Z`. The full
+  `agree + ruled = 100%` figure needs the S5 comparator (P-015) and the core k8s parser
+  (P-013); it is not computed at P-014. **Deferred per A-52 R-2 to P-015.**
+- **EC-QZ-079:** Quartz 2.5.2 on JDK 25.0.4 (tzdb 2026b), `0 0 9 15W,LW * ?` from
+  `2027-01-01T00:00:00Z`, n=24: 24 listed results, 23 of them in 2027, no
+  `2027-05-31T09:00:00Z`, 24th result `2028-01-14T09:00:00Z`. The jar loses 2027-05-31;
+  the second half of `weekday_forward_bug` stays. Query `Q-quartz-000004` and answer
+  `fixtures/oracle/answers/quartz-2.5.2.jsonl`.
+- **Java harness:** `java -Xmx256m -Xshare:off -cp quartz-2.5.2.jar
+  oracles/java/QuartzOracle.java < fixtures/oracle/queries/quartz.jsonl` wrote 2,500
+  answers plus the manifest in about 2.6 s: 2,392 `ok`, 108 `no_result`, 0
+  `parse_error`, 0 `crashed`.

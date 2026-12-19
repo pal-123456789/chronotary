@@ -1,0 +1,5 @@
+module chronotary.local/oracles/go
+
+go 1.27.4
+
+require github.com/robfig/cron/v3 v3.0.1

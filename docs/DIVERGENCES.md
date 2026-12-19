@@ -21,6 +21,15 @@ points here.
   in 2011, not the one the plan's §18.2 estimated. The `dst` grid is therefore 4,104 rows;
   `cargo xtask gen-queries --seed 20261218` prints 4,112 `dst` rows after the 4 EC extras
   and the 4 witness rows. The comparator asserts the manifest count, never the plan number.
+- **P-014 (Quartz jar, EC-QZ-079):** `quartz-2.5.2.jar` (SHA-256
+  `452e418739c0da1bff255f7c1343dd3a92e1fdd3ceb126b185939edae9922091`) with JDK 25.0.4
+  (tzdb 2026b) on `0 0 9 15W,LW * ?`, UTC, from `2027-01-01T00:00:00Z`, n=24 gives 23
+  firings in 2027 and no `2027-05-31T09:00:00Z`; the 24th is
+  `2028-01-14T09:00:00Z`. Query `Q-quartz-000004` (`ec:EC-QZ-079`) and the committed
+  answer are the evidence. The jar loses 2027-05-31, so the second half of
+  `weekday_forward_bug` stays (DIV-QZ-32). The Go harness used a 2026f zip built from
+  Python tzdata 2026.6; Go 1.27.4's own `lib/time` is 2026c. Quartz's JDK tzdb is 2026b;
+  the comparator skips DENY-list zones only when it differs.
 
 ## DIV-GHA-TAB — GitHub Actions TAB separator
 

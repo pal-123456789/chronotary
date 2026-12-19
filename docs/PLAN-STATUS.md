@@ -7,24 +7,22 @@ are in `main` and `docs/GATES.md`; "active" means an agent is working in a lane 
 "queued" means the committed order has not reached it yet; "human" means the plan makes
 it a human action.
 
-**Audit snapshot:** 2026-12-19 18:15 IST; `main` at `66210fb`; CI run `50489506017`
-is queued for the P-019 S4/S5 merge (the previous `9ec4b22` run `50487219882` was
-green). No gate is silently skipped. Merged rows: P-000, P-001, P-002, P-003, P-003B,
-P-004, P-004B, P-005/G-02, P-006, P-007, P-008/G-03, P-009, P-010, P-011, P-012,
-P-013, P-014, P-015, P-016 core, P-016S, P-016T (text/cross-parse and the engine/CLI
-remainder), P-017, P-018, P-019 S4/S5, P-019R, P-031 and P-034. P-034 merged at
-`3b754f8` (34 xtask tests, `docs-check --verify` OK, `check-history` OK, dogfood green).
-Q-2 b/c/d/e merged at `b0360f2` with follow-ups `70c7f65`/`0740400`: the fixture
-evidence/derivation/area/evidence-profile checks, the oracle dead-ruling,
+**Audit snapshot:** 2026-12-19 18:35 IST; `main` at `2511b60`; CI run for the P-019
+S6 merge is pending (the `66210fb` run `50489506017` and the `bebe136` run
+`50489814159` were green). No gate is silently skipped. Merged rows: P-000, P-001,
+P-002, P-003, P-003B, P-004, P-004B, P-005/G-02, P-006, P-007, P-008/G-03, P-009,
+P-010, P-011, P-012, P-013, P-014, P-015, P-016 core, P-016S, P-016T (text/cross-parse
+and the engine/CLI remainder), P-017, P-018, P-019 S4/S5/S6, P-019R, P-031 and P-034.
+P-034 merged at `3b754f8` (34 xtask tests, `docs-check --verify` OK, `check-history` OK,
+dogfood green). Q-2 b/c/d/e merged at `b0360f2` with follow-ups `70c7f65`/`0740400`:
+the fixture evidence/derivation/area/evidence-profile checks, the oracle dead-ruling,
 double-excuse and link checks, anti-law rows EC-DEC-029..031, and docs/SOUNDNESS.md;
 the docs-check markers are refreshed (15 markers; evidence_profile hand=158, spec=12,
-foreign=8, oracle=0, iana=0, property=0). P-019 S4/S5 merged at `66210fb` (core
-444+71, CLI 27+68, engine 4+7, oracle 22+5, scan 46+27, wasm 8, xtask 34; local fmt,
-clippy, check-deps and docs-check --verify green); S6/CQ-5 (rare/overlap/subset CLI
-and zoned eq/never wiring) is still active in lane 20, so CK-10-2's zoned CLI case
-still answers E101 until that lands. P-020 (lane 21) and P-030 (lane 22) are active
-with no commits yet. P-016T's wasm wiring and P-018's CK-17-3 remain recorded
-follow-ups.
+foreign=8, oracle=0, iana=0, property=0). P-019 S4/S5 merged at `66210fb`; S6 merged at
+`2511b60` (core 452+71, CLI 27+73, engine 4+10, oracle 22+5, scan 46+27, wasm 8, xtask
+34; local fmt, clippy, tests, check-deps and docs-check --verify green). P-020 (lane 21),
+P-030 (lane 22) and P-021 (lane 23) are active. P-019's remaining items are recorded in
+its row; P-016T's wasm wiring and P-018's CK-17-3 remain recorded follow-ups.
 
 ## Phase A and Q-1
 
@@ -63,7 +61,7 @@ follow-ups.
 | P-016T | done (wasm follow-up open) | text oracle + CrossParse + engine `ask`, CLI eq/never wiring, `--certify-trace`, `certified_from`, W010/E902, T-11-036/037 CLI; engine 4+7 and CLI 27+42; merged `f1c466d`. The wasm slice still uses the P-008 decider directly; `ask::explain` waits for P-021 |
 | P-017 | done | 163 transition rows, four control zones, 45 policy-cell cases; merged `db1c4d5` |
 | P-018 | done (CK-17-3 follow-up open) | occurrence engine S1-S5, next/prev/list/count CLI, count/anchored, core oracle differential and T-05-100 tests; 39/39 MOD-09 ids; CK-09-1/2/3 and CK-08-3 measured; core 432+57 and CLI 27+65; merged at `5e42585`. CK-17-3 (foreign-oracle next-list comparison with P-015) is the remaining follow-up |
-| P-019 | **S4/S5 merged; S6/CQ-5 active in lane 20** | S4 zoned decisions (Theorem 2, RD-aware scan, policy pairs) and S5 finite spans merged at `66210fb` (core 444+71; CK-10-3 proven via CLI, CK-10-2 zoned CLI still E101); S6 rare/overlap/subset CLI and CQ-5 wiring remain uncommitted in lane 20. CK-10/CQ-5 not claimed until that lands |
+| P-019 | done (deferred CQ-5 LintCtx and follow-ups) | S4 zoned Theorem 2 (RD-aware scan, policy pairs), S5 finite spans and S6 never/rare/overlap/subset plus the zoned CLI merged at `2511b60` (from `aebaa9c`/`d76c330`/`de707b0`); core 452+71, CLI 27+73, engine 4+10; CK-10-1/2/3 measured (CK-10-2 witness `2027-11-07T06:00:00Z`, CK-10-3 witness `1970-01-01T00:15:00Z`). Open: CQ-5 `LintCtx::for_schedule` (needs P-021/P-030's lint types), CK-10-4 benchmark (OD-08), local witness text still prints UTC, rare DST note absent, T-10-014 waits for ST-6, EC-DEC rows are P-032/P-033 |
 | P-019R | done | release.yml, macOS legs, checks, check-workflows/fixture-flips; merged `5fce821`; end-to-end release/SBOM deferred/not green |
 | P-019T | **human** | `v0.1.0-rc1` dry-run tag/push; must wait for the release workflow to be usable |
 | Q-2 a) | **queued** | wire EC-QZ/GHA/K8S/DST/OCC rows; P-032/P-033 must close |
@@ -74,7 +72,7 @@ follow-ups.
 | Q-2 f) | **active in lane 21** | P-020 translator (with INN-13 `synth.rs`) and the translate CLI |
 | Q-2 g) | **queued** | A-41 cronie-sim / parse-fuzz, only after P-020; record what is missing |
 | P-020 | **active in lane 21** | translator, translate CLI, INN-13 synth, INN-02 cross-parse; no commits yet |
-| P-021 | queued | explain/why, first lints CP003/004/011/012 |
+| P-021 | **active in lane 23** | explain/why, first lints CP003/004/011/012; no commits yet |
 
 ## Phase C
 

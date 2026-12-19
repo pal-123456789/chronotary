@@ -9,11 +9,12 @@ should come with a proof, a certified counterexample, or an honest "I cannot dec
 > the P-008/G-03 merge (`802774d`), the P-016S/P-017 merges (`47ec79d`, `db1c4d5`), the
 > P-019R release-workflow merge (`5fce821`), the P-009 wasm/site merge (`8558fa7`), the
 > P-031 scanner merge (`5250839`), the P-015 comparator merge (`7c949bd`), the
-> P-011/P-012/P-013/P-014/P-016/P-016T merges and the P-016 core TZ/DST merge
-> (`3f89141`), with P-019 onward and the P-016T wasm follow-up still open. The P-034
-> oracle/evidence markers are live; other checkpoint counts remain historical gate
-> records until the final judge path, screenshots, claim table and measured counts are
-> added at P-045a.
+> P-011/P-012/P-013/P-014/P-016/P-016T merges, the P-016 core TZ/DST merge
+> (`3f89141`) and the P-019 S4/S5/S6 merge (`2511b60`), with P-020/P-030/P-021 in
+> progress and the P-016T wasm, P-019 LintCtx and P-018 CK-17-3 follow-ups still open.
+> The P-034 oracle/evidence markers are live; other checkpoint counts remain historical
+> gate records until the final judge path, screenshots, claim table and measured counts
+> are added at P-045a.
 
 ## Run the tests
 
@@ -42,10 +43,11 @@ The seeded oracle-query set is regenerated with:
 cargo run --locked -p xtask -- gen-queries
 ```
 
-At the current checkpoint the measured test run is: 432 core, 57 core integration, 22 + 5
-oracle, 4 + 7 engine, 8 wasm, 46 scan unit + 27 scan integration, 14 xtask, 27 CLI unit and 65 CLI integration tests; the CLI driver
+At the current checkpoint the measured test run is: 452 core, 71 core integration, 22 + 5
+oracle, 4 + 10 engine, 8 wasm, 46 scan unit + 27 scan integration, 34 xtask, 27 CLI unit and 73 CLI integration tests; the CLI driver
 runs 167 parse fixture rows (106 in `parse.toml` and 61 in `quartz.toml`) and the P-008
-slice adds 8 decide rows (47 core decide tests and 16 CLI decide tests). The selftest is
+slice adds 8 decide rows (67 core decide tests and 21 CLI decide tests; the P-019 S6
+merge adds the never/rare/overlap/subset cases). The selftest is
 117/117 cases with 129 checks. The generated registry has 72 error codes and 12 warning
 codes. The P-012 query set adds 13,312 generated rows; its SplitMix64 vector is one of the
 four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
@@ -114,7 +116,15 @@ four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md
   never-again horizon, count/anchored) and `next`/`prev`/`list`/`count` CLI; core 432+57
   and CLI 27+65 tests; 39/39 MOD-09 ids; CK-09-1/2/3 and CK-08-3 measured; merged at
   `5e42585`. CK-17-3's foreign-oracle next-list comparison with P-015 is the remaining
-  follow-up; the P-019 zoned decider is next.
+  follow-up.
+- **P-019 S4/S5/S6 merged:** the zoned Theorem 2 decider with RD-aware scan, finite spans,
+  never/rare/overlap/subset decisions, `Pair<T>` policies, and the zoned CLI
+  (`eq`/`never`/`overlap`/`subset`/`rare`, `--strict`, `--fail-on-overlap`, IANA `--tz`);
+  core 452+71, CLI 27+73 and engine 4+10 tests; CK-10-1/2/3 measured (the CK-10-2 witness
+  is `2027-11-07T06:00:00Z`; CK-10-3's is `1970-01-01T00:15:00Z`); merged at `2511b60`
+  from `aebaa9c`/`d76c330`/`de707b0`. CK-10-4 waits for OD-08; the CQ-5 `LintCtx` item
+  waits for P-021/P-030; the local witness text display and the rare DST note remain
+  follow-ups; EC-DEC rows are P-032/P-033; T-10-014 waits for ST-6.
 - **P-016T merged:** the engine `ask` path, CLI `eq`/`never` routed through it,
   `--certify-trace`, `certified_from` (`text`/`ir`), W010/E902 and the T-11-036/037 CLI
   assertions; engine 4+7 and CLI 27+42 tests; merged at `f1c466d`. The wasm slice still

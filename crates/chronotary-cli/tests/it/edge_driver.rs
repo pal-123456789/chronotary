@@ -189,11 +189,14 @@ fn parse_file(text: &str, path: &Path) -> Result<Vec<LocatedCase>, String> {
         .ok_or_else(|| format!("{}: `case` must be an array of tables", path.display()))?;
     let mut rows = Vec::new();
     for raw in array {
-        let op = raw
+        let Some(op) = raw
             .as_table()
             .and_then(|table| table.get("op"))
             .and_then(toml::Value::as_str)
-            .ok_or_else(|| format!("{}: a case has no `op`", path.display()))?;
+        else {
+            // hostile.toml has its own schema and is driven by hostile.rs.
+            continue;
+        };
         if op != "parse" {
             continue;
         }
@@ -245,7 +248,9 @@ fn load_parse_rows() -> Result<Vec<LocatedCase>, String> {
     for entry in entries {
         let entry = entry.map_err(|error| format!("cannot read a fixture entry: {error}"))?;
         let path = entry.path();
-        if path.extension().and_then(|extension| extension.to_str()) == Some("toml") {
+        if path.extension().and_then(|extension| extension.to_str()) == Some("toml")
+            && path.file_name().and_then(|name| name.to_str()) != Some("judges.toml")
+        {
             files.push(path);
         }
     }

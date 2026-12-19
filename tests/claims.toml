@@ -1,0 +1,462 @@
+# tests/claims.toml: every README claim C-01..C-47, its tier, whether it is
+# shipped in this build, and the exact Rust fn names its Tests column binds.
+# The claims test (readme_claims.rs) rejects a range, a wildcard, a missing
+# fn, an #[ignore]d fn, and a marker for an unshipped claim.
+
+[[claim]]
+id = "C-01"
+tier = "P0"
+shipped = true
+tests = [
+    "t_07_031_dayset_membership_is_periodic_over_the_cycle",
+    "t_10_007_div15_equals_the_explicit_list",
+    "t_10_011_never_fires_for_february_thirtieth",
+    "t_10_016_fixed_offset_0545_has_no_common_minute_zero",
+    "t_10_017_subset_monday_is_inside_weekdays",
+]
+
+[[claim]]
+id = "C-02"
+tier = "P0"
+shipped = true
+tests = [
+    "t_10_001_cronie_wildcard_vs_fixed_differs_at_the_fold",
+    "t_10_026_a_lying_certifier_turns_a_witness_into_e900",
+    "t_11_003_fixed_cronie_job_skips_the_second_fold_occurrence",
+    "t_11_004_wildcard_cronie_job_runs_at_both_fold_occurrences",
+    "t_18_107_eq_witness_is_in_exactly_one_fire_set",
+]
+
+[[claim]]
+id = "C-03"
+tier = "P0"
+shipped = true
+tests = [
+    "t_16_008_eq_json_has_the_decide_v1_shape_and_witness_fields",
+    "t_10_007_div15_equals_the_explicit_list",
+    "t_10_019_year_set_differs_from_unbounded_at_2028",
+    "t_10_028_guard_failure_downgrades_to_the_checked_window",
+    "t_10_021_gha_fold_cell_makes_the_answer_runtime_dependent",
+]
+
+[[claim]]
+id = "C-04"
+tier = "P0"
+shipped = true
+tests = [
+    "t_01_063_parse_never_panics",
+    "t_01_074_parse_errors_have_nonempty_spans",
+    "t_18_020_hostile_row_01_empty_input_is_refused",
+    "t_18_100_parse_never_panics_for_arbitrary_bytes",
+]
+
+[[claim]]
+id = "C-05"
+tier = "P0"
+shipped = true
+tests = [
+    "t_08_010_new_york_gap_honours_each_gap_policy",
+    "t_08_022_cronie_fixed_fold_fires_first_only",
+    "t_08_030_gha_timezone_fold_is_runtime_dependent",
+    "t_08_053_gha_timezone_gap_fires_at_the_transition",
+    "t_10_021_gha_fold_cell_makes_the_answer_runtime_dependent",
+]
+
+[[claim]]
+id = "C-06"
+tier = "P0"
+shipped = true
+tests = [
+    "t_09_002_next_leap_day_is_2028",
+    "t_09_003_next_leap_day_skips_the_non_leap_2100",
+    "t_09_006_quartz_second_sunday_gap_is_a_horizon_proof",
+]
+
+[[claim]]
+id = "C-07"
+tier = "P0"
+shipped = true
+tests = [
+    "t_10_021_gha_fold_cell_makes_the_answer_runtime_dependent",
+    "t_08_030_gha_timezone_fold_is_runtime_dependent",
+]
+
+[[claim]]
+id = "C-08"
+tier = "P0"
+shipped = true
+tests = [
+    "t_11_031_oracle_depends_on_no_core_or_timezone_library",
+    "t_00_002_version_json_reports_matching_tzdata_versions",
+]
+
+[[claim]]
+id = "C-09"
+tier = "P0"
+shipped = true
+tests = [
+    "t_12_030_every_vixie_translation_is_proved_or_refused_with_a_witness",
+    "t_18_112_translate_ok_is_proved_equal",
+]
+
+[[claim]]
+id = "C-10"
+tier = "P0"
+shipped = true
+tests = [
+    "t_02_016_new_pair_is_different",
+    "t_10_001_cronie_wildcard_vs_fixed_differs_at_the_fold",
+    "t_08_021_cronie_wildcard_fold_fires_both_occurrences",
+    "t_08_022_cronie_fixed_fold_fires_first_only",
+]
+
+[[claim]]
+id = "C-11"
+tier = "P0"
+shipped = true
+tests = [
+    "t_03_003_list_of_days_is_or",
+    "t_03_004_star_step_sets_and",
+    "t_03_007_star_not_first_is_or",
+    "t_03_008_star_first_is_and",
+    "t_03_062_vixie_dom_dow_matches_cronsim_and_croniter",
+]
+
+[[claim]]
+id = "C-12"
+tier = "P0"
+shipped = true
+tests = [
+    "t_17_001_robfig_and_cronsim_disagree_on_star_step_monday",
+    "t_10_009_vixie_and_k8s_disagree_on_the_first_odd_saturday",
+]
+
+[[claim]]
+id = "C-13"
+tier = "P0"
+shipped = true
+tests = [
+    "t_08_030_gha_timezone_fold_is_runtime_dependent",
+    "t_08_053_gha_timezone_gap_fires_at_the_transition",
+]
+
+[[claim]]
+id = "C-14"
+tier = "P0"
+shipped = true
+tests = [
+    "t_05_001_literal_99_is_e010",
+    "t_05_007_range_step_over_limit_is_e042",
+    "t_05_014_question_in_dom_list_is_e043",
+    "t_05_017_l_after_dow_range_is_e044",
+    "t_05_023_dom_reverse_range_ending_zero_is_e010",
+]
+
+[[claim]]
+id = "C-15"
+tier = "STRETCH ST-3"
+shipped = false
+tests = ["t_06_003_aws_weekday_numbering_is_refused_until_st3"]
+
+[[claim]]
+id = "C-16"
+tier = "STRETCH ST-3 + ST-7"
+shipped = false
+tests = ["t_06_050_aws_and_systemd_fall_back_difference_until_shipped"]
+
+[[claim]]
+id = "C-17"
+tier = "P0"
+shipped = true
+tests = [
+    "t_10_013_thirteenth_or_friday_is_not_rare",
+    "t_14_044_cp028_reports_64_days_for_friday_the_thirteenth",
+]
+
+[[claim]]
+id = "C-18"
+tier = "P0"
+shipped = true
+tests = [
+    "t_13_010_k8s_gap_trace_reports_the_skipped_run",
+    "t_13_011_cronie_fixed_fold_job_runs_first_pass_only",
+    "t_13_012_day_rule_or_fires_on_a_friday",
+    "t_13_013_gha_fold_is_runtime_dependent",
+]
+
+[[claim]]
+id = "C-19"
+tier = "P0"
+shipped = true
+tests = [
+    "t_14_031_registry_has_unique_ids_and_metadata",
+    "t_14_030_every_registered_rule_has_a_firing_fixture_and_silence_matrix",
+]
+
+[[claim]]
+id = "C-20"
+tier = "P0"
+shipped = true
+tests = [
+    "t_14_007_cp007_fires_below_five_minutes_and_is_silent_at_five",
+    "t_14_047_cp007_reports_the_pair_at_0910_and_0912",
+]
+
+[[claim]]
+id = "C-21"
+tier = "P0"
+shipped = true
+tests = ["t_15_030_sarif_has_one_run_and_all_required_fields"]
+
+[[claim]]
+id = "C-22"
+tier = "P0"
+shipped = true
+tests = [
+    "t_15_005_alias_bomb_is_sc005_within_budget",
+    "t_15_006_nested_brackets_are_sc005_on_a_small_stack",
+    "t_15_017_symlinks_are_not_followed",
+    "t_15_019_ansi_in_cron_value_is_escaped_in_all_reports",
+    "t_15_033_random_yaml_text_never_panics",
+]
+
+[[claim]]
+id = "C-23"
+tier = "P0"
+shipped = true
+tests = [
+    "t_16_015_version_line_names_tzdata_and_pinned_versions",
+]
+
+[[claim]]
+id = "C-24"
+tier = "P0"
+shipped = true
+tests = [
+    "t_18_001_meta_test_catalogue_is_bidirectional",
+    "t_18_002_documented_id_without_fixture_fails_naming_the_id",
+    "t_18_003_fixture_id_not_in_catalogue_fails",
+]
+
+[[claim]]
+id = "C-25"
+tier = "P0"
+shipped = true
+tests = ["t_18_010_support_matrix_cells_are_never_blank"]
+
+[[claim]]
+id = "C-26"
+tier = "P1"
+shipped = true
+tests = ["t_19_007_wasm_decide_matches_the_cli_eq_json_byte_for_byte"]
+
+[[claim]]
+id = "C-27"
+tier = "P0"
+shipped = true
+tests = ["t_20_003_stale_marker_value_is_detected_by_the_diff"]
+
+[[claim]]
+id = "C-28"
+tier = "STRETCH ST-8"
+shipped = false
+tests = ["t_22_001_lsp_diagnostics_until_st8"]
+
+[[claim]]
+id = "C-29"
+tier = "P1 (INN-03)"
+shipped = false
+tests = [
+    "t_11_040_audit_recomputes_eq_subset_overlap_never_rare",
+    "t_11_041_audit_disagreement_exits_seven",
+    "t_16_100_audit_flag_prints_the_audited_line",
+    "t_16_125_audit_eq_first_monday_prints_equal",
+    "t_18_150_audit_selftest_group",
+]
+
+[[claim]]
+id = "C-30"
+tier = "P1 (INN-02)"
+shipped = true
+tests = [
+    "t_11_033_text_parser_hand_table_matches_the_research_tables",
+    "t_11_034_bridge_and_text_agree_on_generated_schedules",
+    "t_11_035_accepted_parse_fixture_rows_cross_parse_to_agree",
+    "t_11_039_text_parser_source_has_no_forbidden_words",
+]
+
+[[claim]]
+id = "C-31"
+tier = "P1 (INN-04)"
+shipped = false
+tests = [
+    "t_18_130_small_scope_field_strings_never_panic",
+    "t_18_132_small_scope_refusals_have_carets",
+    "t_18_133_day_rule_combinations_match_oracle",
+    "t_18_134_equal_day_set_census",
+    "t_18_136_small_scope_runs_through_full_run",
+]
+
+[[claim]]
+id = "C-32"
+tier = "P1 (INN-05)"
+shipped = true
+tests = [
+    "t_18_140_missing_evidence_fails_loading_naming_the_id",
+    "t_18_141_hand_derivation_with_transcript_phrase_fails_lint",
+    "t_18_142_hand_row_contradicted_by_oracle_fails_triangulation",
+    "t_18_143_area_with_five_hand_rows_fails_area_floor",
+    "t_18_144_evidence_profile_counts_every_row_and_cross_graded_hand_rows",
+]
+
+[[claim]]
+id = "C-33"
+tier = "P1 (INN-06)"
+shipped = true
+tests = [
+    "t_17_024_dead_ruling_fails_the_comparator",
+    "t_17_025_one_mismatch_is_excused_by_exactly_one_ruling",
+    "t_17_026_broken_link_fails_the_link_check",
+    "t_17_027_runtime_dependent_ruling_requires_rd_policy_row",
+    "t_20_009_agreement_markers_are_computed_from_committed_answers",
+]
+
+[[claim]]
+id = "C-34"
+tier = "P1 (INN-07)"
+shipped = false
+tests = [
+    "t_20_014_live_playground_build_commit_footer",
+    "t_20_015_pages_deploys_only_from_green_ci",
+    "t_20_016_deploy_smoke_served_wasm_hash",
+    "t_20_019_pages_needs_gate_and_version_tags_are_enforced",
+]
+
+[[claim]]
+id = "C-35"
+tier = "P1 (INN-07)"
+shipped = false
+tests = [
+    "t_20_008_release_checksums_and_attestation",
+    "t_20_021_publish_job_attests_with_minimal_permissions",
+]
+
+[[claim]]
+id = "C-36"
+tier = "P1 (INN-09)"
+shipped = true
+tests = [
+    "t_18_125_anti_law_am01_vixie_star_rule_must_differ",
+    "t_18_126_anti_law_am02_cronie_wildcard_fold_must_differ",
+    "t_18_127_anti_law_am03_quartz_vixie_paste_trap_must_differ",
+]
+
+[[claim]]
+id = "C-37"
+tier = "P2-1 (INN-10)"
+shipped = false
+tests = [
+    "t_13_040_replay_shows_four_runtimes_side_by_side",
+    "t_13_041_replay_cites_policy_rows",
+    "t_13_042_replay_certifies_first_divergence",
+    "t_13_044_replay_no_affected_runs",
+    "t_16_106_replay_cli_json",
+]
+
+[[claim]]
+id = "C-38"
+tier = "P2-2 (INN-11)"
+shipped = false
+tests = [
+    "t_12_040_diff_exact_set",
+    "t_12_041_diff_time_not_product",
+    "t_12_042_diff_writes_cron_lines",
+    "t_12_045_diff_zoned_refused",
+    "t_12_046_diff_cli_text",
+]
+
+[[claim]]
+id = "C-39"
+tier = "P2-3 (INN-12)"
+shipped = false
+tests = [
+    "t_21_005_readme_commands_run",
+    "t_21_006_readme_exit_codes",
+    "t_21_007_readme_contains_blocks",
+    "t_21_008_readme_annotations",
+]
+
+[[claim]]
+id = "C-40"
+tier = "P0"
+shipped = true
+tests = [
+    "t_17_027_runtime_dependent_ruling_requires_rd_policy_row",
+    "t_20_003_stale_marker_value_is_detected_by_the_diff",
+    "t_20_009_agreement_markers_are_computed_from_committed_answers",
+    "t_17_037_printed_witnesses_equal_committed_foreign_answers",
+]
+
+[[claim]]
+id = "C-41"
+tier = "P1 (A-40)"
+shipped = true
+tests = [
+    "t_08_062_lord_howe_is_a_robfig_odd_change",
+    "t_08_064_nuuk_is_a_quartz_midnight_gap",
+    "t_08_066_ordinary_changes_have_no_w011",
+    "t_08_068_strict_turns_w011_into_e205",
+]
+
+[[claim]]
+id = "C-42"
+tier = "P1 (A-41)"
+shipped = false
+tests = [
+    "t_17_030_cronie_simulated_clock_agrees",
+    "t_17_032_foreign_parse_fuzz_total",
+    "t_03_075_cronie_parse_cross_check",
+    "t_08_071_cronie_two_and_three_warns_w012",
+    "t_17_037_printed_witnesses_equal_committed_foreign_answers",
+]
+
+[[claim]]
+id = "C-43"
+tier = "P1 (A-41)"
+shipped = false
+tests = ["t_20_027_coverage_and_mutation_score_markers"]
+
+[[claim]]
+id = "C-44"
+tier = "P0"
+shipped = true
+tests = [
+    "t_05_103_name_range_step_is_e045_with_numeric_hint",
+    "t_05_104_name_single_step_is_e045_with_numeric_hint",
+    "t_05_105_month_name_step_is_e045_with_numeric_hint",
+    "t_04_078_robfig_weekday_name_range_with_step",
+]
+
+[[claim]]
+id = "C-45"
+tier = "P0"
+shipped = true
+tests = [
+    "t_12_049_translate_first_monday_to_vixie_prints_star_and_note",
+    "t_12_050_translate_first_monday_to_k8s_refuses_with_three_dates",
+    "t_12_055_translate_kolkata_split_times_to_k8s_refuses_with_instants",
+    "t_12_056_target_atoms_are_always_found",
+    "t_12_057_no_line_dates_match_the_oracle_fire_set",
+]
+
+[[claim]]
+id = "C-46"
+tier = "P1 (A-47)"
+shipped = true
+tests = ["t_12_010_translate_new_york_to_utc_refuses_at_the_dst_change"]
+
+[[claim]]
+id = "C-47"
+tier = "P0"
+shipped = true
+tests = ["t_10_006_zoned_kathmandu_differs_from_1970_at_0015z"]

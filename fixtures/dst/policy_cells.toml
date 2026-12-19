@@ -1,0 +1,726 @@
+# The shipped DST policy rows and the resolve() outcomes of their cells.
+#
+# The [[row]] entries are the literal cells of the shipped runtime rows
+# (MOD-08 18.5); the [[case]] entries record one wall time, its zone, its
+# cronie job class and the exact Resolved value that the cell must produce.
+# Every expected value is derived from the cited tzdata offsets and the cited
+# policy cell, never from running Chronotary.
+version = "2026f"
+
+[[row]]
+id = "utc"
+runtime = "gha"
+gap_small = "none"
+gap_wildcard = "none"
+gap_large = "none"
+fold = "none"
+fold_large = "none"
+citations = ["CIT-GHA-02", "CIT-AWS-02"]
+evidence = "spec"
+derivation = "Fixed zones have no gaps or folds, so every cell is uncited (None): R-05 D-05-13 and the policy table in MOD-08 18.5."
+source = "R-05-D-05-13"
+
+[[row]]
+id = "cronie.sys"
+runtime = "cronie"
+gap_small = "at_transition"
+gap_wildcard = "skip"
+gap_large = "skip"
+threshold_minutes = 179
+fold = "first_fixed_both_wildcard"
+fold_large = "both"
+fold_threshold_minutes = 182
+citations = ["CIT-CRONIE-03", "CIT-CRONIE-04"]
+evidence = "spec"
+derivation = "cronie catches up a fixed job at T for a 6..180 minute forward jump (CIT-CRONIE-03); timeDiff = G + 1 > 180 is large, so G = 180 is large and the largest small G is 179. A wildcard job is not caught up. On a backward jump below 3 h a fixed job fires first and a wildcard job both (CIT-CRONIE-04); 182 minutes is the large-fold threshold from the policy table (MOD-08 18.5)."
+source = "CIT-CRONIE-03"
+
+[[row]]
+id = "cronie.tz"
+runtime = "cronie"
+gap_small = "skip"
+gap_wildcard = "none"
+gap_large = "skip"
+fold = "both"
+fold_large = "none"
+citations = ["CIT-CRONIE-05"]
+evidence = "spec"
+derivation = "A cronie job in its own CRON_TZ zone uses WALL_MATCH: gap Skip, fold Both (CIT-CRONIE-05; MOD-08 18.5)."
+source = "CIT-CRONIE-05"
+
+[[row]]
+id = "k8s"
+runtime = "k8s"
+gap_small = "skip"
+gap_wildcard = "none"
+gap_large = "skip"
+fold = "both"
+fold_large = "none"
+citations = ["CIT-ROBFIG-06"]
+evidence = "spec"
+derivation = "robfig skips a nonexistent wall time and fires both occurrences of a repeated one (CIT-ROBFIG-06; MOD-08 18.5)."
+source = "CIT-ROBFIG-06"
+
+[[row]]
+id = "gha-tz"
+runtime = "gha"
+gap_small = "at_transition"
+gap_wildcard = "none"
+gap_large = "at_transition"
+fold = "none"
+fold_large = "none"
+citations = ["CIT-GHA-05"]
+evidence = "spec"
+derivation = "GitHub Actions advances a skipped schedule to the next valid time, the transition instant (CIT-GHA-05); the fold is undocumented, so both fold cells are None (MOD-08 18.5)."
+source = "CIT-GHA-05"
+
+[[row]]
+id = "quartz"
+runtime = "quartz"
+gap_small = "skip"
+gap_wildcard = "none"
+gap_large = "skip"
+fold = "second"
+fold_large = "none"
+citations = ["CIT-QUARTZ-10"]
+evidence = "spec"
+derivation = "Quartz skips a nonexistent wall time and fires the second occurrence of a repeated one (CIT-QUARTZ-10; MOD-08 18.5)."
+source = "CIT-QUARTZ-10"
+
+[[case]]
+id = "P017-001"
+row = "utc"
+zone = "UTC"
+wall = "2026-06-01T12:00:00"
+class = "fixed"
+cell = "normal"
+result = "one"
+instants = ["2026-06-01T12:00:00Z"]
+note = ""
+evidence = "hand"
+source = "R-05-D-05-13"
+derivation = "UTC offset is +00:00, so 12:00:00 - 0 = 2026-06-01T12:00:00Z."
+
+[[case]]
+id = "P017-002"
+row = "utc"
+zone = "+05:30"
+wall = "2026-06-01T12:00:00"
+class = "fixed"
+cell = "normal"
+result = "one"
+instants = ["2026-06-01T06:30:00Z"]
+note = ""
+evidence = "hand"
+source = "R-05-D-05-13"
+derivation = "Fixed offset +05:30 = 19800 s; 2026-06-01T12:00:00 - 5 h 30 min = 2026-06-01T06:30:00Z."
+
+[[case]]
+id = "P017-003"
+row = "utc"
+zone = "America/New_York"
+wall = "2026-06-01T12:00:00"
+class = "fixed"
+cell = "normal"
+result = "one"
+instants = ["2026-06-01T16:00:00Z"]
+note = ""
+evidence = "iana"
+source = "R-05-2.6.2"
+derivation = "New York is EDT (-04:00) between the 2026-03-08 gap and the 2026-11-01 fold (R-05 2.6.2), so 12:00 + 4 h = 16:00Z."
+
+[[case]]
+id = "P017-004"
+row = "utc"
+zone = "America/New_York"
+wall = "2026-03-08T02:30:00"
+class = "fixed"
+cell = "gap_small"
+result = "runtime_dependent"
+instants = []
+note = ""
+reason_contains = "utc does not document"
+evidence = "spec"
+source = "MOD-08-18.4-note3"
+derivation = "The utc row has gap_small None (MOD-08 18.5); a None cell resolves RuntimeDependent, never a default (MOD-08 3.4 note 3)."
+
+[[case]]
+id = "P017-005"
+row = "utc"
+zone = "America/New_York"
+wall = "2026-11-01T01:30:00"
+class = "fixed"
+cell = "fold_small"
+result = "runtime_dependent"
+instants = []
+note = ""
+reason_contains = "utc does not document"
+evidence = "spec"
+source = "MOD-08-18.4-note3"
+derivation = "The utc row has fold None (MOD-08 18.5); a None cell resolves RuntimeDependent (MOD-08 3.4 note 3)."
+
+[[case]]
+id = "P017-006"
+row = "cronie.sys"
+zone = "America/New_York"
+wall = "2026-03-08T02:30:00"
+class = "fixed"
+cell = "gap_small"
+result = "one"
+instants = ["2026-03-08T07:00:00Z"]
+note = "at_transition"
+evidence = "hand"
+source = "MOD-08-18.4-X1"
+derivation = "Gap T = 2026-03-08T07:00Z, -05:00 -> -04:00, G = 60 <= 179, gap_small = AtTransition, so the fixed job fires at T = 07:00Z (X1)."
+
+[[case]]
+id = "P017-007"
+row = "cronie.sys"
+zone = "America/New_York"
+wall = "2026-03-08T02:30:00"
+class = "wildcard"
+cell = "gap_wildcard"
+result = "none"
+instants = []
+note = ""
+evidence = "hand"
+source = "MOD-08-18.4-X2"
+derivation = "Same gap as P017-006; the wildcard cell overrides gap_small with gap_wildcard = Skip, so the skipped 02:30 has no firing (X2)."
+
+[[case]]
+id = "P017-008"
+row = "cronie.sys"
+zone = "America/New_York"
+wall = "2026-03-08T02:00:00"
+class = "fixed"
+cell = "gap_small"
+result = "one"
+instants = ["2026-03-08T07:00:00Z"]
+note = "at_transition"
+evidence = "hand"
+source = "MOD-08-18.4-X1"
+derivation = "02:00 is the first skipped wall minute of the [02:00, 03:00) gap; AtTransition places it at T = 2026-03-08T07:00Z, the same instant as 02:30 (dedup is the caller's job)."
+
+[[case]]
+id = "P017-009"
+row = "cronie.sys"
+zone = "Pacific/Apia"
+wall = "2011-12-30T12:00:00"
+class = "fixed"
+cell = "gap_large"
+result = "none"
+instants = []
+note = ""
+evidence = "iana"
+source = "R-05-2.6.3"
+derivation = "Apia gap T = 2011-12-30T10:00Z, -10:00 -> +14:00 (R-05 2.6.3), G = 1440 > 179, gap_large = Skip, so the skipped local Dec 30 has no firing (X14)."
+
+[[case]]
+id = "P017-010"
+row = "cronie.sys"
+zone = "Antarctica/Casey"
+wall = "2018-10-07T05:00:00"
+class = "fixed"
+cell = "gap_large"
+result = "none"
+instants = []
+note = ""
+evidence = "iana"
+source = "tzdata-2026f-antarctica"
+derivation = "Casey gap T = 2018-10-06T20:00Z, +08:00 -> +11:00, G = 180 > 179, so G = 180 is large and gap_large = Skip (timeDiff = G + 1 > 180; CIT-CRONIE-03)."
+
+[[case]]
+id = "P017-011"
+row = "cronie.sys"
+zone = "Antarctica/Troll"
+wall = "2026-03-29T02:30:00"
+class = "fixed"
+cell = "gap_small"
+result = "one"
+instants = ["2026-03-29T01:00:00Z"]
+note = "at_transition"
+evidence = "iana"
+source = "R-05-2.6.2"
+derivation = "Troll gap T = 2026-03-29T01:00Z, +00:00 -> +02:00, G = 120 <= 179, gap_small = AtTransition -> 01:00Z (X13)."
+
+[[case]]
+id = "P017-012"
+row = "cronie.sys"
+zone = "America/New_York"
+wall = "2026-11-01T01:30:00"
+class = "fixed"
+cell = "fold_small"
+result = "one"
+instants = ["2026-11-01T05:30:00Z"]
+note = "fold_first"
+evidence = "hand"
+source = "MOD-08-18.4-X6"
+derivation = "Fold T = 2026-11-01T06:00Z, -04:00 -> -05:00, O = 60 < 182, FirstFixedBothWildcard with Fixed -> First, w - o0 = 01:30 + 4 h = 05:30Z (X6)."
+
+[[case]]
+id = "P017-013"
+row = "cronie.sys"
+zone = "America/New_York"
+wall = "2026-11-01T01:30:00"
+class = "wildcard"
+cell = "fold_small"
+result = "two"
+instants = ["2026-11-01T05:30:00Z", "2026-11-01T06:30:00Z"]
+note = ""
+evidence = "hand"
+source = "MOD-08-18.4-X7"
+derivation = "Same fold as P017-012; Wildcard -> Both, first w - o0 = 05:30Z and second w - o1 = 06:30Z (X7)."
+
+[[case]]
+id = "P017-014"
+row = "cronie.sys"
+zone = "Antarctica/Vostok"
+wall = "1994-01-31T19:00:00"
+class = "fixed"
+cell = "fold_large"
+result = "runtime_dependent"
+instants = []
+note = ""
+reason_contains = "isdst flip"
+evidence = "iana"
+source = "tzdata-2026f-antarctica"
+derivation = "Vostok fold T = 1994-01-31T17:00Z, +07:00 -> +00:00, O = 420 >= 182 would be fold_large = Both, but both sides are standard (isdst 0), so the isdst-only rule wins and cronie returns RuntimeDependent (MOD-08 18.3 D.1)."
+
+[[case]]
+id = "P017-015"
+row = "cronie.sys"
+zone = "Antarctica/Vostok"
+wall = "1994-01-31T19:00:00"
+class = "wildcard"
+cell = "fold_large"
+result = "runtime_dependent"
+instants = []
+note = ""
+reason_contains = "isdst flip"
+evidence = "iana"
+source = "tzdata-2026f-antarctica"
+derivation = "Same Vostok fold as P017-014; the isdst-only check runs before the fold cell for every job class, so Wildcard is RuntimeDependent too."
+
+[[case]]
+id = "P017-016"
+row = "cronie.sys"
+zone = "Asia/Pyongyang"
+wall = "2015-08-14T23:45:00"
+class = "fixed"
+cell = "fold_small"
+result = "runtime_dependent"
+instants = []
+note = ""
+reason_contains = "isdst flip"
+evidence = "iana"
+source = "MOD-08-18.4-X17"
+derivation = "Pyongyang T = 2015-08-14T15:00Z, +09:00 -> +08:30 (fold [23:30, 24:00) local), and both sides are standard; the offset change without an isdst flip is RuntimeDependent for cronie (X17)."
+
+[[case]]
+id = "P017-017"
+row = "cronie.sys"
+zone = "Africa/Casablanca"
+wall = "2026-09-20T01:30:00"
+class = "fixed"
+cell = "fold_small"
+result = "one"
+instants = ["2026-09-20T00:30:00Z"]
+note = "fold_first"
+evidence = "iana"
+source = "jiff-tzdb-2026f-casablanca"
+derivation = "The bundled jiff-tzdb 2026f TZif marks +01:00 (from 2026-03-22) isdst=1 and +00:00 (from 2026-09-20T01:00Z) isdst=0, so the isdst flag flips; cronie applies fold_small with O = 60 < 182 and Fixed -> First, w - o0 = 01:30 - 1 h = 00:30Z."
+
+[[case]]
+id = "P017-018"
+row = "cronie.tz"
+zone = "America/New_York"
+wall = "2026-03-08T02:30:00"
+class = "fixed"
+cell = "gap_small"
+result = "none"
+instants = []
+note = ""
+evidence = "hand"
+source = "CIT-CRONIE-05"
+derivation = "cronie.tz gap_small = Skip (CIT-CRONIE-05); the skipped 02:30 has no firing."
+
+[[case]]
+id = "P017-019"
+row = "cronie.tz"
+zone = "America/New_York"
+wall = "2026-03-08T02:30:00"
+class = "wildcard"
+cell = "gap_wildcard"
+result = "none"
+instants = []
+note = ""
+evidence = "hand"
+source = "CIT-CRONIE-05"
+derivation = "cronie.tz has gap_wildcard None, so the wildcard class uses gap_small = Skip; G = 60 > 0, no firing."
+
+[[case]]
+id = "P017-020"
+row = "cronie.tz"
+zone = "Pacific/Apia"
+wall = "2011-12-30T12:00:00"
+class = "fixed"
+cell = "gap_large"
+result = "none"
+instants = []
+note = ""
+evidence = "iana"
+source = "R-05-2.6.3"
+derivation = "Apia G = 1440 (R-05 2.6.3) and cronie.tz gap_large = Skip (CIT-CRONIE-05); no firing."
+
+[[case]]
+id = "P017-021"
+row = "cronie.tz"
+zone = "America/New_York"
+wall = "2026-11-01T01:30:00"
+class = "fixed"
+cell = "fold_small"
+result = "two"
+instants = ["2026-11-01T05:30:00Z", "2026-11-01T06:30:00Z"]
+note = ""
+evidence = "hand"
+source = "CIT-CRONIE-05"
+derivation = "cronie.tz fold = Both (CIT-CRONIE-05): w - o0 = 01:30 + 4 h = 05:30Z and w - o1 = 01:30 + 5 h = 06:30Z."
+
+[[case]]
+id = "P017-022"
+row = "cronie.tz"
+zone = "America/New_York"
+wall = "2026-11-01T01:30:00"
+class = "wildcard"
+cell = "fold_small"
+result = "two"
+instants = ["2026-11-01T05:30:00Z", "2026-11-01T06:30:00Z"]
+note = ""
+evidence = "hand"
+source = "CIT-CRONIE-05"
+derivation = "The cronie.tz fold is Both for fixed and wildcard alike (CIT-CRONIE-05), so 05:30Z and 06:30Z."
+
+[[case]]
+id = "P017-023"
+row = "k8s"
+zone = "America/New_York"
+wall = "2026-03-08T02:30:00"
+class = "fixed"
+cell = "gap_small"
+result = "none"
+instants = []
+note = ""
+evidence = "hand"
+source = "MOD-08-18.4-X3"
+derivation = "k8s gap = Skip (CIT-ROBFIG-06); the skipped 02:30 has no firing (X3)."
+
+[[case]]
+id = "P017-024"
+row = "k8s"
+zone = "America/New_York"
+wall = "2026-03-08T02:30:00"
+class = "wildcard"
+cell = "gap_wildcard"
+result = "none"
+instants = []
+note = ""
+evidence = "hand"
+source = "CIT-ROBFIG-06"
+derivation = "k8s has no wildcard override; gap_small = Skip applies to the wildcard class too, so no firing."
+
+[[case]]
+id = "P017-025"
+row = "k8s"
+zone = "Pacific/Apia"
+wall = "2011-12-30T12:00:00"
+class = "fixed"
+cell = "gap_large"
+result = "none"
+instants = []
+note = ""
+evidence = "iana"
+source = "R-05-2.6.3"
+derivation = "Apia G = 1440 (R-05 2.6.3) and the k8s gap_large cell is Skip (CIT-ROBFIG-06); no firing."
+
+[[case]]
+id = "P017-026"
+row = "k8s"
+zone = "America/New_York"
+wall = "2026-11-01T01:30:00"
+class = "fixed"
+cell = "fold_small"
+result = "two"
+instants = ["2026-11-01T05:30:00Z", "2026-11-01T06:30:00Z"]
+note = ""
+evidence = "hand"
+source = "MOD-08-18.4-X8"
+derivation = "k8s fold = Both (CIT-ROBFIG-06): w - o0 = 05:30Z and w - o1 = 06:30Z (X8)."
+
+[[case]]
+id = "P017-027"
+row = "k8s"
+zone = "America/New_York"
+wall = "2026-11-01T01:30:00"
+class = "wildcard"
+cell = "fold_small"
+result = "two"
+instants = ["2026-11-01T05:30:00Z", "2026-11-01T06:30:00Z"]
+note = ""
+evidence = "hand"
+source = "CIT-ROBFIG-06"
+derivation = "k8s fold = Both for the wildcard class as well, so 05:30Z and 06:30Z."
+
+[[case]]
+id = "P017-028"
+row = "k8s"
+zone = "Australia/Lord_Howe"
+wall = "2026-04-05T01:45:00"
+class = "fixed"
+cell = "fold_small"
+result = "two"
+instants = ["2026-04-04T14:45:00Z", "2026-04-04T15:15:00Z"]
+note = ""
+evidence = "iana"
+source = "MOD-08-18.4-X10"
+derivation = "Lord Howe fold T = 2026-04-04T15:00Z, +11:00 -> +10:30 (R-05 2.6.2); w - o0 = Apr 5 01:45 - 11 h = Apr 4 14:45Z, w - o1 = Apr 5 01:45 - 10 h 30 min = Apr 4 15:15Z (X10)."
+
+[[case]]
+id = "P017-029"
+row = "k8s"
+zone = "Africa/Casablanca"
+wall = "2026-09-20T01:30:00"
+class = "fixed"
+cell = "fold_small"
+result = "two"
+instants = ["2026-09-20T00:30:00Z", "2026-09-20T01:30:00Z"]
+note = ""
+evidence = "iana"
+source = "MOD-08-18.4-X15"
+derivation = "Casablanca fold T = 2026-09-20T01:00Z, +01:00 -> +00:00 (R-05 2.6.2); w - o0 = 01:30 - 1 h = 00:30Z and w - o1 = 01:30Z (X15)."
+
+[[case]]
+id = "P017-030"
+row = "k8s"
+zone = "America/Santiago"
+wall = "2026-09-06T00:30:00"
+class = "fixed"
+cell = "gap_small"
+result = "none"
+instants = []
+note = ""
+evidence = "iana"
+source = "R-05-2.6.2"
+derivation = "Santiago gap T = 2026-09-06T04:00Z, -04:00 -> -03:00, local gap [00:00, 01:00) (R-05 2.6.2); k8s skips the midnight wall time."
+
+[[case]]
+id = "P017-031"
+row = "k8s"
+zone = "Pacific/Chatham"
+wall = "2027-09-26T02:45:00"
+class = "fixed"
+cell = "gap_small"
+result = "none"
+instants = []
+note = ""
+evidence = "iana"
+source = "R-05-2.6.2"
+derivation = "Chatham gap T = 2027-09-25T14:00Z, +12:45 -> +13:45, local gap [02:45, 03:45) on Sep 26 (R-05 2.6.2); k8s skips 02:45."
+
+[[case]]
+id = "P017-032"
+row = "gha-tz"
+zone = "America/New_York"
+wall = "2026-03-08T02:30:00"
+class = "fixed"
+cell = "gap_small"
+result = "one"
+instants = ["2026-03-08T07:00:00Z"]
+note = "at_transition"
+evidence = "hand"
+source = "MOD-08-18.4-X4"
+derivation = "gha-tz gap = AtTransition (CIT-GHA-05; 'advance to the next valid time'), so the skipped 02:30 fires at the transition T = 2026-03-08T07:00Z (X4)."
+
+[[case]]
+id = "P017-033"
+row = "gha-tz"
+zone = "America/New_York"
+wall = "2026-03-08T02:30:00"
+class = "wildcard"
+cell = "gap_wildcard"
+result = "one"
+instants = ["2026-03-08T07:00:00Z"]
+note = "at_transition"
+evidence = "spec"
+source = "CIT-GHA-05"
+derivation = "gha-tz has gap_wildcard None, so the wildcard class uses gap_small = AtTransition -> T = 07:00Z."
+
+[[case]]
+id = "P017-034"
+row = "gha-tz"
+zone = "Pacific/Apia"
+wall = "2011-12-30T12:00:00"
+class = "fixed"
+cell = "gap_large"
+result = "one"
+instants = ["2011-12-30T10:00:00Z"]
+note = "at_transition"
+evidence = "iana"
+source = "R-05-2.6.3"
+derivation = "Apia gap T = 2011-12-30T10:00Z, -10:00 -> +14:00, G = 1440 (R-05 2.6.3); the gha-tz gap_large cell is AtTransition -> 10:00Z."
+
+[[case]]
+id = "P017-035"
+row = "gha-tz"
+zone = "Antarctica/Troll"
+wall = "2026-03-29T02:30:00"
+class = "fixed"
+cell = "gap_small"
+result = "one"
+instants = ["2026-03-29T01:00:00Z"]
+note = "at_transition"
+evidence = "iana"
+source = "R-05-2.6.2"
+derivation = "Troll gap T = 2026-03-29T01:00Z, G = 120 (R-05 2.6.2); gha-tz AtTransition -> 01:00Z."
+
+[[case]]
+id = "P017-036"
+row = "gha-tz"
+zone = "America/New_York"
+wall = "2026-11-01T01:30:00"
+class = "fixed"
+cell = "fold_small"
+result = "runtime_dependent"
+instants = []
+note = ""
+reason_contains = "gha-tz does not document"
+evidence = "spec"
+source = "MOD-08-18.4-X9"
+derivation = "gha-tz fold is None (CIT-GHA-05; GitHub documents no fold behaviour), so a repeated wall time is RuntimeDependent (X9)."
+
+[[case]]
+id = "P017-037"
+row = "gha-tz"
+zone = "America/New_York"
+wall = "2026-11-01T01:30:00"
+class = "wildcard"
+cell = "fold_small"
+result = "runtime_dependent"
+instants = []
+note = ""
+reason_contains = "gha-tz does not document"
+evidence = "spec"
+source = "CIT-GHA-05"
+derivation = "gha-tz has no fold cell for either class; the wildcard class is RuntimeDependent too."
+
+[[case]]
+id = "P017-038"
+row = "gha-tz"
+zone = "America/New_York"
+wall = "2027-11-07T01:30:00"
+class = "fixed"
+cell = "fold_small"
+result = "runtime_dependent"
+instants = []
+note = ""
+reason_contains = "gha-tz does not document"
+evidence = "spec"
+source = "CIT-GHA-05"
+derivation = "The 2027-11-07 fold at 06:00Z (R-05 2.6.2) is also undocumented by GitHub, so now = 2027 gives RuntimeDependent again."
+
+[[case]]
+id = "P017-039"
+row = "quartz"
+zone = "America/New_York"
+wall = "2026-03-08T02:30:00"
+class = "fixed"
+cell = "gap_small"
+result = "none"
+instants = []
+note = ""
+evidence = "hand"
+source = "CIT-QUARTZ-10"
+derivation = "Quartz gap = Skip (CIT-QUARTZ-10); the skipped 02:30 has no firing."
+
+[[case]]
+id = "P017-040"
+row = "quartz"
+zone = "America/New_York"
+wall = "2026-03-08T02:30:00"
+class = "wildcard"
+cell = "gap_wildcard"
+result = "none"
+instants = []
+note = ""
+evidence = "hand"
+source = "CIT-QUARTZ-10"
+derivation = "Quartz has gap_wildcard None, so the wildcard class uses gap_small = Skip; G = 60 > 0, no firing."
+
+[[case]]
+id = "P017-041"
+row = "quartz"
+zone = "Pacific/Apia"
+wall = "2011-12-30T12:00:00"
+class = "fixed"
+cell = "gap_large"
+result = "none"
+instants = []
+note = ""
+evidence = "iana"
+source = "R-05-2.6.3"
+derivation = "Apia G = 1440 (R-05 2.6.3) and the quartz gap_large cell is Skip (CIT-QUARTZ-10); no firing."
+
+[[case]]
+id = "P017-042"
+row = "quartz"
+zone = "America/New_York"
+wall = "2026-11-01T01:30:00"
+class = "fixed"
+cell = "fold_small"
+result = "one"
+instants = ["2026-11-01T06:30:00Z"]
+note = "fold_second"
+evidence = "hand"
+source = "MOD-08-18.4-EC-DST-031"
+derivation = "Quartz fold = Second (CIT-QUARTZ-10; measured on 2.5.2), so w - o1 = 01:30 + 5 h = 06:30Z only (EC-DST-031)."
+
+[[case]]
+id = "P017-043"
+row = "quartz"
+zone = "America/New_York"
+wall = "2026-11-01T01:30:00"
+class = "wildcard"
+cell = "fold_small"
+result = "one"
+instants = ["2026-11-01T06:30:00Z"]
+note = "fold_second"
+evidence = "hand"
+source = "CIT-QUARTZ-10"
+derivation = "The quartz fold cell is Second for the wildcard class too, so only 06:30Z."
+
+[[case]]
+id = "P017-044"
+row = "quartz"
+zone = "Australia/Lord_Howe"
+wall = "2026-04-05T01:45:00"
+class = "fixed"
+cell = "fold_small"
+result = "one"
+instants = ["2026-04-04T15:15:00Z"]
+note = "fold_second"
+evidence = "iana"
+source = "R-05-2.6.2"
+derivation = "Lord Howe fold T = 2026-04-04T15:00Z, +11:00 -> +10:30 (R-05 2.6.2); Quartz Second = w - o1 = Apr 5 01:45 - 10 h 30 min = Apr 4 15:15Z."
+
+[[case]]
+id = "P017-045"
+row = "quartz"
+zone = "Africa/Casablanca"
+wall = "2026-09-20T01:30:00"
+class = "fixed"
+cell = "fold_small"
+result = "one"
+instants = ["2026-09-20T01:30:00Z"]
+note = "fold_second"
+evidence = "iana"
+source = "R-05-2.6.2"
+derivation = "Casablanca fold T = 2026-09-20T01:00Z, +01:00 -> +00:00 (R-05 2.6.2); Quartz Second = w - o1 = 01:30 - 0 = 01:30Z."

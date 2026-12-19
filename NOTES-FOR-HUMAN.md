@@ -136,3 +136,26 @@ exercise First/Second and assert the STRETCH ids are absent.
 **Deferred.** CK-08-1/2/3 need the `next` command (the CLI has `parse` and `version`; all
 three exit 64). T-08-051/052, 058/059, 061..068 and 071..074 belong to later prompts;
 `missing_tests.py 08` reports 43/59.
+
+## P-015 (lane 10): cronsim 2.9 on the 24-hour Pacific/Apia gap (EC-ORX-008)
+
+Status: the P-015 comparator is green (mismatch 0 after rulings); this is a plan-wording
+finding, not a blocker. No answer or parser was changed to hide it.
+
+EC-ORX-008 says `0 12 * * *` on the skipped day 2011-12-30 has "no firing on the skipped
+day; agree". The committed cronsim answer `Q-dst-004108` is
+`2011-12-30T10:00:00Z`, `2011-12-30T22:00:00Z`, `2011-12-31T22:00:00Z`: the first is the
+transition instant (local 2011-12-31 00:00, the first existing minute after the 24-hour
+gap), the second is local 2011-12-31 12:00. The `cronie.sys` row skips gaps of 180
+minutes or more, so it has no firing at 10:00Z and its next firing is 22:00Z. cronsim 2.9
+runs a fixed job at the first existing minute after the gap regardless of gap length;
+R-06 §2.4 records that rule. Nine `dst` rows (Q-dst-004081, 004082, 004086, 004093,
+004094, 004098, 004102, 004103, 004108) are ruled `DIV-CRONSIM-04`. Smallest plan fix:
+amend EC-ORX-008 / T-17-008 to expect the cronsim transition instant, or state that the
+row is a ruled divergence for cronsim rather than agreement.
+
+Also: the comparator found uppercase `WED` refused with E020 by the vixie parser because
+the single-letter Quartz `W` check ran before the name reader. R-01 §2.2 makes names
+case-insensitive and EC-VIX-014 expects `MON-FRI` accepted. Fixed in a separate
+`fix(core/vixie)` commit with a `WED`/`WEDNESDAY` unit test; the 25 affected answer rows
+remain in the comparator evidence and now agree.

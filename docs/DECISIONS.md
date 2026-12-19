@@ -435,3 +435,27 @@ repository README measures its own via docs-check, R-6).
 - Deferred test ids: T-04-012/013 (P-016 S5), T-04-036/076 (P-016 E100 lookup),
   T-04-037..039/064..066 (P-016 `@every`), T-04-052/067/068 (P-018 next/count) and
   T-04-061 (robfig differential fixtures, P-014/P-015).
+
+### P-017 - DST truth table
+
+- `fixtures/dst/truth_table.jsonl` is transcribed from the R-05 §2.6.2 table
+  (tzdata 2026f; zic -b fat + zdump -v in research, independently re-derived with
+  CPython zoneinfo). It has 163 rows: 81 gap, 79 fold and 3 no-offset-change rows
+  for the 14 zones with 2024-2030 transitions. The 4 control zones of R-05 §2.6.2
+  are asserted empty by T-08-051. No value was produced by running Chronotary.
+- `fixtures/dst/policy_cells.toml` carries the six shipped policy rows and 45
+  resolve cases. Expected instants are `wall - o0`, `wall - o1` or the transition
+  `T`, with the offsets and the policy cell in each `derivation`.
+- The jiff-tzdb 2026f bundle is rearguard-form (positive DST for Dublin and
+  Casablanca) while R-05 §2.6 uses vanguard negative DST. Offsets agree; the isdst
+  bit differs at Casablanca 2026-09-20T01:00Z. Because the policy rule reads jiff
+  `is_dst`, `cronie.sys` fixed resolves to FoldFirst (00:30Z) there and case
+  P017-017 records that. The alternative (vanguard system tzdata, no flip, hence
+  RuntimeDependent) is raised in NOTES-FOR-HUMAN; production code is unchanged.
+- The `cronie.sys` fold-large cell (O >= 182, Both) is unreachable in tzdata
+  1970-2030: the only such fold, Vostok 1994-01-31T17:00Z, has standard time on
+  both sides, so the isdst-only rule returns RuntimeDependent first. The cell is
+  pinned by the row table and by unit tests at O = 181 and 182; the Vostok cases
+  (P017-014/015) assert RuntimeDependent.
+- New boundary unit tests in `tz/resolve.rs` pin cronie G = 179 / 180 and
+  O = 181 / 182 (A-52 Q-09). No production behaviour changed in P-017.

@@ -199,7 +199,7 @@ impl<'a, 'r> Zoned<'a, 'r> {
             return Ok(Ok(occurrence_at(instant, self.ctx, note.clone())?));
         }
         if horizon_hit {
-            Ok(Err(NoNextReason::SpanExhausted))
+            Ok(Err(NoNextReason::HorizonProof))
         } else {
             Ok(Err(self.days.empty_reason()))
         }

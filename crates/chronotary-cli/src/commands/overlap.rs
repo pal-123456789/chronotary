@@ -75,7 +75,7 @@ fn prepare(
             left,
             right: Some(right),
             anchor: None,
-            audit: false,
+            audit: args.audit,
             strict: common.strict,
         },
         from,
@@ -129,6 +129,7 @@ fn write_text(
     if certify_trace {
         write_trace(&outcome.trace, out);
     }
+    crate::audit_render::write_audit(outcome.audit.as_ref(), out);
 }
 
 fn write_witness(witness: &WitnessOut, zone: &chronotary_core::ZoneSpec, out: &mut dyn Write) {

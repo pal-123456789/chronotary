@@ -36,7 +36,7 @@ pub(crate) fn run(
         left: side_request(&args.expr, args.dialect, args.runtime, args.tz.as_deref()),
         right: None,
         anchor: None,
-        audit: false,
+        audit: args.audit,
         strict: common.strict,
     };
     let outcome = match ask_decide(&question, now, !common.no_certify) {
@@ -94,4 +94,5 @@ fn write_text(outcome: &DecideOut, certify_trace: bool, out: &mut dyn Write) {
     if certify_trace {
         write_trace(&outcome.trace, out);
     }
+    crate::audit_render::write_audit(outcome.audit.as_ref(), out);
 }

@@ -296,6 +296,7 @@ fn t_16_017_chronotary_now_matches_the_now_flag() {
 }
 
 /// The full selftest must print the judge groups and end with the contract OK line.
+/// T-16-105
 #[test]
 fn t_16_013_selftest_skeleton_ends_with_the_ok_line() {
     let output = run(&["selftest"]);
@@ -316,7 +317,11 @@ fn t_16_013_selftest_skeleton_ends_with_the_ok_line() {
         lines.get(3).copied(),
         Some("witnesses:    200/200 certified")
     );
-    assert_eq!(lines.get(4).copied(), Some("selftest: OK (20260 checks)"));
+    assert_eq!(
+        lines.get(4).copied(),
+        Some("audit:        20/20 agree (146097 days each)")
+    );
+    assert_eq!(lines.get(5).copied(), Some("selftest: OK (20280 checks)"));
     assert!(
         lines
             .last()
@@ -343,6 +348,8 @@ fn t_16_008_selftest_json_has_the_skeleton_fields() {
             .is_some_and(|count| count > 0)
     );
     assert_eq!(document["mismatches"].as_array().map(Vec::len), Some(0));
+    assert_eq!(document["audit"]["pairs"], 20);
+    assert_eq!(document["audit"]["agreed"], 20);
 }
 
 /// All decision and selftest output must be printable ASCII.

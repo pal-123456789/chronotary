@@ -107,6 +107,9 @@ pub(crate) struct CommonOpts {
     /// Which occurrence of an ambiguous local instant to use.
     #[arg(long, global = true, value_enum)]
     pub(crate) fold: Option<FoldArg>,
+    /// Print the elapsed wall-clock time on stderr only.
+    #[arg(long, global = true)]
+    pub(crate) timing: bool,
 }
 
 /// A dialect name accepted on the command line.
@@ -262,6 +265,9 @@ pub(crate) struct EqArgs {
     /// Print the text-oracle cross-parse trace.
     #[arg(long)]
     pub(crate) certify_trace: bool,
+    /// Re-derive the answer over all 146097 days with the independent oracle.
+    #[arg(long)]
+    pub(crate) audit: bool,
 }
 
 /// Arguments of the `translate` command.
@@ -361,6 +367,9 @@ pub(crate) struct NeverArgs {
     /// Print the text-oracle cross-parse trace.
     #[arg(long)]
     pub(crate) certify_trace: bool,
+    /// Re-derive the answer over all 146097 days with the independent oracle.
+    #[arg(long)]
+    pub(crate) audit: bool,
 }
 
 /// Arguments of the `explain` command.
@@ -495,6 +504,9 @@ pub(crate) struct OverlapArgs {
     /// Exit 1 when the schedules overlap.
     #[arg(long)]
     pub(crate) fail_on_overlap: bool,
+    /// Re-derive the answer over all 146097 days with the independent oracle.
+    #[arg(long)]
+    pub(crate) audit: bool,
 }
 
 /// Arguments of the `subset` command.
@@ -539,6 +551,9 @@ pub(crate) struct SubsetArgs {
     /// Print the text-oracle cross-parse trace.
     #[arg(long)]
     pub(crate) certify_trace: bool,
+    /// Re-derive the answer over all 146097 days with the independent oracle.
+    #[arg(long)]
+    pub(crate) audit: bool,
 }
 
 /// Arguments of the `rare` command.
@@ -559,6 +574,9 @@ pub(crate) struct RareArgs {
     /// Print the text-oracle cross-parse trace.
     #[arg(long)]
     pub(crate) certify_trace: bool,
+    /// Re-derive the answer over all 146097 days with the independent oracle.
+    #[arg(long)]
+    pub(crate) audit: bool,
 }
 
 /// The `chronotary` command tree.

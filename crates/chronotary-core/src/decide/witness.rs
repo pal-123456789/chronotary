@@ -5,6 +5,7 @@ use jiff::Timestamp;
 use crate::certify::Certifier;
 use crate::error::{Diagnostic, Diagnostics, ErrorCode};
 use crate::ir::Schedule;
+use crate::occur::EvalCtx;
 use crate::tz::ZoneSpec;
 
 use super::source::Difference;
@@ -34,22 +35,19 @@ pub struct Witness {
     pub certified: Certification,
 }
 
-/// The effective zone of a schedule; an absent zone means UTC.
-pub(crate) fn effective_zone(schedule: &Schedule) -> ZoneSpec {
-    schedule.zone.clone().unwrap_or(ZoneSpec::Utc)
-}
-
 /// Build the witness from a difference and ask the certifier about that one instant.
 pub(crate) fn make_witness(
     left: &Schedule,
     right: &Schedule,
+    left_ctx: &EvalCtx<'_>,
+    right_ctx: &EvalCtx<'_>,
     difference: Difference,
     certifier: Option<&dyn Certifier>,
 ) -> Result<Witness, Diagnostics> {
     let instant = Timestamp::from_second(difference.at).map_err(|_| range_diagnostic())?;
     let proof = match certifier {
         None => Certification::NotCertified,
-        Some(certifier) => certify(certifier, left, right, difference)?,
+        Some(certifier) => certify(certifier, left, right, left_ctx, right_ctx, difference)?,
     };
     Ok(Witness {
         instant,
@@ -63,14 +61,16 @@ fn certify(
     certifier: &dyn Certifier,
     left: &Schedule,
     right: &Schedule,
+    left_ctx: &EvalCtx<'_>,
+    right_ctx: &EvalCtx<'_>,
     difference: Difference,
 ) -> Result<Certification, Diagnostics> {
-    let left_zone = effective_zone(left);
-    let right_zone = effective_zone(right);
-    // WHY: UTC and fixed offsets have no DST, so the oracle's `utc` row is the default row.
-    let row = "utc";
-    let left_answer = certifier.fires_at(left, &left_zone, row, difference.at);
-    let right_answer = certifier.fires_at(right, &right_zone, row, difference.at);
+    let left_zone = left_ctx.zone().spec();
+    let right_zone = right_ctx.zone().spec();
+    let left_row = left_ctx.row().id;
+    let right_row = right_ctx.row().id;
+    let left_answer = certifier.fires_at(left, left_zone, left_row, difference.at);
+    let right_answer = certifier.fires_at(right, right_zone, right_row, difference.at);
     match (left_answer, right_answer) {
         (Ok(left_fires), Ok(right_fires)) => {
             if left_fires == difference.left_fires && right_fires == difference.right_fires {
@@ -82,9 +82,8 @@ fn certify(
                     certifier,
                     left,
                     right,
-                    &left_zone,
-                    &right_zone,
-                    row,
+                    (left_zone, right_zone),
+                    (left_row, right_row),
                     difference,
                     (left_fires, right_fires),
                 ))
@@ -94,24 +93,21 @@ fn certify(
     }
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "INVARIANT: a mismatch trace needs both schedules, both zones and both oracle answers"
-)]
 fn mismatch(
     certifier: &dyn Certifier,
     left: &Schedule,
     right: &Schedule,
-    left_zone: &ZoneSpec,
-    right_zone: &ZoneSpec,
-    row: &str,
+    zones: (&ZoneSpec, &ZoneSpec),
+    rows: (&str, &str),
     difference: Difference,
     oracle_answers: (bool, bool),
 ) -> Diagnostics {
+    let (left_zone, right_zone) = zones;
+    let (left_row, right_row) = rows;
     let at = Timestamp::from_second(difference.at)
         .map_or_else(|_| difference.at.to_string(), |value| value.to_string());
-    let oracle_left = certifier.explain_at(left, left_zone, row, difference.at);
-    let oracle_right = certifier.explain_at(right, right_zone, row, difference.at);
+    let oracle_left = certifier.explain_at(left, left_zone, left_row, difference.at);
+    let oracle_right = certifier.explain_at(right, right_zone, right_row, difference.at);
     let message = format!(
         "internal model mismatch at {at}: the certifier disagrees with the core at the witness instant\n\
          core left: fires={} {}\n\
@@ -119,9 +115,9 @@ fn mismatch(
          oracle left: fires={} {oracle_left}\n\
          oracle right: fires={} {oracle_right}",
         difference.left_fires,
-        core_trace(left, left_zone, difference.at),
+        core_trace(left, left_zone, left_row, difference.at),
         difference.right_fires,
-        core_trace(right, right_zone, difference.at),
+        core_trace(right, right_zone, right_row, difference.at),
         oracle_answers.0,
         oracle_answers.1,
     );
@@ -130,10 +126,10 @@ fn mismatch(
     Diagnostics::one(diagnostic)
 }
 
-fn core_trace(schedule: &Schedule, zone: &ZoneSpec, instant: i64) -> String {
+fn core_trace(schedule: &Schedule, zone: &ZoneSpec, row: &str, instant: i64) -> String {
     let source = crate::escape::escape_for_display(&schedule.source);
     format!(
-        "schedule \"{source}\" zone={} instant={instant}",
+        "schedule \"{source}\" zone={} row={row} instant={instant}",
         zone_label(zone)
     )
 }
@@ -223,6 +219,11 @@ mod tests {
         .expect("test expression must parse")
     }
 
+    fn ctx(schedule: &Schedule) -> EvalCtx<'static> {
+        EvalCtx::for_schedule(schedule, None, None, crate::Limits::default())
+            .expect("test context builds")
+    }
+
     fn difference(left_fires: bool, right_fires: bool) -> Difference {
         Difference {
             at: "2026-12-19T09:00:00Z"
@@ -264,8 +265,15 @@ mod tests {
         }
         let left = schedule("0 9 * * *");
         let right = schedule("0 9 * * *");
-        let witness = make_witness(&left, &right, difference(true, true), Some(&AlwaysTrue))
-            .expect("agreement");
+        let witness = make_witness(
+            &left,
+            &right,
+            &ctx(&left),
+            &ctx(&right),
+            difference(true, true),
+            Some(&AlwaysTrue),
+        )
+        .expect("agreement");
         assert_eq!(
             witness.certified,
             Certification::Certified {
@@ -278,8 +286,15 @@ mod tests {
     fn certifier_disagreement_is_an_e900_with_both_traces() {
         let left = schedule("0 9 * * *");
         let right = schedule("0 9 * * *");
-        let error = make_witness(&left, &right, difference(true, true), Some(&AlwaysFalse))
-            .expect_err("a disagreement must be E900");
+        let error = make_witness(
+            &left,
+            &right,
+            &ctx(&left),
+            &ctx(&right),
+            difference(true, true),
+            Some(&AlwaysFalse),
+        )
+        .expect_err("a disagreement must be E900");
         let diagnostic = error.0.first().expect("one diagnostic");
         assert_eq!(diagnostic.code, ErrorCode::InternalModelMismatch.into());
         assert!(diagnostic.message.contains("core left:"));
@@ -293,8 +308,15 @@ mod tests {
     fn certifier_refusal_is_not_certified_not_a_mismatch() {
         let left = schedule("0 9 * * *");
         let right = schedule("0 9 * * *");
-        let witness = make_witness(&left, &right, difference(true, false), Some(&Unsupported))
-            .expect("not a mismatch");
+        let witness = make_witness(
+            &left,
+            &right,
+            &ctx(&left),
+            &ctx(&right),
+            difference(true, false),
+            Some(&Unsupported),
+        )
+        .expect("not a mismatch");
         assert_eq!(witness.certified, Certification::NotCertified);
     }
 
@@ -302,8 +324,15 @@ mod tests {
     fn absent_certifier_leaves_the_witness_uncertified() {
         let left = schedule("0 9 * * *");
         let right = schedule("0 9 * * *");
-        let witness = make_witness(&left, &right, difference(true, false), None)
-            .expect("no certifier is allowed");
+        let witness = make_witness(
+            &left,
+            &right,
+            &ctx(&left),
+            &ctx(&right),
+            difference(true, false),
+            None,
+        )
+        .expect("no certifier is allowed");
         assert_eq!(witness.certified, Certification::NotCertified);
     }
 }

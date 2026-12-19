@@ -85,7 +85,7 @@ fn prepare(
             right: Some(right),
             anchor: None,
             audit: false,
-            strict: false,
+            strict: common.strict,
         },
         from,
     ))

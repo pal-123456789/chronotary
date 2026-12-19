@@ -6,7 +6,7 @@
 
 use chronotary_core::{
     Certification, DayCombine, DecideCtx, Diagnostic, Diagnostics, Dialect, DowItem, ErrorCode,
-    Evidence, Limits, ParseOptions, Runtime, Schedule, Side, Trigger, WarningCode, Weekday,
+    Evidence, Limits, Pair, ParseOptions, Runtime, Schedule, Side, Trigger, WarningCode, Weekday,
     Witness, ZoneSpec, decide_eq, decide_never, decide_overlap, decide_subset, escape_for_display,
     parse, tz::lookup,
 };
@@ -611,6 +611,10 @@ fn decide_inner(
         from: now,
         certifier: if certify { Some(&certifier) } else { None },
         limits: Limits::default(),
+        policies: Pair {
+            left: None,
+            right: None,
+        },
         anchor: q.anchor,
     };
     let parts = evaluate(q, &left_schedule, right_schedule.as_ref(), &ctx)?;

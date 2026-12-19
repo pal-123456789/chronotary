@@ -5,6 +5,7 @@ mod fixed;
 mod source;
 mod utc;
 mod witness;
+mod zoned;
 
 pub use evidence::Evidence;
 pub use witness::{Certification, Witness};
@@ -16,12 +17,13 @@ use crate::certify::Certifier;
 use crate::error::{CoreError, Diagnostic, Diagnostics, ErrorCode, Side};
 use crate::ir::{CalendarSpec, Schedule, SyntaxFlags, Trigger, YearSpec};
 use crate::limits::Limits;
-use crate::tz::ZoneSpec;
+use crate::occur::EvalCtx;
+use crate::tz::{PolicyRow, ZoneSpec};
 
 use fixed::decide_fixed;
-use source::Relation;
+use source::{Outcome, Relation};
 use utc::{decide_product, first_firing};
-use witness::{effective_zone, make_witness};
+use witness::make_witness;
 
 /// The bounded search budget, in day steps; a buggy loop aborts with E120.
 pub(crate) const BUDGET_DAY_STEPS: u64 = 10_000_000;
@@ -45,6 +47,8 @@ pub struct DecideCtx<'r> {
     pub certifier: Option<&'r dyn Certifier>,
     /// Effective limits.
     pub limits: Limits,
+    /// The policy row of each side; `None` means the runtime's default row.
+    pub policies: Pair<Option<&'r PolicyRow>>,
     /// The anchor for an anchored trigger.
     pub anchor: Option<Timestamp>,
 }
@@ -132,34 +136,48 @@ pub fn decide_eq(
 ) -> Result<EqVerdict, Diagnostics> {
     refuse_pair(left, right, ctx.anchor)?;
     check_supported_pair(left, right)?;
-    let from = from_seconds(ctx.from)?;
-    let evidence = period_evidence(ctx.from);
-    if is_anchored(left) || is_anchored(right) {
-        return Ok(anchored_eq(left, right, evidence));
-    }
-    zone_offset(left)?;
-    zone_offset(right)?;
-    if same_identity(left, right) {
+    let left_ctx = side_ctx(left, ctx, Side::Left)?;
+    let right_ctx = side_ctx(right, ctx, Side::Right)?;
+    if identical_ir(left, right, &left_ctx, &right_ctx) {
         return Ok(EqVerdict {
             equal: true,
-            evidence,
+            evidence: period_evidence(ctx.from),
             witness: None,
             notes: Vec::new(),
         });
     }
-    let outcome = run_relation(left, right, from, Relation::Eq)?;
-    let witness = match outcome.witness {
-        Some(difference) => Some(make_witness(left, right, difference, ctx.certifier)?),
+    if is_anchored(left) || is_anchored(right) {
+        return Ok(anchored_eq(left, right, period_evidence(ctx.from)));
+    }
+    let scan = evaluate_relation(
+        left,
+        right,
+        &left_ctx,
+        &right_ctx,
+        ctx.from,
+        Relation::Eq,
+        None,
+    )?;
+    let witness = match scan.outcome.witness {
+        Some(difference) => Some(make_witness(
+            left,
+            right,
+            &left_ctx,
+            &right_ctx,
+            difference,
+            ctx.certifier,
+        )?),
         None => None,
     };
-    if !outcome.holds && witness.is_none() {
+    let holds = scan.outcome.holds && !matches!(scan.evidence, Evidence::RuntimeDependent { .. });
+    if !holds && witness.is_none() && !matches!(scan.evidence, Evidence::RuntimeDependent { .. }) {
         return Err(invariant_diagnostic("a non-equal decision has no witness"));
     }
     Ok(EqVerdict {
-        equal: outcome.holds,
-        evidence,
+        equal: holds,
+        evidence: scan.evidence,
         witness,
-        notes: Vec::new(),
+        notes: scan.notes,
     })
 }
 
@@ -171,14 +189,22 @@ pub fn decide_subset(
 ) -> Result<SubsetVerdict, Diagnostics> {
     refuse_pair(left, right, ctx.anchor)?;
     check_supported_pair(left, right)?;
-    let from = from_seconds(ctx.from)?;
-    let evidence = period_evidence(ctx.from);
+    let left_ctx = side_ctx(left, ctx, Side::Left)?;
+    let right_ctx = side_ctx(right, ctx, Side::Right)?;
+    if identical_ir(left, right, &left_ctx, &right_ctx) {
+        return Ok(SubsetVerdict {
+            subset: true,
+            witness: None,
+            evidence: period_evidence(ctx.from),
+            notes: Vec::new(),
+        });
+    }
     if is_anchored(left) || is_anchored(right) {
         if left.trigger == right.trigger {
             return Ok(SubsetVerdict {
                 subset: true,
                 witness: None,
-                evidence,
+                evidence: period_evidence(ctx.from),
                 notes: Vec::new(),
             });
         }
@@ -189,29 +215,35 @@ pub fn decide_subset(
             notes: Vec::new(),
         });
     }
-    zone_offset(left)?;
-    zone_offset(right)?;
-    if same_identity(left, right) {
-        return Ok(SubsetVerdict {
-            subset: true,
-            witness: None,
-            evidence,
-            notes: Vec::new(),
-        });
-    }
-    let outcome = run_relation(left, right, from, Relation::Subset)?;
-    let witness = match outcome.witness {
-        Some(difference) => Some(make_witness(left, right, difference, ctx.certifier)?),
+    let scan = evaluate_relation(
+        left,
+        right,
+        &left_ctx,
+        &right_ctx,
+        ctx.from,
+        Relation::Subset,
+        None,
+    )?;
+    let witness = match scan.outcome.witness {
+        Some(difference) => Some(make_witness(
+            left,
+            right,
+            &left_ctx,
+            &right_ctx,
+            difference,
+            ctx.certifier,
+        )?),
         None => None,
     };
-    if !outcome.holds && witness.is_none() {
+    let holds = scan.outcome.holds && !matches!(scan.evidence, Evidence::RuntimeDependent { .. });
+    if !holds && witness.is_none() && !matches!(scan.evidence, Evidence::RuntimeDependent { .. }) {
         return Err(invariant_diagnostic("a non-subset decision has no witness"));
     }
     Ok(SubsetVerdict {
-        subset: outcome.holds,
+        subset: holds,
         witness,
-        evidence,
-        notes: Vec::new(),
+        evidence: scan.evidence,
+        notes: scan.notes,
     })
 }
 
@@ -223,8 +255,6 @@ pub fn decide_overlap(
 ) -> Result<OverlapVerdict, Diagnostics> {
     refuse_pair(left, right, ctx.anchor)?;
     check_supported_pair(left, right)?;
-    let from = from_seconds(ctx.from)?;
-    let evidence = period_evidence(ctx.from);
     if is_anchored(left) || is_anchored(right) {
         return Ok(OverlapVerdict {
             overlap: false,
@@ -233,19 +263,37 @@ pub fn decide_overlap(
             notes: Vec::new(),
         });
     }
-    let outcome = run_relation(left, right, from, Relation::Overlap)?;
-    let first_common = match outcome.witness {
-        Some(difference) => Some(make_witness(left, right, difference, ctx.certifier)?),
+    let left_ctx = side_ctx(left, ctx, Side::Left)?;
+    let right_ctx = side_ctx(right, ctx, Side::Right)?;
+    let scan = evaluate_relation(
+        left,
+        right,
+        &left_ctx,
+        &right_ctx,
+        ctx.from,
+        Relation::Overlap,
+        None,
+    )?;
+    let first_common = match scan.outcome.witness {
+        Some(difference) => Some(make_witness(
+            left,
+            right,
+            &left_ctx,
+            &right_ctx,
+            difference,
+            ctx.certifier,
+        )?),
         None => None,
     };
-    if outcome.holds && first_common.is_none() {
+    let holds = scan.outcome.holds && !matches!(scan.evidence, Evidence::RuntimeDependent { .. });
+    if holds && first_common.is_none() {
         return Err(invariant_diagnostic("an overlap has no common instant"));
     }
     Ok(OverlapVerdict {
-        overlap: outcome.holds,
+        overlap: holds,
         first_common,
-        evidence,
-        notes: Vec::new(),
+        evidence: scan.evidence,
+        notes: scan.notes,
     })
 }
 
@@ -268,21 +316,233 @@ pub fn decide_never(schedule: &Schedule, ctx: &DecideCtx<'_>) -> Result<NeverVer
             })
         }
         Trigger::Calendar(calendar) => {
-            let offset = zone_offset(schedule)?;
-            let mut state = DecideState::new();
-            let first = first_firing(calendar, offset, from, &mut state.dayset_cache)
-                .map_err(core_failure)?
-                .map(timestamp)
-                .transpose()?;
-            Ok(NeverVerdict {
-                never: first.is_none(),
-                evidence,
-                first,
-            })
+            let eval = EvalCtx::for_schedule(schedule, ctx.policies.left, ctx.anchor, ctx.limits)
+                .map_err(|diagnostics| tag_side(diagnostics, schedule, Side::Left))?;
+            if let Some(offset) = fixed_offset(&eval)? {
+                let mut state = DecideState::new();
+                let first = first_firing(calendar, offset, from, &mut state.dayset_cache)
+                    .map_err(core_failure)?
+                    .map(timestamp)
+                    .transpose()?;
+                return Ok(NeverVerdict {
+                    never: first.is_none(),
+                    evidence,
+                    first,
+                });
+            }
+            zoned_never(schedule, &eval, from, ctx.from)
         }
         Trigger::Reboot | Trigger::Once { .. } => {
             Err(invariant_diagnostic("an unsupported trigger reached never"))
         }
+    }
+}
+
+fn zoned_never(
+    schedule: &Schedule,
+    eval: &EvalCtx<'_>,
+    from: i64,
+    evidence_from: Timestamp,
+) -> Result<NeverVerdict, Diagnostics> {
+    let after = Timestamp::from_second(from.saturating_sub(1)).map_err(|_| range_diagnostic())?;
+    match crate::occur::next_with_reason(schedule, after, eval)? {
+        Ok(occurrence) => {
+            if let Some(crate::tz::DstNote::RuntimeDependent { reason }) = occurrence.dst_note {
+                return Ok(NeverVerdict {
+                    never: false,
+                    evidence: Evidence::RuntimeDependent {
+                        reason,
+                        policy_row: Some(eval.row().id),
+                    },
+                    first: None,
+                });
+            }
+            Ok(NeverVerdict {
+                never: false,
+                evidence: period_evidence(evidence_from),
+                first: Some(occurrence.instant),
+            })
+        }
+        Err(_) => Ok(NeverVerdict {
+            never: true,
+            evidence: period_evidence(evidence_from),
+            first: None,
+        }),
+    }
+}
+
+struct ScanOutcome {
+    outcome: Outcome,
+    evidence: Evidence,
+    notes: Vec<String>,
+}
+
+fn evaluate_relation(
+    left: &Schedule,
+    right: &Schedule,
+    left_ctx: &EvalCtx<'_>,
+    right_ctx: &EvalCtx<'_>,
+    from: Timestamp,
+    relation: Relation,
+    guard_override: Option<bool>,
+) -> Result<ScanOutcome, Diagnostics> {
+    let from_seconds = from_seconds(from)?;
+    let left_calendar = calendar_of(left)?;
+    let right_calendar = calendar_of(right)?;
+    let left_offset = fixed_offset(left_ctx)?;
+    let right_offset = fixed_offset(right_ctx)?;
+    let mut state = DecideState::new();
+    if let (Some(left_offset), Some(right_offset)) = (left_offset, right_offset) {
+        let outcome = fixed_relation(
+            left_calendar,
+            right_calendar,
+            left_offset,
+            right_offset,
+            relation,
+            from_seconds,
+            &mut state,
+        )?;
+        return Ok(ScanOutcome {
+            outcome,
+            evidence: period_evidence(from),
+            notes: Vec::new(),
+        });
+    }
+    let guard_ok = guard_override.unwrap_or_else(|| {
+        theorem_two_guard(left_ctx.zone()) && theorem_two_guard(right_ctx.zone())
+    });
+    let zoned = zoned::decide_zoned(
+        left_calendar,
+        left_ctx,
+        left.flags.dst_class(),
+        right_calendar,
+        right_ctx,
+        right.flags.dst_class(),
+        relation,
+        from_seconds,
+        guard_ok,
+        &mut state,
+    )
+    .map_err(core_failure)?;
+    let scan = zoned.scan;
+    let evidence = if scan.outcome.witness.is_none()
+        && let Some(cell) = &scan.rd
+    {
+        Evidence::RuntimeDependent {
+            reason: cell.reason.clone(),
+            policy_row: Some(cell.row),
+        }
+    } else if guard_ok {
+        period_evidence(from)
+    } else {
+        checked_evidence()
+    };
+    Ok(ScanOutcome {
+        outcome: scan.outcome,
+        evidence,
+        notes: Vec::new(),
+    })
+}
+
+fn fixed_relation(
+    left: &CalendarSpec,
+    right: &CalendarSpec,
+    left_offset: i32,
+    right_offset: i32,
+    relation: Relation,
+    from: i64,
+    state: &mut DecideState,
+) -> Result<Outcome, Diagnostics> {
+    let outcome = if left_offset == right_offset {
+        decide_product(left, right, left_offset, relation, from, state)
+    } else {
+        decide_fixed(
+            left,
+            right,
+            left_offset,
+            right_offset,
+            relation,
+            from,
+            state,
+        )
+    }
+    .map_err(core_failure)?;
+    Ok(outcome)
+}
+
+fn side_ctx<'r>(
+    schedule: &Schedule,
+    ctx: &DecideCtx<'r>,
+    side: Side,
+) -> Result<EvalCtx<'r>, Diagnostics> {
+    let policy = match side {
+        Side::Left => ctx.policies.left,
+        Side::Right => ctx.policies.right,
+    };
+    EvalCtx::for_schedule(schedule, policy, ctx.anchor, ctx.limits)
+        .map_err(|diagnostics| tag_side(diagnostics, schedule, side))
+}
+
+fn tag_side(mut diagnostics: Diagnostics, schedule: &Schedule, side: Side) -> Diagnostics {
+    for diagnostic in &mut diagnostics.0 {
+        diagnostic.side = Some(side);
+        if diagnostic.echo.is_none() && !schedule.source.is_empty() {
+            diagnostic.echo = Some(schedule.source.clone());
+        }
+    }
+    diagnostics
+}
+
+fn identical_ir(
+    left: &Schedule,
+    right: &Schedule,
+    left_ctx: &EvalCtx<'_>,
+    right_ctx: &EvalCtx<'_>,
+) -> bool {
+    left.trigger == right.trigger
+        && star_flags(&left.flags) == star_flags(&right.flags)
+        && left_ctx.zone().spec() == right_ctx.zone().spec()
+        && left_ctx.row() == right_ctx.row()
+}
+
+fn fixed_offset(ctx: &EvalCtx<'_>) -> Result<Option<i32>, Diagnostics> {
+    match ctx.zone().spec() {
+        ZoneSpec::Utc => Ok(Some(0)),
+        ZoneSpec::Fixed { offset_seconds } => {
+            if offset_seconds.unsigned_abs() >= MAX_FIXED_OFFSET_SECONDS {
+                Err(zone_unsupported())
+            } else {
+                Ok(Some(*offset_seconds))
+            }
+        }
+        ZoneSpec::Iana(_) => Ok(None),
+    }
+}
+
+fn theorem_two_guard(zone: &crate::tz::ZoneRef) -> bool {
+    if zone.is_fixed() {
+        return true;
+    }
+    let end = zoned::H_UNIX_DAY.saturating_mul(86_400);
+    let mut cache = crate::tz::TransitionCache::new(zone);
+    if cache.ensure(zone, 0, end).is_err() {
+        return false;
+    }
+    let cutoff = crate::cal::days_from_civil(2199, 12, 30).saturating_mul(86_400);
+    cache
+        .in_range(0, end)
+        .last()
+        .is_none_or(|transition| transition.at < cutoff)
+}
+
+fn checked_evidence() -> Evidence {
+    let start = Timestamp::from_second(0).unwrap_or(Timestamp::UNIX_EPOCH);
+    let end = Timestamp::from_second(zoned::checked_end_day().saturating_mul(86_400))
+        .unwrap_or(Timestamp::UNIX_EPOCH);
+    Evidence::Checked {
+        window_start: start,
+        window_end: end,
+        tzdata: jiff_tzdb::VERSION,
     }
 }
 
@@ -301,40 +561,6 @@ fn anchored_eq(left: &Schedule, right: &Schedule, evidence: Evidence) -> EqVerdi
         witness: None,
         notes: Vec::new(),
     }
-}
-
-fn run_relation(
-    left: &Schedule,
-    right: &Schedule,
-    from: i64,
-    relation: Relation,
-) -> Result<source::Outcome, Diagnostics> {
-    let left_offset = zone_offset(left)?;
-    let right_offset = zone_offset(right)?;
-    let left_calendar = calendar_of(left)?;
-    let right_calendar = calendar_of(right)?;
-    let mut state = DecideState::new();
-    if left_offset == right_offset {
-        decide_product(
-            left_calendar,
-            right_calendar,
-            left_offset,
-            relation,
-            from,
-            &mut state,
-        )
-    } else {
-        decide_fixed(
-            left_calendar,
-            right_calendar,
-            left_offset,
-            right_offset,
-            relation,
-            from,
-            &mut state,
-        )
-    }
-    .map_err(core_failure)
 }
 
 fn anchored_evidence() -> Evidence {
@@ -430,12 +656,6 @@ fn is_anchored(schedule: &Schedule) -> bool {
     matches!(schedule.trigger, Trigger::Anchored { .. })
 }
 
-fn same_identity(left: &Schedule, right: &Schedule) -> bool {
-    left.trigger == right.trigger
-        && effective_zone(left) == effective_zone(right)
-        && star_flags(&left.flags) == star_flags(&right.flags)
-}
-
 fn star_flags(flags: &SyntaxFlags) -> [(bool, bool, bool, bool); 6] {
     [
         star_tuple(flags.sec),
@@ -465,24 +685,11 @@ fn calendar_of(schedule: &Schedule) -> Result<&CalendarSpec, Diagnostics> {
     }
 }
 
-fn zone_offset(schedule: &Schedule) -> Result<i32, Diagnostics> {
-    match &schedule.zone {
-        None | Some(ZoneSpec::Utc) => Ok(0),
-        Some(ZoneSpec::Fixed { offset_seconds }) => {
-            if offset_seconds.unsigned_abs() >= MAX_FIXED_OFFSET_SECONDS {
-                Err(zone_unsupported())
-            } else {
-                Ok(*offset_seconds)
-            }
-        }
-        Some(ZoneSpec::Iana(_)) => Err(zone_unsupported()),
-    }
-}
-
 fn zone_unsupported() -> Diagnostics {
     let mut diagnostic = Diagnostic::new(ErrorCode::ZoneFormUnsupported);
     diagnostic.message =
-        "zone form is not supported: this build decides UTC and fixed offsets only".to_string();
+        "zone form is not supported: the fixed offset is outside the two-day signature table"
+            .to_string();
     Diagnostics::one(diagnostic)
 }
 
@@ -576,17 +783,276 @@ mod tests {
         parsed
     }
 
+    fn schedule_in(
+        expr: &str,
+        zone: Option<ZoneSpec>,
+        dialect: Dialect,
+        runtime: Runtime,
+    ) -> Schedule {
+        let mut parsed = parse(
+            expr,
+            &ParseOptions {
+                dialect,
+                runtime: Some(runtime),
+                zone,
+                limits: Limits::default(),
+            },
+        )
+        .expect("test expression must parse");
+        parsed.source = expr.to_string();
+        parsed
+    }
+
+    #[expect(
+        clippy::unnecessary_wraps,
+        reason = "INVARIANT: the schedule helper always takes an optional zone"
+    )]
+    fn new_york() -> Option<ZoneSpec> {
+        Some(ZoneSpec::Iana("America/New_York".to_string()))
+    }
+
     fn ctx(from: &str) -> DecideCtx<'static> {
         DecideCtx {
             from: ts(from),
             certifier: None,
             limits: Limits::default(),
+            policies: Pair {
+                left: None,
+                right: None,
+            },
             anchor: None,
         }
     }
 
     fn fixed_zone(offset_seconds: i32) -> ZoneSpec {
         ZoneSpec::Fixed { offset_seconds }
+    }
+
+    /// A cronie wildcard job fires on the second pass of the repeated hour while a fixed job does not.
+    /// T-10-001
+    #[test]
+    fn t_10_001_cronie_wildcard_vs_fixed_differs_at_the_fold() {
+        let left = schedule("0 * * * *", new_york());
+        let right = schedule("0 0-23 * * *", new_york());
+        let verdict = decide_eq(&left, &right, &ctx("2026-12-18T18:00:00Z")).expect("decision");
+        assert!(!verdict.equal);
+        let witness = verdict.witness.expect("witness");
+        assert_eq!(witness.instant, ts("2027-11-07T06:00:00Z"));
+        assert!(witness.left_fires);
+        assert!(!witness.right_fires);
+        assert!(verdict.evidence.text().starts_with("exact (period proof;"));
+    }
+
+    /// A what-if Shift policy changes a gap firing without changing normal days.
+    /// T-10-002
+    #[test]
+    fn t_10_002_what_if_shift_policy_compares_under_the_given_row() {
+        let row = PolicyRow {
+            id: "what-if",
+            runtime: Runtime::Cronie,
+            gap_small: Some(crate::tz::GapPolicy::Shift),
+            gap_large: Some(crate::tz::GapPolicy::Shift),
+            threshold_minutes: None,
+            gap_wildcard: None,
+            fold: Some(crate::tz::FoldPolicy::First),
+            fold_large: None,
+            fold_threshold_minutes: None,
+            citations: &[],
+        };
+        let left = schedule("30 2,3 * * *", new_york());
+        let right = schedule("30 3 * * *", new_york());
+        let ctx = DecideCtx {
+            from: ts("2026-12-18T18:00:00Z"),
+            certifier: None,
+            limits: Limits::default(),
+            policies: Pair {
+                left: Some(&row),
+                right: Some(&row),
+            },
+            anchor: None,
+        };
+        let verdict = decide_eq(&left, &right, &ctx).expect("decision");
+        assert!(!verdict.equal);
+        let witness = verdict.witness.expect("witness");
+        assert_eq!(witness.instant, ts("2026-12-19T07:30:00Z"));
+        assert!(witness.left_fires);
+        assert!(!witness.right_fires);
+    }
+
+    /// A zoned hourly schedule at +05:45 aligns with the UTC :15 schedule from 2026.
+    /// T-10-005
+    #[test]
+    fn t_10_005_zoned_kathmandu_aligns_with_utc_from_2026() {
+        let left = schedule("15 * * * *", None);
+        let right = schedule(
+            "0 * * * *",
+            Some(ZoneSpec::Iana("Asia/Kathmandu".to_string())),
+        );
+        let verdict = decide_eq(&left, &right, &ctx("2026-12-18T18:00:00Z")).expect("decision");
+        assert!(verdict.equal);
+        assert!(verdict.witness.is_none());
+        assert!(verdict.evidence.text().starts_with("exact (period proof;"));
+    }
+
+    /// Kathmandu was +05:30 before 1986, so from 1970 the two sets differ at 1970-01-01T00:15Z.
+    /// T-10-006
+    #[test]
+    fn t_10_006_zoned_kathmandu_differs_from_1970_at_0015z() {
+        let left = schedule("15 * * * *", None);
+        let right = schedule(
+            "0 * * * *",
+            Some(ZoneSpec::Iana("Asia/Kathmandu".to_string())),
+        );
+        let verdict = decide_eq(&left, &right, &ctx("1970-01-01T00:00:00Z")).expect("decision");
+        assert!(!verdict.equal);
+        let witness = verdict.witness.expect("witness");
+        assert_eq!(witness.instant, ts("1970-01-01T00:15:00Z"));
+        assert!(witness.left_fires);
+        assert!(!witness.right_fires);
+    }
+
+    /// A +05:45 zone never puts local minute zero on a UTC minute zero, so the two never overlap.
+    /// T-10-016
+    #[test]
+    fn t_10_016_zoned_kathmandu_never_overlaps_utc_minute_zero() {
+        let left = schedule("0 * * * *", None);
+        let right = schedule(
+            "0 * * * *",
+            Some(ZoneSpec::Iana("Asia/Kathmandu".to_string())),
+        );
+        let verdict =
+            decide_overlap(&left, &right, &ctx("2026-12-18T18:00:00Z")).expect("decision");
+        assert!(!verdict.overlap);
+        assert!(verdict.first_common.is_none());
+        assert!(verdict.evidence.text().starts_with("exact (period proof;"));
+    }
+
+    /// gha-tz leaves the fold cell uncited, so an equal wall set is runtime-dependent.
+    /// T-10-021
+    #[test]
+    fn t_10_021_gha_fold_cell_makes_the_answer_runtime_dependent() {
+        let left = schedule_in("30 1 * * *", new_york(), Dialect::Gha, Runtime::Gha);
+        let right = schedule_in("30 1 * * *", new_york(), Dialect::K8s, Runtime::K8s);
+        let verdict = decide_eq(&left, &right, &ctx("2026-12-18T18:00:00Z")).expect("decision");
+        assert!(!verdict.equal);
+        assert!(verdict.witness.is_none());
+        assert_eq!(
+            verdict.evidence,
+            Evidence::RuntimeDependent {
+                reason: "gha-tz does not document this DST cell".to_string(),
+                policy_row: Some("gha-tz"),
+            }
+        );
+    }
+
+    /// gha-tz advances a skipped 02:30 to the transition instant; k8s skips it.
+    /// T-10-022
+    #[test]
+    fn t_10_022_gha_gap_fires_at_the_transition_instant_and_k8s_skips() {
+        let left = schedule_in("30 2 * * *", new_york(), Dialect::Gha, Runtime::Gha);
+        let right = schedule_in("30 2 * * *", new_york(), Dialect::K8s, Runtime::K8s);
+        let verdict = decide_eq(&left, &right, &ctx("2026-12-18T18:00:00Z")).expect("decision");
+        assert!(!verdict.equal);
+        let witness = verdict.witness.expect("witness");
+        assert_eq!(witness.instant, ts("2027-03-14T07:00:00Z"));
+        assert!(witness.left_fires);
+        assert!(!witness.right_fires);
+    }
+
+    /// A failed Theorem 2 guard downgrades the evidence to the checked window.
+    /// T-10-028
+    #[test]
+    fn t_10_028_guard_failure_downgrades_to_the_checked_window() {
+        let left = schedule("0 9 * * *", new_york());
+        let right = schedule("0 9 * * *", new_york());
+        let left_ctx =
+            EvalCtx::for_schedule(&left, None, None, Limits::default()).expect("context");
+        let right_ctx =
+            EvalCtx::for_schedule(&right, None, None, Limits::default()).expect("context");
+        let left_calendar = calendar_of(&left).expect("calendar");
+        let right_calendar = calendar_of(&right).expect("calendar");
+        let mut state = DecideState::new();
+        let scan = zoned::decide_zoned(
+            left_calendar,
+            &left_ctx,
+            left.flags.dst_class(),
+            right_calendar,
+            &right_ctx,
+            right.flags.dst_class(),
+            Relation::Eq,
+            from_seconds(ts("2026-12-18T18:00:00Z")).expect("from"),
+            false,
+            &mut state,
+        )
+        .expect("scan");
+        assert!(scan.scan.outcome.witness.is_none());
+        let checked = checked_evidence();
+        assert_eq!(
+            checked.text(),
+            "checked (1970-01-01..2100-01-01; tzdata 2026f)"
+        );
+    }
+
+    /// Without the fast path the demo clock scans 63,201 days to 2200 plus one 146,097-day period.
+    /// T-10-040
+    #[test]
+    fn t_10_040_zoned_scan_counts_every_day_to_the_period_end() {
+        let left = schedule_in("30 1 * * *", new_york(), Dialect::Gha, Runtime::Gha);
+        let right = schedule_in("30 1 * * *", new_york(), Dialect::K8s, Runtime::K8s);
+        let left_ctx =
+            EvalCtx::for_schedule(&left, None, None, Limits::default()).expect("context");
+        let right_ctx =
+            EvalCtx::for_schedule(&right, None, None, Limits::default()).expect("context");
+        let mut state = DecideState::new();
+        let scan = zoned::decide_zoned(
+            calendar_of(&left).expect("calendar"),
+            &left_ctx,
+            left.flags.dst_class(),
+            calendar_of(&right).expect("calendar"),
+            &right_ctx,
+            right.flags.dst_class(),
+            Relation::Eq,
+            from_seconds(ts("2026-12-18T18:00:00Z")).expect("from"),
+            true,
+            &mut state,
+        )
+        .expect("scan");
+        assert_eq!(scan.scan.days_scanned, 209_298);
+        assert!(!scan.fast_path);
+        assert_eq!(
+            zoned::horizon_day(),
+            crate::cal::days_from_civil(2200, 1, 1)
+        );
+    }
+
+    /// Equal wall sets in the same zone, row and class are decided without scanning a day.
+    /// T-10-041
+    #[test]
+    fn t_10_041_fast_path_decides_equal_wall_sets_with_zero_days_scanned() {
+        let left = schedule("0 9 * * 1-7", new_york());
+        let right = schedule("0 9 * * *", new_york());
+        let left_ctx =
+            EvalCtx::for_schedule(&left, None, None, Limits::default()).expect("context");
+        let right_ctx =
+            EvalCtx::for_schedule(&right, None, None, Limits::default()).expect("context");
+        let mut state = DecideState::new();
+        let scan = zoned::decide_zoned(
+            calendar_of(&left).expect("calendar"),
+            &left_ctx,
+            left.flags.dst_class(),
+            calendar_of(&right).expect("calendar"),
+            &right_ctx,
+            right.flags.dst_class(),
+            Relation::Eq,
+            from_seconds(ts("2026-12-18T18:00:00Z")).expect("from"),
+            true,
+            &mut state,
+        )
+        .expect("scan");
+        assert!(scan.fast_path);
+        assert_eq!(scan.scan.days_scanned, 0);
+        assert!(scan.scan.outcome.holds);
+        assert!(scan.scan.outcome.witness.is_none());
     }
 
     #[test]
@@ -787,6 +1253,10 @@ mod tests {
                 .expect("instant"),
             certifier: None,
             limits: Limits::default(),
+            policies: Pair {
+                left: None,
+                right: None,
+            },
             anchor: None,
         };
         let verdict = decide_never(&schedule, &ctx).expect("decision");
@@ -802,6 +1272,10 @@ mod tests {
                 .expect("instant"),
             certifier: None,
             limits: Limits::default(),
+            policies: Pair {
+                left: None,
+                right: None,
+            },
             anchor: None,
         };
         let error = decide_never(&schedule, &ctx).expect_err("pre-1970 is E111");
@@ -812,21 +1286,14 @@ mod tests {
     }
 
     #[test]
-    fn a_zoned_schedule_is_refused_until_the_zoned_decider_exists() {
-        let left = schedule(
-            "0 9 * * *",
-            Some(ZoneSpec::Iana("America/New_York".to_string())),
-        );
-        let right = schedule(
-            "0 9 * * *",
-            Some(ZoneSpec::Iana("America/New_York".to_string())),
-        );
-        let error = decide_eq(&left, &right, &ctx("2026-12-18T18:00:00Z"))
-            .expect_err("zoned decisions are P-019");
-        assert_eq!(
-            error.0.first().map(|diagnostic| diagnostic.code),
-            Some(ErrorCode::ZoneFormUnsupported.into())
-        );
+    fn t_10_045_identical_zoned_schedules_are_equal_by_the_identity_rule() {
+        let zone = Some(ZoneSpec::Iana("America/New_York".to_string()));
+        let left = schedule("30 1 * * *", zone.clone());
+        let right = schedule("30 1 * * *", zone);
+        let verdict = decide_eq(&left, &right, &ctx("2026-12-18T18:00:00Z"))
+            .expect("zoned identity must decide");
+        assert!(verdict.equal);
+        assert!(verdict.witness.is_none());
     }
 
     #[test]
@@ -864,6 +1331,10 @@ mod tests {
             from: ts("2026-12-18T18:00:00Z"),
             certifier: Some(&certifier),
             limits: Limits::default(),
+            policies: Pair {
+                left: None,
+                right: None,
+            },
             anchor: None,
         };
         let error = decide_eq(&left, &right, &ctx).expect_err("E900");

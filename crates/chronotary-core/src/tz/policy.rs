@@ -57,6 +57,16 @@ pub struct PolicyRow {
     pub citations: &'static [&'static str],
 }
 
+impl PolicyRow {
+    /// Whether this row leaves a DST cell uncited (a fold or gap policy missing).
+    pub(crate) fn has_uncited_cells(&self) -> bool {
+        self.gap_small.is_none()
+            || self.gap_large.is_none()
+            || self.fold.is_none()
+            || (self.fold_threshold_minutes.is_some() && self.fold_large.is_none())
+    }
+}
+
 /// The shipped policy rows; STRETCH rows stay absent until their item ships.
 pub const ROWS: &[PolicyRow] = &[
     PolicyRow {

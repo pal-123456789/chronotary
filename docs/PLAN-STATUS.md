@@ -7,19 +7,19 @@ are in `main` and `docs/GATES.md`; "active" means an agent is working in a lane 
 "queued" means the committed order has not reached it yet; "human" means the plan makes
 it a human action.
 
-**Audit snapshot:** 2026-12-19 15:25 IST; `main` at `5e42585`; the last full CI run on
-`ee7b134` was green on all legs (ubuntu 1.98/stable, windows 1.98/stable, macos stable,
-lint, xtask, selftest, site, pages). No gate is silently skipped. Merged rows: P-000,
-P-001, P-002, P-003, P-003B, P-004, P-004B, P-005/G-02, P-006, P-007, P-008/G-03, P-009,
-P-010, P-011, P-012, P-013, P-014, P-015, P-016 core, P-016S, P-016T (text/cross-parse and
-the engine/CLI remainder), P-017, P-018, P-019R, P-031. P-018 merged at `5e42585` with
-core 432+57 and CLI 27+65 tests, 39/39 MOD-09 ids and CK-09-1/2/3/CK-08-3 measured;
-CK-17-3's foreign-oracle next-list comparison with P-015 is the remaining follow-up.
-P-034 (check-history/docs-check/INN-08) is merged at `3b754f8` (34 xtask tests,
-`docs-check --verify` OK, `check-history` OK, dogfood green). The P-019 and Q-2 agents
-failed before writing; both lanes are being restarted from that main. P-019 is the
-critical next lane. P-016T's engine/CLI work is merged;
-the wasm slice still calls the decider directly (follow-up).
+**Audit snapshot:** 2026-12-19 17:36 IST; `main` at `a3c54b4`; CI run `50484047789` on
+`2a572ff` was green on all legs; the `a3c54b4` run is in progress. No gate is silently
+skipped. Merged rows: P-000, P-001, P-002, P-003, P-003B, P-004, P-004B, P-005/G-02,
+P-006, P-007, P-008/G-03, P-009, P-010, P-011, P-012, P-013, P-014, P-015, P-016 core,
+P-016S, P-016T (text/cross-parse and the engine/CLI remainder), P-017, P-018, P-019R,
+P-031 and P-034. P-034 merged at `3b754f8` (34 xtask tests, `docs-check --verify` OK,
+`check-history` OK, dogfood green). Q-2 b/c/d/e merged at `b0360f2`/`a3c54b4`: the
+fixture evidence/derivation/area/evidence-profile checks, the oracle dead-ruling,
+double-excuse and link checks, anti-law rows EC-DEC-029..031, and docs/SOUNDNESS.md;
+core 432+71 and CLI 27+68 tests; the docs-check markers were refreshed (15 markers;
+evidence_profile hand=158, spec=12, foreign=8, oracle=0, iana=0, property=0). P-019 is
+active in lane 20 (restarted from the P-018 tree; the earlier agents failed before
+writing); P-016T's wasm wiring and P-018's CK-17-3 remain recorded follow-ups.
 
 ## Phase A and Q-1
 
@@ -62,10 +62,10 @@ the wasm slice still calls the decider directly (follow-up).
 | P-019R | done | release.yml, macOS legs, checks, check-workflows/fixture-flips; merged `5fce821`; end-to-end release/SBOM deferred/not green |
 | P-019T | **human** | `v0.1.0-rc1` dry-run tag/push; must wait for the release workflow to be usable |
 | Q-2 a) | **queued** | wire EC-QZ/GHA/K8S/DST/OCC rows; P-032/P-033 must close |
-| Q-2 b) INN-05 | **active (lane 19 restart)** | derivation lint, triangulation, area floor, evidence profile; P-034 markers merged; the agent failed before writing |
-| Q-2 c) INN-06 | **active (lane 19 restart)** | dead-ruling, double-excuse and link checks; P-015/P-033/P-034; the agent failed before writing |
-| Q-2 d) INN-09 | **queued** | anti-law rows EC-DEC-029..031; P-033 |
-| Q-2 e) | **queued** | `docs/SOUNDNESS.md` (P-045a docs) |
+| Q-2 b) INN-05 | done | derivation lint, triangulation, area floor and evidence-profile checks in `fixture_evidence`/`policy_rows`; the P-034 markers are computed (evidence_profile hand=158, spec=12, foreign=8); merged `b0360f2` |
+| Q-2 c) INN-06 | done | dead-ruling, double-excuse and link checks in `oracle_rulings` and the comparator test; merged `b0360f2` |
+| Q-2 d) INN-09 | done | anti-law rows EC-DEC-029..031 plus `anti_laws` CLI checks; existing `expect` values unchanged; merged `b0360f2` |
+| Q-2 e) | done | `docs/SOUNDNESS.md` (soundness argument, certification trust and DM-13 paragraph); merged `b0360f2` |
 | Q-2 f) | **queued** | P-020 translator (with INN-13 `synth.rs`) |
 | Q-2 g) | **queued** | A-41 cronie-sim / parse-fuzz, only after P-020; record what is missing |
 | P-020 | queued | translator, translate CLI, cross-parse |

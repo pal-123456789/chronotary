@@ -1,5 +1,5 @@
 # Parse fixtures: 31 EC-VIX rows, 5 EC-MAC rows, 6 EC-LEX rows, 5 EC-POSIX rows,
-# 15 EC-GHA rows, 28 EC-K8S rows. Every row carries evidence and a checkable derivation.
+# 15 EC-GHA rows, 34 EC-K8S rows. Every row carries evidence and a checkable derivation.
 
 [[case]]
 id = "EC-VIX-001"
@@ -898,4 +898,67 @@ dialect = "k8s"
 expect = { ok = true }
 derivation = "R-02 R10: Go strings.Fields accepts U+00A0 as a separator under --dialect k8s with CP016."
 source = "MOD-01 EC-LEX-035 (T-01-072)"
+evidence = "hand"
+
+
+# TZ-prefix rows (MOD-04 S3). The E100 zone-lookup rows (EC-K8S-017, EC-K8S-042) wait for P-016.
+
+[[case]]
+id = "EC-K8S-011"
+op = "parse"
+expr = "TZ=0"
+dialect = "k8s"
+expect = { ok = false, code = "E033" }
+derivation = "R-02 R4: a TZ prefix with no ASCII space makes robfig panic; Chronotary returns E033."
+source = "MOD-04 EC-K8S-011 (T-04-030)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-012"
+op = "parse"
+expr = "CRON_TZ= * * * * *"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R5: the text between = and the first space is empty, which robfig reads as UTC."
+source = "MOD-04 EC-K8S-012 (T-04-031)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-013"
+op = "parse"
+expr = "TZ=Asia/Tokyo"
+dialect = "k8s"
+expect = { ok = false, code = "E033" }
+derivation = "R-02 R4: TZ=Asia/Tokyo has no space and no fields; robfig panics, so it is E033."
+source = "MOD-04 EC-K8S-013 (T-04-032)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-014"
+op = "parse"
+expr = "TZ=Asia/Tokyo 0 9 * * *"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R3/R5: TZ=Asia/Tokyo is well formed; the zone is stored as IANA and CP010 is the k8s lint."
+source = "MOD-04 EC-K8S-014 (T-04-033)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-015"
+op = "parse"
+expr = "TZ=Asia/Tokyo 0 9 * * *"
+dialect = "robfig"
+expect = { ok = true }
+derivation = "R-02 R3/R5: the same text under the robfig alias keeps the zone and has no k8s validation layer."
+source = "MOD-04 EC-K8S-015 (T-04-034)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-016"
+op = "parse"
+expr = "TZ=Local 0 9 * * *"
+dialect = "k8s"
+expect = { ok = false, code = "E101" }
+derivation = "R-02 R5: Local means the controller process zone, which cannot be known; E101 with the spec.timeZone hint."
+source = "MOD-04 EC-K8S-016 (T-04-035)"
 evidence = "hand"

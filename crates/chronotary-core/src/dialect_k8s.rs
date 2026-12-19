@@ -148,26 +148,74 @@ pub(crate) fn parse_k8s(
     _validate_k8s: bool,
 ) -> Result<Schedule, Diagnostics> {
     let runtime = opts.runtime.unwrap_or(Runtime::K8s);
-    if input.starts_with('@') {
-        return parse_descriptor(input, input, runtime, opts.zone.clone(), false);
+    let (rest_start, rest_end, tz_prefix, zone) = match strip_tz_prefix(input)? {
+        Some((prefix_zone, space)) => {
+            let rest = input.get(space.saturating_add(1)..).unwrap_or("");
+            let left = rest.trim_start_matches(char::is_whitespace);
+            let start = space
+                .saturating_add(1)
+                .saturating_add(rest.len().saturating_sub(left.len()));
+            let trimmed = left.trim_end_matches(char::is_whitespace);
+            let end = start.saturating_add(trimmed.len());
+            (start, end, true, Some(prefix_zone))
+        }
+        None => (0, input.len(), false, opts.zone.clone()),
+    };
+    let rest = input.get(rest_start..rest_end).unwrap_or("");
+    if rest.starts_with('@') {
+        return parse_descriptor(input, rest, runtime, zone, tz_prefix);
     }
     let mut notes = Vec::new();
-    let fields = split_fields(input, 0, input.len(), &mut notes);
+    let fields = split_fields(input, rest_start, rest_end, &mut notes);
     if fields.len() != 5 {
         return Err(field_count_error(input, fields.len()));
     }
     let five = five_from(&fields)?;
-    let (calendar, flags) = parse_five(input, &five, &mut notes)?;
+    let (calendar, mut flags) = parse_five(input, &five, &mut notes)?;
+    flags.tz_prefix = tz_prefix;
     let schedule = Schedule {
         dialect: Dialect::K8s,
         runtime,
         trigger: Trigger::Calendar(calendar),
         flags,
-        zone: opts.zone.clone(),
+        zone,
         source: input.to_string(),
     };
     schedule.validate()?;
     Ok(schedule)
+}
+
+fn strip_tz_prefix(input: &str) -> Result<Option<(ZoneSpec, usize)>, Diagnostics> {
+    let prefix_len = if input.starts_with("CRON_TZ=") {
+        8
+    } else if input.starts_with("TZ=") {
+        3
+    } else {
+        return Ok(None);
+    };
+    let Some(space) = input.bytes().position(|byte| byte == b' ') else {
+        // R-02 R4: robfig slices to the first ASCII space and panics when there is none.
+        return Err(Diagnostics::one(
+            Diagnostic::new(ErrorCode::TzPrefixMalformed)
+                .span(whole_span(input))
+                .echo(input),
+        ));
+    };
+    let zone_text = input.get(prefix_len..space).unwrap_or("");
+    let zone = match zone_text {
+        "" | "UTC" => ZoneSpec::Utc,
+        "Local" => {
+            // R-02 R5: Local means the controller process zone, which we cannot know.
+            return Err(Diagnostics::one(
+                Diagnostic::new(ErrorCode::ZoneFormUnsupported)
+                    .span(whole_span(input))
+                    .hint("use `spec.timeZone`")
+                    .echo(input),
+            ));
+        }
+        other => ZoneSpec::Iana(other.to_string()),
+    };
+    Ok(Some((zone, space)))
 }
 
 fn five_from(fields: &[RobfigField]) -> Result<RobfigFive, Diagnostics> {
@@ -742,6 +790,7 @@ fn field_span(window: RobfigField) -> Span {
 // T-04-026 T-04-027 T-04-028 T-04-029 T-04-040 T-04-041 T-04-042 T-04-043 T-04-044
 // T-04-045 T-04-046 T-04-047 T-04-048 T-04-049 T-04-050 T-04-051 T-04-060 T-04-062
 // T-04-063 T-04-069 T-04-070 T-04-071 T-04-077 T-04-078 T-01-072.
+// S3 adds T-04-030 T-04-031 T-04-032 T-04-033 T-04-034 T-04-035.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1125,6 +1174,76 @@ mod tests {
             ErrorCode::TrailingGarbage.into()
         );
         assert!(parse_as("*-5 * * * *", Dialect::K8s).is_ok());
+    }
+
+    fn parse_runtime(input: &str, runtime: Runtime) -> Result<Schedule, Diagnostics> {
+        parse(
+            input,
+            &ParseOptions {
+                dialect: Dialect::K8s,
+                runtime: Some(runtime),
+                ..ParseOptions::default()
+            },
+        )
+    }
+
+    /// A TZ prefix with no ASCII space makes robfig panic; Chronotary returns E033.
+    #[test]
+    fn t_04_030_robfig_tz_prefix_without_space_is_e033() {
+        let diagnostic = parse_err("TZ=0");
+        assert_eq!(diagnostic.code, ErrorCode::TzPrefixMalformed.into());
+    }
+
+    /// An empty zone text between = and the first space is read as UTC and marked as a prefix.
+    #[test]
+    fn t_04_031_robfig_empty_cron_tz_prefix_is_utc() {
+        let schedule = parse_ok("CRON_TZ= * * * * *");
+        assert_eq!(schedule.zone, Some(ZoneSpec::Utc));
+        assert!(schedule.flags.tz_prefix);
+        assert_eq!(minutes(&schedule), (0u8..=59).collect::<Vec<_>>());
+        assert_eq!(combine(&schedule), DayCombine::And);
+    }
+
+    /// A prefix with no fields and no ASCII space is still the robfig panic case E033.
+    #[test]
+    fn t_04_032_robfig_tz_prefix_without_fields_is_e033() {
+        let diagnostic = parse_err("TZ=Asia/Tokyo");
+        assert_eq!(diagnostic.code, ErrorCode::TzPrefixMalformed.into());
+    }
+
+    /// A well-formed TZ prefix under k8s keeps the zone and records the CP010 flag.
+    #[test]
+    fn t_04_033_robfig_tz_prefix_keeps_tokyo_zone() {
+        let schedule = parse_ok("TZ=Asia/Tokyo 0 9 * * *");
+        assert_eq!(schedule.runtime, Runtime::K8s);
+        assert_eq!(
+            schedule.zone,
+            Some(ZoneSpec::Iana("Asia/Tokyo".to_string()))
+        );
+        assert!(schedule.flags.tz_prefix);
+        assert_eq!(minutes(&schedule), vec![0]);
+        assert_eq!(hours(&schedule), vec![9]);
+    }
+
+    /// The robfig alias keeps the same parse result and zone but skips the k8s validation layer.
+    #[test]
+    fn t_04_034_robfig_alias_tz_prefix_has_no_k8s_layer() {
+        let schedule = parse_runtime("TZ=Asia/Tokyo 0 9 * * *", Runtime::Robfig)
+            .expect("robfig alias accepts the prefix");
+        assert_eq!(schedule.runtime, Runtime::Robfig);
+        assert_eq!(
+            schedule.zone,
+            Some(ZoneSpec::Iana("Asia/Tokyo".to_string()))
+        );
+        assert!(schedule.flags.tz_prefix);
+    }
+
+    /// Local means the controller's own zone; it is refused as E101 with the timeZone hint.
+    #[test]
+    fn t_04_035_robfig_local_prefix_is_e101() {
+        let diagnostic = parse_err("TZ=Local 0 9 * * *");
+        assert_eq!(diagnostic.code, ErrorCode::ZoneFormUnsupported.into());
+        assert_eq!(diagnostic.hint.as_deref(), Some("use `spec.timeZone`"));
     }
 
     fn arb_value(lo: u8, hi: u8, names: &'static [&'static str]) -> BoxedStrategy<String> {

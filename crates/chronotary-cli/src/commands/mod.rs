@@ -6,6 +6,7 @@ pub(crate) mod list;
 pub(crate) mod never;
 pub(crate) mod next;
 pub(crate) mod parse;
+pub(crate) mod translate;
 pub(crate) mod version;
 
 use std::io::Write;

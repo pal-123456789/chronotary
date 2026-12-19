@@ -162,7 +162,8 @@ struct SideCheck {
     trace: String,
 }
 
-fn oracle_dialect(dialect: Dialect, runtime: Runtime) -> Option<ODialect> {
+/// The clean-room text parser dialect for a core dialect and runtime, when it models one.
+pub fn oracle_dialect(dialect: Dialect, runtime: Runtime) -> Option<ODialect> {
     if matches!((dialect, runtime), (Dialect::Vixie, Runtime::Cronie)) {
         return Some(ODialect::Cronie);
     }

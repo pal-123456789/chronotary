@@ -1,0 +1,67 @@
+name: Chronotary
+description: Decide and lint every cron schedule in the repository; upload SARIF to code scanning.
+branding:
+  icon: clock
+  color: blue
+inputs:
+  path:
+    description: Repository or file to scan.
+    default: "."
+  version:
+    description: Release tag of Chronotary to download; `latest` is opt-in.
+    # The P-045 tag-pin commit changes this default to v1.0.0.
+    default: "latest"
+  fail-on:
+    description: Lowest finding severity that fails the job (error, warning, note or never).
+    default: "error"
+  upload-sarif:
+    description: Upload the SARIF report to GitHub code scanning.
+    default: "true"
+  category:
+    description: SARIF category shown in code scanning.
+    default: "chronotary"
+  args:
+    description: Extra arguments passed to `chronotary scan`.
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Download and verify Chronotary
+      id: dl
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        VER: ${{ inputs.version }}
+        REPO: ${{ github.action_repository }}
+      run: bash "${{ github.action_path }}/scripts/action-download.sh"
+    - name: Run chronotary scan
+      id: scan
+      shell: bash
+      env:
+        SCAN_PATH: ${{ inputs.path }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        EXTRA_ARGS: ${{ inputs.args }}
+      run: bash "${{ github.action_path }}/scripts/action-scan.sh"
+    - name: Write the text report to the step summary
+      shell: bash
+      env:
+        SCAN_PATH: ${{ inputs.path }}
+        EXTRA_ARGS: ${{ inputs.args }}
+      run: bash "${{ github.action_path }}/scripts/action-summary.sh"
+    - name: Upload SARIF to code scanning
+      id: upload
+      if: ${{ inputs.upload-sarif == 'true' }}
+      continue-on-error: true
+      uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      with:
+        sarif_file: chronotary.sarif
+        category: ${{ inputs.category }}
+    - name: Notice when the SARIF upload failed
+      if: ${{ steps.upload.outcome == 'failure' }}
+      shell: bash
+      run: echo "::notice::SARIF upload failed. Code-scanning alerts need a public repo or GitHub Code Security on a private one; set upload-sarif: false to skip the upload. The job summary has the report."
+    - name: Fail the check when findings met fail-on
+      shell: bash
+      env:
+        SCAN_CODE: ${{ steps.scan.outputs.code }}
+      run: '[ "$SCAN_CODE" = "0" ]'

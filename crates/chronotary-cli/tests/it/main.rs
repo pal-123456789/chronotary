@@ -3,9 +3,13 @@
 mod anti_laws;
 mod cli_exit_codes;
 mod decide_cli;
+mod demo;
 mod edge_driver;
 mod explain_why;
+mod lint_cli;
 mod occurrences;
+mod scan_cli;
+mod selftest_cli;
 mod textcheck;
 mod translate_cli;
 mod wasm_parity;

@@ -1,11 +1,14 @@
 //! SARIF 2.1.0 output for GitHub code scanning.
 
-use chronotary_core::Severity;
+use chronotary_core::{LintFinding, Severity, utf16_col};
 use serde::Serialize;
 
 use crate::ScanReport;
-use crate::finding::Finding;
+use crate::finding::{Finding, collapse_ws, fingerprint};
 use crate::meta::{self, RuleMeta};
+
+/// The synthetic artifact URI `lint --format sarif` reports on.
+pub const LINT_URI: &str = "chronotary:lint";
 
 #[derive(Serialize)]
 struct Sarif {
@@ -189,6 +192,96 @@ pub fn render_sarif(report: &ScanReport, tool_version: &str) -> String {
     let mut text = serde_json::to_string(&document).unwrap_or_else(|_| "{}".to_string());
     text.push('\n');
     text
+}
+
+/// Render a SARIF 2.1.0 document for the findings of one `lint` expression.
+///
+/// The expression has no file, so every result points at the synthetic
+/// `LINT_URI` artifact and columns are UTF-16 code units into the expression.
+pub fn render_lint_sarif(findings: &[LintFinding], source: &str, tool_version: &str) -> String {
+    let rules = meta::rules();
+    let rule_json = rules
+        .iter()
+        .map(|rule| rule_json(rule, tool_version))
+        .collect();
+    let results = findings
+        .iter()
+        .map(|finding| lint_result_json(finding, source, rules))
+        .collect();
+    let document = Sarif {
+        schema: "https://json.schemastore.org/sarif-2.1.0.json",
+        version: "2.1.0",
+        runs: vec![Run {
+            tool: Tool {
+                driver: Driver {
+                    name: "Chronotary",
+                    semantic_version: tool_version.to_string(),
+                    information_uri: "https://github.com/pal-123456789/chronotary",
+                    rules: rule_json,
+                },
+            },
+            column_kind: "utf16CodeUnits",
+            invocations: vec![Invocation {
+                execution_successful: true,
+                tool_execution_notifications: Vec::new(),
+            }],
+            results,
+        }],
+    };
+    let mut text = serde_json::to_string(&document).unwrap_or_else(|_| "{}".to_string());
+    text.push('\n');
+    text
+}
+
+fn lint_result_json(finding: &LintFinding, source: &str, rules: &[RuleMeta]) -> ResultJson {
+    let rule_id = finding.rule.to_string();
+    let rule_index = rules
+        .iter()
+        .position(|rule| rule.id == rule_id)
+        .unwrap_or(0);
+    let (start_column, end_column) = match finding.span {
+        Some(span) => (
+            utf16_col(source, span.start),
+            utf16_col(source, span.end).max(utf16_col(source, span.start).saturating_add(1)),
+        ),
+        None => (
+            1,
+            utf16_col(source, u32::try_from(source.len()).unwrap_or(u32::MAX)),
+        ),
+    };
+    let canonical = format!("lint|{}", collapse_ws(source));
+    let fingerprint = fingerprint(&rule_id, LINT_URI, &canonical, "");
+    ResultJson {
+        rule_id,
+        rule_index,
+        level: severity_word(finding.severity),
+        message: Message {
+            text: finding.message.clone(),
+        },
+        locations: vec![Location {
+            physical_location: PhysicalLocation {
+                artifact_location: ArtifactLocation {
+                    uri: LINT_URI.to_string(),
+                },
+                region: Region {
+                    start_line: 1,
+                    start_column,
+                    end_line: 1,
+                    end_column,
+                },
+            },
+        }],
+        partial_fingerprints: PartialFingerprints {
+            chronotary_v1: fingerprint,
+        },
+        properties: ResultProperties {
+            evidence: finding
+                .evidence
+                .as_ref()
+                .map_or_else(|| "spec".to_string(), chronotary_core::Evidence::text),
+            confidence: finding.confidence.as_str().to_string(),
+        },
+    }
 }
 
 fn sort_findings(findings: &mut [&Finding]) {

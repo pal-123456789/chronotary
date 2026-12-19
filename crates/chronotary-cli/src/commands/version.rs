@@ -28,7 +28,7 @@ pub(crate) fn run(format: Format, out: &mut dyn Write) -> Outcome {
             let _ = writeln!(out, "{}", version_line());
             Outcome::ok()
         }
-        Format::Json => {
+        Format::Json | Format::Sarif => {
             if let Ok(text) = version_json() {
                 let _ = writeln!(out, "{text}");
                 Outcome::ok()

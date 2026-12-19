@@ -12,11 +12,12 @@ merges (`47ec79d`, `db1c4d5`), the P-019R merge (`5fce821`), the P-009 wasm/site
 the P-016T engine-ask merge (`f1c466d`), the P-018 occurrence-engine merge (`5e42585`),
 the P-011/P-012/P-013/P-014/P-016/P-016T merges, the P-016 core TZ/DST merge
 (`3f89141`), the P-019 S4/S5/S6 merge (`2511b60`), the P-020 translator merge
-(`54466e5`, with the zoned-stage follow-up `bc910ed`), the P-030 lint merge (`1bf1a56`)
-and the P-021 explain/why merge (`8873641`). The P-040 playground is implemented in
-lane 25 (`32f3004`/`be0d153`/`0fe7156`) and awaits merge. The P-034 oracle/evidence
-markers are live; other checkpoint counts remain historical gate records. The final
-judge path, screenshots and release notes arrive at P-045a/P-033+.
+(`54466e5`, with the zoned-stage follow-up `bc910ed`), the P-030 lint merge (`1bf1a56`),
+the P-021 explain/why merge (`8873641`), the CK-17-3 next-list comparator
+(`56e0559`), the P-040 wasm playground (`6798066`) and the P-032 CLI lint/scan,
+selftest and demo merge. The P-034 oracle/evidence markers are live; other checkpoint
+counts remain historical gate records. The final judge path, screenshots and release
+notes arrive at P-045a/P-033+.
 
 ### Added
 
@@ -79,8 +80,9 @@ judge path, screenshots and release notes arrive at P-045a/P-033+.
   2.1.0/JSON/text reports, INN-02 cross-parse, SC012 templated YAML and
   `concurrencyPolicy`); 46 scan unit + 27 scan integration tests (`41f7ee0`..`88f6345`,
   merged at `5250839` with follow-ups at `d5cafdf` for engine-backed cross-parse, the
-  4096-document cap and unknown CRON_TZ withholding). The trap-repo count still waits
-  for P-030; the scan CLI is P-032.
+  4096-document cap and unknown CRON_TZ withholding). The P-032 lane adds the lint
+  pass, the core metadata/rules switch and the CLI scan command; the trap repo now
+  reports exactly 16 P0 findings.
 - **P-009:** the wasm slice (`version` and `decide` for eq/never over the P-008 decider
   and `OracleCertifier`), shared core JSON structs, `cargo xtask wasm --site`,
   `cargo xtask web-check`, the hashed site, `boot.js`/`build.json`, the `ci.yml` site job
@@ -113,9 +115,9 @@ judge path, screenshots and release notes arrive at P-045a/P-033+.
   evidence is `hand` pending cronie-sim. Core 511+75, CLI 28+87, engine 4+10.
 - **P-030:** 15 P0 lint rules (CP001..CP012, CP016, CP021, CP028), `LintCtx` and
   `SourceMeta`, the silence matrix, `RuleSpec`/`rules()` and the CP009 UX-11 help;
-  merged at `1bf1a56` (`cd96e8e`/`30604c6`/`a9eac4c`). CK-14-3 green; CK-14-1/2 CLI
-  `lint` belongs to P-032; CP013/peers waits for P-041b; scanner metadata switches to
-  core `rules()` in P-032.
+  merged at `1bf1a56` (`cd96e8e`/`30604c6`/`a9eac4c`). CK-14-3 green; the CK-14-1/2
+  CLI `lint` cases and the scanner metadata switch to core `rules()` are green in the
+  P-032 lane; CP013/peers waits for P-041b.
 - **P-021:** `english.rs`, `explain.rs`, `why.rs`, rare narrative, the E900 trace,
   `engine::ask::explain` and the `explain`/`why` CLI text+JSON; merged at `8873641`
   (`b10c128`/`3b0f264`). CK-13-1 passes; CK-13-2's literal `--runtime k8s` form exits
@@ -129,6 +131,18 @@ judge path, screenshots and release notes arrive at P-045a/P-033+.
   on an empty hash and the six demo-clock example links. CK-19-1, M-19-6 and M-19-7
   headless evidence is in `docs/GATES.md`; wasm 17, CLI 28+112, xtask 36 (924 total).
   The ST-5 heatmap/timeline are not built; no deploy-smoke, Pages deploy, tag or push.
+- **P-032 (lane 24, awaiting merge):** `lint` (text/JSON/SARIF, `--fail-on`,
+  `--rules`/`--disable`, W007 for bare k8s, CK-14-1/2), `scan` (production engine
+  Recheck over `OracleCertifier` and `cross_parse`, text/JSON/SARIF, atomic `--output`,
+  E300/E204/E303 paths, CK-15-1/2), the scanner lint pass and core metadata/rules
+  switch (trap repo exactly 16 P0 findings: 6 errors, 7 warnings, 3 notes; clean
+  control 0 errors/warnings with one SC012 note), the full selftest (60 judge cases
+  including in-code explain/why rows, 20,000 differential checks, 200 certified
+  witnesses, `selftest: OK (20260 checks)`; `--checks 5` gives 265) and the six-beat
+  demo. P-032D owns the embedded trap repository and T-16-014; the P-041 audit group
+  and P-033 hostile rows are absent. New CLI tests are in `lint_cli.rs`, `scan_cli.rs`,
+  `selftest_cli.rs` and `demo.rs`; the lane runs CLI 28+128, core 542+75, scan 46+27,
+  engine 4+10, oracle 22+5, wasm 8 and xtask 34 tests.
 - **P-016T remainder:** the engine `ask` path, CLI `eq`/`never` wired through it,
   `--certify-trace`, `certified_from` (`text`/`ir`), W010/E902 and the T-11-036/037 CLI
   assertions; engine 4+7 and CLI 27+42 tests; merged at `f1c466d`. The wasm wiring
@@ -184,9 +198,10 @@ judge path, screenshots and release notes arrive at P-045a/P-033+.
 - **MOD-03 T-03-072:** the plan expects a lower-case `mon` hint; the shared cursor and
   T-01-071 emit `MON`. Production code is unchanged; the conflict is recorded in
   `docs/DECISIONS.md`.
-- **Not merged at this checkpoint:** P-019, P-020, P-021, P-030, P-032, P-033+ and later
-  P0/P1 steps. G-03 is reached; P-008, P-009, P-015, P-016S, P-016T, P-017, P-018, P-019R
-  and P-031 are merged.
+- **Not merged at this checkpoint:** P-032's lane-24 implementation (implemented and
+  awaiting merge into main), P-032D, P-033+, P-040, P-041 and later P0/P1 steps. G-03 is
+  reached; P-008, P-009, P-015, P-016S, P-016T, P-017, P-018, P-019R, P-020, P-021,
+  P-030 and P-031 are merged.
 - **Not shipped (STRETCH):** Debian/Vixie4 quirks, AWS EventBridge Tier B, Spring,
   systemd Tier C, LSP, macOS release legs, Node oracle harnesses and the playground
   heatmap/timeline. The shipped surfaces refuse loudly (E034/E204); no STRETCH claim

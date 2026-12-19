@@ -7,26 +7,31 @@ are in `main` and `docs/GATES.md`; "active" means an agent is working in a lane 
 "queued" means the committed order has not reached it yet; "human" means the plan makes
 it a human action.
 
-**Audit snapshot:** 2026-12-19 21:20 IST; `main` at the P-040 merge; CI is pending
-for that merge (the P-021 `8873641` and docs `4c858d3` runs were green; the earlier
-`7e9dcca` run failed only in the Pages deploy step with "No artifacts named
-github-pages"). No gate is silently skipped. Merged rows: P-000, P-001, P-002, P-003,
-P-003B, P-004, P-004B, P-005/G-02, P-006, P-007, P-008/G-03, P-009, P-010, P-011,
-P-012, P-013, P-014, P-015, P-016 core, P-016S, P-016T (text/cross-parse and the
-engine/CLI remainder), P-017, P-018, P-019 S4/S5/S6, P-019R, P-020, P-021, P-030,
-P-031, P-034 and P-040. P-034 merged at `3b754f8` (34 xtask tests, `docs-check --verify`
-OK, `check-history` OK, dogfood green). Q-2 b/c/d/e merged at `b0360f2` with follow-ups
-`70c7f65`/`0740400`: the fixture evidence/derivation/area/evidence-profile checks, the
-oracle dead-ruling, double-excuse and link checks, anti-law rows EC-DEC-029..031, and
-docs/SOUNDNESS.md; the docs-check markers are refreshed (15 markers; evidence_profile
-hand=188, spec=21, foreign=8, oracle=0, iana=0, property=0). P-019 S4/S5 merged at
-`66210fb`; S6 merged at `2511b60`. P-020 merged at `54466e5` with the zoned-stage
-follow-up `bc910ed`; P-030 merged at `1bf1a56`; P-021 merged at `8873641`; CK-17-3
-merged at `56e0559`; P-040 is merged now (commits `32f3004`/`be0d153`/`0fe7156`/
-`15f7cc0`; 924 tests; CK-19-1, M-19-6 and M-19-7 headless evidence in GATES). The
-P-016T wasm follow-up is closed by P-040's engine::ask routing. P-032 is active in
-lane 24; P-041b is being recovered in lane 27. P-019's remaining items are recorded in
-its row.
+**Audit snapshot:** 2026-12-19 21:45 IST; `main` at the P-032 merge; CI is pending for
+that merge (the P-021 `8873641`, CK-17-3 `56e0559` and P-040 `6798066` code runs were
+green; the earlier `7e9dcca` run failed only in the Pages deploy step with "No
+artifacts named github-pages"). No gate is silently skipped. Merged rows: P-000, P-001,
+P-002, P-003, P-003B, P-004, P-004B, P-005/G-02, P-006, P-007, P-008/G-03, P-009,
+P-010, P-011, P-012, P-013, P-014, P-015, P-016 core, P-016S, P-016T (text/cross-parse
+and the engine/CLI remainder), P-017, P-018, P-019 S4/S5/S6, P-019R, P-020, P-021,
+P-030, P-031, P-032, P-034 and P-040. P-034 merged at `3b754f8` (34 xtask tests,
+`docs-check --verify` OK, `check-history` OK, dogfood green). Q-2 b/c/d/e merged at
+`b0360f2` with follow-ups `70c7f65`/`0740400`: the fixture evidence/derivation/area/
+evidence-profile checks, the oracle dead-ruling, double-excuse and link checks,
+anti-law rows EC-DEC-029..031, and docs/SOUNDNESS.md; the docs-check markers are
+refreshed (15 markers; evidence_profile hand=188, spec=21, foreign=8, oracle=0, iana=0,
+property=0). P-019 S4/S5 merged at `66210fb`; S6 merged at `2511b60`. P-020 merged at
+`54466e5` with the zoned-stage follow-up `bc910ed`; P-030 merged at `1bf1a56`; P-021
+merged at `8873641`; CK-17-3 merged at `56e0559`; P-040 merged at `6798066` (commits
+`32f3004`/`be0d153`/`0fe7156`/`15f7cc0`); P-032 merged now (commits `c7cb2e0`/
+`da69d6e`/`7e2f8e6`/`a2da7e9`). The final suite is 940 tests: core 542+75, CLI 28+128,
+engine 4+10, oracle 22+5, scan 46+27, wasm 17, xtask 36; the full selftest is 60/60
+cases, 20,000/20,000 differential checks and 200/200 certified witnesses (`20,260`
+checks; `--checks 5` gives 265; the plan's 285 includes the P-041 audit group). The
+P-016T wasm follow-up is closed by P-040's engine::ask routing. P-041b is being
+recovered in lane 27; P-032D (embedded trap repo/T-16-014), P-041, P-033, P-035,
+P-042, P-042b, P-045a, P-045 and the P-019 witness/rare follow-ups remain. P-019's
+remaining items are recorded in its row.
 
 ## Phase A and Q-1
 
@@ -82,9 +87,9 @@ its row.
 
 | Row | Status | Evidence / open item |
 |---|---|---|
-| P-030 | done | P0 lint engine and rules (CP001..CP012, CP016, CP021, CP028), CP009 UX-11 help, RuleSpec/`rules()` registry and the silence matrix; merged at `1bf1a56` (commits `cd96e8e`/`30604c6`/`a9eac4c`); CK-14-3 green; core 511+75 and CLI 28+87 on main. CK-14-1/2 CLI lint deferred to P-032; CP013/peers is P-041b; scanner local metadata should switch to core `rules()` in P-032/P-041b |
-| P-031 | done | scanner, GHA/K8s/crontab extractors, SARIF/JSON/text reports, INN-02 engine-backed cross-parse, 4096-doc cap, CRON_TZ withholding, SC012/concurrencyPolicy; 46 unit + 27 integration scan tests; merged at `5250839` with follow-ups `d5cafdf`; exact trap count still waits for P-030 |
-| P-032 | **active in lane 24** | CLI lint/scan/real Recheck, full selftest, demo; P-021 explain/why now merged on main |
+| P-030 | done | P0 lint engine and rules (CP001..CP012, CP016, CP021, CP028), CP009 UX-11 help, RuleSpec/`rules()` registry and the silence matrix; merged at `1bf1a56` (commits `cd96e8e`/`30604c6`/`a9eac4c`); CK-14-3 green; core 511+75 and CLI 28+87 on main. CK-14-1/2 CLI lint are now green in lane 24 (P-032); CP013/peers is P-041b; the scanner metadata switch to core `rules()` is done in lane 24 (P-032) |
+| P-031 | done | scanner, GHA/K8s/crontab extractors, SARIF/JSON/text reports, INN-02 engine-backed cross-parse, 4096-doc cap, CRON_TZ withholding, SC012/concurrencyPolicy; 46 unit + 27 integration scan tests; merged at `5250839` with follow-ups `d5cafdf`. The P-032 lane adds the lint pass, core metadata/rules switch and the real CLI Recheck; the trap repo then reports exactly 16 P0 findings (6 errors, 7 warnings, 3 notes) and the clean control stays at 0 errors/warnings with one SC012 note |
+| P-032 | done (P-032D/P-041/P-033 items deferred) | CLI `lint` (text/JSON/SARIF, `--fail-on`/`--rules`/`--disable`, CK-14-1/2), CLI `scan` with the production engine Recheck and atomic `--output` (CK-15-1/2, T-16-012), full selftest (60 judge cases incl. explain/why, 20,000 differential, 200 witnesses, 20,260 checks), demo beats 0-5 (beat 5 scans the checkout; the embedded trap copy is P-032D); tests in `lint_cli.rs`, `scan_cli.rs`, `selftest_cli.rs`, `demo.rs`; docs/SELFTEST.md; merged (commits `c7cb2e0`/`da69d6e`/`7e2f8e6`/`a2da7e9`). Deferred: P-032D embedded trap repo/T-16-014, P-041 audit group (20 checks), P-033 hostile rows. See docs/DECISIONS.md and docs/GATES.md P-032 |
 | P-032D | queued | demo beat 5 trap repo from temp folder; T-16-014; beats 0-1 |
 | P-033 | queued | MOD-18 full driver, hostile rows, claims, support matrix, README claims |
 | P-034 | done | `xtask check-history`, `docs-check`/`--verify` markers, INN-08 `.github` dogfood; 34 xtask tests; merged `3b754f8`; `docs-check --verify`, `check-history`, `check-workflows` green. The final docs markers remain live as later prompts change the numbers |
@@ -156,7 +161,7 @@ is present.
 
 ## Next rows in order
 
-P-019 -> P-020 -> P-021 -> P-030 -> P-032 -> P-032D -> P-033 -> P-034 -> P-035 -> P-040
+P-019 -> P-020 -> P-021 -> P-030 -> P-032 (lane 24, awaiting merge) -> P-032D -> P-033 -> P-034 -> P-035 -> P-040
 -> P-041 -> P-041b -> P-042 -> P-042b -> P-045a -> P-045, with P-018/P-031/P-009/P-015/
 P-016T active and P-019T/P-043/P-044/P-046/P-047/P-047V/P-047S human/queue.
 

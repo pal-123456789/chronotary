@@ -295,6 +295,7 @@ dependencies = [
  "chronotary-core",
  "chronotary-engine",
  "chronotary-oracle",
+ "jiff",
  "jsonschema",
  "proptest",
  "serde",

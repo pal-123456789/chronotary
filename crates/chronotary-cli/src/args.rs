@@ -1,5 +1,6 @@
 //! Command-line argument definitions for the `chronotary` binary.
 
+use chronotary_core::Severity;
 use chronotary_core::dialect::{Dialect, Runtime};
 use clap::{Args, Parser, Subcommand, ValueEnum};
 
@@ -10,6 +11,56 @@ pub(crate) enum Format {
     Text,
     /// One JSON document on stdout.
     Json,
+    /// SARIF 2.1.0 for `lint` and `scan`.
+    Sarif,
+}
+
+/// The lowest finding severity that makes `lint` or `scan` exit 1.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub(crate) enum FailOnArg {
+    /// Errors only.
+    Error,
+    /// Warnings and errors.
+    Warning,
+    /// Notes, warnings and errors.
+    Note,
+    /// Never fail on findings.
+    Never,
+}
+
+/// The crontab runtime `scan` uses for crontab sources.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub(crate) enum CrontabRuntimeArg {
+    /// cronie.
+    Cronie,
+    /// Debian cron.
+    Debian,
+    /// vixie-cron 4.x.
+    #[value(name = "vixie4")]
+    Vixie4,
+}
+
+impl FailOnArg {
+    /// The lowest severity that fails the run; `None` means never.
+    pub(crate) fn severity(self) -> Option<Severity> {
+        match self {
+            Self::Error => Some(Severity::Error),
+            Self::Warning => Some(Severity::Warning),
+            Self::Note => Some(Severity::Note),
+            Self::Never => None,
+        }
+    }
+}
+
+impl CrontabRuntimeArg {
+    /// The core runtime for this argument.
+    pub(crate) fn runtime(self) -> Runtime {
+        match self {
+            Self::Cronie => Runtime::Cronie,
+            Self::Debian => Runtime::Debian,
+            Self::Vixie4 => Runtime::Vixie4,
+        }
+    }
 }
 
 /// When to emit ANSI colour in text diagnostics.
@@ -237,6 +288,59 @@ pub(crate) struct TranslateArgs {
     /// Zone of the target expression.
     #[arg(long, value_name = "ZONE")]
     pub(crate) to_tz: Option<String>,
+}
+
+/// Arguments of the `lint` command.
+#[derive(Args, Debug)]
+pub(crate) struct LintArgs {
+    #[command(flatten)]
+    pub(crate) schedule: ScheduleArgs,
+    /// Lowest finding severity that makes the command exit 1.
+    #[arg(long, value_enum, default_value = "warning")]
+    pub(crate) fail_on: FailOnArg,
+    /// Only run these rules (comma-separated ids, e.g. CP001,CP003).
+    #[arg(long, value_name = "L", value_delimiter = ',')]
+    pub(crate) rules: Vec<String>,
+    /// Skip these rules (comma-separated ids, e.g. CP008).
+    #[arg(long, value_name = "L", value_delimiter = ',')]
+    pub(crate) disable: Vec<String>,
+}
+
+/// Arguments of the `scan` command.
+#[derive(Args, Debug)]
+pub(crate) struct ScanArgs {
+    /// Repository or file to scan (default: the current directory).
+    #[arg(value_name = "PATH", default_value = ".")]
+    pub(crate) path: String,
+    /// Write the report atomically to this file instead of stdout.
+    #[arg(long, value_name = "FILE")]
+    pub(crate) output: Option<String>,
+    /// Lowest finding severity that makes the command exit 1.
+    #[arg(long, value_enum, default_value = "warning")]
+    pub(crate) fail_on: FailOnArg,
+    /// Runtime used for crontab files.
+    #[arg(long, value_enum, default_value = "cronie")]
+    pub(crate) runtime_crontab: CrontabRuntimeArg,
+    /// Default zone for crontab files without `CRON_TZ`.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) tz_crontab: Option<String>,
+    /// Zone assumed for Kubernetes `CronJob` manifests without `spec.timeZone`.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) assume_k8s_zone: Option<String>,
+    /// Maximum schedules per file for collision analysis.
+    #[arg(long, value_name = "N", default_value_t = 200)]
+    pub(crate) collision_limit: u32,
+    /// Glob pattern to exclude (repeatable).
+    #[arg(long, value_name = "GLOB", action = clap::ArgAction::Append)]
+    pub(crate) exclude: Vec<String>,
+}
+
+/// Arguments of the `demo` command.
+#[derive(Args, Debug)]
+pub(crate) struct DemoArgs {
+    /// Wait for Enter between beats.
+    #[arg(long)]
+    pub(crate) pause: bool,
 }
 
 /// Arguments of the `never` command.
@@ -472,7 +576,7 @@ pub(crate) enum Command {
     Never(NeverArgs),
     /// Report how often a schedule fires and its longest gap.
     Rare(RareArgs),
-    /// Prove the install works: embedded cases and a small oracle differential.
+    /// Prove the install works: judge cases, oracle differential and witnesses.
     Selftest(SelftestArgs),
     /// Print the next occurrences after --now.
     Next(OccurrenceArgs),
@@ -484,6 +588,12 @@ pub(crate) enum Command {
     Count(CountArgs),
     /// Print the version line and the pinned versions.
     Version,
+    /// Lint one schedule for risky constructs.
+    Lint(LintArgs),
+    /// Scan a repository for cron schedules and report findings.
+    Scan(ScanArgs),
+    /// Take a guided tour of the main commands on a fixed clock.
+    Demo(DemoArgs),
     /// Explain a schedule in English with traps and next firings.
     Explain(ExplainArgs),
     /// Explain why a schedule did or did not fire at an instant.

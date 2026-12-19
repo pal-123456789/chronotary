@@ -271,7 +271,7 @@ pub(crate) fn run(
         Format::Text => {
             render_text(&prepared, &occurrences, reason, now, direction, count, out);
         }
-        Format::Json => render_json(&prepared, &ctx, &occurrences, truncated, out),
+        Format::Json | Format::Sarif => render_json(&prepared, &ctx, &occurrences, truncated, out),
     }
     if occurrences.is_empty() && (direction == Direction::Prev || reason.is_some()) && count > 0 {
         Outcome::of(ExitClass::NeverFires)

@@ -407,7 +407,7 @@ mod tests {
             extract_gha_with_budget(yaml, ".github/workflows/dup.yml", &YamlBudget::default());
         assert_eq!(extraction.findings.len(), 1);
         assert!(
-            matches!(extraction.findings[0].rule, "SC011" | "SC004"),
+            matches!(extraction.findings[0].rule.as_str(), "SC011" | "SC004"),
             "unexpected rule {}",
             extraction.findings[0].rule
         );

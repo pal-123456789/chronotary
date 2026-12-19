@@ -238,7 +238,7 @@ pub(crate) fn run(
     }
     match common.format {
         Format::Text => render_text(&prepared, &occurrences, out),
-        Format::Json => {
+        Format::Json | Format::Sarif => {
             if let Some(text) = commands::occurrences_json(
                 commands::dialect_label(prepared.dialect),
                 commands::runtime_label(prepared.runtime),

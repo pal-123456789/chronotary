@@ -393,7 +393,7 @@ fn t_15_024_missing_root_is_noinput_exit_66() {
     assert_eq!(error.exit_code(), 66);
 }
 
-/// The trap repo yields its seeded schedules and exactly the scanner-level SC findings.
+/// The trap repo yields its seeded schedules and exactly the P0 findings of the spec.
 #[test]
 fn t_15_025_trap_repo_extracts_seeded_schedules_and_scanner_findings() {
     let recheck = EngineRecheck::new();
@@ -417,34 +417,36 @@ fn t_15_025_trap_repo_extracts_seeded_schedules_and_scanner_findings() {
             rule: finding.rule.clone(),
         })
         .collect::<Vec<_>>();
+    let row = |path: &str, line: u32, col: u32, rule: &str| ScanRow {
+        path: path.to_string(),
+        line,
+        col,
+        rule: rule.to_string(),
+    };
     assert_eq!(
         rows,
         vec![
-            ScanRow {
-                path: ".github/workflows/bad-zone.yml".to_string(),
-                line: 5,
-                col: 17,
-                rule: "SC010".to_string(),
-            },
-            ScanRow {
-                path: ".github/workflows/unquoted.yml".to_string(),
-                line: 4,
-                col: 13,
-                rule: "SC004".to_string(),
-            },
-            ScanRow {
-                path: "deploy/k8s/multi.yaml".to_string(),
-                line: 9,
-                col: 7,
-                rule: "SC004".to_string(),
-            },
+            row(".github/workflows/backup.yml", 4, 14, "CP021"),
+            row(".github/workflows/bad-zone.yml", 5, 17, "SC010"),
+            row(".github/workflows/leap.yml", 4, 14, "CP006"),
+            row(".github/workflows/leap.yml", 4, 19, "CP011"),
+            row(".github/workflows/nightly.yml", 5, 15, "CP001"),
+            row(".github/workflows/poll.yml", 4, 14, "CP007"),
+            row(".github/workflows/poll.yml", 4, 14, "CP008"),
+            row(".github/workflows/report.yml", 4, 19, "CP003"),
+            row(".github/workflows/unquoted.yml", 4, 13, "SC004"),
+            row(".github/workflows/yearly.yml", 4, 14, "CP005"),
+            row("deploy/k8s/cleanup-cronjob.yaml", 6, 14, "CP009"),
+            row("deploy/k8s/multi.yaml", 9, 7, "SC004"),
+            row("deploy/k8s/robfig-quirk.yaml", 6, 14, "CP016"),
+            row("deploy/k8s/star-step.yaml", 6, 18, "CP004"),
+            row("deploy/k8s/tz-in-schedule.yaml", 6, 14, "CP010"),
+            row("ops/cron/etc/cron.d/backup", 2, 1, "CP001"),
         ]
     );
-    assert!(
-        report
-            .findings()
-            .all(|finding| finding.severity == chronotary_core::Severity::Error)
-    );
+    assert_eq!(report.stats.errors, 6);
+    assert_eq!(report.stats.warnings, 7);
+    assert_eq!(report.stats.notes, 3);
 }
 
 /// The clean control has seven schedules, no errors/warnings and one SC012 note.
@@ -741,7 +743,7 @@ fn trap_repo_json_lists_schedules_and_fingerprints() {
     assert_eq!(json["files_scanned"], 20);
     assert_eq!(json["schedules_found"], 19);
     let findings = json["findings"].as_array().expect("findings");
-    assert_eq!(findings.len(), 3);
+    assert_eq!(findings.len(), 16);
     for finding in findings {
         let fingerprint = finding["fingerprint"].as_str().expect("fingerprint");
         assert_eq!(fingerprint.len(), 64);

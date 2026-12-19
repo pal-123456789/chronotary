@@ -1062,3 +1062,91 @@ repository README measures its own via docs-check, R-6).
   `chronotary lint --format json` cannot be compared in this tree; the wasm lint
   schema follows MOD-00 section 8.2 and has native tests for CP028. The page's lint
   CLI line is the future command; the CLI line for `lint` will work when P-032 lands.
+
+## P-032 — CLI lint, scan, full selftest and demo (lane 24, base main `4c858d3`)
+
+- **Base and merge.** Lane 24 started at `569acc5` and fast-forwarded to main at
+  `4c858d3` (the P-021 merge `8873641` and its docs), so the explain/why and first-lint
+  work is present. No push, merge into main, rebase, reset, plan edit or fixture
+  `expect` change.
+- **`lint` command.** `commands/lint.rs` parses one expression through core, builds
+  `LintCtx::for_schedule` with `SourceKind::Expression` metadata and the fixed `--now`,
+  calls `core::lint` once and applies `--rules`/`--disable` before the exit decision.
+  Text output prints `severity  CPnnn  first sentence` and the rule help; JSON is
+  `chronotary/lint/v1` with `rule, slug, severity, confidence, message, help, span,
+  evidence`; SARIF goes through the scanner's `render_lint_sarif` (one run, synthetic
+  `chronotary:lint` URI, UTF-16 columns). Unknown rule ids are a usage error (exit
+  64). A bare k8s expression prints W007 on stderr and no CP009 (EC-LINT-033).
+  `--fail-on` defaults to `warning`; `never` prints findings but exits 0. CK-14-1 and
+  CK-14-2 are green (`CP003`, and `CP007` with
+  `2027-01-15T09:10:00Z -> 2027-01-15T09:12:00Z`; the plan's shorthand omits seconds,
+  as P-030 already recorded). CP028's help keeps the P-030 fallback
+  `Check the date inside the job.` on this base; tightening it to the translate
+  suggestion remains P-045a.
+- **`--format` scope.** The global `--format` accepts `sarif`; `main` rejects it with
+  exit 64 for every command except `lint` and `scan`. `github` is absent
+  (OVERDRIVE OD-07) and is a clap error. `--output` is implemented for `scan` with
+  the A-49 atomic writer in `render.rs` (sibling `.chronotary-tmp`, flush, rename,
+  cleanup on failure; E303 exit 74).
+- **Scanner lint wiring.** The scanner now runs `core::lint` on every extracted
+  schedule, maps lint spans into file positions, and uses core's `SourceMeta`,
+  `SourceKind`, `LineEnding`, `Confidence` and `rules()` instead of its local copies.
+  The local SC metadata is appended after core's CP metadata in id order, so the SARIF
+  rule list and `ruleIndex` stay stable. The trap repo now reports exactly 16 P0
+  findings (6 errors, 7 warnings, 3 notes; CP001 x2, CP003, CP004, CP005, CP006,
+  CP007, CP008, CP009, CP010, CP011, CP016, CP021, SC004 x2, SC010) and the clean
+  control stays 0 errors/warnings with one SC012 note; the two P-031 scan tests that
+  asserted scanner-only rows were updated to these spec totals (no fixture row was
+  changed). The scanner's lint message strips the help suffix that core's
+  `LintFinding.message` carries so the text reporter does not print help twice.
+- **Scan manifest deviation.** `chronotary-scan` gains a direct `jiff` dependency
+  (already pinned in the workspace) to turn `ScanOptions.now` into the `Timestamp`
+  that `LintCtx::for_schedule` requires. The plan's scan manifest listed core only;
+  `check-deps` allows the edge because jiff is not a workspace member or a banned
+  crate. `Cargo.lock` changes by that one dependency line.
+- **`scan` command and real Recheck.** `commands/scan.rs` resolves `--now`,
+  `--tz-crontab` and `--assume-k8s-zone` (E100/E101 exit 4), refuses unshipped
+  crontab runtimes `debian`/`vixie4` with E204 exit 2, passes `ScanOptions` with the
+  `--fail-on`, collision limit and excludes, and supplies the production `Recheck`:
+  `OracleCertifier` plus `chronotary_engine::cross_parse` for every parsed
+  expression. `Agree` and `OracleRejected` continue (the latter is the W010 case, as
+  in the P-031 double), `Mismatch` becomes E902/exit 7 with both traces. Text, JSON
+  and SARIF use the P-031 reporters; missing paths are E300/exit 66; `--fail-on`
+  gates exit 1; notes alone exit 0 under the default warning. T-16-012 and the CLI
+  scan tests are green.
+- **Selftest.** The full report follows MOD-16 18.3 with the P-041 audit group
+  absent: 60 cases (50 committed fixture rows across the P0 areas plus 10 in-code
+  explain/why cases from the core T-13 tests; docs/SELFTEST.md lists them), 20,000
+  differential checks, 200 certified equality witnesses, and
+  `selftest: OK (20260 checks)`; `--checks 5` gives `differential: 5/5 agree` and
+  265 checks (the plan's 285 includes 20 audits). The differential draws random
+  cases and instants in a seven-day window after the demo clock, uses one occurrence
+  iterator per (expression, runtime, zone) case to avoid rebuilding the 146,097-bit
+  DaySet per check, and compares the first firing strictly after each instant with
+  the oracle `fire_set` over a 61-second window. The 200 witness checks build random
+  unequal UTC `eq` pairs and require a `Certification::Certified` witness. `--hostile`
+  and its 80 rows are P-033 and are absent (clap exit 64); the audit line is P-041.
+- **Demo.** Six beats on the fixed `2026-12-18T18:00:00Z` clock: lint `0 9 1-7 * 1`,
+  the quartz first-Monday translate to vixie and k8s, the cronie New York eq plus
+  `why` at `2027-11-07T06:30:00Z`, the vixie-vs-k8s eq, the refused vixie-to-k8s
+  translate, and `scan examples/trap-repo`. Every beat calls the real command
+  in-process; a usage-error beat (exit 64) prints `(skipped: <cmd> is not in this
+  build yet)` and the tour continues; only a beat exit 7 fails the demo. Beat 5 scans
+  the checkout path; when the current directory has no `examples/trap-repo` (for
+  example a temporary directory) it prints a clear P-032D skip note, and the
+  embedded temporary-folder trap repository remains P-032D. T-16-014 itself is
+  therefore still P-032D scope.
+- **Demo beat 2 plan finding.** MOD-16 18.4 says the beat-2 witness is
+  `2027-11-07T06:30:00Z`. With the shipped `cronie.sys` row, `30 *` is wildcard
+  (`gap_wildcard = Skip`) while `30 0-23` is fixed (`gap_small = AtTransition`), so
+  the first difference after the demo clock is the spring gap at
+  `2027-03-14T07:00:00Z` (right fires at the transition, left skips). The demo prints
+  the real `eq` output (that witness) and then the `why` trace at
+  `2027-11-07T06:30:00Z`, so the planned key strings are still present in the tour.
+  The plan's beat-2 witness sentence should be corrected in the plan owner's next
+  pass (not changed here).
+- **Test ids and counts.** New CLI tests are in `tests/it/{lint_cli,scan_cli,
+  selftest_cli,demo}.rs`; T-16-013 now asserts the full group lines and the 20260
+  total. Workspace: core 542 unit + 75 integration, CLI 28 unit + 128 integration,
+  engine 4 + 10, oracle 22 + 5, scan 46 + 27, wasm 8, xtask 34. No fixture `expect`
+  changed and the docs-check evidence profile is unchanged.

@@ -295,7 +295,7 @@ fn t_16_017_chronotary_now_matches_the_now_flag() {
     assert_eq!(env.stdout, flag.stdout);
 }
 
-/// The selftest skeleton must end with the contract OK line and print the version line.
+/// The full selftest must print the judge groups and end with the contract OK line.
 #[test]
 fn t_16_013_selftest_skeleton_ends_with_the_ok_line() {
     let output = run(&["selftest"]);
@@ -307,8 +307,16 @@ fn t_16_013_selftest_skeleton_ends_with_the_ok_line() {
         line.starts_with("chronotary ")
             && line.contains("tzdata 2026f (jiff-tzdb) = 2026f (tzdb_data)")
     }));
-    assert!(text.lines().any(|line| line.starts_with("cases:")));
-    assert!(text.lines().any(|line| line.starts_with("differential:")));
+    assert_eq!(lines.get(1).copied(), Some("cases:        60/60 ok"));
+    assert_eq!(
+        lines.get(2).copied(),
+        Some("differential: 20000/20000 agree (seed 0xC0FFEE2026)")
+    );
+    assert_eq!(
+        lines.get(3).copied(),
+        Some("witnesses:    200/200 certified")
+    );
+    assert_eq!(lines.get(4).copied(), Some("selftest: OK (20260 checks)"));
     assert!(
         lines
             .last()

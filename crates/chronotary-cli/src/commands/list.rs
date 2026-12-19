@@ -64,6 +64,19 @@ fn fail(
     commands::emit_diagnostics(diagnostics, common.format, color, out, err)
 }
 
+fn engine_warnings(
+    prepared: &Prepared,
+    ctx: &EvalCtx<'_>,
+    occurrences: &[Occurrence],
+) -> Vec<Diagnostic> {
+    match (occurrences.first(), occurrences.last()) {
+        (Some(first), Some(last)) => {
+            commands::engine_bug_warnings(&prepared.schedule, ctx, first.instant, last.instant)
+        }
+        _ => Vec::new(),
+    }
+}
+
 fn validate_window(
     prepared: &Prepared,
     from: jiff::Timestamp,
@@ -227,6 +240,12 @@ pub(crate) fn run(
         Ok(result) => result,
         Err(diagnostics) => return fail(&diagnostics, common, color, out, err),
     };
+    let warnings = engine_warnings(&prepared, &ctx, &occurrences);
+    if let Some(outcome) =
+        commands::report_engine_warnings(&warnings, common.strict, common.format, color, out, err)
+    {
+        return outcome;
+    }
     if common.strict && has_runtime_dependent(&occurrences) {
         return fail(
             &runtime_dependent_error(&occurrences),

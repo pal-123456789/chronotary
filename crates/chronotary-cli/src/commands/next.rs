@@ -257,6 +257,26 @@ pub(crate) fn run(
             Err(diagnostics) => return fail(&diagnostics, common, color, out, err),
         },
     };
+    let (warn_from, warn_to) = match direction {
+        Direction::Next => (
+            now,
+            occurrences
+                .last()
+                .map_or(now, |occurrence| occurrence.instant),
+        ),
+        Direction::Prev => (
+            occurrences
+                .last()
+                .map_or(now, |occurrence| occurrence.instant),
+            now,
+        ),
+    };
+    let warnings = commands::engine_bug_warnings(&prepared.schedule, &ctx, warn_from, warn_to);
+    if common.strict
+        && let Some(diagnostics) = commands::strict_changeover_error(&warnings)
+    {
+        return fail(&diagnostics, common, color, out, err);
+    }
     if common.strict && has_runtime_dependent(&occurrences) {
         return fail(
             &runtime_dependent_error(&occurrences),
@@ -266,6 +286,7 @@ pub(crate) fn run(
             err,
         );
     }
+    commands::report_warnings(&warnings, common.format, color, err);
     let truncated = is_truncated(&prepared, now, count, &occurrences, &ctx, direction);
     match common.format {
         Format::Text => {

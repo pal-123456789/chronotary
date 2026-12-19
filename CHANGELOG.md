@@ -92,8 +92,10 @@ and release notes arrive at P-045a/P-033+.
   handles the IANA `tz` fixture rows: 117/117 cases and `selftest: OK (129 checks)`.
 - **P-018:** the occurrence engine (field-jumping, UTC/fixed, DST-correct zoned,
   never-again horizon, count/anchored) and `next`/`prev`/`list`/`count` CLI; core 432+57,
-  CLI 27+65; MOD-09 39/39; CK-09-1/2/3 and CK-08-3; merged at `5e42585`. CK-17-3's
-  foreign-oracle next-list comparison with P-015 is the remaining follow-up.
+  CLI 27+65; MOD-09 39/39; CK-09-1/2/3 and CK-08-3; merged at `5e42585`. CK-17-3 is
+  measured: the exact next/prev list comparison over the committed answers has 0 unruled
+  mismatches; the 15 list differences are the DIV-DOMDOW-02, DIV-QZ-32 and DIV-PREV-01
+  seed rulings.
 - **P-019 S4/S5/S6:** zoned Theorem 2 decisions with RD-aware scan, finite spans,
   never/rare/overlap/subset, `Pair<T>` policies, the zoned CLI (`eq`/`never`/`overlap`/
   `subset`/`rare`, `--strict`, `--fail-on-overlap`, IANA `--tz`); core 452+71, CLI 27+73
@@ -129,8 +131,8 @@ and release notes arrive at P-045a/P-033+.
   merged at `dc8a410`; follow-up alignment at `637bfc6`/`4652b0d`).
 - **P-015:** the foreign-oracle comparator (<!--V:oracle_count-->4<!--/V--> foreign
   implementations: <!--V:oracle_names-->cronsim 2.9, croniter 7.0.0, robfig/cron v3.0.1, Quartz 2.5.2<!--/V-->) over <!--V:oracle_lines-->44436<!--/V--> committed
-  answers (agree <!--V:oracle_agree-->18551<!--/V-->, unruled mismatch <!--V:agree_unruled-->0<!--/V-->,
-  <!--V:div_count-->12<!--/V--> earned rulings); CK-17-2 robfig/k8s and Quartz DIV-QZ-16
+  answers (agree <!--V:oracle_agree-->18536<!--/V-->, unruled mismatch <!--V:agree_unruled-->0<!--/V-->,
+  <!--V:div_count-->15<!--/V--> earned rulings); CK-17-2 robfig/k8s and Quartz DIV-QZ-16
   records in `docs/GATES.md`; the approved uppercase-`WED` vixie fix; merged at `7c949bd`.
 - **P-034:** `cargo xtask check-history`, `cargo xtask docs-check [--verify]` with the
   oracle and evidence markers (current evidence profile

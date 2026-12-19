@@ -115,6 +115,12 @@ pub(crate) struct Query {
     /// Probe instants for `match`.
     #[serde(default)]
     pub probes: Vec<String>,
+    /// The start instant of a `next`/`prev` list.
+    #[serde(default)]
+    pub from: Option<String>,
+    /// The requested list length for `next`/`prev`.
+    #[serde(default)]
+    pub n: Option<usize>,
     /// Provenance and witness tags.
     #[serde(default)]
     pub tags: Vec<String>,

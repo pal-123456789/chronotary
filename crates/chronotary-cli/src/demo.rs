@@ -4,8 +4,11 @@
 //! A beat whose command is absent from this build (usage error) is skipped with
 //! a note instead of failing the tour.
 
-use std::io::Write;
-use std::path::Path;
+use std::fs;
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
+
+use chronotary_core::escape_for_display;
 
 use crate::args::{
     ColorChoice, CommonOpts, CrontabRuntimeArg, DemoArgs, DialectArg, EqArgs, FailOnArg, Format,
@@ -16,6 +19,126 @@ use crate::exit::{Outcome, exit_code};
 
 const DEMO_NOW: &str = "2026-12-18T18:00:00Z";
 const TOTAL_BEATS: usize = 6;
+
+/// The trap repository's schedule files, embedded so the demo works from any folder.
+const TRAP_TEXT_FILES: &[(&str, &str)] = &[
+    (
+        ".github/workflows/backup.yml",
+        include_str!("../../../examples/trap-repo/.github/workflows/backup.yml"),
+    ),
+    (
+        ".github/workflows/bad-zone.yml",
+        include_str!("../../../examples/trap-repo/.github/workflows/bad-zone.yml"),
+    ),
+    (
+        ".github/workflows/leap.yml",
+        include_str!("../../../examples/trap-repo/.github/workflows/leap.yml"),
+    ),
+    (
+        ".github/workflows/nightly.yml",
+        include_str!("../../../examples/trap-repo/.github/workflows/nightly.yml"),
+    ),
+    (
+        ".github/workflows/poll.yml",
+        include_str!("../../../examples/trap-repo/.github/workflows/poll.yml"),
+    ),
+    (
+        ".github/workflows/report.yml",
+        include_str!("../../../examples/trap-repo/.github/workflows/report.yml"),
+    ),
+    (
+        ".github/workflows/unquoted.yml",
+        include_str!("../../../examples/trap-repo/.github/workflows/unquoted.yml"),
+    ),
+    (
+        ".github/workflows/yearly.yml",
+        include_str!("../../../examples/trap-repo/.github/workflows/yearly.yml"),
+    ),
+    (
+        "deploy/k8s/cleanup-cronjob.yaml",
+        include_str!("../../../examples/trap-repo/deploy/k8s/cleanup-cronjob.yaml"),
+    ),
+    (
+        "deploy/k8s/multi.yaml",
+        include_str!("../../../examples/trap-repo/deploy/k8s/multi.yaml"),
+    ),
+    (
+        "deploy/k8s/poller-cronjob.yaml",
+        include_str!("../../../examples/trap-repo/deploy/k8s/poller-cronjob.yaml"),
+    ),
+    (
+        "deploy/k8s/robfig-quirk.yaml",
+        include_str!("../../../examples/trap-repo/deploy/k8s/robfig-quirk.yaml"),
+    ),
+    (
+        "deploy/k8s/star-step.yaml",
+        include_str!("../../../examples/trap-repo/deploy/k8s/star-step.yaml"),
+    ),
+    (
+        "deploy/k8s/tz-in-schedule.yaml",
+        include_str!("../../../examples/trap-repo/deploy/k8s/tz-in-schedule.yaml"),
+    ),
+    (
+        "ops/cron/hourly.crontab",
+        include_str!("../../../examples/trap-repo/ops/cron/hourly.crontab"),
+    ),
+    (
+        "ops/cron/etc/cron.d/backup",
+        include_str!("../../../examples/trap-repo/ops/cron/etc/cron.d/backup"),
+    ),
+    (
+        "ops/cron/etc/cron.d/collide",
+        include_str!("../../../examples/trap-repo/ops/cron/etc/cron.d/collide"),
+    ),
+    (
+        "ops/cron/etc/cron.d/stamp",
+        include_str!("../../../examples/trap-repo/ops/cron/etc/cron.d/stamp"),
+    ),
+    (
+        "TRAPS.md",
+        include_str!("../../../examples/trap-repo/TRAPS.md"),
+    ),
+];
+
+// CRLF must stay byte-exact: cronie rejects the line and the scanner reports CP022.
+const TRAP_USER_CRONTAB: &[u8] =
+    include_bytes!("../../../examples/trap-repo/ops/cron/user.crontab");
+
+/// A temporary trap-repository copy that removes its folder on every exit path.
+struct TempTrapRepo {
+    root: PathBuf,
+}
+
+impl TempTrapRepo {
+    fn create() -> io::Result<Self> {
+        let root = std::env::temp_dir().join(format!("chronotary-demo-{}", std::process::id()));
+        let guard = Self { root };
+        fs::create_dir_all(&guard.root)?;
+        for (rel, content) in TRAP_TEXT_FILES {
+            write_embedded(&guard.root, rel, content.as_bytes())?;
+        }
+        write_embedded(&guard.root, "ops/cron/user.crontab", TRAP_USER_CRONTAB)?;
+        Ok(guard)
+    }
+
+    fn root(&self) -> &Path {
+        &self.root
+    }
+}
+
+impl Drop for TempTrapRepo {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.root);
+    }
+}
+
+fn write_embedded(root: &Path, rel: &str, bytes: &[u8]) -> io::Result<()> {
+    let path = root.join(rel);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    fs::write(path, bytes)
+}
 
 fn common() -> CommonOpts {
     CommonOpts {
@@ -256,19 +379,22 @@ fn beat_translate_refused(common: &CommonOpts, color: bool, out: &mut dyn Write)
 
 fn beat_scan(common: &CommonOpts, color: bool, out: &mut dyn Write) -> bool {
     let _ = writeln!(out, "$ chronotary scan examples/trap-repo --now {DEMO_NOW}");
-    if !Path::new("examples/trap-repo").exists() {
-        // P-032D embeds the trap repository in the binary and writes it to a
-        // temporary folder. This build only scans the checkout copy.
-        let _ = writeln!(
-            out,
-            "(skipped: the embedded trap repository is P-032D; run demo from the repository root)"
-        );
-        return false;
-    }
+    let repo = match TempTrapRepo::create() {
+        Ok(repo) => repo,
+        Err(error) => {
+            let _ = writeln!(
+                out,
+                "(skipped: the embedded trap repository could not be written: {})",
+                escape_for_display(&error.to_string())
+            );
+            return false;
+        }
+    };
+    let path = repo.root().to_string_lossy().into_owned();
     let result = capture(|out, err| {
         commands::scan::run(
             &ScanArgs {
-                path: "examples/trap-repo".to_string(),
+                path,
                 output: None,
                 fail_on: FailOnArg::Warning,
                 runtime_crontab: CrontabRuntimeArg::Cronie,
@@ -283,6 +409,7 @@ fn beat_scan(common: &CommonOpts, color: bool, out: &mut dyn Write) -> bool {
             err,
         )
     });
+    drop(repo);
     let _ = out.write_all(result.stdout.as_bytes());
     let _ = out.write_all(result.stderr.as_bytes());
     result.code == 7

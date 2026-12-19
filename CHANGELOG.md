@@ -166,6 +166,16 @@ notes arrive at P-045a/P-033+.
   for the P-032 lint wiring. The two stale CP004 fixture rows gain the plan-allowed
   CP027 companion (`revised` reason and `docs/EXPECT_CHANGES.md`); CK-14-3 is green
   and CK-14-1/2 remain P-032's CLI checks.
+- **P-032D (lane 28):** `demo` beat 5 embeds every trap-repo schedule file in the
+  binary (`include_str!` for text; `include_bytes!` for the CRLF
+  `ops/cron/user.crontab`), writes it to a `Drop`-guarded `chronotary-demo-<pid>`
+  temporary folder, runs the real `scan` with root-relative output and removes the
+  folder on every path, so the demo works from any current directory. Beats 0-1 keep
+  the first-Monday pair and their real outputs; the partial-demo skip rule is
+  unchanged. T-16-014 runs from a temporary cwd and asserts the exact
+  `20 files, 19 schedules, 22 findings (6 errors, 10 warnings, 6 notes); tzdata 2026f`
+  summary and folder removal; `docs/DEMO.md` records the script. No fixture `expect`
+  changed; T-17-037 stays P-033 scope.
 - **Documentation:** `docs/ERROR_CODES.md` generated from `codes!` and checked by
   T-01-064 (`6961735`), `docs/GATES.md` G-01/G-02/P-006/P-007 records, the P-006/P-007
   `docs/ARCHITECTURE.md` file maps, `docs/DECISIONS.md` through P-010/P-006/P-007,
@@ -205,10 +215,10 @@ notes arrive at P-045a/P-033+.
 - **MOD-03 T-03-072:** the plan expects a lower-case `mon` hint; the shared cursor and
   T-01-071 emit `MON`. Production code is unchanged; the conflict is recorded in
   `docs/DECISIONS.md`.
-- **Not merged at this checkpoint:** P-032's lane-24 implementation (implemented and
-  awaiting merge into main), P-032D, P-033+, P-040, P-041 and later P0/P1 steps. G-03 is
-  reached; P-008, P-009, P-015, P-016S, P-016T, P-017, P-018, P-019R, P-020, P-021,
-  P-030 and P-031 are merged.
+- **Not merged at this checkpoint:** P-032D (implemented in lane 28 and awaiting merge
+  into main), P-033+, P-041 and later P0/P1 steps. G-03 is reached; P-008, P-009,
+  P-015, P-016S, P-016T, P-017, P-018, P-019R, P-020, P-021, P-030, P-031, P-032,
+  P-034, P-040 and P-041b are merged.
 - **Not shipped (STRETCH):** Debian/Vixie4 quirks, AWS EventBridge Tier B, Spring,
   systemd Tier C, LSP, macOS release legs, Node oracle harnesses and the playground
   heatmap/timeline. The shipped surfaces refuse loudly (E034/E204); no STRETCH claim

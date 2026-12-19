@@ -1215,3 +1215,45 @@ repository README measures its own via docs-check, R-6).
   41 of 45 committed ids found; the four remaining ids are T-14-014/015 (ST-4,
   deliberately unregistered), T-14-032 (incident suite, P-033) and T-14-041
   (`--disable`, P-032). `missing_tests.py 08` reports 55 of 59.
+
+### P-032D — embedded trap repository and T-16-014 (lane 28, base main `42a9c38`)
+
+- **Embedding.** `crates/chronotary-cli/src/demo.rs` now embeds the trap repository
+  in the binary with `include_str!` for the text files and `include_bytes!` for the
+  CRLF `ops/cron/user.crontab`, so its bytes stay exact and `CP022` fires from the
+  embedded copy. The list covers all 19 schedule files of TRAP-REPO-SPEC section 2;
+  `TRAPS.md` is embedded too so the temp-folder scan reports the same `20 files`
+  count as the checkout copy. The printed command stays
+  `chronotary scan examples/trap-repo --now 2026-12-18T18:00:00Z`; the real scan
+  receives the temporary root and prints root-relative paths.
+- **Temporary folder and guard.** Beat 5 writes the files under
+  `std::env::temp_dir().join(format!("chronotary-demo-{}", std::process::id()))`.
+  `TempTrapRepo` owns that folder and its `Drop` removes it on every exit path,
+  including a write failure or a scan that exits 7. If the embedded copy cannot be
+  written, the beat prints
+  `(skipped: the embedded trap repository could not be written: <escaped error>)`
+  and the tour continues (the partial-demo rule still applies; only a beat exit 7
+  fails the demo).
+- **Beats.** Beats 0-1 were already the first-Monday pair from P-032 and keep their
+  real outputs: `lint "0 9 1-7 * 1"` (`CP028` + `124 days`) and the two quartz
+  `translate "0 0 9 ? * MON#1"` commands (`0 9 */31,2-7 * 1`; `2026-12-21`).
+  Both commands are present in this build, so the W-2 fallback is not triggered and
+  no canned output is printed. Beat 2's real `eq` witness remains
+  `2027-03-14T07:00:00Z` per the shipped `cronie.sys` row (P-032 plan finding);
+  the `why` beat still prints the `2027-11-07T06:30:00Z` trace.
+- **T-16-014.** `tests/it/demo.rs` replaces the old P-032D skip test with
+  `t_16_014_demo_from_a_temp_dir_scans_the_embedded_trap_repo`: it runs `demo` from a
+  temporary current directory (not the repository root), asserts exit 0, `certified`,
+  `cannot translate`, the exact summary
+  `20 files, 19 schedules, 22 findings (6 errors, 10 warnings, 6 notes); tzdata 2026f`,
+  root-relative finding paths, no skip note, no temporary path leak, and that the
+  `chronotary-demo-<pid>` folder is removed after the process exits. The existing
+  repo-root test now asserts the same exact summary and that every beat runs. No
+  fixture `expect` changed; T-17-037 remains P-033 scope.
+- **Checks.** Full workspace tests are green: CLI 28 unit + 150 integration, core 575
+  + 76 integration, engine 4 + 10, oracle 22 + 5, scan 46 + 27, wasm 17, xtask 36.
+  `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D
+  warnings`, `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked`,
+  `cargo xtask check-deps`, `docs-check --verify`, `check-workflows`,
+  `check-fixture-flips` and the warn-only `smells` are green. `docs/DEMO.md` records
+  the script.

@@ -1,5 +1,6 @@
 # Parse fixtures: 31 EC-VIX rows, 5 EC-MAC rows, 6 EC-LEX rows, 5 EC-POSIX rows,
-# 15 EC-GHA rows, 33 EC-K8S rows. Every row carries evidence and a checkable derivation.
+# 18 EC-GHA rows, 41 EC-K8S rows. Every row carries evidence and a checkable derivation.
+# An optional tz field passes --tz to the CLI for the zoned GHA rows.
 
 [[case]]
 id = "EC-VIX-001"
@@ -464,8 +465,8 @@ source = "MOD-03 EC-POSIX-005"
 evidence = "hand"
 
 
-# GitHub Actions rows (MOD-04 S1). EC-GHA-014 is a zone-option row covered in core because
-# the parse fixture driver has no --tz field; EC-GHA-012/013 belong to the P-016 zone hook.
+# GitHub Actions rows (MOD-04 S1). EC-GHA-012/013/014 are the zoned rows; the optional
+# tz field passes --tz to the CLI and the DST expectations are asserted in core tests.
 
 [[case]]
 id = "EC-GHA-001"
@@ -575,6 +576,39 @@ dialect = "gha"
 expect = { ok = true }
 derivation = "R-02 G8: 0,3 is a valid minute list; the minimum-interval lint is computed later."
 source = "MOD-04 EC-GHA-011 (T-04-011)"
+evidence = "hand"
+
+[[case]]
+id = "EC-GHA-012"
+op = "parse"
+expr = "30 2 * * *"
+dialect = "gha"
+tz = "America/New_York"
+expect = { ok = true }
+derivation = "R-02 G5: a zoned gha schedule uses the gha-tz row; the 2027-03-14 02:30 gap advances to 03:00 EDT = 07:00Z (T-04-012)."
+source = "MOD-04 EC-GHA-012 (T-04-012)"
+evidence = "hand"
+
+[[case]]
+id = "EC-GHA-013"
+op = "parse"
+expr = "30 1 * * *"
+dialect = "gha"
+tz = "America/New_York"
+expect = { ok = true }
+derivation = "R-02 G6: the gha-tz fold cell is undocumented; the 2027-11-07 01:30 fold is runtime-dependent plus CP021 (T-04-013)."
+source = "MOD-04 EC-GHA-013 (T-04-013)"
+evidence = "hand"
+
+[[case]]
+id = "EC-GHA-014"
+op = "parse"
+expr = "30 5 * * 1-5"
+dialect = "gha"
+tz = "Local"
+expect = { ok = false, code = "E101" }
+derivation = "DIV-GHA-02: actionlint rejects Local as a timezone value; Chronotary refuses it with E101 and hints Etc/UTC."
+source = "MOD-04 EC-GHA-014 (T-04-014)"
 evidence = "hand"
 
 [[case]]
@@ -901,7 +935,8 @@ source = "MOD-01 EC-LEX-035 (T-01-072)"
 evidence = "hand"
 
 
-# TZ-prefix rows (MOD-04 S3). The E100 zone-lookup rows (EC-K8S-017, EC-K8S-042) wait for P-016.
+# TZ-prefix rows (MOD-04 S3). The E100 zone-lookup rows (EC-K8S-017, EC-K8S-042) validate
+# against the bundled tzdb; the @every rows are anchored triggers.
 
 [[case]]
 id = "EC-K8S-011"
@@ -962,3 +997,83 @@ expect = { ok = false, code = "E101" }
 derivation = "R-02 R5: Local means the controller process zone, which cannot be known; E101 with the spec.timeZone hint."
 source = "MOD-04 EC-K8S-016 (T-04-035)"
 evidence = "hand"
+
+[[case]]
+id = "EC-K8S-017"
+op = "parse"
+expr = "TZ=../etc/passwd 0 9 * * *"
+dialect = "k8s"
+expect = { ok = false, code = "E100" }
+derivation = "R-02 R5: a zone with .. is an unknown zone; Chronotary never touches the filesystem and returns E100."
+source = "MOD-04 EC-K8S-017 (T-04-036)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-018"
+op = "parse"
+expr = "@every 1h30m"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R8: time.ParseDuration(1h30m) = 3600 + 1800 = 5400 s; the trigger is Anchored and needs --anchor."
+source = "MOD-04 EC-K8S-018 (T-04-037)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-019"
+op = "parse"
+expr = "@every 500ms"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R8: 500ms is below 1s, so robfig clamps the interval to 1s (constantdelay.go:14-21)."
+source = "MOD-04 EC-K8S-019 (T-04-038)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-020"
+op = "parse"
+expr = "@every -5m"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R8: a negative duration clamps to 1s; the anchored trigger carries the CP020 anchor-dependent note."
+source = "MOD-04 EC-K8S-020 (T-04-039)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-034"
+op = "parse"
+expr = "@every 1.5h"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R8/18.2: 1.5 * 3600 = 5400 s, parsed from the decimal fraction."
+source = "MOD-04 EC-K8S-034 (T-04-064)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-035"
+op = "parse"
+expr = "@every 1h0.5s"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R8/18.2: 3600 + 0.5 s is truncated to 3600 whole seconds."
+source = "MOD-04 EC-K8S-035 (T-04-065)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-036"
+op = "parse"
+expr = "@every 1d"
+dialect = "k8s"
+expect = { ok = false, code = "E006" }
+derivation = "R-02 R8: Go time.ParseDuration has no d unit (only ns, us, ms, s, m, h); E006 hints to use 24h."
+source = "MOD-04 EC-K8S-036 (T-04-066)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-042"
+op = "parse"
+expr = "TZ=0 * * * * *"
+dialect = "k8s"
+expect = { ok = false, code = "E100" }
+derivation = "R-02 R5 and foreign:robfig-v3.0.1: 0 is an unknown zone in robfig (no panic); E100, exit 4."
+source = "MOD-04 EC-K8S-042 (T-04-076)"
+evidence = "foreign:robfig-v3.0.1"

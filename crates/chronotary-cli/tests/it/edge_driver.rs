@@ -19,6 +19,8 @@ struct Case {
     dialect: String,
     #[serde(default)]
     runtime: Option<String>,
+    #[serde(default)]
+    tz: Option<String>,
     expect: Expect,
     derivation: String,
     source: String,
@@ -378,6 +380,9 @@ fn run_parse_command(located: &LocatedCase) -> Result<std::process::Output, Stri
     if let Some(runtime) = &case.runtime {
         command.arg("--runtime").arg(runtime);
     }
+    if let Some(tz) = &case.tz {
+        command.arg("--tz").arg(tz);
+    }
     command.arg("--format").arg("json");
     command.output().map_err(|error| {
         failure_block(
@@ -486,6 +491,7 @@ fn sample_case() -> Case {
         expr: "* * * * *".to_owned(),
         dialect: "vixie".to_owned(),
         runtime: None,
+        tz: None,
         expect: Expect {
             ok: true,
             code: None,

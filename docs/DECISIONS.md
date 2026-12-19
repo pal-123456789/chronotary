@@ -1,4 +1,4 @@
-# Decisions
+﻿# Decisions
 
 ## 2026-12-18 — H0 / P-000
 
@@ -455,3 +455,26 @@ repository README measures its own via docs-check, R-6).
   `differential: 12/12 agree (seed 0xC0FFEE2026)` and ends `selftest: OK (118 checks)`.
   The full selftest is P-032. The G-03 acceptance commands are recorded in
   `docs/GATES.md`; the gate was reached at 13:13 IST on 2026-12-19 (1 h 43 late).
+### P-016S - MOD-04 zone hook and `@every` (P-016 remainder)
+
+- `@every` is parsed in `dialect_k8s.rs::parse_go_duration` and lowers to
+  `Trigger::Anchored { period_seconds }` with a CP020 parse note. The grammar follows
+  MOD-04 section 18.2: there is no day unit (`1d` is E006 with the `24h` hint), a bare
+  number needs a unit, fractions are truncated to whole seconds, the result accumulates
+  in `i128` and is E008 above the i64 nanosecond bound, and intervals below one second
+  (zero and negative included) clamp to one second.
+- GHA zone validation runs the actionlint form check first (`""`, `Local` and bare `UTC`
+  in any case are E101 with the `Etc/UTC` hint), then `tz::lookup` (unknown names E100,
+  accepted names stored as the canonical `ZoneSpec`). No zone stays
+  `Schedule.zone = None`, so `EvalCtx::for_schedule` uses the runtime-default UTC zone
+  and selects the `utc` row; a zoned GHA schedule selects `gha-tz` through `default_row`.
+  `Etc/UTC` is accepted and, being a fixed zone, resolves to the `utc` row.
+- K8s `TZ=`/`CRON_TZ=` zones are validated against the bundled tzdb. `Local` remains E101
+  with the `spec.timeZone` hint and a missing ASCII space remains E033. EC-K8S-042 and
+  MOD-04.3 require E100 for `TZ=0` and `CRON_TZ=UTC0 * * * * *`; `tz::lookup("UTC0")`
+  classifies that shape as a POSIX TZ string (E101) under MOD-08 section 18.3 A.4. The
+  K8s prefix path therefore maps every non-`Local` lookup failure to E100 (keeping any
+  suggestion hint); it never reads a zone file or the environment.
+- The optional `tz` field in the parse fixture driver is an internal test-helper change
+  (R-4) so EC-GHA-012/013/014 can be fixture rows. Their DST assertions stay in the core
+  tests T-04-012/013 because `next` does not exist yet.

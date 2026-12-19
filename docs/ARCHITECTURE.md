@@ -107,7 +107,8 @@ EC-POSIX-001..005). Every row carries `evidence` and a checkable `derivation`.
 - `crates/chronotary-engine/tests/it/ask.rs` — R-5 test file: T-11-036/037 assertions at
   the engine boundary.
 - `crates/chronotary-cli/tests/it/textcheck.rs` — R-5 test file: T-11-036 quartz trace and
-  T-11-037 W010/IR-fallback assertions through the binary.
+  shifted-bridge E902 exit-7 assertions, plus T-11-037 W010/IR-fallback assertions through
+  the binary.
 ## P-017 file map additions
 
 - `fixtures/dst/{VERSION,truth_table.jsonl,gen.md}` - R-5 fixture files: the

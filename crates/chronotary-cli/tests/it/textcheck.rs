@@ -45,6 +45,35 @@ fn t_11_036_quartz_certify_trace_reports_bridge_ir_agreement() {
     assert!(text.contains("certify-trace: oracle parsed from text: left:"));
 }
 
+/// A deliberately shifted bridge must be refused as E902 with exit 7, never
+/// certified as an answer.
+/// T-11-036
+#[test]
+fn t_11_036_shifted_bridge_is_e902_exit_seven() {
+    if !cfg!(debug_assertions) {
+        return;
+    }
+    let output = Command::new(binary())
+        .args([
+            "eq",
+            "0 0 * * 1",
+            "0 0 * * 1",
+            "--certify-trace",
+            "--now",
+            "2026-12-18T18:00:00Z",
+        ])
+        .env("CHRONOTARY_TEST_BRIDGE_SHIFT", "1")
+        .env_remove("CHRONOTARY_NOW")
+        .output()
+        .expect("the chronotary binary must start");
+    assert_eq!(output.status.code(), Some(7));
+    assert!(output.stdout.is_empty(), "stdout was {:?}", stdout(&output));
+    let err = stderr(&output);
+    assert!(err.contains("E902"), "stderr was {err:?}");
+    assert!(err.contains("bridge IR"), "stderr was {err:?}");
+    assert!(err.contains("text IR"), "stderr was {err:?}");
+}
+
 /// An unmodelled text must warn W010 in text mode and fall back to the IR,
 /// while the JSON witness still names what it was certified from.
 /// T-11-037

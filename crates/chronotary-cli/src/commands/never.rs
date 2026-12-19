@@ -1,14 +1,15 @@
 //! The `never` command: does a schedule fire at or after now?
 
 use chronotary_core::{Evidence, ExitClass};
-use chronotary_engine::ask::{DecideOut, PairQuestion, Question, decide};
+use chronotary_engine::ask::{DecideOut, PairQuestion, Question};
 use serde::Serialize;
 use std::io::Write;
 
 use crate::args::{CommonOpts, Format, NeverArgs};
 use crate::commands::{
-    EvidenceJson, SideJson, common_zone, dialect_label, format_instant, report_diagnostics,
-    resolve_now, runtime_label, side_request, write_trace, write_warnings, zone_label,
+    EvidenceJson, SideJson, ask_decide, common_zone, dialect_label, format_instant,
+    report_diagnostics, resolve_now, runtime_label, side_request, write_trace, write_warnings,
+    zone_label,
 };
 use crate::exit::Outcome;
 
@@ -52,7 +53,7 @@ pub(crate) fn run(
         audit: false,
         strict: false,
     };
-    let outcome = match decide(&question, now, !common.no_certify) {
+    let outcome = match ask_decide(&question, now, !common.no_certify) {
         Ok(outcome) => outcome,
         Err(diagnostics) => {
             return report_diagnostics(&diagnostics, common.format, color, out, err);

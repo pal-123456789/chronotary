@@ -348,7 +348,14 @@ repository README measures its own via docs-check, R-6).
   in text mode it prints `certify-trace: ...` lines on stdout, and in JSON mode the single
   document and empty stderr are preserved. W010 warnings are rendered on stderr in text
   mode only.
-- `ask.rs` is 692 lines (main code plus the E902/W010 unit tests), above the 400-line
+- **E902 CLI assertion.** `T-11-036` in `crates/chronotary-cli/tests/it/textcheck.rs`
+  checks the shifted-bridge path through the binary: exit 7, empty stdout, and an E902
+  diagnostic printing both field sets. The trigger is debug-only, like the panic hook:
+  `CHRONOTARY_TEST_BRIDGE_SHIFT=1` makes the CLI call the `cfg(debug_assertions)`
+  `ask::decide_with_shifted_bridge`, which replaces the left bridge day rule with
+  `Last(Tue)` before the cross-parse; release builds have neither the env read nor the
+  function.
+- `ask.rs` is 725 lines (main code plus the E902/W010 unit tests), above the 400-line
   smells target; `cargo xtask smells` reports it warn-only. No clean-room core file was
   opened and `text.rs` was not edited.
 ### P-011 — Quartz parser (MOD-05 S1-S4, E045)

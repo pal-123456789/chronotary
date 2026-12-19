@@ -15,12 +15,14 @@ pub mod matcher;
 pub mod model;
 pub mod rows;
 pub mod step;
+pub mod text;
 pub mod zone;
 
 pub use explain::explain_at;
 pub use model::{OCombine, ODom, ODow, OZone, OracleError, OracleSchedule};
 pub use rows::{FoldPolicy, GapPolicy, PolicyRow, ROWS};
 pub use step::{fire_set, fires_at};
+pub use text::{ODialect, parse_text};
 pub use zone::{ZoneCache, offset_at};
 
 /// The tz database release the oracle is built and tested against.

@@ -6,8 +6,9 @@ tag yet and no release assets are published. Dates are the 72-hour build window
 
 ## [0.1.0] — 2026-12-19 (checkpoint; not tagged)
 
-This checkpoint is current through G-02 and the P-006/P-007/P-010 merges (`d545d46`).
-The final judge path, screenshots and release notes arrive at P-045a/P-033+.
+This checkpoint is current through G-02, the P-006/P-007/P-010 merges and the P-012 S1
+query-generator merge (`ff056b1`). The final judge path, screenshots and release notes
+arrive at P-045a/P-033+.
 
 ### Added
 
@@ -35,6 +36,11 @@ The final judge path, screenshots and release notes arrive at P-045a/P-033+.
 - **P-007:** Hinnant civil-day arithmetic, the 400-year cycle, day-rule masks, the
   146,097-bit DaySet, finite-span lists and the crate-internal canonical day key;
   45 calendar tests (merged at `0687b8f`; the calendar docs are in `ee7509d`).
+- **P-012 S1:** seeded oracle query generation with `xtask gen-queries`; 13,312 query
+  rows under `fixtures/oracle/queries/` — accept 1,500, dst 4,112, k8s 2,000, quartz
+  2,500 (including the EC-QZ-079 row), rare 200 and vixie 3,000. The Python harness,
+  its answers and CK-17-1 are P-012 S2 and are still in progress (`ff056b1`). P-012 S1
+  adds no new Rust tests; the rows are generated and evidenced, not snapped.
 - **Documentation:** `docs/ERROR_CODES.md` generated from `codes!` and checked by
   T-01-064 (`6961735`), `docs/GATES.md` G-01/G-02/P-006/P-007 records, the P-006/P-007
   `docs/ARCHITECTURE.md` file maps, `docs/DECISIONS.md` through P-010/P-006/P-007,
@@ -75,8 +81,9 @@ The final judge path, screenshots and release notes arrive at P-045a/P-033+.
   T-01-071 emit `MON`. Production code is unchanged; the conflict is recorded in
   `docs/DECISIONS.md`.
 - **Not merged at this checkpoint:** P-008 (decider, `eq`/`never`, `selftest` skeleton),
-  P-009, P-011, P-013, P-016, P-018, P-019, P-030 and later P0/P1 steps. G-03 has not
-  been reached. P-008 is next (lane 5).
+  P-009, P-011, P-012 S2 (Python harness/answers/CK-17-1), P-013, P-014, P-015, P-016,
+  P-016T, P-017, P-018, P-019, P-030 and later P0/P1 steps. G-03 has not been reached.
+  P-008 is next (lane 5).
 - **Not shipped (STRETCH):** Debian/Vixie4 quirks, AWS EventBridge Tier B, Spring,
   systemd Tier C, LSP, macOS release legs, Node oracle harnesses and the playground
   heatmap/timeline. The shipped surfaces refuse loudly (E034/E204); no STRETCH claim

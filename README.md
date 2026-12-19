@@ -6,9 +6,10 @@ Chronotary is being built as a notary for cron: an answer about when a schedule 
 should come with a proof, a certified counterexample, or an honest "I cannot decide".
 
 > **Current checkpoint, not the final submission README.** This file is current through
-> G-02 and the P-006/P-007/P-010 merges (`d545d46`). The final judge path, screenshots,
-> claim table and final measured counts are added at P-045a. The equality/`never`/`selftest`
-> commands are **not shipped yet** (P-008 is next, in lane 5).
+> G-02, the P-006/P-007/P-010 merges and the P-012 S1 query-generator merge (`ff056b1`),
+> with P-008/P-011/P-012 S2/P-013/P-014/P-016/P-016T in progress. The final judge path,
+> screenshots, claim table and final measured counts are added at P-045a. The
+> equality/`never`/`selftest` commands are **not shipped yet** (P-008 is next, in lane 5).
 
 ## Run the tests
 
@@ -28,10 +29,17 @@ cargo run --locked -p xtask -- check-deps
 cargo run --locked -p xtask -- smells
 ```
 
+The seeded oracle-query set is regenerated with:
+
+```text
+cargo run --locked -p xtask -- gen-queries
+```
+
 At the `d545d46` checkpoint the test run was: 184 core, 22 oracle, 2 engine, 3 xtask,
 20 CLI unit and 20 CLI integration tests; the CLI driver runs 46 parse fixture rows.
-The generated registry has 72 error codes and 12 warning codes. Commands and gate records
-are in [docs/GATES.md](docs/GATES.md).
+The generated registry has 72 error codes and 12 warning codes. P-012 S1 added the
+13,312 generated query rows described below and no new Rust tests. Commands and gate
+records are in [docs/GATES.md](docs/GATES.md).
 
 ## Current checkpoint
 
@@ -44,6 +52,10 @@ are in [docs/GATES.md](docs/GATES.md).
   `docs/CONTRIBUTING.md` block.
 - **P-007 merged:** the Hinnant civil-date math, the 400-year cycle, day-rule masks, the
   146,097-bit DaySet, finite-span lists and 45 calendar tests.
+- **P-012 S1 merged:** seeded oracle query generation (`xtask gen-queries`) with 13,312
+  query rows under `fixtures/oracle/queries/` — accept 1,500, dst 4,112, k8s 2,000,
+  quartz 2,500 (including EC-QZ-079), rare 200 and vixie 3,000 (`ff056b1`). The Python
+  harness, its answers and CK-17-1 are P-012 S2 and are still in progress.
 - **P-008 is next and not merged:** the decider, `eq`/`never`, and the `selftest` skeleton
   (lane 5). G-03 has not been reached.
 - The CI/Pages history and the G-02 CI caveat (the macOS-stable leg was runner-cancelled;
@@ -59,7 +71,7 @@ are in [docs/GATES.md](docs/GATES.md).
 | Oracle | UTC-stepping oracle, its own policy rows, gaps/folds and trace |
 | Engine | `OracleCertifier` bridge between the core and the oracle |
 | CLI | `parse`, `--version`, stable exit codes, JSON and caret rendering |
-| xtask | `check-deps` and the warn-only `smells` sweep |
+| xtask | `check-deps`, the warn-only `smells` sweep and the seeded `gen-queries` generator |
 | Registry | 72 errors + 12 warnings, generated in [docs/ERROR_CODES.md](docs/ERROR_CODES.md) |
 
 Try the parser:
@@ -79,11 +91,12 @@ Debian is ST-4 and is not shipped.
 ## Not merged yet
 
 `eq`, `never` and `selftest` (P-008); zoned and finite-span decisions (P-018/P-019);
-the Quartz, GHA and K8s parsers (P-011/P-013); the scanner and reporters (P-014/P-015);
-lints (P-030); translate (P-012); wasm and the judge page (P-009/P-040); the LSP
-(P-022); the full selftest (P-032); release assets (P-033+). The AWS, Spring and systemd
-parsers are STRETCH and are not shipped. No claim is made for any of these until they
-are merged and tested.
+the Quartz, GHA and K8s parsers (P-011/P-013); the P-012 S2 Python harness, its answers
+and CK-17-1; the Go/Java oracle harnesses and comparator (P-014/P-015); the scanner and
+reporters (P-031); lints (P-030); translate (P-020); wasm and the judge page
+(P-009/P-040); the LSP (P-067/ST-8); the full selftest (P-032); release assets (P-033+).
+The AWS, Spring and systemd parsers are STRETCH and are not shipped. No claim is made
+for any of these until they are merged and tested.
 
 The P0 Quartz/GHA/K8s parser tests arrive with P-011/P-013; the dispatch currently
 refuses `quartz`, `gha`, `k8s`, `aws`, `spring` and `systemd` with E034. Debian and

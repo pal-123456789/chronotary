@@ -7,10 +7,10 @@ should come with a proof, a certified counterexample, or an honest "I cannot dec
 
 > **Current checkpoint, not the final submission README.** This file is current through
 > the P-008/G-03 merge (`802774d`), the P-016S/P-017 merges (`47ec79d`, `db1c4d5`), the
-> P-019R release-workflow merge (`5fce821`), the P-011/P-012/P-013/P-014/P-016/P-016T
-> merges and the P-016 core TZ/DST merge (`3f89141`), with P-018 onward and the P-016T
-> remainder still open. The final judge path, screenshots, claim table and final measured
-> counts are added at P-045a.
+> P-019R release-workflow merge (`5fce821`), the P-009 wasm/site merge (`8558fa7`), the
+> P-011/P-012/P-013/P-014/P-016/P-016T merges and the P-016 core TZ/DST merge
+> (`3f89141`), with P-018 onward and the P-016T remainder still open. The final judge path,
+> screenshots, claim table and final measured counts are added at P-045a.
 
 ## Run the tests
 
@@ -37,7 +37,7 @@ cargo run --locked -p xtask -- gen-queries
 ```
 
 At the current checkpoint the measured test run is: 419 core, 4 core integration, 22 + 5
-oracle, 2 + 5 engine, 13 xtask, 27 CLI unit and 36 CLI integration tests; the CLI driver
+oracle, 2 + 5 engine, 8 wasm, 14 xtask, 27 CLI unit and 38 CLI integration tests; the CLI driver
 runs 167 parse fixture rows (106 in `parse.toml` and 61 in `quartz.toml`) and the P-008
 slice adds 8 decide rows (47 core decide tests and 16 CLI decide tests). The selftest is
 117/117 cases with 129 checks. The generated registry has 72 error codes and 12 warning
@@ -93,6 +93,12 @@ four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md
   `check-fixture-flips` commands; xtask tests 13 (`451460e`..`c331118`, merged at
   `5fce821`). End-to-end release, SBOM (OVERDRIVE OD-09) and the macOS x86_64 Rosetta
   run remain deferred; no tag or release was created.
+- **P-009 merged:** the wasm slice (`version` and `decide` for eq/never over the P-008
+  decider and `OracleCertifier`), shared core JSON structs, `cargo xtask wasm --site`,
+  `cargo xtask web-check`, the hashed site, `boot.js`/`build.json`, the `ci.yml` site job
+  and T-19-007 parity; 8 wasm tests and 38 CLI integration tests (`4c36ffd`..`63ad388`,
+  merged at `8558fa7`). Local deploy-smoke rows 1-4 are green; U-D6 (Chrome on
+  ubuntu-latest) remains open for the first CI deploy-smoke; the full playground is P-040.
 - The CI/Pages history and the G-02 CI caveat (the macOS-stable leg was runner-cancelled;
   the Linux/Windows and lint legs were green) are recorded in [docs/GATES.md](docs/GATES.md).
 
@@ -106,8 +112,9 @@ four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md
 | Core TZ | bundled-zone lookup, transition cache, gap/fold classes, six shipped policy rows |
 | Oracle | UTC-stepping oracle, its policy rows, gaps/folds/trace and the clean-room text parser |
 | Engine | `OracleCertifier` bridge and the cross-parse `CrossParse` |
+| Wasm | `version` and `decide` (eq/never) over the certified decider; hashed site |
 | CLI | `parse`, `eq`, `never`, `selftest`, `--version`, stable exit codes, JSON/caret |
-| xtask | `check-deps`, `smells`, `gen-queries`, `check-workflows`, `check-fixture-flips` |
+| xtask | `check-deps`, `smells`, `gen-queries`, `check-workflows`, `check-fixture-flips`, `wasm`, `web-check` |
 | Registry | 72 errors + 12 warnings, generated in [docs/ERROR_CODES.md](docs/ERROR_CODES.md) |
 
 Try the parser:

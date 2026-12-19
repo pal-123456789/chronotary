@@ -1,4 +1,4 @@
-﻿# Gates
+# Gates
 
 Every gate is a deadline, not a start time. Commands are run by the human or the agent
 and the actual output is recorded here. A cut row removes its items from the gate list
@@ -338,3 +338,28 @@ and the actual output is recorded here. A cut row removes its items from the gat
   The mac x86_64 cross leg's self-test needs Rosetta on `macos-latest`; it is unverified
   until the ST-1 dry-run tag. The CycloneDX SBOM is OVERDRIVE OD-09 (P-078) and is absent
   per A-51, not implemented here.
+
+## P-009 — wasm slice and hashed site (INN-07)
+
+- **Build:** `cargo xtask wasm --site out/site` is green; the last line is
+  `xtask wasm: OK (asset_dir b/41006d6594909c0e, wasm 3630a08b...c6f771b, commit 63ad388...)`.
+  `cargo xtask web-check out/site` prints `xtask web-check: OK`.
+- **Wasm content:** `version()` and `decide(req)` for `eq`/`never` over the P-008
+  `decide_eq`/`decide_never` and `OracleCertifier`; shared core JSON structs guarantee
+  CLI/wasm byte parity. No `engine::ask`, explain, occurrences, lint, translate or full
+  playground in this slice.
+- **T-19-007:** `cargo test -p chronotary-cli --test it wasm_parity --locked` — 2 passed
+  (eq parity and never parity); the CLI has the A-43 dev-dependency on the wasm crate.
+- **Deploy-smoke rows 1-4 (local):** served `build.json` commit == HEAD; served
+  `build.json` == artifact byte-for-byte; wasm `Content-Type: application/wasm`; served
+  wasm SHA-256 == `build.json.wasm_sha256`; every listed asset matches `build.json`.
+  Site 957,206 bytes; wasm 943,400 bytes. U-D8 (no banned sinks in the wasm-bindgen glue)
+  and U-D7 (Chrome 159 headless `data-ready="1"`, footer from `build.json`) pass.
+- **Open:** U-D6 (Chrome on `ubuntu-latest`) is not locally verifiable and waits for the
+  first CI deploy-smoke. No real Pages deployment was run from the lane; the site job is
+  now the real wasm/site job, while `verify.html`/`facts`/full deploy-smoke remain P-042
+  and the full playground remains P-040.
+- **Workspace:** `cargo test --workspace --locked` is green with 419 core, 4 core
+  integration, 27 CLI unit, 38 CLI integration, 8 wasm, 14 xtask, 22+5 oracle and 2+5
+  engine tests; the selftest is 117/117 cases, 129 checks; clippy, fmt and doc gates are
+  green; `xtask check-deps`, `check-workflows` and `check-fixture-flips` are OK.

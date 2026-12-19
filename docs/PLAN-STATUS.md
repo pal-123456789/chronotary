@@ -7,12 +7,14 @@ are in `main` and `docs/GATES.md`; "active" means an agent is working in a lane 
 "queued" means the committed order has not reached it yet; "human" means the plan makes
 it a human action.
 
-**Audit snapshot:** 2026-12-19 14:05 IST; `main` at `71f175d`; no gate is silently
-skipped. Merged rows: P-000, P-001, P-002, P-003, P-003B, P-004, P-004B, P-005/G-02,
-P-006, P-007, P-008/G-03, P-010, P-011, P-012, P-013, P-014, P-016 core, P-016S,
-P-016T text/cross-parse only, P-017, P-019R. The P-016T remainder is **not** complete
-and is now lane 16. Active lanes: P-009 (lane 14), P-015 (lane 10), P-018 (lane 12),
-P-031 (lane 13), P-016T remainder (lane 16).
+**Audit snapshot:** 2026-12-19 14:10 IST; `main` at `8558fa7` (plus the pending docs
+commit); no gate is silently skipped. Merged rows: P-000, P-001, P-002, P-003, P-003B,
+P-004, P-004B, P-005/G-02, P-006, P-007, P-008/G-03, P-009, P-010, P-011, P-012, P-013,
+P-014, P-016 core, P-016S, P-016T text/cross-parse only, P-017, P-019R. The P-016T
+remainder is **not** complete and is lane 16 (fresh retry after the first agent failed
+before producing a commit). Active lanes: P-015 (lane 10), P-018 (lane 12), P-031
+(lane 13, continuing partial uncommitted work after its first agent failed), P-016T
+remainder (lane 16).
 
 ## Phase A and Q-1
 
@@ -39,7 +41,7 @@ P-031 (lane 13), P-016T remainder (lane 16).
 
 | Row | Status | Evidence / open item |
 |---|---|---|
-| P-009 | **active** lane 14 | wasm slice, `xtask wasm`, site, T-19-007, deploy-smoke rows 1-4 |
+| P-009 | done | wasm slice (`version`/`decide` eq/never), shared core JSON, `xtask wasm --site`, `web-check`, hashed site, T-19-007, local deploy-smoke rows 1-4; merged `8558fa7`; U-D6 (CI Chrome) still open |
 | P-010 | done | POSIX parser, E204, proptests |
 | P-011 | done | Quartz parser, 71 tests, 61 rows |
 | P-012 | done | query generator, Python harness, 13,312 cronsim + 26,624 croniter answers |
@@ -130,9 +132,10 @@ is present.
 3. **P-015 uppercase-WED parser fix:** the comparator exposed a core vixie bug (uppercase
    `WED` rejected as Quartz syntax). Fix authorized; tracked in lane 10; no fixture
    `expect` changed.
-4. **P-016T/engine::ask is the one path for CLI and wasm:** P-009 is building the wasm
-   slice now; if it calls the decider directly, the engine-ask unification is the merge
-   follow-up. The P-016T lane 16 owns the API; P-009's T-19-007 must still pass.
+4. **P-016T/engine::ask is the one path for CLI and wasm:** P-009 is merged and its wasm
+   slice still calls the P-008 decider directly; P-016T lane 16 exposes `engine::ask`, and
+   a follow-up must wire the wasm slice to it so there is truly one path. P-009's T-19-007
+   must still pass after that wiring.
 5. **Human gates:** P-019T (rc1 dry-run tag), P-043 (v0.9.0 tag, liveness, G-09), P-046,
    P-047, P-047V and the human half of P-047S are not agent actions. They require your
    explicit go-ahead; no tag has been pushed.

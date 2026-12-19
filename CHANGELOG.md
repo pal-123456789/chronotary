@@ -7,9 +7,10 @@ tag yet and no release assets are published. Dates are the 72-hour build window
 ## [0.1.0] — 2026-12-19 (checkpoint; not tagged)
 
 This checkpoint is current through the P-008/G-03 merge (`802774d`), the P-016S/P-017
-merges (`47ec79d`, `db1c4d5`), the P-011/P-012/P-013/P-014/P-016/P-016T merges and the
-P-016 core TZ/DST merge (`3f89141`). The final judge path, screenshots and release notes
-arrive at P-045a/P-033+.
+merges (`47ec79d`, `db1c4d5`), the P-019R merge (`5fce821`), the P-009 wasm/site merge
+(`8558fa7`), the P-011/P-012/P-013/P-014/P-016/P-016T merges and the P-016 core TZ/DST
+merge (`3f89141`). The final judge path, screenshots and release notes arrive at
+P-045a/P-033+.
 
 ### Added
 
@@ -68,6 +69,12 @@ arrive at P-045a/P-033+.
 - **P-016S:** the GHA `timezone:` hook, K8s `TZ=`/`CRON_TZ=` zone lookup (E100/E033/E101)
   and `@every` as an anchored trigger; `parse.toml` grows to 106 rows (18 EC-GHA, 41
   EC-K8S) with the optional `tz` fixture field (`3cff12c`, `685485f`, merged at `47ec79d`).
+- **P-009:** the wasm slice (`version` and `decide` for eq/never over the P-008 decider
+  and `OracleCertifier`), shared core JSON structs, `cargo xtask wasm --site`,
+  `cargo xtask web-check`, the hashed site, `boot.js`/`build.json`, the `ci.yml` site job
+  and T-19-007 parity; 8 wasm tests and 38 CLI integration tests (`4c36ffd`..`63ad388`,
+  merged at `8558fa7`). Local deploy-smoke rows 1-4 are green; U-D6 (Chrome on
+  ubuntu-latest) remains open for the first CI deploy-smoke; the full playground is P-040.
 - **P-017:** the DST truth table (163 transition rows for the 14 zones with 2024-2030
   transitions plus four control zones) and 45 policy-cell cases covering the six shipped
   rows; core integration tests 4 (`bb0ef4d`, merged at `db1c4d5`). The selftest now
@@ -115,9 +122,9 @@ arrive at P-045a/P-033+.
 - **MOD-03 T-03-072:** the plan expects a lower-case `mon` hint; the shared cursor and
   T-01-071 emit `MON`. Production code is unchanged; the conflict is recorded in
   `docs/DECISIONS.md`.
-- **Not merged at this checkpoint:** the P-016 parser hooks/`@every`, the P-016T
-  `engine::ask`/CLI remainder, P-009, P-015, P-017, P-018, P-019, P-019R, P-020, P-021,
-  P-030, P-031, P-032, P-033+ and later P0/P1 steps. G-03 is reached; P-008 is merged.
+- **Not merged at this checkpoint:** the P-016T `engine::ask`/CLI remainder, P-015,
+  P-018, P-019, P-020, P-021, P-030, P-031, P-032, P-033+ and later P0/P1 steps. G-03 is
+  reached; P-008, P-016S, P-017, P-019R and P-009 are merged.
 - **Not shipped (STRETCH):** Debian/Vixie4 quirks, AWS EventBridge Tier B, Spring,
   systemd Tier C, LSP, macOS release legs, Node oracle harnesses and the playground
   heatmap/timeline. The shipped surfaces refuse loudly (E034/E204); no STRETCH claim

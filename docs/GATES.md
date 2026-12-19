@@ -741,7 +741,7 @@ and the actual output is recorded here. A cut row removes its items from the gat
   The CP029 firing row and the `Forbid` silence row are in the silence matrix; the
   core tests also cover `Allow`, `Replace`, a daily job and a bare expression.
 - **Tests:** `cargo test --workspace --locked` green: CLI 28 unit + 118 integration,
-  core 574 unit + 75 integration, engine 4 + 10, oracle 22 + 5, scan 47 + 27, wasm 8,
+  core 575 unit + 75 integration, engine 4 + 10, oracle 22 + 5, scan 47 + 27, wasm 8,
   xtask 34. The CLI suite adds `engine_bugs.rs` (14 tests: T-08-062..068,
   T-08-071..074, T-05-110/111, T-10-001/EC-DEC-051). The core suite adds the P1 rule
   unit tests and T-14-013/017/018/020/022/023/024/026/027/029/030/031/035/036/038/

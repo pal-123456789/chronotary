@@ -1,5 +1,19 @@
 # Notes for the human
 
+## Current state (2026-12-20)
+
+`main` includes P-033 (`f2c010d`) plus the docs refresh and is pushed (see `git log -1` for the tip). Every committed P0/P1 prompt through **P-033** is
+merged, together with P-032, P-032D, P-034, P-040, P-041, P-041b, P-042 and P-042b.
+The full suite is **1,201 tests**; the selftest is 60/60 cases, 20,000/20,000
+differential checks, 200/200 witnesses, 20/20 audit pairs and 90/90 hostile rows
+(`20,280` checks; 285 with `--checks 5`). **Still open:** P-035, P-045a/P-045, the
+human gates P-043/P-044/P-046/P-047/P-047V/P-047S, the P-019 rare-DST note, and the
+527 P0 fixture ids listed as deferred in `docs/EDGE_CASES.md`. The mutation workflow is
+nightly/manual only; no mutation score is claimed. The sections below are historical
+lane/ruling records; their "lane N", "not merged" and "pending" wording describes the
+lane base at the time and is superseded by this current-state block, README and
+docs/PLAN-STATUS.md.
+
 ## P-007 (lane 4): MOD-07 §18.4 W5 `year_off`
 
 Status: P-007 is green; all required checks pass. No blocker.
@@ -218,15 +232,20 @@ case-insensitive and EC-VIX-014 expects `MON-FRI` accepted. Fixed in a separate
 remain in the comparator evidence and now agree.
 ## P-031 (lane 13): scanner - deferred lint integration
 
-No blocker for the scanner itself; CK-15-1 and CK-15-2 are deferred to P-030/P-032.
+**Update (2026-12-20):** the deferred integration is now merged through P-030, P-032 and
+P-041b: core lint/rules/SourceMeta, the per-schedule lint pass, CP013 peers/certifier,
+CP029 and the 22-finding trap repo are in `main`. The paragraphs below are historical
+lane evidence.
 
-1. **Core lint is not merged.** This tree has no `chronotary_core::lint`, `SourceMeta`,
+At the lane base, CK-15-1 and CK-15-2 were deferred to P-030/P-032.
+
+1. **Core lint was not merged at this lane base.** The lane tree had no `chronotary_core::lint`, `SourceMeta`,
    `LintCtx`, `LintFinding` or `rules()` accessor. `chronotary-scan` therefore defines its
    own `SourceMeta`/`SourceKind`/`LineEnding` in `meta.rs` and a local rule metadata table
    (CP001..CP013, CP016..CP018, CP020..CP024, CP026..CP029, SC001..SC012) for SARIF. When
    P-030 merges, replace the local definitions with core's `SourceMeta` and `rules()` and
-   run `lint` per extracted schedule plus CP013/CP029. `scan` currently emits SC findings
-   only (SC004, SC005, SC007, SC008, SC010, SC011, SC012, SC006, SC002, SC003, SC001).
+   run `lint` per extracted schedule plus CP013/CP029 (done in P-032/P-041b). `scan` at
+   the lane base emitted SC findings only (SC004, SC005, SC007, SC008, SC010, SC011, SC012, SC006, SC002, SC003, SC001).
 2. **Trap total deferred.** EC-SCAN-025 expects exactly 22 shipped P0+P1 findings (22/21 with P1),
    which needs the lint registry. Scanner-scope trap result: 19 schedules and 3 SC
    findings (SC004 x2, SC010). The clean control is already green: 8 files, 7 schedules,
@@ -234,7 +253,7 @@ No blocker for the scanner itself; CK-15-1 and CK-15-2 are deferred to P-030/P-0
    `chronotary_engine::cross_parse` (dev-dependencies on engine and oracle only; the
    production scan graph still depends on core alone) and treats `OracleRejected` as the
    W010 path; a mismatch returns `ScanError::Mismatch` (exit 7) even after earlier
-   findings. The CLI's real `Recheck` implementation arrives in P-032.
+   findings. The CLI's real `Recheck` implementation arrived in P-032.
 3. **A-52 non-string cron wording.** A-52 Q-11 says a non-string `cron:` value gets
    SC004 with EC-SCAN-037's message text, while EC-SCAN-037 itself describes `cron: 5`
    as read as `5` and then E005. I followed A-52 (SC004) and kept the
@@ -276,7 +295,8 @@ claimed green.
 
 ## P-032 (lane 24): CLI lint/scan, selftest and demo
 
-Status: implemented in lane 24 on main `4c858d3`; not merged into main and not pushed.
+Status: **merged** into `main` (P-032 at `0dba820`; P-032D at `522547c`). The lane-base
+notes below are historical.
 
 1. **Demo beat 2 witness (plan finding).** MOD-16 18.4 says the beat-2 witness for
    `eq "30 * * * *" "30 0-23 * * *" --tz America/New_York --runtime cronie` is
@@ -289,13 +309,13 @@ Status: implemented in lane 24 on main `4c858d3`; not merged into main and not p
 2. **Selftest totals (deferred groups).** `selftest` reports 60 cases (50 committed
    fixture rows plus 10 in-code explain/why cases; docs/SELFTEST.md), 20,000
    differential checks and 200 certified witnesses: `selftest: OK (20260 checks)`;
-   `--checks 5` gives 265 checks. MOD-16 18.3's 20,280/285 totals include the P-041
-   audit group (20 pairs), which is not merged. `--hostile` and the 80 hostile rows are
-   P-033 and are absent (clap exit 64). No audit or hostile check is claimed green.
+   `--checks 5` gives 265 checks at the P-032 lane base. MOD-16 18.3's 20,280/285 totals
+   include the P-041 audit group (20 pairs) and P-033 hostile rows; both are now merged
+   (`20,280` checks and `selftest --hostile` 90/90).
 3. **P-032D (resolved in lane 28).** Beat 5 now writes the embedded trap repository to
    a guarded `chronotary-demo-<pid>` folder, runs the real scan and removes it on every
    path; `demo` works from a temporary current directory. T-16-014 asserts the exact
-   trap summary line and folder removal. T-17-037 remains P-033 scope.
+   trap summary line and folder removal. T-17-037 is supplied by P-033.
 4. **Scan dependency deviation.** `chronotary-scan` gains a direct `jiff` dependency
    to build the `Timestamp` for `LintCtx::for_schedule`; the plan's scan manifest listed
    core only. `check-deps` is green and the reason is in `docs/DECISIONS.md`.
@@ -307,7 +327,7 @@ Status: implemented in lane 24 on main `4c858d3`; not merged into main and not p
 
 ## P-042b (lane 32): composite Action, workflows, config/policies and stdin
 
-Status: implemented in lane 32 on top of main `42a9c38`; not merged and not pushed.
+Status: **merged** into `main` at `68a5740`; the lane-base details below are historical.
 No tag, release or Pages deploy was created.
 
 1. **Action `version` default.** `action.yml` keeps `default: "latest"` until the P-045
@@ -319,13 +339,14 @@ No tag, release or Pages deploy was created.
    step (P-043); CK-20-4 needs the `chronotary-trap-demo` repository and visible
    code-scanning alerts. The local `action` shell tests (T-20-004/005/008/023 and the
    macOS asset selection) are green, but they are not a release or a demo-repo run.
-3. **Pending deep checks.** The `deep` job records `small_scope` (P-033) and
-   `audit_minute_sweep` (P-041) as pending instead of faking them. `selftest` is still
-   the 60-case / 20,000-differential / 200-witness run (`20,260` checks), not the
-   P-041 total.
+3. **Deep-job pending echoes.** The `deep` job still records `small_scope` (P-033) and
+   `audit_minute_sweep` (P-041) echo steps; both feature sets are merged now, while the
+   job wiring remains to be completed in P-035/P-045a. The current selftest is the
+   60-case / 20,000-differential / 200-witness / 20-audit-pair run (`20,280` checks).
 4. **Mutants and oracles.** `mutants.yml`, `.cargo/mutants.toml` and
-   `xtask mutants-summary` are present, but no mutation run was executed, so there is
-   no mutation score in the README. `oracles.yml` is not added because the `oracles`
+   `xtask mutants-summary` are present, but no mutation score is claimed. The mutation
+   workflow is nightly/manual only because push-triggered shards were cancelled by the
+   runner; the shard timeout is 90 minutes. `oracles.yml` is not added because the `oracles`
    xtask command and the Node harness are not on this base; the wasm build remains in
    the existing `site` job.
 5. **What-if evidence wording.** The core `Evidence` enum is unchanged. For a what-if
@@ -340,18 +361,18 @@ No tag, release or Pages deploy was created.
    other touched CLI files remain over the 400-line warn-only threshold where they
    already were.
 
-## P-033 (lane 30): MOD-18 driver, hostile suite, claims ledger
+## P-033 (merged): MOD-18 driver, hostile suite, claims ledger
 
-P-033 is implemented in lane 30 against main `42a9c38`; it is not merged in this
-lane. Added the MOD-18 testkit/driver with the exact A-41 failure block,
+Status: **merged** into `main` at `f2c010d`; the lane-base wording below is historical.
+Added the MOD-18 testkit/driver with the exact A-41 failure block,
 `fixtures/edge/judges.toml`, the meta-test, the 80-row hostile suite plus
 EC-HOST-001..010, the T-18 property tests, the support matrix, the claims ledger
 (C-01..C-47), `tests/tiers.toml`, `docs/EDGE_CASES.md`, `docs/SUPPORT_MATRIX.md`,
 the README G-1 block/sampling/claims and `selftest --hostile`.
 
-Deferred and not claimed: P-032D (embedded trap repo/T-16-014), P-041 (audit
-group/T-16-125/126), INN-04 small scope, P-035 freeze sweep, and the 527 P0
-catalogue ids listed under "Deferred fixture wiring" in `docs/EDGE_CASES.md`.
+Deferred and not claimed at the lane base: P-032D and P-041 are now merged. Still
+deferred: INN-04 small scope, P-035 freeze sweep, and the 527 P0 catalogue ids listed
+under "Deferred fixture wiring" in `docs/EDGE_CASES.md`.
 The 20-command determinism suite and the hostile scan setups are measured in
 debug on this lane (see docs/GATES.md); CK-18-3's clean-checkout release timing
 and docs/TESTING.md write-up remain for the merge manager.

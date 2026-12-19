@@ -14,13 +14,14 @@
    3 `overlap`, 3 `never`, 3 `rare`; all UTC, vixie/cronie, no year field and no
    anchor). A disagreement is E903 and fails the group.
 
-The plan's judge-set rows are the 50 fixture rows below. In-code cases exist
-because the `explain`/`why` driver rows arrive with P-033; their expectations
-come from the committed core T-13 tests. Every case carries its verification in
-the selftest implementation: parse rows compare ok/code/canonical, decide rows
-compare verdict/evidence/witness/certification, lint rows compare the exact rule
-set, translate rows compare the line or the certified refusal, and explain/why
-rows compare the published sentences and DST effects.
+The plan's judge-set rows are the 50 fixture rows below. The 10 in-code cases cover
+`explain`/`why`; their expectations come from the committed core T-13 tests. The
+separate `selftest --hostile` group runs the 90 hostile fixture rows (80 from the
+strategy plus EC-HOST-001..010) and is merged with P-033. Every case carries its
+verification in the selftest implementation: parse rows compare ok/code/canonical,
+decide rows compare verdict/evidence/witness/certification, lint rows compare the
+exact rule set, translate rows compare the line or the certified refusal, and
+explain/why rows compare the published sentences and DST effects.
 
 ## Fixture rows (50)
 

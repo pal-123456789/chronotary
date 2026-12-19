@@ -1,5 +1,14 @@
 # Decisions
 
+> **Current status (2026-12-20):** `main` includes P-033 (`f2c010d`) plus the docs refresh and is pushed (see `git log -1` for the tip). All committed
+> P0/P1 prompts through P-033 are merged, together with P-032/P-032D/P-034/P-040/P-041/
+> P-041b/P-042/P-042b. The full suite is 1,201 tests; selftest 20,280 checks (60 cases,
+> 20,000 differential, 200 witnesses, 20 audit pairs, 90/90 hostile rows). Remaining:
+> P-035, P-045a/P-045, the human gates P-043/P-044/P-046/P-047/P-047V/P-047S, the P-019
+> rare-DST note and the 527 deferred P0 fixture ids. Mutation runs are nightly/manual
+> only. "Lane N", "awaiting merge" and "absent on this base" wording below is historical
+> lane evidence; the current merge status is in README.md and docs/PLAN-STATUS.md.
+
 ## 2026-12-18 — H0 / P-000
 
 ### A-52 applied
@@ -1352,10 +1361,10 @@ repository README measures its own via docs-check, R-6).
 
 ---
 
-## P-042b (lane 32): composite Action, workflows, config/policies and stdin
+## P-042b (merged): composite Action, workflows, config/policies and stdin
 
-Status: implemented in lane 32 on top of main `42a9c38`; not merged, not pushed, and no
-tag or release was created.
+**Status:** merged into `main` at `68a5740`; the lane work was based on main `42a9c38`.
+No tag or release was created by the lane; the lane-base details below are historical.
 
 - **Action version default.** `action.yml` defaults `version` to `latest` until the P-045
   tag-pin commit changes it to `v1.0.0`. This matches MOD-20 §18.5's staged default and
@@ -1417,7 +1426,7 @@ tag or release was created.
   code-scanning alerts) needs the demo repository; neither was run here and neither is
   claimed green. P-033's `small_scope` and P-041's `audit_minute_sweep` remain pending.
 
-### P-042 — verify page, facts, deploy-smoke, redeploy and liveness (lane 31)
+### P-042 — verify page, facts, deploy-smoke, redeploy and liveness (merged)
 
 - **Facts are collected, not typed.** `cargo xtask facts --site out/site` calls the
   same collectors as `docs-check`: the P-015 comparator supplies the per-oracle
@@ -1464,7 +1473,7 @@ tag or release was created.
   The CI `ubuntu-latest` Chrome availability (U-D6) and the live Pages smoke remain
   deferred to the next `main` push / the human deployment.
 
-## P-033 (lane 30): MOD-18 test arsenal
+## P-033 (merged): MOD-18 test arsenal
 
 - The meta-test reads `docs/EDGE_CASES.md`, `tests/tiers.toml`, `fixtures/edge/*.toml` and the `/// EC-...` doc comments of integration test sources under `crates/*/tests/`. Unit-test doc comments in `src` are not catalogue links; they remain module documentation. Driver-op ids in the shipped catalogue are fixture rows; the catalogue's allowed doc-link areas are CAL, EXP, ORA, ORX, WASM (plus TST/CLI/REL/DOC). WHY is also listed for the CLI `--at`/fold trace tests, which include E112 input parsing and are checked by the CLI suite.
 - **Support matrix corrections (module wins).** The generated matrix corrects the ledger cells where the shipped parser returns another named code: k8s L/L-n/LW E015, k8s `#` E014, k8s `~` E014, gha H/R E020, k8s/quartz H/R E015, vixie/posix TZ prefix E005, quartz TZ prefix E015, k8s/quartz `$` E014/E006, posix DOW 7 E021, and `rate()`/`at()` E005 for shipped dialects. These follow the ledger's precedence rule ("if a cell conflicts with a module table, the module wins").

@@ -1,5 +1,14 @@
 # Gates
 
+> **Current status (2026-12-20):** `main` includes P-033 (`f2c010d`) plus the docs refresh and is pushed (see `git log -1` for the tip). All committed
+> P0/P1 prompts through P-033 are merged, together with P-032/P-032D/P-034/P-040/P-041/
+> P-041b/P-042/P-042b. The full suite is 1,201 tests; selftest 20,280 checks (60 cases,
+> 20,000 differential, 200 witnesses, 20 audit pairs, 90/90 hostile rows). Remaining:
+> P-035, P-045a/P-045, the human gates P-043/P-044/P-046/P-047/P-047V/P-047S, the P-019
+> rare-DST note and the 527 deferred P0 fixture ids. Mutation runs are nightly/manual
+> only. "Lane N", "awaiting merge" and "absent on this base" wording below is historical
+> lane evidence; the current merge status is in README.md and docs/PLAN-STATUS.md.
+
 Every gate is a deadline, not a start time. Commands are run by the human or the agent
 and the actual output is recorded here. A cut row removes its items from the gate list
 (A-52 Q-05) and the cut is logged in `docs/DECISIONS.md`.
@@ -596,7 +605,7 @@ and the actual output is recorded here. A cut row removes its items from the gat
 - **Not touched:** wasm, scanner, `xtask/src/docs_check.rs`, `check-history`,
   `docs/SOUNDNESS.md`, Q-2 fixture files and any fixture `expect`.
 
-## P-040 — full wasm boundary and the offline playground (lane 25)
+## P-040 — full wasm boundary and the offline playground (merged)
 
 - **Commits:** `32f3004` (`feat(wasm): JSON-in/JSON-out exports over core`),
   `be0d153` (`feat(web): offline playground for exact cron decisions`) and
@@ -659,7 +668,7 @@ and the actual output is recorded here. A cut row removes its items from the gat
   and is tested natively for CP028. The ST-5 heatmap and 30-day timeline are not
   built. No tag, release, push or merge was performed.
 
-## P-032 — CLI lint, scan, full selftest and demo (lane 24)
+## P-032 — CLI lint, scan, full selftest and demo (merged)
 
 - **Base:** lane 24 at `4c858d3` (main with P-021 merged; P-032 work only, no push).
 - **CK-14-1:** `cargo run --locked -p chronotary-cli -- lint "0 0 1-31 * 1"` prints a
@@ -709,7 +718,7 @@ and the actual output is recorded here. A cut row removes its items from the gat
   shipped `cronie.sys` row, not the plan's `2027-11-07T06:30:00Z` (the `why` beat
   still prints the latter). See `docs/DECISIONS.md` P-032.
 
-## P-041b — P1 lint rules, engine bugs and W011/W012 (lane 27)
+## P-041b — P1 lint rules, engine bugs and W011/W012 (merged)
 
 - **Commits:** `41a70e4` (core P1 rules, cronie `~`, engine-bug helpers and the CP027
   companion fixture change), `54a49a3` (W011/W012 wiring in engine/CLI and
@@ -763,7 +772,7 @@ and the actual output is recorded here. A cut row removes its items from the gat
   `collision_limit` skip note and mapping core findings to scanner findings. Column
   and rule metadata stay untouched for that lane.
 
-## P-032D — embedded trap repository and T-16-014 (lane 28)
+## P-032D — embedded trap repository and T-16-014 (merged)
 
 - **Base:** lane 28 at `42a9c38` (main with P-032, P-040 and P-041b merged); P-032D
   work only, no push or merge.
@@ -796,7 +805,7 @@ and the actual output is recorded here. A cut row removes its items from the gat
   fixture `expect`, plan file, tag, secret or deploy was touched; T-17-037 stays
   P-033 scope.
 
-## P-041 — INN-03 full-cycle audit (lane 29)
+## P-041 — INN-03 full-cycle audit (merged)
 
 - **Base and scope:** lane 29 at `42a9c38` (main with P-041b merged); no push, merge or
   tag. The oracle `audit.rs` (`cycle_days`, `time_set`, `relate`), the engine
@@ -892,10 +901,10 @@ and the actual output is recorded here. A cut row removes its items from the gat
   docs commit. No push, merge, rebase, reset or tag; no plan, fixture `expect` or secret
   edit.
 
-## P-042b — composite Action, deep/mutants workflows, config/policies and stdin (lane 32)
+## P-042b — composite Action, deep/mutants workflows, config/policies and stdin (merged)
 
-- **Status:** implemented in lane 32 on top of main `42a9c38`; not merged, not pushed,
-  and no tag or release was created.
+- **Status:** merged into `main` at `68a5740`; the lane work was based on main `42a9c38`.
+  No tag or release was created by the lane; the lane test counts below are historical.
 - **Tests:** `cargo test --workspace --locked` green: core 577 unit + 76 integration,
   CLI 28 unit + 164 integration, engine 4 + 10, oracle 22 + 5, scan 46 + 27, wasm 17,
   xtask 39 (1015 total). New/extended CLI tests cover T-16-008 (policies JSON),
@@ -931,7 +940,7 @@ and the actual output is recorded here. A cut row removes its items from the gat
   was executed, so no mutation score is recorded or claimed. `oracles.yml` is not added
   (its `cargo xtask oracles` command and Node harness are not on this base).
 
-## P-042 — verify page, facts, deploy-smoke, redeploy and liveness (lane 31)
+## P-042 — verify page, facts, deploy-smoke, redeploy and liveness (merged)
 
 - **Base:** lane 31 at `42a9c38` (main with P-041b merged); the worktree is
   `D:\co26\lane31`, target `D:\co26\target-lane31`. No push, merge, rebase, tag,
@@ -997,7 +1006,7 @@ and the actual output is recorded here. A cut row removes its items from the gat
   `verify.html` lacks `boot.js`. This rebuild is after the docs-only commit; the next
   CI build will hash the same bytes under the new commit.
 
-## P-033 (lane 30): MOD-18 test arsenal
+## P-033 (merged): MOD-18 test arsenal
 
 Lane base `42a9c38`; verification with `CARGO_TARGET_DIR=D:\co26\target-lane30`.
 This is a lane record, not a merge record.
@@ -1010,4 +1019,4 @@ This is a lane record, not a merge record.
 - **Determinism (`determinism.rs`):** the 20 commands x 3 environments are byte-identical; `3 passed; 0 failed` (35 s in debug).
 - **Full suite:** `cargo test --workspace --locked`: 1142 tests total, all green: core unit 576, core integration 118, oracle 22+5, engine 4+10, scan 46+28, wasm 17, xtask 38, CLI unit 28, CLI integration 250. Wall time 465.5 s in this debug lane on the Windows laptop; the core integration binary (existing oracle/differential groups) dominates at 319.8 s, so the plan's <5 min debug budget is not met in this lane. The clean-checkout and release timings for CK-18-3 remain for the merge manager / `docs/TESTING.md`.
 - **Other checks:** `cargo fmt --all --check` clean; `cargo clippy --workspace --all-targets --locked -- -D warnings` clean; `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked` clean; `xtask check-deps` OK; `xtask check-workflows` OK; `xtask check-fixture-flips` OK; `xtask smells` OK (warn-only: new test files are not in the MOD-00 §4 tree and a few files exceed 400 lines, reported in NOTES-FOR-HUMAN); `docs-check --verify` OK. No existing `expect` was edited.
-- **Deferred:** P-032D/T-16-014, P-041/T-16-125..126, INN-04 small scope, `docs/TESTING.md` timing write-up, and 527 P0 catalogue ids listed under "Deferred fixture wiring" in `docs/EDGE_CASES.md`. No claim is made for those.
+- **Deferred:** P-032D and P-041 are merged later; still deferred are INN-04 small scope, `docs/TESTING.md` timing write-up, and 527 P0 catalogue ids listed under "Deferred fixture wiring" in `docs/EDGE_CASES.md`. No claim is made for those.

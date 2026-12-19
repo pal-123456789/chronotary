@@ -4,20 +4,23 @@ All notable changes to Chronotary. The package version is `0.1.0`; there is no r
 tag yet and no release assets are published. Dates are the 72-hour build window
 (18-21 December 2026).
 
-## [0.1.0] — 2026-12-19 (checkpoint; not tagged)
+## [0.1.0] — 2026-12-20 (checkpoint; not tagged)
 
-This checkpoint is current through the P-008/G-03 merge (`802774d`), the P-016S/P-017
-merges (`47ec79d`, `db1c4d5`), the P-019R merge (`5fce821`), the P-009 wasm/site merge
-(`8558fa7`), the P-031 scanner merge (`5250839`), the P-015 comparator merge (`7c949bd`),
-the P-016T engine-ask merge (`f1c466d`), the P-018 occurrence-engine merge (`5e42585`),
-the P-011/P-012/P-013/P-014/P-016/P-016T merges, the P-016 core TZ/DST merge
-(`3f89141`), the P-019 S4/S5/S6 merge (`2511b60`), the P-020 translator merge
-(`54466e5`, with the zoned-stage follow-up `bc910ed`), the P-030 lint merge (`1bf1a56`),
-the P-021 explain/why merge (`8873641`), the CK-17-3 next-list comparator
-(`56e0559`), the P-040 wasm playground (`6798066`) and the P-032 CLI lint/scan,
-selftest and demo merge. The P-034 oracle/evidence markers are live; other checkpoint
-counts remain historical gate records. The final judge path, screenshots and release
-notes arrive at P-045a/P-033+.
+**Current state:** `main` includes P-033 (`f2c010d`) plus the docs refresh and is pushed; every committed P0/P1 prompt
+through P-033 is merged, together with P-032, P-032D, P-034, P-040, P-041, P-041b,
+P-042 and P-042b. The full suite is 1,201 tests; the selftest is 60/60 cases,
+20,000/20,000 differential checks, 200/200 witnesses, 20/20 audit pairs and 90/90
+hostile rows (20,280 checks; 285 with `--checks 5`). The trap repo reports 22 P0+P1
+findings. **Still open:** P-035 (freeze sweep), P-045a/P-045 (final submission, release
+and human tag), the human gates P-043/P-044/P-046/P-047/P-047V/P-047S, the P-019
+rare-DST note and the 527 deferred P0 fixture ids. The mutation workflow is
+nightly/manual only; no mutation score is claimed.
+
+This checkpoint supersedes the earlier checkpoint entries below. Earlier `lane N` /
+`awaiting merge` wording is historical evidence of the lane base, not the current merge
+state; [README.md](README.md) and [docs/PLAN-STATUS.md](docs/PLAN-STATUS.md) carry the
+current row-by-row state. The final judge path, screenshots and release notes arrive at
+P-045a/P-045.
 
 ### Added
 
@@ -131,16 +134,14 @@ notes arrive at P-045a/P-033+.
   on an empty hash and the six demo-clock example links. CK-19-1, M-19-6 and M-19-7
   headless evidence is in `docs/GATES.md`; wasm 17, CLI 28+112, xtask 36 (924 total).
   The ST-5 heatmap/timeline are not built; no deploy-smoke, Pages deploy, tag or push.
-- **P-032 (merged):** `lint` (text/JSON/SARIF, `--fail-on`,
-- **P-042 (lane 31, awaiting merge):** `web/verify.html` and `web/verify.js` with a
+**P-042 merged:** `web/verify.html` and `web/verify.js` with a
   browser-computed WASM SHA-256 and the CI facts panel, `cargo xtask facts --site out/site`
   (schema `chronotary/facts/v1`, reusing the docs-check collectors), the stronger
   `cargo xtask web-check` (verify page, facts schema, required assets, `_headers`),
   the full `.github/scripts/deploy-smoke.sh` with headless checks, the `site`/`pages`/
   `deploy-smoke` wiring in `ci.yml`, `redeploy.yml` and `liveness.yml`. The facts
-  panel reports P-033/P-041/INN-04 values as `unavailable` on this base. No tag, push,
-  release or live Pages change was made from the lane.
-- **P-032 (lane 24, awaiting merge):** `lint` (text/JSON/SARIF, `--fail-on`,
+  panel reports unavailable values when the contributing prompt is absent; P-033 and P-041 are merged now. No tag, push, release or live Pages change was made from the lane.
+**P-032 merged:** `lint` (text/JSON/SARIF, `--fail-on`,
   `--rules`/`--disable`, W007 for bare k8s, CK-14-1/2), `scan` (production engine
   Recheck over `OracleCertifier` and `cross_parse`, text/JSON/SARIF, atomic `--output`,
   E300/E204/E303 paths, CK-15-1/2), the scanner lint pass and core metadata/rules
@@ -149,7 +150,7 @@ notes arrive at P-045a/P-033+.
   including in-code explain/why rows, 20,000 differential checks, 200 certified
   witnesses, `selftest: OK (20260 checks)`; `--checks 5` gives 265) and the six-beat
   demo. P-032D is merged and embeds the trap repository with T-16-014; the P-041 audit
-  group and P-033 hostile rows are absent. New CLI tests are in `lint_cli.rs`,
+  group and P-033 hostile rows were added by later merges. New CLI tests are in `lint_cli.rs`,
   `scan_cli.rs`, `selftest_cli.rs` and `demo.rs`.
 - **P-016T remainder:** the engine `ask` path, CLI `eq`/`never` wired through it,
   `--certify-trace`, `certified_from` (`text`/`ir`), W010/E902 and the T-11-036/037 CLI
@@ -223,19 +224,20 @@ notes arrive at P-045a/P-033+.
 - **MOD-03 T-03-072:** the plan expects a lower-case `mon` hint; the shared cursor and
   T-01-071 emit `MON`. Production code is unchanged; the conflict is recorded in
   `docs/DECISIONS.md`.
-- **Not merged at this checkpoint:** P-033's driver/hostile rows/claims, P-035,
-  P-045a/P-045 and the human gates. P-032, P-032D, P-040, P-041, P-041b, P-042 and
-  P-042b are merged; G-03 is reached; P-008, P-009, P-015, P-016S, P-016T, P-017,
-  P-018, P-019R, P-020, P-021, P-030, P-031, P-034, P-040 and P-041b are merged.
+- **Not merged yet:** P-035, P-045a/P-045 and the human gates. P-032, P-032D, P-033,
+  P-040, P-041, P-041b, P-042 and P-042b are merged; G-03 is reached; P-008, P-009,
+  P-015, P-016S, P-016T, P-017, P-018, P-019R, P-020, P-021, P-030, P-031, P-032,
+  P-034, P-040, P-041, P-041b, P-042 and P-042b are merged. The 527 P0 fixture ids in
+  `docs/EDGE_CASES.md` remain explicitly deferred.
 - **Not shipped (STRETCH):** Debian/Vixie4 quirks, AWS EventBridge Tier B, Spring,
   systemd Tier C, LSP, macOS release legs, Node oracle harnesses and the playground
   heatmap/timeline. The shipped surfaces refuse loudly (E034/E204); no STRETCH claim
   is made.
 
-## P-042b (lane 32, 2026-12-20; not tagged)
+## P-042b (merged; not tagged)
 
-Status: implemented on top of main `42a9c38`; not merged and not pushed. No tag or
-release was created.
+Status: merged into `main` at `68a5740`; the lane-base details below are historical.
+No tag or release was created.
 
 ### Added
 
@@ -275,7 +277,8 @@ release was created.
   `chronotary-trap-demo` repository and visible code-scanning alerts. Neither is claimed
   green here.
 - `small_scope` (P-033) and `audit_minute_sweep` (P-041) are recorded pending in the
-  deep job and docs; the selftest remains at 20,260 checks.
+  deep job and docs at the lane base; P-033 and P-041 are merged later, so the current
+  selftest is 20,280 checks with 90/90 hostile rows.
 - No mutation run was executed, so no mutation score is claimed. `oracles.yml` is not
   added because the `oracles` xtask command and the Node harness are not on this base.
 - CP025 GHES gating is P2; `[gha] ghes` is parsed and validated but does not change
@@ -290,10 +293,13 @@ release was created.
 - [docs/ERROR_CODES.md](docs/ERROR_CODES.md) — the generated code registry.
 - [NOTES-FOR-HUMAN.md](NOTES-FOR-HUMAN.md) — the requested rulings.
 
-## P-033 (lane 30): test arsenal and claims ledger
+## P-033 (merged): test arsenal and claims ledger
+
+Status: merged into `main` at `f2c010d`; `e9225b1`/`7d8ec50`/`632d86a` are the lane
+commits. The lane-base wording below is historical.
 
 - **Driver and meta-test:** `crates/chronotary-core/tests/common/mod.rs` (library API driver, exact A-41 failure block, `judges.toml` exemption, `CHRONOTARY_CASE`), `meta_edge_catalogue.rs`, `hostile.rs`, `props.rs`, `support_matrix.rs`, `claims.rs`, `readme_claims.rs`, `determinism.rs`, `json_shape.rs`.
-- **Ledgers:** `tests/claims.toml` (C-01..C-47 with tier/shipped and exact fn names), `tests/tiers.toml` (tiers, areas, id exceptions, doc-link areas), `docs/EDGE_CASES.md` (377 shipped ids, 54 appendix, 527 deferred), `docs/SUPPORT_MATRIX.md`.
+- **Ledgers:** `tests/claims.toml` (C-01..C-47 with tier/shipped and exact fn names), `tests/tiers.toml` (tiers, areas, id exceptions, doc-link areas), `docs/EDGE_CASES.md` (383 shipped ids wired after the P-041/P-042b merges, 54 appendix, 527 deferred), `docs/SUPPORT_MATRIX.md`.
 - **README:** G-1 three-command block, sampling disclosure under it, C-01..C-47 claims section with docs-check markers (C-24 ec_count/ec_fixture_rows; C-32 evidence_profile; C-40/C-42 markers as shipped).
 - **CLI:** `selftest --hostile` runs all 90 hostile fixture rows and prints per-class summary lines; `selftest --checks 5` remains 265 checks.
 - **Verification:** full workspace debug suite, fmt, clippy, rustdoc, check-deps, check-workflows, check-fixture-flips and smells run in the lane; see docs/GATES.md for the exact outputs and timings.

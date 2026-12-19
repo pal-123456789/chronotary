@@ -43,4 +43,5 @@ continues.
 T-16-014 runs `demo` from a temporary current directory (not the repository root),
 asserts exit 0, `certified`, `cannot translate`, the exact trap summary line above,
 root-relative finding paths and that the temporary demo folder is removed. T-17-037
-(witnesses equal committed foreign-oracle answers) belongs to P-033.
+(witnesses equal committed foreign-oracle answers) is supplied by P-033's claims
+tests.

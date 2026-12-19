@@ -402,7 +402,7 @@ it refuses, and which test proves each claim.
 - `crates/chronotary-cli/tests/it/{lint_cli,scan_cli,selftest_cli,demo}.rs` — R-5 CLI
   tests for CK-14-1/2, CK-15-1/2, T-14-039/041, T-16-008/012/013/107/109/124 and the
   real demo beats.
-- `docs/SELFTEST.md` — the judge set list, totals and the deferred P-041/P-033 groups.
+- `docs/SELFTEST.md` — the judge set list, totals, audit group and hostile suite.
 - The CLI command list now includes `lint`, `scan` and `demo`; `main.rs` rejects
   `--format sarif` on commands other than `lint`/`scan` with exit 64.
 
@@ -486,7 +486,7 @@ it refuses, and which test proves each claim.
   `tar` and `chronotary`; it also checks the two macOS assets against `SHA256SUMS`.
 - `.github/workflows/ci.yml` — the `action` job runs the shell checks; the `deep` job
   runs release tests and `selftest --checks 200000` on main and records the
-  `small_scope` (P-033) and `audit_minute_sweep` (P-041) steps as pending.
+  `small_scope` (P-033) and `audit_minute_sweep` (P-041) echo steps; both feature sets are merged later.
 - `.github/workflows/mutants.yml` — eight shards of `cargo mutants -p chronotary-core`
   with no fixed `--timeout`, job-level `PROPTEST_CASES=32`, `mutants.out` artifacts and
   a summary job.

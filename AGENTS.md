@@ -10,6 +10,36 @@ You are the builder of **Chronotary**, a Rust workspace that answers questions a
 
 A human drives you, reviews every module, and must be able to explain every line to judges (rule R7). The plan is in the plan folder (`D:\codeOlympics-Ref`). The repository is `chronotary/`.
 
+## Current build state (read this first)
+
+Last updated 2026-12-20 after the P-033 merge; `main` includes P-033 (`f2c010d`) plus the
+docs refresh and is pushed to `origin/main`; run `git log -1` for the exact tip.
+
+- **Merged and verified:** every committed P0/P1 prompt through **P-033**, plus P-040,
+  P-041, P-041b, P-042, P-042b and P-032D. The current full suite is **1,201 tests**
+  (core 578+118, CLI 28+284, engine 4+10, oracle 28+5, scan 46+28, wasm 17, xtask 55).
+  The full selftest is 60/60 cases, 20,000/20,000 differential checks, 200/200
+  witnesses, 20/20 audit pairs and 90/90 hostile rows (`20,280` checks; `--checks 5`
+  gives 285). The last CI run before the final P-033 merge was green; the P-033 push's
+  CI is the next thing to confirm.
+- **Still open:** **P-035** (freeze sweep/test-all/smell/hostile-judge), **P-045a**
+  (final README/docs/submission), **P-045** (release notes/tag/Pages/liveness, human
+  authorization), the human gates P-043/P-044/P-046/P-047/P-047V/P-047S, the P-019
+  rare-DST note, and the 527 P0 fixture ids still listed as deferred in
+  `docs/EDGE_CASES.md`. The mutation workflow is nightly/manual only; no mutation
+  score is claimed.
+- **Status sources:** [README.md](README.md) for the current checkpoint,
+  [docs/PLAN-STATUS.md](docs/PLAN-STATUS.md) for the row-by-row state,
+  [NOTES-FOR-HUMAN.md](NOTES-FOR-HUMAN.md) for rulings and evidence records, and
+  [docs/GATES.md](docs/GATES.md) for the exact gate outputs. Older "lane N",
+  "awaiting merge" and "not merged on this base" wording in historical lane notes is
+  superseded by those current status sections.
+- **Current verification:** `cargo test --workspace --locked`,
+  `cargo run --locked -p chronotary-cli -- selftest`,
+  `cargo run --locked -p chronotary-cli -- demo`, and the locked checks listed in the
+  README. Documentation markers are refreshed with `cargo run --locked -p xtask --
+  docs-check` and verified with `-- --verify`.
+
 **Read order before any code:**
 
 1. `00-MASTER-PLAN.md`

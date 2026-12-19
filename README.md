@@ -5,20 +5,21 @@
 Chronotary is being built as a notary for cron: an answer about when a schedule fires
 should come with a proof, a certified counterexample, or an honest "I cannot decide".
 
-> **Current checkpoint, not the final submission README.** This file is current through
-> the P-008/G-03 merge (`802774d`), the P-016S/P-017 merges (`47ec79d`, `db1c4d5`), the
-> P-019R release-workflow merge (`5fce821`), the P-009 wasm/site merge (`8558fa7`), the
-> P-031 scanner merge (`5250839`), the P-015 comparator merge (`7c949bd`), the
-> P-011/P-012/P-013/P-014/P-016/P-016T merges, the P-016 core TZ/DST merge
-> (`3f89141`), the P-019 S4/S5/S6 merge (`2511b60`), the P-020 translator merge
-> (`54466e5`, with the zoned-stage follow-up `bc910ed`), the P-030 lint merge
-> (`1bf1a56`), the P-021 explain/why merge (`8873641`), the CK-17-3 next-list
-> comparator (P-018/P-015), the P-040 wasm playground (`6798066`), the P-032 CLI
-> lint/scan, selftest and demo and the P-032D embedded demo trap repository (lane 28),
-> with the P-019 witness/rare follow-ups still open.
-> The P-016T wasm follow-up is closed by P-040. The P-034 oracle/evidence markers are
-> live; other checkpoint counts remain historical gate records until the final judge
-> path, screenshots, claim table and measured counts are added at P-045a.
+> **Current checkpoint, 2026-12-20; not the final submission README.** `main` includes P-033 (`f2c010d`)
+> plus the docs refresh and is pushed to `origin/main` (see `git log -1` for the tip). All committed P0/P1 prompts through **P-033**
+> are merged, together with P-032, P-032D, P-034, P-040, P-041, P-041b, P-042 and
+> P-042b. The merged tree measures **1,201 tests**: core 578 unit + 118 integration,
+> CLI 28 + 284, engine 4 + 10, oracle 28 + 5, scan 46 + 28, wasm 17, xtask 55. The
+> selftest is 60/60 cases, 20,000/20,000 differential checks, 200/200 certified
+> witnesses, 20/20 audit pairs and 90/90 hostile rows (`20,280` checks; `--checks 5`
+> gives 285). The trap repo reports 22 P0+P1 findings. **Still open:** P-035 (freeze
+> sweep), P-045a/P-045 (final submission, release and human tag), the human gates
+> P-043/P-044/P-046/P-047/P-047V/P-047S, the P-019 rare-DST note, and the 527
+> documented P0 fixture ids listed as deferred in `docs/EDGE_CASES.md`. The mutation
+> workflow is nightly/manual only; no mutation score is claimed. The P-016T wasm
+> follow-up is closed by P-040; the P-042 live Pages smoke remains a human deployment
+> step. The final judge path, screenshots and measured submission claims are completed
+> at P-045a.
 
 ## Run the tests
 
@@ -122,7 +123,7 @@ xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
   with follow-ups at `d5cafdf` (engine-backed cross-parse, 4096-document cap, unknown
   CRON_TZ withholding). The P-032 lane adds the lint pass, the core metadata/rules
   switch and the CLI scan command; the trap repo now reports 22 shipped P0+P1 findings.
-- **P-032 merged and P-032D merged:** `lint` (text/JSON/SARIF,
+- **P-032 and P-032D merged:** `lint` (text/JSON/SARIF,
   `--fail-on`, `--rules`/`--disable`, CK-14-1/2), `scan` (production engine Recheck,
   text/JSON/SARIF, atomic `--output`, CK-15-1/2, E300/E204/E303 exits), the full
   selftest (60 judge cases including explain/why, 20,000 differential checks, 200
@@ -148,7 +149,7 @@ xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
   from `aebaa9c`/`d76c330`/`de707b0`. CK-10-4 waits for OD-08; the CQ-5 `LintCtx` item
   is supplied by P-030; the local witness text now renders the zone abbreviation and
   offset (CK-10-2 shows `2027-11-07 01:00 EST`); the rare DST note remains a follow-up;
-  EC-DEC rows are P-032/P-033; T-10-014 waits for ST-6.
+  EC-DEC rows are supplied by P-032/P-033; T-10-014 waits for ST-6.
 - **P-020 merged:** the proved translator (`translate` API and CLI), INN-13 day/time
   synthesis with Lemmas E/F, `NoLine` refusal witnesses, INN-02 source/target
   cross-parse and IANA offset-at-from shifts; merged at `54466e5` with the zoned-stage
@@ -159,8 +160,7 @@ xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
 - **P-030 merged:** 15 P0 lint rules (CP001..CP012, CP016, CP021, CP028), `LintCtx`
   and `SourceMeta`, the silence matrix, `RuleSpec`/`rules()` registry and the CP009
   UX-11 help; merged at `1bf1a56` (commits `cd96e8e`/`30604c6`/`a9eac4c`). CK-14-3 is
-  green on the lane; the CK-14-1/2 CLI `lint` cases belong to P-032. CP013/peers waits
-  for P-041b; the scanner's local metadata should switch to core `rules()` in P-032.
+  green on the lane; the CK-14-1/2 CLI `lint` cases, CP013/peers and the scanner metadata switch are now merged (P-032/P-041b); the scanner now uses core `rules()` and metadata (P-032).
 - **P-041b merged:** the P1 lints CP013, CP017, CP018, CP020, CP022, CP023, CP024,
   CP026, CP027 and CP029 join the registry (25 shipped rules; CP014/CP015/CP019/CP025
   stay absent); `LintCtx` gains `ScheduleRef` peers and a certifier for proved
@@ -173,7 +173,7 @@ xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
   `scan`; the trap repo reports the P0+P1 total (22 findings: 6 errors, 10 warnings,
   6 notes). Smoke tests on the merged tree: core 575+76, CLI 28+150, engine 4+10,
   scan 47+27, oracle 22+5, wasm 17, xtask 36.
-- **P-041 in lane 29 (awaiting merge):** the INN-03 full-cycle audit.
+- **P-041 merged:** the INN-03 full-cycle audit.
   `crates/chronotary-oracle/src/audit.rs` adds `cycle_days`, `time_set` and `relate`
   over all 146,097 days; `engine::ask` compares the oracle relation and counts with the
   verdict, emits W008 (`zoned`/`mixed-offset`/`year-field`/`anchored`) when the question
@@ -184,6 +184,7 @@ xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
   with 4,800 firings per cycle. The selftest gains `audit: 20/20 agree (146097 days
   each)` and the totals 20,280 (285 with `--checks 5`). T-11-040/041, T-16-100..105,
   T-16-108, T-16-125/126 are green.
+- **P-033 merged:** the MOD-18 driver/testkit with the exact A-41 failure block, `fixtures/edge/judges.toml`, the meta-test (383 shipped edge rows wired, 348 data rows, 527 P0 rows transparently deferred), the 80-row hostile suite plus EC-HOST-001..010, property tests, C-01..C-47 claims ledger, `tests/tiers.toml`, `docs/EDGE_CASES.md`, `docs/SUPPORT_MATRIX.md`, README claims and `selftest --hostile` (90/90). The full debug suite is 1,201 tests; the debug core integration run takes about five minutes, so the 5-minute debug target is not claimed.
 - **P-021 merged:** `english.rs`, `explain.rs`, `why.rs`, rare narrative, E900 trace
   integration, `engine::ask::explain` and `explain`/`why` CLI text+JSON; merged at
   `8873641` (`b10c128`/`3b0f264`). CK-13-1 passes; CK-13-2's literal `--runtime k8s`
@@ -191,7 +192,7 @@ xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
   --runtime k8s` produces the full Y1 trace. Explain uses the MOD-13 CP011 sentence and
   capitalized CP012 dialect; lint keeps P-030's MOD-14 wording. The core suite is
   542+75, CLI 28+104, engine 4+10.
-- **P-040 (lane 25):** the full wasm boundary (`version`, `decide` for
+- **P-040 merged:** the full wasm boundary (`version`, `decide` for
   eq/overlap/subset/never/rare, `explain`, `lint`, `translate`, `occurrences`), the
   shared core JSON documents (the CLI and wasm serialize the same structs; 10
   byte-for-byte parity tests) and the offline playground in `web/` (form, verdict,
@@ -199,15 +200,14 @@ xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
   E901 guard; auto-run of example 1 on an empty hash; the six demo-clock examples).
   CK-19-1 and M-19-6/M-19-7 headless evidence is in [docs/GATES.md](docs/GATES.md);
   17 wasm, 28+112 CLI and 36 xtask tests. The heatmap and 30-day timeline are ST-5
-  and not built. No deploy-smoke, Pages deploy, tag or push; P-042 and the human
-  deployment remain.
+  and not built. P-042 and P-042b are merged; the live Pages deployment, tag and release remain human/P-043.
 - **P-041b merged:** the P1 lints CP013, CP017, CP018, CP020, CP022, CP023, CP024,
   CP026, CP027 and CP029 (25 shipped rules), `ScheduleRef` peers and CP013 collisions,
   cronie `~` random ranges, `tz/engine_bugs.rs` with W011/W012 and EC-DEC-051; merged
   at `e106a18` (commits `41a70e4`..`a450b43`). The smoke run is core 577 unit + 76
   integration, CLI 28 unit + 150 integration, engine 4 + 10, oracle 22 + 5, scan 46 + 27,
   wasm 17 and xtask 36 before this lane.
-- **P-042b in lane 32 (awaiting merge):** the composite Action (`action.yml` plus
+- **P-042b merged:** the composite Action (`action.yml` plus
   `scripts/action-*.sh`) with `fail-on: error`, a `version` input, SARIF upload with
   `continue-on-error` and a `::notice::`, the text step summary, and macOS assets
   verified from `SHA256SUMS`; `.github/workflows/ci.yml` gains the `action` and `deep`
@@ -222,8 +222,7 @@ xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
   push or release was made.
 - **P-016T merged:** the engine `ask` path, CLI `eq`/`never` routed through it,
   `--certify-trace`, `certified_from` (`text`/`ir`), W010/E902 and the T-11-036/037 CLI
-  assertions; engine 4+7 and CLI 27+42 tests; merged at `f1c466d`. The wasm slice still
-  calls the decider directly (follow-up); `ask::explain` waits for P-021.
+  assertions; engine 4+7 and CLI 27+42 tests; merged at `f1c466d`. The wasm slice now routes through `engine::ask`; `ask::explain` arrived with P-021 and P-040.
 - **P-015 merged:** the foreign-oracle comparator (<!--V:oracle_count-->4<!--/V--> foreign
   implementations: <!--V:oracle_names-->cronsim 2.9, croniter 7.0.0, robfig/cron v3.0.1, Quartz 2.5.2<!--/V-->) over <!--V:oracle_lines-->44436<!--/V--> committed
   answers (agree <!--V:oracle_agree-->18536<!--/V-->, unruled mismatch <!--V:agree_unruled-->0<!--/V-->,
@@ -235,7 +234,7 @@ xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
   EC-ORX-008 Apia finding is in NOTES-FOR-HUMAN.
 - **P-034 merged:** `cargo xtask check-history`, `cargo xtask docs-check [--verify]` with the
   oracle and evidence markers, and the `.github` dogfood step in the CI xtask job.
-- **P-042 (lane 31, awaiting merge):** `web/verify.html` and `web/verify.js` (browser WASM
+- **P-042 merged:** `web/verify.html` and `web/verify.js` (browser WASM
   hash, CI facts panel, textContent only), `cargo xtask facts --site out/site`,
   the stronger `web-check` (verify page, facts schema, asset list, `_headers`), the full
   `.github/scripts/deploy-smoke.sh` with headless checks, `ci.yml` site/pages/deploy-smoke
@@ -327,7 +326,7 @@ cargo run --locked -p chronotary-cli -- parse '0 0 * * *' --runtime debian
 The last two are intentional refusals: E022 with the `@daily` hint, and E204 because
 Debian is ST-4 and is not shipped.
 
-## Composite Action (lane 32)
+## Composite Action
 
 `action.yml` is a composite Action that downloads the release binary for Linux, Windows
 or macOS, verifies it against `SHA256SUMS`, runs `chronotary scan --format sarif`, writes
@@ -367,14 +366,14 @@ counterexample: 2027-03-14T13:00:00Z (Sunday 14th): the source fires, the rewrit
 hint: GitHub Actions runs cron in UTC; set `timezone:` in the workflow or pass `--to-tz`.
 ```
 
-## Not merged yet
+## Current state and remaining work
 
-The P-032 CLI lint/scan, full selftest and demo are merged; the P-040 playground,
-P-041b P1 lints, P-032D embedded trap-repo demo, P-041 audit/timing, P-042 verify page,
-facts/deploy-smoke and P-042b Action/config/policies are merged. P-033's driver/hostile
-rows/claims are merged too; P-035, P-045a/P-045 and the human gates remain. The AWS, Spring and systemd
-parsers are STRETCH and are not shipped. No claim is made for any of these until they
-are merged and tested.
+All committed P0/P1 prompts through P-033 are merged, including P-032/P-032D, P-040,
+P-041, P-041b, P-042 and P-042b. The remaining committed work is P-035, P-045a/P-045
+and the human gates P-043/P-044/P-046/P-047/P-047V/P-047S; the P-019 rare-DST note and
+the 527 deferred P0 fixture ids remain documented. The AWS, Spring and systemd parsers
+are STRETCH and are not shipped. No claim is made for any item that is not merged and
+tested.
 
 Debian and Vixie4 are refused with E204 until ST-4, and the AWS, Spring and systemd
 dialects are refused with E034 until their STRETCH items ship.

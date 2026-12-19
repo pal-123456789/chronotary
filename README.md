@@ -12,11 +12,12 @@ should come with a proof, a certified counterexample, or an honest "I cannot dec
 > P-011/P-012/P-013/P-014/P-016/P-016T merges, the P-016 core TZ/DST merge
 > (`3f89141`), the P-019 S4/S5/S6 merge (`2511b60`), the P-020 translator merge
 > (`54466e5`, with the zoned-stage follow-up `bc910ed`), the P-030 lint merge
-> (`1bf1a56`) and the P-021 explain/why merge (`8873641`), with P-032 in progress and
-> the P-016T wasm, P-019 witness/rare follow-ups and P-018 CK-17-3 still open. The
-> P-034 oracle/evidence markers are live; other checkpoint counts remain historical
-> gate records until the final judge path, screenshots, claim table and measured
-> counts are added at P-045a.
+> (`1bf1a56`), the P-021 explain/why merge (`8873641`) and the P-032 implementation in
+> lane 24 (lint/scan/selftest/demo; awaiting merge into main). The P-016T wasm,
+> P-019 witness/rare follow-ups and P-018 CK-17-3 are still open. The P-034
+> oracle/evidence markers are live; other checkpoint counts remain historical gate
+> records until the final judge path, screenshots, claim table and measured counts are
+> added at P-045a.
 
 ## Run the tests
 
@@ -46,13 +47,14 @@ cargo run --locked -p xtask -- gen-queries
 ```
 
 At the current checkpoint the measured test run is: 542 core, 75 core integration, 22 + 5
-oracle, 4 + 10 engine, 8 wasm, 46 scan unit + 27 scan integration, 34 xtask, 28 CLI unit and 104 CLI integration tests; the CLI driver
-runs 167 parse fixture rows (106 in `parse.toml` and 61 in `quartz.toml`) and the P-008
-slice adds 8 decide rows (67 core decide tests and 21 CLI decide tests; the P-019 S6
-merge adds the never/rare/overlap/subset cases). The selftest is
-117/117 cases with 129 checks. The generated registry has 72 error codes and 12 warning
-codes. The P-012 query set adds 13,312 generated rows; its SplitMix64 vector is one of the
-four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
+oracle, 4 + 10 engine, 8 wasm, 46 scan unit + 27 scan integration, 34 xtask, 28 CLI unit and 128 CLI integration tests (P-032 lane 24; main before the merge is 28 + 104);
+the CLI driver runs 167 parse fixture rows (106 in `parse.toml` and 61 in `quartz.toml`)
+and the P-008 slice adds 8 decide rows plus the lint/translate fixture rows. The selftest
+is 60/60 cases, 20,000/20,000 differential checks and 200/200 certified witnesses:
+`selftest: OK (20260 checks)`; `--checks 5` gives 265 checks (the plan's 285 includes the
+P-041 audit group). The generated registry has 72 error codes and 12 warning codes. The
+P-012 query set adds 13,312 generated rows; its SplitMix64 vector is one of the four
+xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
 
 ## Current checkpoint
 
@@ -113,7 +115,16 @@ four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md
   SARIF 2.1.0/JSON/text reports, INN-02 cross-parse, SC012 templated YAML and
   `concurrencyPolicy`); 46 scan unit + 27 scan integration tests; merged at `5250839`
   with follow-ups at `d5cafdf` (engine-backed cross-parse, 4096-document cap, unknown
-  CRON_TZ withholding). The trap-repo count still waits for P-030; the scan CLI is P-032.
+  CRON_TZ withholding). The P-032 lane adds the lint pass, the core metadata/rules
+  switch and the CLI scan command; the trap repo now reports 16 P0 findings.
+- **P-032 in lane 24 (awaiting merge):** `lint` (text/JSON/SARIF, `--fail-on`,
+  `--rules`/`--disable`, CK-14-1/2), `scan` (production engine Recheck, text/JSON/SARIF,
+  atomic `--output`, CK-15-1/2, E300/E204/E303 exits), the full selftest (60 judge cases
+  including explain/why, 20,000 differential checks, 200 certified witnesses,
+  `selftest: OK (20260 checks)`) and the six-beat demo. The trap repo is exactly 16
+  findings (6 errors, 7 warnings, 3 notes) and the clean control stays at 0
+  errors/warnings with one SC012 note. P-032D owns the embedded temporary-folder trap
+  repository and T-16-014; the P-041 audit group and P-033 hostile rows are absent.
 - **P-018 merged:** the occurrence engine (field-jumping, UTC/fixed, DST-correct zoned,
   never-again horizon, count/anchored) and `next`/`prev`/`list`/`count` CLI; core 432+57
   and CLI 27+65 tests; 39/39 MOD-09 ids; CK-09-1/2/3 and CK-08-3 measured; merged at
@@ -187,9 +198,10 @@ rulings; the P-015 comparator test fails on any unruled mismatch.
 | Core TZ | bundled-zone lookup, transition cache, gap/fold classes, six shipped policy rows |
 | Oracle | UTC-stepping oracle, its policy rows, gaps/folds/trace and the clean-room text parser |
 | Engine | `OracleCertifier` bridge and the cross-parse `CrossParse` |
-| Scan | bounded scanner, GHA/K8s/crontab extraction, SARIF/JSON/text reports |
+| Scan | bounded scanner, GHA/K8s/crontab extraction, core lint findings, SARIF/JSON/text reports, CLI `scan` |
+| Lint | 15 P0 CP rules, silence matrix, CLI `lint` with text/JSON/SARIF and filters |
 | Wasm | `version` and `decide` (eq/never) over the certified decider; hashed site |
-| CLI | `parse`, `eq`, `never`, `selftest`, `--version`, stable exit codes, JSON/caret |
+| CLI | `parse`, `next`/`prev`/`list`/`count`, `eq`/`overlap`/`subset`/`never`/`rare`, `translate`, `explain`/`why`, `lint`, `scan`, `selftest`, `demo`, `version`; stable exit codes, JSON/SARIF/caret |
 | xtask | `check-deps`, `check-history`, `docs-check`, `dogfood`, `smells`, `gen-queries`, `check-workflows`, `check-fixture-flips`, `wasm`, `web-check` |
 | Registry | 72 errors + 12 warnings, generated in [docs/ERROR_CODES.md](docs/ERROR_CODES.md) |
 
@@ -209,15 +221,16 @@ Debian is ST-4 and is not shipped.
 
 ## Not merged yet
 
-zoned and finite-span decisions (P-019); the P-016T wasm wiring follow-up; lints
-(P-030); translate (P-020); the full
-playground (P-040); the LSP (P-067/ST-8); the full selftest (P-032); release assets
-(P-033+). The AWS, Spring and systemd parsers are STRETCH and are not shipped. No claim
+P-032 (lane 24: CLI lint/scan, full selftest, demo) is implemented and awaiting its
+merge; P-032D owns the embedded temporary-folder trap repository and T-16-014. The
+P-016T wasm wiring follow-up, P-019 witness/rare follow-ups and P-018 CK-17-3 are still
+open. The full playground (P-040), the LSP (P-067/ST-8), the P-041 audit group, the
+P-041b P1 lints, P-033's driver/hostile rows/claims and release assets (P-033+) are not
+merged. The AWS, Spring and systemd parsers are STRETCH and are not shipped. No claim
 is made for any of these until they are merged and tested.
 
-The P0 Quartz/GHA/K8s parser tests arrive with P-011/P-013; the dispatch currently
-refuses `quartz`, `gha`, `k8s`, `aws`, `spring` and `systemd` with E034. Debian and
-Vixie4 are refused with E204 until ST-4.
+Debian and Vixie4 are refused with E204 until ST-4, and the AWS, Spring and systemd
+dialects are refused with E034 until their STRETCH items ship.
 
 ## Main decisions
 
@@ -252,14 +265,14 @@ Vixie4 are refused with E204 until ST-4.
   pending. The current hostile checks are the 4097-byte E002, ESC E003, tab and
   no-panic property `t_01_063_parse_never_panics`; the CLI parse rows are run by
   `edge_driver::parse_fixture_rows_match_the_cli_parse_command`.
-- The unshipped dialects (`quartz`, `gha`, `k8s`, `aws`, `spring`, `systemd`) are refused
-  by the E034 branch in `crates/chronotary-core/src/dialect.rs`. The P0 Quartz/GHA/K8s
-  parser-level tests arrive with P-011/P-013; the AWS, Spring and systemd parsers are
-  STRETCH and are not shipped. Until then no parser claim is made for them.
-- Deciding equality, `never`, overlap or subset is not shipped at this checkpoint
-  (P-008/P-018/P-019); no such claim is made.
+- The unshipped dialects (`aws`, `spring`, `systemd`) are refused by the E034 branch in
+  `crates/chronotary-core/src/dialect.rs`; they are STRETCH and are not shipped. The P0
+  Quartz/GHA/K8s parsers and their tests are merged.
+- The P-041 audit group (`--audit`, `--timing`, the selftest audit line), the P-041b P1
+  lints, the P-032D embedded demo trap repository and P-033's hostile rows/claims are
+  not shipped at this checkpoint; no claim is made for them.
 - The final judge path and the 8 tests to read first (`tests/README.md`) arrive with
-  P-045a; the checkpoint's 46 parse rows and the module tests are the current evidence.
+  P-045a; the committed fixture rows and the module tests are the current evidence.
 
 ## Not shipped (STRETCH)
 

@@ -273,3 +273,33 @@ claimed green.
   not changed.
 - **Not in this lane:** P-019 (zoned decider), P-021, P-030, P-032..P-035, P-040,
   P-041/P-041b/P-042, any P2/ST/OD item. No existing fixture `expect` was edited.
+
+## P-032 (lane 24): CLI lint/scan, selftest and demo
+
+Status: implemented in lane 24 on main `4c858d3`; not merged into main and not pushed.
+
+1. **Demo beat 2 witness (plan finding).** MOD-16 18.4 says the beat-2 witness for
+   `eq "30 * * * *" "30 0-23 * * *" --tz America/New_York --runtime cronie` is
+   `2027-11-07T06:30:00Z`. With the shipped `cronie.sys` row, `30 *` is wildcard
+   (`gap_wildcard = Skip`) and `30 0-23` is fixed (`gap_small = AtTransition`), so the
+   first difference after the demo clock is the spring gap at `2027-03-14T07:00:00Z`
+   (right fires at the transition, left skips). The demo prints that real witness, then
+   the `why` trace at `2027-11-07T06:30:00Z`. The plan sentence needs a correction; no
+   output was faked.
+2. **Selftest totals (deferred groups).** `selftest` reports 60 cases (50 committed
+   fixture rows plus 10 in-code explain/why cases; docs/SELFTEST.md), 20,000
+   differential checks and 200 certified witnesses: `selftest: OK (20260 checks)`;
+   `--checks 5` gives 265 checks. MOD-16 18.3's 20,280/285 totals include the P-041
+   audit group (20 pairs), which is not merged. `--hostile` and the 80 hostile rows are
+   P-033 and are absent (clap exit 64). No audit or hostile check is claimed green.
+3. **P-032D.** The embedded temporary-folder trap repository and T-16-014 are left for
+   P-032D. Beat 5 scans `examples/trap-repo` from the checkout; from a temporary
+   directory it prints a skip note and the demo still exits 0.
+4. **Scan dependency deviation.** `chronotary-scan` gains a direct `jiff` dependency
+   to build the `Timestamp` for `LintCtx::for_schedule`; the plan's scan manifest listed
+   core only. `check-deps` is green and the reason is in `docs/DECISIONS.md`.
+5. **Selftest file size.** `crates/chronotary-cli/src/selftest.rs` is 1,316 lines
+   (warn-only smell) because the 60 case checkers, differential and witnesses live in
+   one module. It is not a correctness issue.
+6. **CP028 help.** P-030's fallback help (`Check the date inside the job.`) remains;
+   tightening it to the `translate` suggestion is left for P-045a.

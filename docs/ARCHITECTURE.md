@@ -339,3 +339,38 @@ it refuses, and which test proves each claim.
   CK-13-1, CK-13-2 and the explain/why edge cases.
 - `crates/chronotary-core/src/decide/witness.rs` — the E900 trace now prints the why
   steps and English sentence for each side, next to the oracle's `explain_at`.
+
+## P-032 file map additions
+
+- `crates/chronotary-cli/src/commands/lint.rs` — the thin `lint` command: one
+  `core::lint` call on a `LintCtx` built from expression metadata, `--fail-on`,
+  `--rules`/`--disable`, W007 for a bare k8s expression, and text, `chronotary/lint/v1`
+  and SARIF output.
+- `crates/chronotary-cli/src/commands/scan.rs` — the thin `scan` command: zone and
+  `--now` parsing, `ScanOptions`, the production `Recheck` (the engine
+  `OracleCertifier` plus clean-room `cross_parse`), text/JSON/SARIF rendering,
+  atomic `--output`, `--fail-on` and the scan exit classes.
+- `crates/chronotary-cli/src/demo.rs` — the six fixed-clock beats; each calls the real
+  command in-process. Beat 5 scans `examples/trap-repo` from the checkout; the
+  embedded temporary-folder copy is P-032D.
+- `crates/chronotary-cli/src/selftest.rs` — the 60-case judge set (50 committed fixture
+  rows and 10 in-code explain/why cases), the batched core-vs-oracle differential and
+  the 200 certified equality witnesses.
+- `crates/chronotary-cli/src/render.rs` — `write_atomic` (temporary sibling file,
+  flush, rename; cleanup on error) for `scan --output`.
+- `crates/chronotary-scan/src/lib.rs`, `meta.rs`, `finding.rs`, `extract/mod.rs` and
+  `extract/crontab.rs` — the scanner now uses core's `SourceMeta`, `SourceKind`,
+  `LineEnding`, `Confidence` and `rules()`, runs `core::lint` on every extracted
+  schedule and maps its spans into file positions. SC metadata remains scanner-local
+  and is merged after the core CP metadata in id order.
+- `crates/chronotary-scan/src/report/sarif.rs` — `render_lint_sarif` (one run, synthetic
+  `chronotary:lint` URI, UTF-16 columns, the shared rules list).
+- `crates/chronotary-scan/Cargo.toml` and `Cargo.lock` — a direct `jiff` dependency to
+  build the `Timestamp` passed to `LintCtx::for_schedule`; the plan's scan manifest
+  listed core only, and the deviation is recorded in `docs/DECISIONS.md`.
+- `crates/chronotary-cli/tests/it/{lint_cli,scan_cli,selftest_cli,demo}.rs` — R-5 CLI
+  tests for CK-14-1/2, CK-15-1/2, T-14-039/041, T-16-008/012/013/107/109/124 and the
+  real demo beats.
+- `docs/SELFTEST.md` — the judge set list, totals and the deferred P-041/P-033 groups.
+- The CLI command list now includes `lint`, `scan` and `demo`; `main.rs` rejects
+  `--format sarif` on commands other than `lint`/`scan` with exit 64.

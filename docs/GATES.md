@@ -592,3 +592,53 @@ and the actual output is recorded here. A cut row removes its items from the gat
   `docs/ARCHITECTURE.md`.
 - **Not touched:** wasm, scanner, `xtask/src/docs_check.rs`, `check-history`,
   `docs/SOUNDNESS.md`, Q-2 fixture files and any fixture `expect`.
+
+## P-032 — CLI lint, scan, full selftest and demo (lane 24)
+
+- **Base:** lane 24 at `4c858d3` (main with P-021 merged; P-032 work only, no push).
+- **CK-14-1:** `cargo run --locked -p chronotary-cli -- lint "0 0 1-31 * 1"` prints a
+  `warning  CP003  day-of-month 1-31 makes this every day: ...` finding with its help
+  and `1 findings (0 errors, 1 warnings, 0 notes)`; exit 1. GREEN.
+- **CK-14-2:** `cargo run --locked -p chronotary-cli -- lint --dialect gha
+  "0,10,12 9 15 * *" --now 2026-12-18T18:00:00Z` prints
+  `error  CP007  runs 2 minutes apart at 2027-01-15T09:10:00Z -> 2027-01-15T09:12:00Z; ...`
+  and the CP008 companion; exit 1. GREEN (the plan's shorthand omits the seconds, as
+  P-030 recorded).
+- **CK-15-1:** `cargo run --locked -p chronotary-cli -- scan examples/trap-repo --now
+  2026-12-18T18:00:00Z` prints the P0 findings and
+  `20 files, 19 schedules, 16 findings (6 errors, 7 warnings, 3 notes); tzdata 2026f`;
+  exit 1. GREEN. The clean control is `8 files, 7 schedules, 1 findings (0 errors, 0
+  warnings, 1 notes); tzdata 2026f`, exit 0 (one SC012 note).
+- **CK-15-2:** `scan examples/clean-repo --format sarif --output clean.sarif` writes
+  one SARIF 2.1.0 run atomically and leaves no `.chronotary-tmp`; the structural test
+  validates the rule list (CP028 and SC012 present) and `--output` failure into an
+  existing directory is E303/exit 74 with no temp file left. GREEN.
+- **CK-16-2 / selftest:** `cargo run --release --locked -p chronotary-cli -- selftest`
+  prints `cases: 60/60 ok`, `differential: 20000/20000 agree (seed 0xC0FFEE2026)`,
+  `witnesses: 200/200 certified` and `selftest: OK (20260 checks)`; exit 0 (0.81 s
+  measured on the release binary after the batched differential; budget < 10 s).
+  `selftest --checks 5` prints `differential:
+  5/5 agree` and `selftest: OK (265 checks)`. The plan's 20,280/285 totals include
+  the P-041 audit group (20 pairs), absent on this base per MOD-16 18.3. `--hostile`
+  (P-033) is absent and is a usage error.
+- **CK-16-3 / demo:** `cargo run --locked -p chronotary-cli -- demo` prints the six
+  real beats: CP028 124 days, quartz first-Monday translation `0 9 */31,2-7 * 1` and
+  the K8s refusal with `2026-12-21T09:00:00Z`, the cronie New York `NOT EQUAL` plus
+  its certified witness and the `why` trace at `2027-11-07T06:30:00Z`, the
+  vixie-vs-k8s `2026-12-19T00:00:00Z`, the refused vixie-to-k8s translate with the
+  same witness, and the trap-repo scan summary (when run from the repository root);
+  exit 0. From a temporary directory beat 5 prints the P-032D skip note and the tour
+  still exits 0. GREEN for the P-032 beats; the embedded trap repository and
+  T-16-014 are P-032D.
+- **Local checks:** `cargo test --workspace --locked` GREEN (CLI 28 unit + 128
+  integration, core 542 + 75, scan 46 + 27, engine 4 + 10, oracle 22 + 5, wasm 8,
+  xtask 34); `cargo fmt --all --check`, `cargo clippy --workspace --all-targets
+  --locked -- -D warnings`, `RUSTDOCFLAGS="-D warnings" cargo doc --workspace
+  --no-deps --locked`, `cargo xtask check-deps`, `docs-check --verify`,
+  `check-workflows`, `check-fixture-flips` and `smells` are GREEN.
+- **Deviations recorded:** scanner lint wiring and core metadata switch were needed
+  for the trap totals (P-031 had deferred the lint pass); scan gains a direct `jiff`
+  dependency for `LintCtx::for_schedule`; selftest groups lack the P-041 audit and
+  P-033 hostile rows; demo beat 2's real witness is `2027-03-14T07:00:00Z` per the
+  shipped `cronie.sys` row, not the plan's `2027-11-07T06:30:00Z` (the `why` beat
+  still prints the latter). See `docs/DECISIONS.md` P-032.

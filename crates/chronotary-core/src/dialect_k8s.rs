@@ -10,7 +10,7 @@ use crate::ir::{
     SyntaxFlags, Trigger, YearSpec,
 };
 use crate::span::Span;
-use crate::tz::ZoneSpec;
+use crate::tz::{ZoneSpec, lookup};
 
 /// Number shape for robfig fields: Atoi accepts a leading `+` and leading zeros.
 const ROBFIG_NUM: NumberForm = NumberForm {
@@ -213,9 +213,24 @@ fn strip_tz_prefix(input: &str) -> Result<Option<(ZoneSpec, usize)>, Diagnostics
                     .echo(input),
             ));
         }
-        other => ZoneSpec::Iana(other.to_string()),
+        other => match lookup(other) {
+            Ok((zone, _warnings)) => zone.spec().clone(),
+            // R-02 R5: robfig reports every unusable zone as an unknown time zone.
+            Err(error) => return Err(Diagnostics::one(k8s_bad_zone(input, other, error.hint))),
+        },
     };
     Ok(Some((zone, space)))
+}
+
+fn k8s_bad_zone(input: &str, zone: &str, hint: Option<String>) -> Diagnostic {
+    let mut diagnostic = Diagnostic::new(ErrorCode::BadZone)
+        .span(whole_span(input))
+        .arg("zone", zone)
+        .echo(input);
+    if let Some(hint) = hint {
+        diagnostic = diagnostic.hint(hint);
+    }
+    diagnostic
 }
 
 fn five_from(fields: &[RobfigField]) -> Result<RobfigFive, Diagnostics> {
@@ -250,6 +265,9 @@ fn parse_descriptor(
     zone: Option<ZoneSpec>,
     tz_prefix: bool,
 ) -> Result<Schedule, Diagnostics> {
+    if let Some(duration) = rest.strip_prefix("@every ") {
+        return parse_every(input, duration, runtime, zone, tz_prefix);
+    }
     let Some(row) = DESCRIPTORS.iter().find(|row| row.name == rest) else {
         return Err(unknown_macro(input, rest));
     };
@@ -272,6 +290,225 @@ fn parse_descriptor(
     };
     schedule.validate()?;
     Ok(schedule)
+}
+
+fn parse_every(
+    input: &str,
+    duration: &str,
+    runtime: Runtime,
+    zone: Option<ZoneSpec>,
+    tz_prefix: bool,
+) -> Result<Schedule, Diagnostics> {
+    let (period_seconds, clamped) = parse_go_duration(input, duration)?;
+    let zero = Span { start: 0, end: 0 };
+    let fact = if clamped {
+        "an @every interval below 1s is clamped to 1s"
+    } else {
+        "@every counts from its creation or start time"
+    };
+    let flags = SyntaxFlags {
+        sec: empty_origin(zero),
+        min: empty_origin(zero),
+        hour: empty_origin(zero),
+        dom: empty_origin(zero),
+        month: empty_origin(zero),
+        dow: empty_origin(zero),
+        macro_name: Some("@every"),
+        tz_prefix,
+        notes: vec![ParseNote {
+            lint: LintId::CP020,
+            span: whole_span(input),
+            fact: fact.to_string(),
+        }],
+    };
+    let schedule = Schedule {
+        dialect: Dialect::K8s,
+        runtime,
+        trigger: Trigger::Anchored { period_seconds },
+        flags,
+        zone,
+        source: input.to_string(),
+    };
+    schedule.validate()?;
+    Ok(schedule)
+}
+
+const DURATION_UNITS: &[(&str, i128)] = &[
+    ("ns", 1),
+    ("us", 1_000),
+    ("µs", 1_000),
+    ("μs", 1_000),
+    ("ms", 1_000_000),
+    ("s", 1_000_000_000),
+    ("m", 60_000_000_000),
+    ("h", 3_600_000_000_000),
+];
+
+const DURATION_POW10: [i128; 19] = [
+    1,
+    10,
+    100,
+    1_000,
+    10_000,
+    100_000,
+    1_000_000,
+    10_000_000,
+    100_000_000,
+    1_000_000_000,
+    10_000_000_000,
+    100_000_000_000,
+    1_000_000_000_000,
+    10_000_000_000_000,
+    100_000_000_000_000,
+    1_000_000_000_000_000,
+    10_000_000_000_000_000,
+    100_000_000_000_000_000,
+    1_000_000_000_000_000_000,
+];
+
+fn parse_go_duration(input: &str, text: &str) -> Result<(u64, bool), Diagnostic> {
+    let (negative, rest) = split_duration_sign(text);
+    if rest == "0" {
+        return Ok((1, true));
+    }
+    if rest.is_empty() {
+        return Err(duration_error(input, None));
+    }
+    let magnitude = parse_duration_magnitude(input, rest)?;
+    if magnitude > i128::from(i64::MAX) {
+        return Err(duration_overflow(input));
+    }
+    let nanos = if negative {
+        magnitude
+            .checked_neg()
+            .ok_or_else(|| duration_overflow(input))?
+    } else {
+        magnitude
+    };
+    if nanos < 1_000_000_000 {
+        return Ok((1, true));
+    }
+    let seconds = nanos / 1_000_000_000;
+    let seconds = u64::try_from(seconds).map_err(|_| duration_overflow(input))?;
+    Ok((seconds, false))
+}
+
+fn split_duration_sign(text: &str) -> (bool, &str) {
+    if let Some(rest) = text.strip_prefix('-') {
+        (true, rest)
+    } else if let Some(rest) = text.strip_prefix('+') {
+        (false, rest)
+    } else {
+        (false, text)
+    }
+}
+
+fn parse_duration_magnitude(input: &str, text: &str) -> Result<i128, Diagnostic> {
+    let mut rest = text;
+    let mut total: i128 = 0;
+    while !rest.is_empty() {
+        let (whole, fraction, digits, after) = parse_duration_number(input, rest)?;
+        let Some((unit_nanos, remaining)) = duration_unit(after) else {
+            return Err(duration_error(input, duration_hint(after)));
+        };
+        let mut component = whole
+            .checked_mul(unit_nanos)
+            .ok_or_else(|| duration_overflow(input))?;
+        let divisor = DURATION_POW10
+            .get(usize::try_from(digits).unwrap_or(0))
+            .copied()
+            .unwrap_or(1);
+        let scaled = fraction
+            .checked_mul(unit_nanos)
+            .and_then(|value| value.checked_div(divisor))
+            .ok_or_else(|| duration_overflow(input))?;
+        component = component
+            .checked_add(scaled)
+            .ok_or_else(|| duration_overflow(input))?;
+        total = total
+            .checked_add(component)
+            .ok_or_else(|| duration_overflow(input))?;
+        rest = remaining;
+    }
+    Ok(total)
+}
+
+fn parse_duration_number<'a>(
+    input: &str,
+    text: &'a str,
+) -> Result<(i128, i128, u32, &'a str), Diagnostic> {
+    let bytes = text.as_bytes();
+    let mut index = 0usize;
+    let mut whole: i128 = 0;
+    let mut whole_digits: u32 = 0;
+    while let Some(byte) = bytes.get(index).copied()
+        && byte.is_ascii_digit()
+    {
+        let digit = i128::from(byte.saturating_sub(b'0'));
+        whole = whole
+            .checked_mul(10)
+            .and_then(|value| value.checked_add(digit))
+            .ok_or_else(|| duration_overflow(input))?;
+        index = index.saturating_add(1);
+        whole_digits = whole_digits.saturating_add(1);
+    }
+    let mut fraction: i128 = 0;
+    let mut fraction_digits: u32 = 0;
+    if bytes.get(index).copied() == Some(b'.') {
+        index = index.saturating_add(1);
+        while let Some(byte) = bytes.get(index).copied()
+            && byte.is_ascii_digit()
+        {
+            if fraction_digits < 18 {
+                let digit = i128::from(byte.saturating_sub(b'0'));
+                fraction = fraction
+                    .checked_mul(10)
+                    .and_then(|value| value.checked_add(digit))
+                    .ok_or_else(|| duration_overflow(input))?;
+                fraction_digits = fraction_digits.saturating_add(1);
+            }
+            index = index.saturating_add(1);
+        }
+    }
+    if whole_digits == 0 && fraction_digits == 0 {
+        return Err(duration_error(input, None));
+    }
+    let after = text.get(index..).unwrap_or("");
+    Ok((whole, fraction, fraction_digits, after))
+}
+
+fn duration_unit(rest: &str) -> Option<(i128, &str)> {
+    DURATION_UNITS
+        .iter()
+        .find_map(|&(unit, nanos)| rest.strip_prefix(unit).map(|after| (nanos, after)))
+}
+
+fn duration_hint(after: &str) -> Option<&'static str> {
+    if after.is_empty() {
+        Some("add a unit, e.g. `5m`")
+    } else if after.starts_with('d') {
+        Some("Go durations have no `d` unit; use `24h`")
+    } else {
+        None
+    }
+}
+
+fn duration_error(input: &str, hint: Option<&str>) -> Diagnostic {
+    let mut diagnostic = Diagnostic::new(ErrorCode::TrailingGarbage)
+        .span(whole_span(input))
+        .arg("text", "not a Go duration")
+        .echo(input);
+    if let Some(hint) = hint {
+        diagnostic = diagnostic.hint(hint);
+    }
+    diagnostic
+}
+
+fn duration_overflow(input: &str) -> Diagnostic {
+    Diagnostic::new(ErrorCode::NumberOverflow)
+        .span(whole_span(input))
+        .arg("field", "duration")
+        .echo(input)
 }
 
 fn unknown_macro(input: &str, rest: &str) -> Diagnostics {
@@ -791,6 +1028,8 @@ fn field_span(window: RobfigField) -> Span {
 // T-04-045 T-04-046 T-04-047 T-04-048 T-04-049 T-04-050 T-04-051 T-04-060 T-04-062
 // T-04-063 T-04-069 T-04-070 T-04-071 T-04-077 T-04-078 T-01-072.
 // S3 adds T-04-030 T-04-031 T-04-032 T-04-033 T-04-034 T-04-035.
+// S3 zone lookup adds T-04-036 T-04-076; S4 adds T-04-037 T-04-038 T-04-039
+// T-04-064 T-04-065 T-04-066.
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -879,6 +1118,21 @@ mod tests {
             .notes
             .iter()
             .any(|note| note.lint == LintId::CP016)
+    }
+
+    fn has_cp020(schedule: &Schedule) -> bool {
+        schedule
+            .flags
+            .notes
+            .iter()
+            .any(|note| note.lint == LintId::CP020)
+    }
+
+    fn anchored_period(schedule: &Schedule) -> u64 {
+        match &schedule.trigger {
+            Trigger::Anchored { period_seconds } => *period_seconds,
+            _ => panic!("expected an anchored trigger"),
+        }
     }
 
     /// A ten-minute step is the ordinary robfig step form and keeps the minute set exact.
@@ -1244,6 +1498,139 @@ mod tests {
         let diagnostic = parse_err("TZ=Local 0 9 * * *");
         assert_eq!(diagnostic.code, ErrorCode::ZoneFormUnsupported.into());
         assert_eq!(diagnostic.hint.as_deref(), Some("use `spec.timeZone`"));
+    }
+
+    /// A TZ prefix with a path-like zone name is E100; robfig never touches the filesystem here.
+    #[test]
+    fn t_04_036_robfig_parent_path_zone_is_e100() {
+        let diagnostic = parse_err("TZ=../etc/passwd 0 9 * * *");
+        assert_eq!(diagnostic.code, ErrorCode::BadZone.into());
+    }
+
+    /// robfig resolves a listed IANA link to its target, which is what the schedule stores.
+    #[test]
+    fn robfig_zone_prefix_is_canonicalised_through_the_bundled_tzdb() {
+        let schedule = parse_ok("TZ=US/Eastern 0 9 * * *");
+        assert_eq!(
+            schedule.zone,
+            Some(ZoneSpec::Iana("America/New_York".to_string()))
+        );
+        assert!(schedule.flags.tz_prefix);
+    }
+
+    /// robfig rejects 0 and UTC0 as unknown zones with E100 and never panics.
+    #[test]
+    fn t_04_076_robfig_numeric_zone_names_are_e100() {
+        for input in ["TZ=0 * * * * *", "CRON_TZ=UTC0 * * * * *"] {
+            let diagnostic = parse_err(input);
+            assert_eq!(diagnostic.code, ErrorCode::BadZone.into(), "{input}");
+        }
+    }
+
+    /// `@every 1h30m` is an anchored trigger of 5,400 seconds and needs an anchor.
+    #[test]
+    fn t_04_037_robfig_every_hour_and_a_half_is_anchored() {
+        let schedule = parse_ok("@every 1h30m");
+        assert_eq!(anchored_period(&schedule), 5_400);
+        assert!(schedule.needs_anchor());
+        assert!(has_cp020(&schedule));
+        assert_eq!(schedule.flags.macro_name, Some("@every"));
+    }
+
+    /// A sub-second `@every` interval is clamped to one second.
+    #[test]
+    fn t_04_038_robfig_every_subsecond_is_clamped_to_one_second() {
+        let schedule = parse_ok("@every 500ms");
+        assert_eq!(anchored_period(&schedule), 1);
+        assert!(has_cp020(&schedule));
+    }
+
+    /// A negative `@every` interval is clamped to one second and carries CP020.
+    #[test]
+    fn t_04_039_robfig_every_negative_interval_is_clamped() {
+        let schedule = parse_ok("@every -5m");
+        assert_eq!(anchored_period(&schedule), 1);
+        assert!(has_cp020(&schedule));
+    }
+
+    /// `@every 1.5h` parses its decimal fraction to 5,400 seconds.
+    #[test]
+    fn t_04_064_robfig_every_decimal_hours_is_anchored() {
+        let schedule = parse_ok("@every 1.5h");
+        assert_eq!(anchored_period(&schedule), 5_400);
+    }
+
+    /// `@every 1h0.5s` keeps the whole seconds and truncates the half second.
+    #[test]
+    fn t_04_065_robfig_every_truncates_subsecond_remainder() {
+        let schedule = parse_ok("@every 1h0.5s");
+        assert_eq!(anchored_period(&schedule), 3_600);
+    }
+
+    /// A day unit is not part of Go durations; `1d` is E006 with the 24h hint.
+    #[test]
+    fn t_04_066_robfig_every_day_unit_is_e006_with_hint() {
+        let diagnostic = parse_err("@every 1d");
+        assert_eq!(diagnostic.code, ErrorCode::TrailingGarbage.into());
+        assert_eq!(
+            diagnostic.hint.as_deref(),
+            Some("Go durations have no `d` unit; use `24h`")
+        );
+    }
+
+    /// A bare number is not a Go duration; E006 asks for a unit.
+    #[test]
+    fn robfig_every_bare_number_is_e006_with_unit_hint() {
+        let diagnostic = parse_err("@every 5");
+        assert_eq!(diagnostic.code, ErrorCode::TrailingGarbage.into());
+        assert_eq!(diagnostic.hint.as_deref(), Some("add a unit, e.g. `5m`"));
+    }
+
+    /// The Go duration grammar does not allow two spaces or a trailing space.
+    #[test]
+    fn robfig_every_extra_space_in_duration_is_e006() {
+        for input in ["@every  5m", "@every 5m "] {
+            let diagnostic = parse_err(input);
+            assert_eq!(
+                diagnostic.code,
+                ErrorCode::TrailingGarbage.into(),
+                "{input}"
+            );
+        }
+    }
+
+    /// A bare `@every` with no duration is an unrecognised descriptor, not an empty interval.
+    #[test]
+    fn robfig_every_without_duration_is_e022() {
+        let diagnostic = parse_err("@every");
+        assert_eq!(diagnostic.code, ErrorCode::UnknownMacro.into());
+    }
+
+    /// A zero duration is accepted and clamped to one second like any short interval.
+    #[test]
+    fn robfig_every_zero_is_clamped_to_one_second() {
+        let schedule = parse_ok("@every 0");
+        assert_eq!(anchored_period(&schedule), 1);
+        assert!(has_cp020(&schedule));
+    }
+
+    /// Go durations run out at the i64 nanosecond bound; one hour beyond it is E008.
+    #[test]
+    fn robfig_every_duration_overflow_is_e008() {
+        for input in [
+            "@every 2562048h",
+            "@every 999999999999999999999999999999999999999999h",
+        ] {
+            let diagnostic = parse_err(input);
+            assert_eq!(diagnostic.code, ErrorCode::NumberOverflow.into(), "{input}");
+        }
+    }
+
+    /// The largest Go duration is accepted and truncated to whole seconds.
+    #[test]
+    fn robfig_every_max_duration_is_accepted() {
+        let schedule = parse_ok("@every 2562047h47m16.854775807s");
+        assert_eq!(anchored_period(&schedule), 9_223_372_036);
     }
 
     fn arb_value(lo: u8, hi: u8, names: &'static [&'static str]) -> BoxedStrategy<String> {

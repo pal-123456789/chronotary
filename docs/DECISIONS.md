@@ -435,3 +435,41 @@ repository README measures its own via docs-check, R-6).
 - Deferred test ids: T-04-012/013 (P-016 S5), T-04-036/076 (P-016 E100 lookup),
   T-04-037..039/064..066 (P-016 `@every`), T-04-052/067/068 (P-018 next/count) and
   T-04-061 (robfig differential fixtures, P-014/P-015).
+
+### P-018 — occurrence engine, CLI next/prev/list/count and oracle next
+
+- `occur/` implements MOD-09 S1-S5: field-jumping `TimeSet`/`SodSet`, constant-offset
+  next/prev, zoned next/prev with an ordered buffer, dedup and the Theorem 2 horizon,
+  anchored triggers, and exact UTC/fixed/zoned counts. The zoned count uses per-day
+  arithmetic on normal days and resolves only the gap/fold wall intervals; N15 is
+  3,155,673,600 and N16 is 3,155,313,600.
+- `EvalCtx::for_schedule` takes the zone from `Schedule.zone`, the row from `policy` or
+  `default_row`, and returns E200/E201/E202 for nondeterministic, reboot and unanchored
+  schedules. `next_with_reason`, `contains`, `iter` and `count` are re-exported at the
+  core root.
+- **Limits:** the library default `max_window_years` is 400 per A-31; the CLI constructs
+  its own limits with `max_count = 100,000` and `max_window_years = 100`. The 400-year
+  `count` test T-09-036 passes with the CLI limit and the library count exposes 97.
+- **`@every` parser:** the k8s/robfig parser now handles `@every` Go durations (MOD-04
+  S4, which was missing on this tree). It implements the §18.2 grammar, truncation,
+  the 1 s clamp, the negative-duration CP020 note and the E006 hints for `1d`, a missing
+  unit and trailing text. This was required for EC-OCC-020/021 and the CLI `--anchor`
+  tests.
+- **Runtime-dependent count/list:** core `count` returns E205 when a counted instant needs
+  an uncited row; the CLI prints RUNTIME-DEPENDENT and exits 9 unless `--strict` (E205,
+  exit 8). `list` keeps the occurrences and exits 9; `next`/`prev` print the occurrence
+  with `runtime-dependent here: <reason>` and exit 0 (or E205 with `--strict`).
+- **CLI text output:** UTC occurrences print the RFC 3339 UTC timestamp; a non-UTC zone
+  adds the local timestamp and offset. JSON follows MOD-00 §8.2; `dst_note` is an object
+  with `kind` and `row`/`reason`. `--now`, `--from`, `--to` and `--anchor` accept RFC
+  3339, local civil times with `--tz` (E112 for gap/fold) and date-only values.
+- **Not implemented here:** W012/catchup starts (P-041b), `Once`/ST-3, `--policy` CLI
+  what-if (P1 S6), and the MOD-17 foreign-oracle next comparator (P-015 is not merged on
+  main). `EC-OCC-013/014` what-if rows are tested through the core policy row.
+- **Tests:** T-09-001..042 are present; `missing_tests.py 09` reports 39/39. T-05-047..059
+  and T-05-100 are present (`missing_tests.py 05` 68/71; remaining T-05-091 differential
+  and T-05-110/111 W011 engine-bug rows belong to P-015/P-041b). T-11-032 is implemented
+  as the core oracle differential test instead of editing the unmerged P-008 selftest.
+- **Smells:** `occur/mod.rs`, `occur/timeset.rs` and `occur/count.rs` exceed 400 lines
+  because their tests or helpers live next to the code; the new R-5 test files are listed
+  in `docs/ARCHITECTURE.md`.

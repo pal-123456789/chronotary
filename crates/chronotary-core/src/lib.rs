@@ -62,5 +62,6 @@ pub use limits::Limits;
 pub use precheck::precheck;
 pub use span::{Span, char_col, utf16_col};
 pub use tz::{
-    Transition, TransitionCache, ZoneRef, ZoneSource, ZoneSpec, lookup, tzdata_version,
+    Classified, DstNote, FoldPolicy, GapPolicy, PolicyRow, Resolved, Transition, TransitionCache,
+    WallClass, ZoneRef, ZoneSource, ZoneSpec, classify, lookup, resolve, tzdata_version,
 };

@@ -1,8 +1,14 @@
 //! Time-zone types and the cited DST policy table.
 
+pub mod classify;
+pub mod policy;
+pub mod resolve;
 pub mod transitions;
 pub mod zone;
 
+pub use classify::{Classified, WallClass, classify};
+pub use policy::{FoldPolicy, GapPolicy, PolicyRow};
+pub use resolve::{DstNote, Resolved, resolve};
 pub use transitions::{Transition, TransitionCache};
 pub use zone::{TZDATA, ZoneRef, ZoneSource, ZoneSpec, lookup};
 

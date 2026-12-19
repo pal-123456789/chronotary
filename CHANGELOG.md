@@ -11,9 +11,11 @@ merges (`47ec79d`, `db1c4d5`), the P-019R merge (`5fce821`), the P-009 wasm/site
 (`8558fa7`), the P-031 scanner merge (`5250839`), the P-015 comparator merge (`7c949bd`),
 the P-016T engine-ask merge (`f1c466d`), the P-018 occurrence-engine merge (`5e42585`),
 the P-011/P-012/P-013/P-014/P-016/P-016T merges, the P-016 core TZ/DST merge
-(`3f89141`) and the P-019 S4/S5/S6 merge (`2511b60`). The P-034 oracle/evidence markers
-are live; other checkpoint counts remain historical gate records. The final judge path,
-screenshots and release notes arrive at P-045a/P-033+.
+(`3f89141`), the P-019 S4/S5/S6 merge (`2511b60`), the P-020 translator merge
+(`54466e5`, with the zoned-stage follow-up `bc910ed`) and the P-030 lint merge
+(`1bf1a56`). The P-034 oracle/evidence markers are live; other checkpoint counts remain
+historical gate records. The final judge path, screenshots and release notes arrive at
+P-045a/P-033+.
 
 ### Added
 
@@ -100,6 +102,17 @@ screenshots and release notes arrive at P-045a/P-033+.
   `aebaa9c`/`d76c330`/`de707b0`. CK-10-4 waits for OD-08; the CQ-5 `LintCtx` item waits
   for P-021/P-030; the local witness text display and rare DST note remain follow-ups;
   EC-DEC rows are P-032/P-033; T-10-014 waits for ST-6.
+- **P-020:** the proved translator (`translate` API and CLI), INN-13 synthesis with
+  Lemmas E/F, `NoLine` refusal witnesses, INN-02 cross-parse and IANA offset-at-from
+  shifts; merged at `54466e5` (commits `5dd4280`/`93ad1ba`/`b83c983`) with the zoned
+  follow-up `bc910ed`. CK-12-1/2 and EC-TR-027/028 pass; T-12-010..013, 053..055 and 059
+  are in the CLI suite; T-12-040..046 (P2-2 diff) remain P2 scope and EC-TR-027/028
+  evidence is `hand` pending cronie-sim. Core 511+75, CLI 28+87, engine 4+10.
+- **P-030:** 15 P0 lint rules (CP001..CP012, CP016, CP021, CP028), `LintCtx` and
+  `SourceMeta`, the silence matrix, `RuleSpec`/`rules()` and the CP009 UX-11 help;
+  merged at `1bf1a56` (`cd96e8e`/`30604c6`/`a9eac4c`). CK-14-3 green; CK-14-1/2 CLI
+  `lint` belongs to P-032; CP013/peers waits for P-041b; scanner metadata switches to
+  core `rules()` in P-032.
 - **P-016T remainder:** the engine `ask` path, CLI `eq`/`never` wired through it,
   `--certify-trace`, `certified_from` (`text`/`ir`), W010/E902 and the T-11-036/037 CLI
   assertions; engine 4+7 and CLI 27+42 tests; merged at `f1c466d`. The wasm slice still

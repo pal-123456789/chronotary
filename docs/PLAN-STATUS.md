@@ -7,22 +7,23 @@ are in `main` and `docs/GATES.md`; "active" means an agent is working in a lane 
 "queued" means the committed order has not reached it yet; "human" means the plan makes
 it a human action.
 
-**Audit snapshot:** 2026-12-19 18:35 IST; `main` at `2511b60`; CI run for the P-019
-S6 merge is pending (the `66210fb` run `50489506017` and the `bebe136` run
-`50489814159` were green). No gate is silently skipped. Merged rows: P-000, P-001,
-P-002, P-003, P-003B, P-004, P-004B, P-005/G-02, P-006, P-007, P-008/G-03, P-009,
-P-010, P-011, P-012, P-013, P-014, P-015, P-016 core, P-016S, P-016T (text/cross-parse
-and the engine/CLI remainder), P-017, P-018, P-019 S4/S5/S6, P-019R, P-031 and P-034.
-P-034 merged at `3b754f8` (34 xtask tests, `docs-check --verify` OK, `check-history` OK,
-dogfood green). Q-2 b/c/d/e merged at `b0360f2` with follow-ups `70c7f65`/`0740400`:
-the fixture evidence/derivation/area/evidence-profile checks, the oracle dead-ruling,
-double-excuse and link checks, anti-law rows EC-DEC-029..031, and docs/SOUNDNESS.md;
-the docs-check markers are refreshed (15 markers; evidence_profile hand=158, spec=12,
-foreign=8, oracle=0, iana=0, property=0). P-019 S4/S5 merged at `66210fb`; S6 merged at
-`2511b60` (core 452+71, CLI 27+73, engine 4+10, oracle 22+5, scan 46+27, wasm 8, xtask
-34; local fmt, clippy, tests, check-deps and docs-check --verify green). P-020 (lane 21),
-P-030 (lane 22) and P-021 (lane 23) are active. P-019's remaining items are recorded in
-its row; P-016T's wasm wiring and P-018's CK-17-3 remain recorded follow-ups.
+**Audit snapshot:** 2026-12-19 19:45 IST; `main` at `1bf1a56`; CI run for the P-030
+merge is queued (the P-020 merge `54466e5`/`bc910ed` runs `50495778688`/`50497047488`
+were green). No gate is silently skipped. Merged rows: P-000, P-001, P-002, P-003,
+P-003B, P-004, P-004B, P-005/G-02, P-006, P-007, P-008/G-03, P-009, P-010, P-011,
+P-012, P-013, P-014, P-015, P-016 core, P-016S, P-016T (text/cross-parse and the
+engine/CLI remainder), P-017, P-018, P-019 S4/S5/S6, P-019R, P-020, P-030, P-031 and
+P-034. P-034 merged at `3b754f8` (34 xtask tests, `docs-check --verify` OK,
+`check-history` OK, dogfood green). Q-2 b/c/d/e merged at `b0360f2` with follow-ups
+`70c7f65`/`0740400`: the fixture evidence/derivation/area/evidence-profile checks, the
+oracle dead-ruling, double-excuse and link checks, anti-law rows EC-DEC-029..031, and
+docs/SOUNDNESS.md; the docs-check markers are refreshed (15 markers; evidence_profile
+hand=188, spec=21, foreign=8, oracle=0, iana=0, property=0). P-019 S4/S5 merged at
+`66210fb`; S6 merged at `2511b60`. P-020 merged at `54466e5` with the zoned-stage
+follow-up `bc910ed`; P-030 merged at `1bf1a56` (core 511+75, CLI 28+87, engine 4+10,
+oracle 22+5, scan 46+27, wasm 8, xtask 34; local fmt, clippy, tests, check-deps and
+docs-check --verify green). P-021 (lane 23) is active. P-019's remaining items are
+recorded in its row; P-016T's wasm wiring and P-018's CK-17-3 remain recorded follow-ups.
 
 ## Phase A and Q-1
 
@@ -71,14 +72,14 @@ its row; P-016T's wasm wiring and P-018's CK-17-3 remain recorded follow-ups.
 | Q-2 e) | done | `docs/SOUNDNESS.md` (soundness argument, certification trust and DM-13 paragraph); merged `b0360f2` |
 | Q-2 f) | **active in lane 21** | P-020 translator (with INN-13 `synth.rs`) and the translate CLI |
 | Q-2 g) | **queued** | A-41 cronie-sim / parse-fuzz, only after P-020; record what is missing |
-| P-020 | **active in lane 21** | translator, translate CLI, INN-13 synth, INN-02 cross-parse; no commits yet |
+| P-020 | done (zoned stage now proved; P2-2 diff tests deferred) | Translator, INN-13 synth, translate CLI, INN-02 cross-parse, certified refusal witnesses; merged at `54466e5` (commits `5dd4280`/`93ad1ba`/`b83c983`). Zoned-stage follow-up `bc910ed` adds IANA offset-at-from shifts, the GHA `timezone:` note/hint, and CLI tests T-12-010..013, 053..055, 059; CK-12-2 refuses with witness `2027-03-14T07:00:00Z`, CK-12-1 and EC-TR-027/028 pass. T-12-040..046 (P2-2 diff) remain P2 scope; EC-TR-027/028 evidence is `hand` pending cronie-sim |
 | P-021 | **active in lane 23** | explain/why, first lints CP003/004/011/012; no commits yet |
 
 ## Phase C
 
 | Row | Status | Evidence / open item |
 |---|---|---|
-| P-030 | done | P0 lint engine and rules (CP001..CP012, CP016, CP021, CP028), CP009 UX-11 help, RuleSpec/`rules()` registry and the silence matrix; CK-14-3 green; 15 P0 rules, core 459+75 and CLI 27+68 on the lane; merged at the P-030 merge; CK-14-1/2 CLI deferred to P-032 |
+| P-030 | done | P0 lint engine and rules (CP001..CP012, CP016, CP021, CP028), CP009 UX-11 help, RuleSpec/`rules()` registry and the silence matrix; merged at `1bf1a56` (commits `cd96e8e`/`30604c6`/`a9eac4c`); CK-14-3 green; core 511+75 and CLI 28+87 on main. CK-14-1/2 CLI lint deferred to P-032; CP013/peers is P-041b; scanner local metadata should switch to core `rules()` in P-032/P-041b |
 | P-031 | done | scanner, GHA/K8s/crontab extractors, SARIF/JSON/text reports, INN-02 engine-backed cross-parse, 4096-doc cap, CRON_TZ withholding, SC012/concurrencyPolicy; 46 unit + 27 integration scan tests; merged at `5250839` with follow-ups `d5cafdf`; exact trap count still waits for P-030 |
 | P-032 | queued | CLI lint/scan/real Recheck, full selftest, demo |
 | P-032D | queued | demo beat 5 trap repo from temp folder; T-16-014; beats 0-1 |

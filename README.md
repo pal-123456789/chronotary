@@ -10,11 +10,12 @@ should come with a proof, a certified counterexample, or an honest "I cannot dec
 > P-019R release-workflow merge (`5fce821`), the P-009 wasm/site merge (`8558fa7`), the
 > P-031 scanner merge (`5250839`), the P-015 comparator merge (`7c949bd`), the
 > P-011/P-012/P-013/P-014/P-016/P-016T merges, the P-016 core TZ/DST merge
-> (`3f89141`) and the P-019 S4/S5/S6 merge (`2511b60`), with P-020/P-030/P-021 in
-> progress and the P-016T wasm, P-019 LintCtx and P-018 CK-17-3 follow-ups still open.
-> The P-034 oracle/evidence markers are live; other checkpoint counts remain historical
-> gate records until the final judge path, screenshots, claim table and measured counts
-> are added at P-045a.
+> (`3f89141`), the P-019 S4/S5/S6 merge (`2511b60`), the P-020 translator merge
+> (`54466e5`, with the zoned-stage follow-up `bc910ed`) and the P-030 lint merge
+> (`1bf1a56`), with P-021 in progress and the P-016T wasm, P-019 LintCtx and P-018
+> CK-17-3 follow-ups still open. The P-034 oracle/evidence markers are live; other
+> checkpoint counts remain historical gate records until the final judge path,
+> screenshots, claim table and measured counts are added at P-045a.
 
 ## Run the tests
 
@@ -43,8 +44,8 @@ The seeded oracle-query set is regenerated with:
 cargo run --locked -p xtask -- gen-queries
 ```
 
-At the current checkpoint the measured test run is: 452 core, 71 core integration, 22 + 5
-oracle, 4 + 10 engine, 8 wasm, 46 scan unit + 27 scan integration, 34 xtask, 27 CLI unit and 73 CLI integration tests; the CLI driver
+At the current checkpoint the measured test run is: 511 core, 75 core integration, 22 + 5
+oracle, 4 + 10 engine, 8 wasm, 46 scan unit + 27 scan integration, 34 xtask, 28 CLI unit and 87 CLI integration tests; the CLI driver
 runs 167 parse fixture rows (106 in `parse.toml` and 61 in `quartz.toml`) and the P-008
 slice adds 8 decide rows (67 core decide tests and 21 CLI decide tests; the P-019 S6
 merge adds the never/rare/overlap/subset cases). The selftest is
@@ -125,6 +126,18 @@ four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md
   from `aebaa9c`/`d76c330`/`de707b0`. CK-10-4 waits for OD-08; the CQ-5 `LintCtx` item
   waits for P-021/P-030; the local witness text display and the rare DST note remain
   follow-ups; EC-DEC rows are P-032/P-033; T-10-014 waits for ST-6.
+- **P-020 merged:** the proved translator (`translate` API and CLI), INN-13 day/time
+  synthesis with Lemmas E/F, `NoLine` refusal witnesses, INN-02 source/target
+  cross-parse and IANA offset-at-from shifts; merged at `54466e5` with the zoned-stage
+  follow-up `bc910ed`. CK-12-1/2 and EC-TR-027/028 pass; the zoned tests T-12-010..013,
+  053..055 and 059 are in the CLI suite; T-12-040..046 (P2-2 diff) remain P2 scope and
+  EC-TR-027/028 evidence is `hand` pending cronie-sim. The full suite is core 511+75,
+  CLI 28+87, engine 4+10.
+- **P-030 merged:** 15 P0 lint rules (CP001..CP012, CP016, CP021, CP028), `LintCtx`
+  and `SourceMeta`, the silence matrix, `RuleSpec`/`rules()` registry and the CP009
+  UX-11 help; merged at `1bf1a56` (commits `cd96e8e`/`30604c6`/`a9eac4c`). CK-14-3 is
+  green on the lane; the CK-14-1/2 CLI `lint` cases belong to P-032. CP013/peers waits
+  for P-041b; the scanner's local metadata should switch to core `rules()` in P-032.
 - **P-016T merged:** the engine `ask` path, CLI `eq`/`never` routed through it,
   `--certify-trace`, `certified_from` (`text`/`ir`), W010/E902 and the T-11-036/037 CLI
   assertions; engine 4+7 and CLI 27+42 tests; merged at `f1c466d`. The wasm slice still

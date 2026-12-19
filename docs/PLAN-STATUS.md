@@ -7,24 +7,28 @@ are in `main` and `docs/GATES.md`; "active" means an agent is working in a lane 
 "queued" means the committed order has not reached it yet; "human" means the plan makes
 it a human action.
 
-**Audit snapshot:** 2026-12-19 20:20 IST; `main` at `8873641`; CI is pending for the
-P-021 merge (the P-020/P-030 runs `50497047488`/`50495778688` and the later docs push
-were green). No gate is silently skipped. Merged rows: P-000, P-001, P-002, P-003,
-P-003B, P-004, P-004B, P-005/G-02, P-006, P-007, P-008/G-03, P-009, P-010, P-011,
-P-012, P-013, P-014, P-015, P-016 core, P-016S, P-016T (text/cross-parse and the
-engine/CLI remainder), P-017, P-018, P-019 S4/S5/S6, P-019R, P-020, P-021, P-030,
-P-031 and P-034. P-034 merged at `3b754f8` (34 xtask tests, `docs-check --verify` OK,
-`check-history` OK, dogfood green). Q-2 b/c/d/e merged at `b0360f2` with follow-ups
-`70c7f65`/`0740400`: the fixture evidence/derivation/area/evidence-profile checks, the
-oracle dead-ruling, double-excuse and link checks, anti-law rows EC-DEC-029..031, and
-docs/SOUNDNESS.md; the docs-check markers are refreshed (15 markers; evidence_profile
-hand=188, spec=21, foreign=8, oracle=0, iana=0, property=0). P-019 S4/S5 merged at
-`66210fb`; S6 merged at `2511b60`. P-020 merged at `54466e5` with the zoned-stage
-follow-up `bc910ed`; P-030 merged at `1bf1a56`; P-021 merged at `8873641` (core 542+75,
-CLI 28+104, engine 4+10, oracle 22+5, scan 46+27, wasm 8, xtask 34; local fmt, clippy,
-tests, check-deps and docs-check --verify green). P-032 is active in lane 24. P-019's
-remaining items are recorded in its row; P-016T's wasm wiring and P-018's CK-17-3 remain
-recorded follow-ups.
+**Audit snapshot:** 2026-12-19 20:25 IST; `main` at `4c858d3`; CI run `50499779194`
+is green (the earlier `7e9dcca` run failed only in the Pages deploy step with "No
+artifacts named github-pages"; the `8873641` code run and the later `4c858d3` run are
+green). No gate is silently skipped. Merged rows: P-000, P-001, P-002, P-003, P-003B,
+P-004, P-004B, P-005/G-02, P-006, P-007, P-008/G-03, P-009, P-010, P-011, P-012,
+P-013, P-014, P-015, P-016 core, P-016S, P-016T (text/cross-parse and the engine/CLI
+remainder), P-017, P-018, P-019 S4/S5/S6, P-019R, P-020, P-021, P-030, P-031 and P-034.
+P-034 merged at `3b754f8` (34 xtask tests, `docs-check --verify` OK, `check-history` OK,
+dogfood green). Q-2 b/c/d/e merged at `b0360f2` with follow-ups `70c7f65`/`0740400`:
+the fixture evidence/derivation/area/evidence-profile checks, the oracle dead-ruling,
+double-excuse and link checks, anti-law rows EC-DEC-029..031, and docs/SOUNDNESS.md;
+the docs-check markers are refreshed (15 markers; evidence_profile hand=188, spec=21,
+foreign=8, oracle=0, iana=0, property=0). P-019 S4/S5 merged at `66210fb`; S6 merged at
+`2511b60`. P-020 merged at `54466e5` with the zoned-stage follow-up `bc910ed`; P-030
+merged at `1bf1a56`; P-021 merged at `8873641` (core 542+75, CLI 28+104, engine 4+10,
+oracle 22+5, scan 46+27, wasm 8, xtask 34; local fmt, clippy, tests, check-deps and
+docs-check --verify green). P-032 is active in lane 24; P-040 is active in lane 25.
+The CK-17-3 next-list comparator was attempted in lane 26: exact comparison over the
+committed next lists reports 15 unruled mismatches (list semantics and core next-list
+differences), so it is not merged and CK-17-3 stays open pending rulings/fixes. P-019's
+remaining items are recorded in its row; P-016T's wasm wiring is being handled by the
+P-040 lane; P-018's CK-17-3 remains recorded.
 
 ## Phase A and Q-1
 
@@ -62,7 +66,7 @@ recorded follow-ups.
 | P-016S | done | GHA `timezone:` hook, K8s lookup, `@every`; merged `47ec79d` |
 | P-016T | done (wasm follow-up open) | text oracle + CrossParse + engine `ask`, CLI eq/never wiring, `--certify-trace`, `certified_from`, W010/E902, T-11-036/037 CLI; engine 4+7 and CLI 27+42; merged `f1c466d`. The wasm slice still uses the P-008 decider directly; `ask::explain` waits for P-021 |
 | P-017 | done | 163 transition rows, four control zones, 45 policy-cell cases; merged `db1c4d5` |
-| P-018 | done (CK-17-3 follow-up open) | occurrence engine S1-S5, next/prev/list/count CLI, count/anchored, core oracle differential and T-05-100 tests; 39/39 MOD-09 ids; CK-09-1/2/3 and CK-08-3 measured; core 432+57 and CLI 27+65; merged at `5e42585`. CK-17-3 (foreign-oracle next-list comparison with P-015) is the remaining follow-up |
+| P-018 | done (CK-17-3 follow-up open) | occurrence engine S1-S5, next/prev/list/count CLI, count/anchored, core oracle differential and T-05-100 tests; 39/39 MOD-09 ids; CK-09-1/2/3 and CK-08-3 measured; core 432+57 and CLI 27+65; merged at `5e42585`. CK-17-3 (foreign-oracle next-list comparison with P-015) is the remaining follow-up; a lane-26 exact-list attempt found 15 unruled mismatches (not merged) that need rulings or a next-list semantic alignment before the CK-17-3 test can assert fail=0 |
 | P-019 | done (documented follow-ups) | S4 zoned Theorem 2 (RD-aware scan, policy pairs), S5 finite spans and S6 never/rare/overlap/subset plus the zoned CLI merged at `2511b60` (from `aebaa9c`/`d76c330`/`de707b0`); core 452+71, CLI 27+73, engine 4+10; CK-10-1/2/3 measured (CK-10-2 witness `2027-11-07T06:00:00Z`, CK-10-3 witness `1970-01-01T00:15:00Z`). CQ-5 `LintCtx::for_schedule` is now supplied by P-030's lint engine and used by P-021's explain. Open: CK-10-4 benchmark (OD-08), local witness text still prints UTC, rare DST note absent, T-10-014 waits for ST-6, EC-DEC rows are P-032/P-033 |
 | P-019R | done | release.yml, macOS legs, checks, check-workflows/fixture-flips; merged `5fce821`; end-to-end release/SBOM deferred/not green |
 | P-019T | **human** | `v0.1.0-rc1` dry-run tag/push; must wait for the release workflow to be usable |
@@ -92,7 +96,7 @@ recorded follow-ups.
 
 | Row | Status | Evidence / open item |
 |---|---|---|
-| P-040 | queued | full playground, guard, auto-run, six binding example links; needs P-009 |
+| P-040 | **active in lane 25** | full playground, guard, auto-run, six binding example links; P-016T wasm follow-up (decide/explain through engine::ask) and the wasm lint/translate/occurrences exports included |
 | P-041 | queued | INN-03 audit.rs, `--audit`, `--timing`, W008, E903, T-16-125/126 |
 | P-041b | queued | P1 lints, W011/W012/engine bugs, CP029, EC-DEC-051 |
 | P-042 | queued | verify.html, facts, web-check, deploy-smoke, redeploy/liveness |

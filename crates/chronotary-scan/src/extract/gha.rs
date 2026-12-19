@@ -267,6 +267,8 @@ fn non_string_cron_message(node: &YamlNode) -> String {
 }
 
 fn validate_gha_zone(text: &str) -> Result<ZoneSpec, String> {
+    // DIV-GHA-02: actionlint refuses empty, bare UTC and Local timezone values;
+    // EC-SCAN-010/SC010 keeps the schedule out of linting when this fails.
     if text.is_empty() {
         return Err("hint: use an IANA name such as `America/New_York`".to_string());
     }

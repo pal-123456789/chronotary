@@ -75,6 +75,8 @@ pub(crate) fn collect_entries(
 
 fn collect_directory(root_dir: &Path, opts: &ScanOptions, prefix: &str) -> Vec<WalkEntry> {
     let mut entries = Vec::new();
+    // WHY: no symlinks are followed; a scanned repo must not make us read /etc.
+    // EC-SCAN-017: a self-loop is a SC006 entry, never a traversal.
     let walker = WalkDir::new(root_dir)
         .follow_links(false)
         .max_depth(opts.limits.max_depth)
@@ -167,6 +169,8 @@ pub(crate) fn relative_paths(root: &Path, path: &Path) -> (String, String) {
 
 /// Percent-encode one path component using RFC 3986 unreserved characters.
 pub(crate) fn percent_encode(name: &std::ffi::OsStr) -> String {
+    // EC-SCAN-048: every byte outside RFC 3986 section 2.1 unreserved is %XX, so a
+    // non-UTF-8 Unix name and a name with spaces share one URI with the JSON report.
     let bytes = os_bytes(name);
     let mut out = String::new();
     for byte in bytes {

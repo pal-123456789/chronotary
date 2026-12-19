@@ -151,9 +151,11 @@ No blocker for the scanner itself; CK-15-1 and CK-15-2 are deferred to P-030/P-0
 2. **Trap total deferred.** EC-SCAN-025 expects exactly 16 P0 findings (22/21 with P1),
    which needs the lint registry. Scanner-scope trap result: 19 schedules and 3 SC
    findings (SC004 x2, SC010). The clean control is already green: 8 files, 7 schedules,
-   0 errors/warnings, exactly one SC012 note. Recheck is exercised with a test double;
-   `engine::cross_parse` is not linked because the scan crate may not depend on the
-   oracle/engine (A-43) and the CLI implements `Recheck` in P-032.
+   0 errors/warnings, exactly one SC012 note. The integration-test `Recheck` double wraps
+   `chronotary_engine::cross_parse` (dev-dependencies on engine and oracle only; the
+   production scan graph still depends on core alone) and treats `OracleRejected` as the
+   W010 path; a mismatch returns `ScanError::Mismatch` (exit 7) even after earlier
+   findings. The CLI's real `Recheck` implementation arrives in P-032.
 3. **A-52 non-string cron wording.** A-52 Q-11 says a non-string `cron:` value gets
    SC004 with EC-SCAN-037's message text, while EC-SCAN-037 itself describes `cron: 5`
    as read as `5` and then E005. I followed A-52 (SC004) and kept the

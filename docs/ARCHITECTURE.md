@@ -150,7 +150,10 @@ a `kind = "manifest"` record carrying the script, requirements and query digests
   table until the core lint crate API and `rules()` accessor from P-030 exist. The
   scanner currently parses and emits SC findings; CP lint findings and the exact trap
   total wait for P-030/P-032. `Recheck` is the MOD-15 trait the CLI will implement in
-  P-032; its single implementation in the repository is the test double.
+  P-032; the integration tests' double wraps `chronotary_engine::cross_parse` through
+  dev-dependencies on `chronotary-engine` and `chronotary-oracle`. The production scan
+  graph still depends on core only; `xtask check-deps` permits those dev edges as the
+  MOD-00 section 4 table does (`scan` may not depend on `engine`/`oracle` except dev).
 
 ## Explain every part (R7)
 

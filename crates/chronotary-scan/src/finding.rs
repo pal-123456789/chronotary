@@ -207,6 +207,8 @@ pub(crate) fn runtime_name(runtime: Runtime) -> &'static str {
 
 /// Lowercase hex SHA-256 of `rule \0 uri \0 canonical_expr \0 zone`.
 pub(crate) fn fingerprint(rule: &str, uri: &str, canonical_expr: &str, zone: &str) -> String {
+    // WHY: the fingerprint has no line number, so alerts survive edits above the schedule.
+    // EC-SCAN-028: the field order and NUL separators are the worked vector of MOD-15 18.5.
     let mut hasher = Sha256::new();
     hasher.update(rule.as_bytes());
     hasher.update([0]);

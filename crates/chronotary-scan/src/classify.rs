@@ -51,6 +51,8 @@ pub(crate) fn classify_detail(rel_path: &str, head: &[u8]) -> Option<Classified>
         });
     }
     if has_extension(file_name, "crontab") || has_extension(file_name, "cron") {
+        // EC-SCAN-044: a directory named `cron` proves nothing; `src/cron/mod.rs` is
+        // source code and falls through to the extension-less content rule.
         return Some(Classified {
             kind: SourceKind::Crontab,
             system_tab: false,
@@ -70,6 +72,8 @@ pub(crate) fn classify_detail(rel_path: &str, head: &[u8]) -> Option<Classified>
         return None;
     }
     if !file_name.contains('.') && text.is_some_and(has_five_field_entry) {
+        // EC-SCAN-035: only an extension-less file is sniffed, so Markdown that quotes
+        // a crontab line is never a source.
         return Some(Classified {
             kind: SourceKind::Crontab,
             system_tab: false,

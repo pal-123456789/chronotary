@@ -447,13 +447,24 @@ repository README measures its own via docs-check, R-6).
 - **A-52 non-string cron.** Followed A-52 Q-11: a non-string `cron:` value is SC004,
   carrying EC-SCAN-037's "expected 5 fields, found 1" text and the quote hint. This
   intentionally differs from EC-SCAN-037's E005 wording because A-52 has precedence.
-- **Recheck.** The scan crate implements the MOD-15 `Recheck` trait but does not depend
-  on `chronotary-engine` or the oracle (A-43). The CLI's implementation will call
-  `engine::cross_parse`; a `Err` from `cross_parse` becomes `ScanError::Mismatch` and
-  exit 7. Tests use a local double and assert the call count and mismatch path.
+- **Recheck.** The scan crate implements the MOD-15 `Recheck` trait and keeps its
+  production graph on core only. The integration-test double wraps
+  `chronotary_engine::cross_parse`; `chronotary-engine` and `chronotary-oracle` are
+  dev-dependencies only (MOD-00 section 4 allows `scan` to depend on them "except dev").
+  `xtask check-deps`'s `allowed_dev` table was extended to those two dev edges. An
+  `Err` from the double becomes `ScanError::Mismatch` (exit 7) and takes precedence over
+  findings already collected; `OracleRejected` is the W010 path, not a mismatch. The
+  CLI's real implementation arrives in P-032.
 - **Trap repo.** `examples/trap-repo` and `examples/clean-repo` are re-typed from
   TRAP-REPO-SPEC; `nightly.yml` places `30` at line 5 column 15 as in MOD-15 section 18.6.
   The exact CP totals (16 at P0, 22/21 with P1) are deferred to P-030.
+- **Unknown `CRON_TZ` scoping.** An unknown `CRON_TZ` now withholds every following entry
+  until a later assignment gives a known zone (or clears the variable), not only the
+  first entry; this matches EC-SCAN-038's "entries below it are not linted".
+- **A-49 additions.** Tests cover the 4,096-document cap (4,096 parses, 4,097 is SC005),
+  the first `{{` position of a templated Kubernetes file, `spec.concurrencyPolicy`
+  extraction on top-level and `List` items, the JSON `fingerprint` and `schedules[]`
+  inventory, percent-encoded paths on every OS, and the trap repo's scanner rows.
 - **SARIF schema.** `fixtures/schema/sarif-2.1.0.json` is the official 2.1.0 schema
   (OASIS, draft-07); T-15-031 validates the clean report and T-15-049 the trap report.
 - **Smells.** `cargo xtask smells` exits 0 and reports the scan files over 400 lines and

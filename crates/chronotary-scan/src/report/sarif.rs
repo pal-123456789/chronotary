@@ -149,6 +149,9 @@ struct ResultProperties {
 
 /// Render a SARIF 2.1.0 document with one run.
 pub fn render_sarif(report: &ScanReport, tool_version: &str) -> String {
+    // WHY: SARIF columns are UTF-16 code units (columnKind utf16CodeUnits); astral
+    // characters count as two. EC-SCAN-027 asserts the worked 25 column.
+    // EC-SCAN-043: one run, no timestamps, results sorted by (uri, line, column, ruleId).
     let rules = meta::rules();
     let rule_json = rules
         .iter()

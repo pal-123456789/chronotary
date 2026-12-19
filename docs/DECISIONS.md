@@ -1,4 +1,4 @@
-﻿# Decisions
+# Decisions
 
 ## 2026-12-18 â€” H0 / P-000
 
@@ -303,15 +303,18 @@ repository README measures its own via docs-check, R-6).
   normalising full and empty sides; it does not weaken the comparison of the day sets.
   This is what lets every accepted `parse.toml` calendar row agree with core.
 - **T-11-035 wording.** `parse.toml` has one accepted non-calendar row, `@reboot`
-  (EC-MAC-005). A-17 says non-calendar triggers are not modelled and must be
-  `OracleRejected`; the test therefore asserts `Agree` for every accepted calendar row and
-  `OracleRejected` for the accepted non-calendar row. The fixture `expect` is unchanged.
-- **T-11-034/T-11-037 coverage at this commit.** Core's GHA, K8s and Quartz parsers are not
-  enabled yet (they answer E034 DIALECT_NOT_ENABLED), so the generated bridge-versus-text
-  test skips a dialect only when a valid probe gets that code; it will include them when
-  P-012/P-013 land. T-11-037 uses `@reboot` as the oracle-rejected input until K8s is
-  enabled, then switches to the EC-ORA-020 `CRON_TZ=UTC` expression.
-- `text.rs` is 557 lines, above the 400-line table target in MOD-11 Â§18. The extra code is
+  (EC-MAC-005), and the accepted K8s zone-prefix rows (`TZ=`/`CRON_TZ=`). A-17 says
+  non-calendar triggers and an unmodelled zone are not represented in the oracle model and
+  must be `OracleRejected`; the test therefore asserts `Agree` for every accepted calendar
+  row without a zone prefix and `OracleRejected` for `@reboot` and the zone-prefixed rows.
+  The fixture `expect` is unchanged; T-11-037 covers the K8s `CRON_TZ=UTC` rejection.
+- **T-11-034/T-11-037 coverage at this commit.** Core's GHA, K8s and Quartz parsers are
+  enabled; the generated bridge-versus-text test now includes them. The GHA combine follows
+  DIV-GHA-01's first-character-`*` reading in both core and the text oracle (the hand table
+  rows are labelled DIV-GHA-01); K8s accepts Unicode White_Space separators, matching
+  robfig's `FieldsFunc` (DIV-ROBFIG-01). T-11-037 uses the EC-ORA-020 `CRON_TZ=UTC`
+  expression once K8s is enabled.
+- `text.rs` is 577 lines, above the 400-line table target in MOD-11 Â§18. The extra code is
   the robfig quirks, Quartz wrap and year handling, and the split helpers that keep every
   function under the 60-line limit; `cargo xtask smells` will warn on the file size.
 ### P-011 â€” Quartz parser (MOD-05 S1-S4, E045)

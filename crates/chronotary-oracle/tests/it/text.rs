@@ -323,18 +323,18 @@ const ROWS: &[Row] = &[
         dialect: ODialect::Gha,
         expr: "30 5 * * 1-5",
         checks: &[
-            Check::Combine(OCombine::DowOnly),
+            Check::Combine(OCombine::And),
             Check::Minutes(&[30]),
             Check::Hours(&[5]),
             Check::Dow(WORKDAYS),
         ],
-        why: "R-02 G7/G9: five fields, DOW 0-6",
+        why: "R-02 G7/G9 + DIV-GHA-01: five fields, DOW 0-6; `*` is the first-character star",
     },
     Row {
         dialect: ODialect::Gha,
         expr: "20/15 * * * *",
         checks: &[
-            Check::Combine(OCombine::DomOnly),
+            Check::Combine(OCombine::And),
             Check::Wildcard(true),
             Check::Minutes(&[20, 35, 50]),
         ],
@@ -354,21 +354,21 @@ const ROWS: &[Row] = &[
         dialect: ODialect::Gha,
         expr: "0 0 */2 * 1",
         checks: &[
-            Check::Combine(OCombine::Or),
+            Check::Combine(OCombine::And),
             Check::Dom(ODD_DAYS),
             Check::Dow(&[1]),
         ],
-        why: "R-02 DV-R02-01: GHA treats */n as a non-star side",
+        why: "DIV-GHA-01: GHA's first-character-star reading makes */2 a starred side",
     },
     Row {
         dialect: ODialect::Gha,
         expr: "0 0 * jan-mar mon-fri",
         checks: &[
-            Check::Combine(OCombine::DowOnly),
+            Check::Combine(OCombine::And),
             Check::Months(&[1, 2, 3]),
             Check::Dow(WORKDAYS),
         ],
-        why: "R-02 G7/EC-GHA-16: month and day names are accepted",
+        why: "R-02 G7/EC-GHA-16 + DIV-GHA-01: names are accepted; `*` is the star side",
     },
     Row {
         dialect: ODialect::Gha,

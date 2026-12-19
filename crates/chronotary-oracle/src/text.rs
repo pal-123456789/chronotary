@@ -531,13 +531,21 @@ fn parse_macro(dialect: ODialect, text: &str) -> Result<OracleSchedule, OracleEr
 
 /// Reads `text` as `dialect` into the oracle's plain-data schedule.
 pub fn parse_text(dialect: ODialect, text: &str) -> Result<OracleSchedule, OracleError> {
-    let trimmed = text.trim_matches([' ', '\t']);
-    if trimmed
-        .bytes()
-        .any(|byte| !(byte == b' ' || byte == b'\t' || (0x21..=0x7e).contains(&byte)))
-    {
-        return Err(reject("byte"));
-    }
+    // DIV-ROBFIG-01: robfig's FieldsFunc splits on Unicode White_Space, so the
+    // K8s/robfig oracle accepts NBSP and the other Unicode separators as field
+    // separators. Every other dialect stays ASCII in the hand table (T-11-033).
+    let trimmed = if dialect == ODialect::K8s {
+        text.trim_matches(|ch: char| ch.is_whitespace())
+    } else {
+        let trimmed = text.trim_matches([' ', '\t']);
+        if trimmed
+            .bytes()
+            .any(|byte| !(byte == b' ' || byte == b'\t' || (0x21..=0x7e).contains(&byte)))
+        {
+            return Err(reject("byte"));
+        }
+        trimmed
+    };
     if trimmed.is_empty() {
         return Err(reject("empty"));
     }
@@ -547,10 +555,14 @@ pub fn parse_text(dialect: ODialect, text: &str) -> Result<OracleSchedule, Oracl
     if trimmed.starts_with('@') {
         return parse_macro(dialect, trimmed);
     }
-    let fields: Vec<&str> = trimmed
-        .split([' ', '\t'])
-        .filter(|part| !part.is_empty())
-        .collect();
+    let fields: Vec<&str> = if dialect == ODialect::K8s {
+        trimmed.split_whitespace().collect()
+    } else {
+        trimmed
+            .split([' ', '\t'])
+            .filter(|part| !part.is_empty())
+            .collect()
+    };
     if dialect == ODialect::Quartz {
         if !matches!(fields.len(), 6 | 7) {
             return Err(reject("field count"));

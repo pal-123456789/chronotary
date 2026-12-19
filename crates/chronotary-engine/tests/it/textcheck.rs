@@ -230,7 +230,9 @@ fn unescape(text: &str) -> String {
 }
 
 /// Every accepted parse fixture row must be read the same way by core and the
-/// clean-room parser; only non-calendar triggers fall back to the IR.
+/// clean-room parser; non-calendar triggers and the deliberately unmodelled
+/// `TZ=`/`CRON_TZ=` zone prefixes fall back to the IR (T-11-037 covers the
+/// prefix rejection).
 /// T-11-035
 #[test]
 fn t_11_035_accepted_parse_fixture_rows_cross_parse_to_agree() {
@@ -244,7 +246,9 @@ fn t_11_035_accepted_parse_fixture_rows_cross_parse_to_agree() {
         match cross_parse(&row.expr, oracle_dialect, &schedule) {
             CrossParse::Agree => checked += 1,
             CrossParse::OracleRejected(reason)
-                if !matches!(schedule.trigger, Trigger::Calendar(_)) =>
+                if !matches!(schedule.trigger, Trigger::Calendar(_))
+                    || row.expr.starts_with("TZ=")
+                    || row.expr.starts_with("CRON_TZ=") =>
             {
                 assert!(
                     !reason.is_empty(),

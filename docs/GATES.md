@@ -1,4 +1,4 @@
-﻿# Gates
+# Gates
 
 Every gate is a deadline, not a start time. Commands are run by the human or the agent
 and the actual output is recorded here. A cut row removes its items from the gate list
@@ -177,3 +177,22 @@ and the actual output is recorded here. A cut row removes its items from the gat
 - **Deferred:** EC-K8S-017/EC-K8S-042 (E100, P-016 zone lookup), EC-GHA-012/013
   (P-016 S5), EC-K8S-018..020 and EC-K8S-034..036 (P-016 `@every`), EC-K8S-033/037/038
   (P-018 next/count) and T-04-061 (P-014/P-015 differential fixtures).
+
+## P-016T — clean-room text oracle and cross-parse (lane 2)
+
+- **Commits:** `bb2c08a` (oracle text parser), `c99d198` (engine cross-parse),
+  `2f46cc0` (docs); merged at `dc8a410` with the follow-up fixes.
+- **T-11-033 hand table:** 68 rows; `cargo test -p chronotary-oracle text --locked`:
+  5 passed, 0 failed. T-11-039's source guard passes; `text.rs` is 577 lines and is
+  recorded in `docs/DECISIONS.md`.
+- **T-11-034..038:** `cargo test -p chronotary-engine --test it textcheck --locked`:
+  5 passed, 0 failed; the cross-parse suite now includes GHA, K8s and Quartz because
+  those core parsers are enabled. T-11-035 treats the accepted K8s `TZ=`/`CRON_TZ=`
+  rows as `OracleRejected` (unmodelled zone); T-11-037 uses `CRON_TZ=UTC` as that
+  rejection probe.
+- **DIV-GHA-01:** the text oracle's GHA day combine follows the first-character-`*`
+  reading; the hand-table rows carry the DIV-GHA-01 citation. K8s accepts Unicode
+  White_Space separators per DIV-ROBFIG-01.
+- **Workspace:** after the P-011/P-012/P-013/P-014/P-016T merges, `cargo test
+  --workspace --locked` is green: core 303, oracle 22 + 5, engine 2 + 5, CLI 20 + 20,
+  xtask 4; `fixtures/edge/parse.toml` has 95 rows and `quartz.toml` 61 rows.

@@ -466,6 +466,9 @@ fn parse_item(
     let start = cursor.position();
     match cursor.peek() {
         Some(b'*') => parse_star_item(input, cursor, kind, runtime, start),
+        Some(b'W') if starts_name_candidate(input, cursor, kind) => {
+            parse_range_item(input, cursor, kind, runtime, start)
+        }
         Some(b'?' | b'#' | b'L' | b'W') => Err(foreign_quartz(input, cursor, start)),
         Some(b'H') => Err(e040(input, cursor, start)),
         Some(b'$') => Err(e024(input, cursor, start)),
@@ -476,6 +479,24 @@ fn parse_item(
         }
         Some(_) => Err(e014(input, cursor, start)),
     }
+}
+
+/// Whether a three-or-more-letter name token starts at the cursor.
+///
+/// WED begins with W, so the name path must run before the single-letter Quartz
+/// W check; otherwise a valid uppercase weekday is refused (EC-VIX-014). A bare
+/// W or W5 still takes the Quartz-token path.
+fn starts_name_candidate(input: &str, cursor: &Cursor<'_>, kind: &FieldKind) -> bool {
+    if kind.names.is_empty() {
+        return false;
+    }
+    let start = usize::try_from(cursor.position()).unwrap_or(usize::MAX);
+    let bytes = input.as_bytes();
+    (0..3).all(|offset| {
+        bytes
+            .get(start.saturating_add(offset))
+            .is_some_and(u8::is_ascii_alphabetic)
+    })
 }
 
 fn parse_star_item(
@@ -1185,6 +1206,18 @@ mod tests {
         let schedule = parse_ok("0 0 * * MON-FRI");
         assert_eq!(dow_bits(&schedule), vec![1, 2, 3, 4, 5]);
         assert_eq!(combine(&schedule), DayCombine::And);
+    }
+
+    /// WED starts with W, but the uppercase weekday name must parse as Wednesday (EC-VIX-014).
+    #[test]
+    fn t_03_014b_uppercase_wed_parses_as_wednesday() {
+        let schedule = parse_ok("0 0 * * WED");
+        assert_eq!(dow_bits(&schedule), vec![3]);
+        assert_eq!(combine(&schedule), DayCombine::And);
+        let diagnostic = parse_err("0 0 * * W");
+        assert_eq!(diagnostic.code, ErrorCode::ForeignToken.into());
+        let full = parse_err("0 0 * * WEDNESDAY");
+        assert_eq!(full.code, ErrorCode::BadName.into());
     }
 
     #[test]

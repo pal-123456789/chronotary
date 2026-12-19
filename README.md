@@ -6,10 +6,10 @@ Chronotary is being built as a notary for cron: an answer about when a schedule 
 should come with a proof, a certified counterexample, or an honest "I cannot decide".
 
 > **Current checkpoint, not the final submission README.** This file is current through
-> the P-008/G-03 merge (`802774d`), the P-011/P-012/P-013/P-014/P-016/P-016T merges and the
-> P-016 core TZ/DST merge (`3f89141`), with the P-016 parser hooks/`@every`, P-018 onward
-> and the P-016T remainder still open. The final judge path, screenshots, claim table and
-> final measured counts are added at P-045a.
+> the P-008/G-03 merge (`802774d`), the P-016S/P-017 merges (`47ec79d`, `db1c4d5`), the
+> P-011/P-012/P-013/P-014/P-016/P-016T merges and the P-016 core TZ/DST merge
+> (`3f89141`), with P-018 onward and the P-016T remainder still open. The final judge path,
+> screenshots, claim table and final measured counts are added at P-045a.
 
 ## Run the tests
 
@@ -35,13 +35,13 @@ The seeded oracle-query set is regenerated with:
 cargo run --locked -p xtask -- gen-queries
 ```
 
-At the current checkpoint the measured test run is: 397 core, 22 + 5 oracle, 2 + 5 engine,
-4 xtask, 27 CLI unit and 36 CLI integration tests; the CLI driver runs 156 parse fixture
-rows (95 in `parse.toml` and 61 in `quartz.toml`) and the P-008 slice adds 8 decide rows
-(47 core decide tests and 16 CLI decide tests). The generated registry has 72 error codes
-and 12 warning codes. The P-012 query set adds 13,312 generated rows; its SplitMix64
-vector is one of the four xtask tests. Commands and gate records are in
-[docs/GATES.md](docs/GATES.md).
+At the current checkpoint the measured test run is: 419 core, 4 core integration, 22 + 5
+oracle, 2 + 5 engine, 4 xtask, 27 CLI unit and 36 CLI integration tests; the CLI driver
+runs 167 parse fixture rows (106 in `parse.toml` and 61 in `quartz.toml`) and the P-008
+slice adds 8 decide rows (47 core decide tests and 16 CLI decide tests). The selftest is
+117/117 cases with 129 checks. The generated registry has 72 error codes and 12 warning
+codes. The P-012 query set adds 13,312 generated rows; its SplitMix64 vector is one of the
+four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
 
 ## Current checkpoint
 
@@ -77,8 +77,15 @@ vector is one of the four xtask tests. Commands and gate records are in
   16 CLI decide tests and 8 `decide.toml` rows (`2e713f0`, merged at `802774d`).
   `eq "0 0 1-7 * 1" "0 0 1-7 * MON"` prints `EQUAL` exit 0;
   `eq "0 9 * * 1-5" "0 9 * * 1-6" --format json` prints `result:false` with a certified
-  witness (`2026-12-19T09:00:00Z`, left false/right true) exit 1; `selftest` ends
-  `selftest: OK (118 checks)` exit 0.
+  witness (`2026-12-19T09:00:00Z`, left false/right true) exit 1. At the gate `selftest`
+  ended `selftest: OK (118 checks)`; after P-016S/P-017 it is 117/117 cases and
+  `selftest: OK (129 checks)` exit 0.
+- **P-016S merged:** the GHA `timezone:` hook, K8s `TZ=`/`CRON_TZ=` lookup (E100/E033/E101)
+  and `@every` as an anchored trigger; `parse.toml` grows to 106 rows (18 EC-GHA, 41
+  EC-K8S) with the optional `tz` fixture field (`3cff12c`, `685485f`, merged at `47ec79d`).
+- **P-017 merged:** the DST truth table (163 transition rows for the 14 zones with
+  2024-2030 transitions, four control zones) and 45 policy-cell cases covering all six
+  shipped rows; core integration tests 4 (`bb0ef4d`, merged at `db1c4d5`).
 - The CI/Pages history and the G-02 CI caveat (the macOS-stable leg was runner-cancelled;
   the Linux/Windows and lint legs were green) are recorded in [docs/GATES.md](docs/GATES.md).
 
@@ -112,13 +119,11 @@ Debian is ST-4 and is not shipped.
 
 ## Not merged yet
 
-zoned and finite-span decisions (P-018/P-019); the P-016 parser hooks (`gha-tz`, E100 K8s
-zone lookup) and `@every`; the P-016T `engine::ask`/CLI remainder and `--certify-trace`;
-the P-015 comparator; the P-017 DST truth table; the scanner and reporters (P-031); lints
-(P-030); translate (P-020); wasm and the judge page (P-009/P-040); the LSP (P-067/ST-8);
-the full selftest (P-032); release assets (P-033+). The AWS, Spring and systemd parsers
-are STRETCH and are not shipped. No claim is made for any of these until they are merged
-and tested.
+zoned and finite-span decisions (P-018/P-019); the P-016T `engine::ask`/CLI remainder and
+`--certify-trace`; the P-015 comparator; the scanner and reporters (P-031); lints (P-030);
+translate (P-020); wasm and the judge page (P-009/P-040); the LSP (P-067/ST-8); the full
+selftest (P-032); release assets (P-033+). The AWS, Spring and systemd parsers are STRETCH
+and are not shipped. No claim is made for any of these until they are merged and tested.
 
 The P0 Quartz/GHA/K8s parser tests arrive with P-011/P-013; the dispatch currently
 refuses `quartz`, `gha`, `k8s`, `aws`, `spring` and `systemd` with E034. Debian and

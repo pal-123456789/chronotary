@@ -6,9 +6,10 @@ tag yet and no release assets are published. Dates are the 72-hour build window
 
 ## [0.1.0] — 2026-12-19 (checkpoint; not tagged)
 
-This checkpoint is current through the P-008/G-03 merge (`802774d`), the
-P-011/P-012/P-013/P-014/P-016/P-016T merges and the P-016 core TZ/DST merge (`3f89141`).
-The final judge path, screenshots and release notes arrive at P-045a/P-033+.
+This checkpoint is current through the P-008/G-03 merge (`802774d`), the P-016S/P-017
+merges (`47ec79d`, `db1c4d5`), the P-011/P-012/P-013/P-014/P-016/P-016T merges and the
+P-016 core TZ/DST merge (`3f89141`). The final judge path, screenshots and release notes
+arrive at P-045a/P-033+.
 
 ### Added
 
@@ -64,6 +65,13 @@ The final judge path, screenshots and release notes arrive at P-045a/P-033+.
   (`selftest: OK (118 checks)`) are green (`2e713f0`, merged at `802774d`). G-03 was
   reached at 13:13 IST on 2026-12-19, 1 h 43 late against the 11:30 target and inside the
   two-hour slip window.
+- **P-016S:** the GHA `timezone:` hook, K8s `TZ=`/`CRON_TZ=` zone lookup (E100/E033/E101)
+  and `@every` as an anchored trigger; `parse.toml` grows to 106 rows (18 EC-GHA, 41
+  EC-K8S) with the optional `tz` fixture field (`3cff12c`, `685485f`, merged at `47ec79d`).
+- **P-017:** the DST truth table (163 transition rows for the 14 zones with 2024-2030
+  transitions plus four control zones) and 45 policy-cell cases covering the six shipped
+  rows; core integration tests 4 (`bb0ef4d`, merged at `db1c4d5`). The selftest now
+  handles the IANA `tz` fixture rows: 117/117 cases and `selftest: OK (129 checks)`.
 - **P-016T:** the clean-room oracle text parser, `CrossParse` and the T-11-033..039
   tests; the hand table carries DIV-GHA-01, K8s accepts Unicode White_Space and the
   T-11-034 generated suite now includes GHA/K8s/Quartz (`bb2c08a`, `c99d198`, `2f46cc0`,

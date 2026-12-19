@@ -1,4 +1,4 @@
-﻿# Gates
+# Gates
 
 Every gate is a deadline, not a start time. Commands are run by the human or the agent
 and the actual output is recorded here. A cut row removes its items from the gate list
@@ -228,8 +228,10 @@ and the actual output is recorded here. A cut row removes its items from the gat
 - **G-03 eq not equal:** `chronotary eq "0 9 * * 1-5" "0 9 * * 1-6" --format json` gives
   `result:false`, exit 1, with the certified witness `2026-12-19T09:00:00Z` (left_fires
   false, right_fires true, `certified_from:"ir"`).
-- **G-03 selftest:** ends `selftest: OK (118 checks)`, exit 0; `cases: 106/106 ok`,
-  `differential: 12/12 agree`. The skeleton is extended at P-032.
+- **G-03 selftest:** at the gate it ended `selftest: OK (118 checks)`, exit 0;
+  `cases: 106/106 ok`, `differential: 12/12 agree`. After P-016S/P-017 the skeleton
+  handles the IANA `tz` fixture rows and reports `cases: 117/117 ok` and
+  `selftest: OK (129 checks)`. The full selftest is P-032.
 - **Tests:** the workspace is green with 397 core, 27 CLI unit, 36 CLI integration,
   22 + 5 oracle, 2 + 5 engine and 4 xtask tests; 47 core decide tests, 16 CLI decide tests
   and 8 `decide.toml` rows. `cargo clippy --workspace --all-targets --locked -- -D

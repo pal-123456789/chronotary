@@ -1,6 +1,9 @@
 //! The `selftest` command: version line, embedded EC rows and a small oracle differential.
 
-use chronotary_core::{DecideCtx, ErrorCode, Limits, decide_eq, decide_never, to_dialect_text};
+use chronotary_core::{
+    DecideCtx, ErrorCode, Limits, ParseOptions, decide_eq, decide_never, to_dialect_text,
+    tz::ZoneSpec,
+};
 use clap::ValueEnum;
 use serde::{Deserialize, Serialize};
 use std::io::Write;
@@ -33,6 +36,8 @@ struct FixtureCase {
     dialect: String,
     #[serde(default)]
     runtime: Option<String>,
+    #[serde(default)]
+    tz: Option<String>,
     expect: FixtureExpect,
 }
 
@@ -289,7 +294,21 @@ fn check_parse_case(case: &FixtureCase) -> Result<(), String> {
         ),
         None => None,
     };
-    let result = crate::commands::parse_subject(&case.expr, dialect, runtime, None);
+    let (core_dialect, alias_runtime) = dialect.resolve();
+    let core_runtime = runtime
+        .map(RuntimeArg::runtime)
+        .or(alias_runtime)
+        .unwrap_or_else(|| core_dialect.default_runtime());
+    let zone = case.tz.as_ref().map(|name| ZoneSpec::Iana(name.clone()));
+    let result = chronotary_core::parse(
+        &case.expr,
+        &ParseOptions {
+            dialect: core_dialect,
+            runtime: Some(core_runtime),
+            zone,
+            limits: Limits::default(),
+        },
+    );
     match (result, case.expect.ok) {
         (Ok(schedule), true) => {
             if let Some(expected) = &case.expect.canonical {

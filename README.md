@@ -133,7 +133,7 @@ xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
   `Drop`-guarded temporary folder, runs the real `scan` with root-relative output and
   removes the folder again, so `demo` works from any current directory; T-16-014 checks
   the exact summary and folder removal. Beats 0-1 keep the first-Monday pair. The
-  P-041 audit group and P-033 hostile rows are absent.
+  P-041 audit group and P-033 hostile rows were added by their later merges.
 - **P-018 merged:** the occurrence engine (field-jumping, UTC/fixed, DST-correct zoned,
   never-again horizon, count/anchored) and `next`/`prev`/`list`/`count` CLI; core 432+57
   and CLI 27+65 tests; 39/39 MOD-09 ids; CK-09-1/2/3 and CK-08-3 measured; merged at

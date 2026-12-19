@@ -1,7 +1,7 @@
-﻿//! Integration tests for the `chronotary` binary.
+//! Integration tests for the `chronotary` binary.
 
 mod cli_exit_codes;
 mod decide_cli;
 mod edge_driver;
-mod wasm_parity;
 mod textcheck;
+mod wasm_parity;

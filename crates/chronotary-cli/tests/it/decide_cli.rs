@@ -295,6 +295,159 @@ fn t_16_017_chronotary_now_matches_the_now_flag() {
     assert_eq!(env.stdout, flag.stdout);
 }
 
+/// A bad `CHRONOTARY_NOW` is E110 exit 5 and names the variable on both paths.
+#[test]
+fn t_16_017_bad_chronotary_now_is_e110_exit_5() {
+    for args in [
+        vec!["next", "* * * * *"],
+        vec!["eq", "0 9 * * 1-5", "0 9 * * 1-6"],
+    ] {
+        let output = Command::new(binary())
+            .args(&args)
+            .env("CHRONOTARY_NOW", "yesterday")
+            .output()
+            .expect("the chronotary binary must start");
+        assert_eq!(output.status.code(), Some(5), "{args:?}");
+        assert!(output.stdout.is_empty(), "{args:?}");
+        let err = stderr(&output);
+        assert!(err.contains("E110"), "{args:?}: {err:?}");
+        assert!(err.contains("CHRONOTARY_NOW"), "{args:?}: {err:?}");
+    }
+}
+
+/// A non-Unicode `CHRONOTARY_NOW` is E110 exit 5, never a panic.
+#[cfg(unix)]
+#[test]
+fn t_16_017_non_unicode_chronotary_now_is_e110_exit_5() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+
+    let output = Command::new(binary())
+        .args(["next", "* * * * *"])
+        .env("CHRONOTARY_NOW", OsStr::from_bytes(b"\xFF"))
+        .output()
+        .expect("the chronotary binary must start");
+    assert_eq!(output.status.code(), Some(5));
+    assert!(output.stdout.is_empty());
+    let err = stderr(&output);
+    assert!(err.contains("E110"), "{err:?}");
+    assert!(err.contains("CHRONOTARY_NOW"), "{err:?}");
+}
+
+/// The what-if policy reaches a decision and marks its evidence as what-if.
+#[test]
+fn ec_occ_013_shift_policy_has_no_duplicate_at_apia() {
+    let output = run(&[
+        "next",
+        "0 12 * * *",
+        "--tz",
+        "Pacific/Apia",
+        "--policy",
+        "gap=shift",
+        "--now",
+        "2011-12-29T00:00:00Z",
+        "--count",
+        "3",
+    ]);
+    assert_eq!(status(&output), Some(0), "{}", stderr(&output));
+    let text = stdout(&output);
+    assert_eq!(text.matches("2011-12-30T22:00:00Z").count(), 1, "{text}");
+    assert!(text.contains("shifted_from_gap"), "{text}");
+    assert!(text.contains("row what-if"), "{text}");
+    let err = stderr(&output);
+    assert!(
+        err.contains("policy what-if (gap=shift, fold=both): not a documented runtime"),
+        "{err:?}"
+    );
+}
+
+/// A what-if policy changes the equality witness and prints its note.
+#[test]
+fn policy_what_if_changes_the_decision_witness() {
+    let output = run(&[
+        "eq",
+        "30 2,3 * * *",
+        "30 3 * * *",
+        "--tz",
+        "America/New_York",
+        "--now",
+        "2026-12-18T18:00:00Z",
+        "--policy",
+        "gap=shift",
+    ]);
+    assert_eq!(status(&output), Some(1), "{}", stderr(&output));
+    let text = stdout(&output);
+    assert!(text.contains("NOT EQUAL"), "{text}");
+    assert!(text.contains("2026-12-19T07:30:00Z"), "{text}");
+    assert!(text.contains("row what-if"), "{text}");
+    let err = stderr(&output);
+    assert!(
+        err.contains("policy what-if (gap=shift, fold=both)"),
+        "{err:?}"
+    );
+}
+
+/// A shipped policy row id is accepted and does not print the what-if note.
+#[test]
+fn policy_row_id_selects_the_shipped_row() {
+    let output = run(&[
+        "next",
+        "0 12 * * *",
+        "--tz",
+        "Pacific/Apia",
+        "--policy",
+        "cronie.sys",
+        "--now",
+        "2011-12-29T00:00:00Z",
+        "--count",
+        "2",
+    ]);
+    assert_eq!(status(&output), Some(0), "{}", stderr(&output));
+    assert!(!stderr(&output).contains("policy what-if"));
+}
+
+/// Unknown policy text is a usage error (exit 64).
+#[test]
+fn unknown_policy_is_a_usage_error() {
+    let output = run(&[
+        "next",
+        "* * * * *",
+        "--now",
+        "2026-12-18T18:00:00Z",
+        "--policy",
+        "gap=sideways",
+    ]);
+    assert_eq!(status(&output), Some(64));
+    assert!(output.stdout.is_empty());
+    let err = stderr(&output);
+    assert!(err.contains("unknown policy"), "{err:?}");
+}
+
+/// A what-if decision's JSON evidence text names the synthetic row.
+#[test]
+fn policy_what_if_marks_json_evidence_text() {
+    let output = run(&[
+        "eq",
+        "0 9 * * 1-5",
+        "0 9 * * 1-5",
+        "--now",
+        "2026-12-18T18:00:00Z",
+        "--policy",
+        "gap=shift",
+        "--format",
+        "json",
+    ]);
+    assert_eq!(status(&output), Some(0), "{}", stderr(&output));
+    let document: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("eq JSON must parse");
+    assert!(
+        document["evidence"]["text"]
+            .as_str()
+            .is_some_and(|text| text.contains("; row what-if")),
+        "{document}"
+    );
+}
+
 /// The full selftest must print the judge groups and end with the contract OK line.
 /// T-16-105
 #[test]

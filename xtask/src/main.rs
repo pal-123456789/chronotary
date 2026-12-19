@@ -10,6 +10,7 @@ mod docs_check;
 mod dogfood;
 mod facts;
 mod gen_queries;
+mod mutants_summary;
 mod rng;
 mod smells;
 mod wasm;
@@ -18,7 +19,7 @@ mod zones;
 
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: cargo xtask <command>\ncommands: check-deps, check-fixture-flips, check-history, check-workflows, docs-check, dogfood, facts, gen-queries, smells, wasm, web-check";
+const USAGE: &str = "usage: cargo xtask <command>\ncommands: check-deps, check-fixture-flips, check-history, check-workflows, docs-check, dogfood, facts, gen-queries, mutants-summary, smells, wasm, web-check";
 
 fn main() -> anyhow::Result<ExitCode> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -31,6 +32,7 @@ fn main() -> anyhow::Result<ExitCode> {
         Some("dogfood") => Ok(dogfood::run(&args[1..])),
         Some("facts") => Ok(facts::run(&args[1..])),
         Some("gen-queries") => gen_queries::run(&args[1..]),
+        Some("mutants-summary") => mutants_summary::run(&args[1..]),
         Some("smells") => Ok(smells::run()),
         Some("wasm") => Ok(wasm::run(&args[1..])),
         Some("web-check") => Ok(web_check::run(&args[1..])),

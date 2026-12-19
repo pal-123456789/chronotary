@@ -1349,3 +1349,70 @@ repository README measures its own via docs-check, R-6).
   covered by the rare/never/mixed/year/mismatch tests; EC-ORA-021 (Quartz
   `L`/`W` pairs) is covered by the bridge-IR audit test with W010. No fixture
   `expect` value, plan file, tag or secret was changed.
+
+---
+
+## P-042b (lane 32): composite Action, workflows, config/policies and stdin
+
+Status: implemented in lane 32 on top of main `42a9c38`; not merged, not pushed, and no
+tag or release was created.
+
+- **Action version default.** `action.yml` defaults `version` to `latest` until the P-045
+  tag-pin commit changes it to `v1.0.0`. This matches MOD-20 §18.5's staged default and
+  avoids a snippet that points at a tag which does not exist yet. Every shell test passes
+  `version` explicitly.
+- **Action shell logic.** The composite Action calls `scripts/action-{download,scan,summary}.sh`
+  so the exact shell bodies can be tested by `scripts/action-test.sh` with mock `gh`,
+  `tar`/`unzip` and `chronotary`. The Action still uses the pinned
+  `github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5`
+  (the R-08 v4.39.5 pin), verifies `SHA256SUMS` before extraction, handles both macOS
+  assets because `release.yml` ships both mac legs, and uses `continue-on-error: true`
+  plus a `::notice::` for the upload. The final exit step alone decides red or green.
+- **Action defaults.** `fail-on: error` is the Action default; the CLI default remains
+  `warning`. The README notes that errors block, warnings become code-scanning alerts,
+  and a private repo without GitHub Code Security sets `upload-sarif: false`.
+- **Deep job.** `ci.yml` runs the release tests and `selftest --checks 200000` on main
+  with `PROPTEST_CASES=4096`. The `small_scope` step (P-033) and the `audit_minute_sweep`
+  step (P-041) are recorded as pending, not faked; `selftest` here still has the 60-case
+  judge set, 20,000 differential checks and 200 witnesses.
+- **Mutants.** `.github/workflows/mutants.yml` runs eight `cargo mutants -p
+  chronotary-core --shard k/8` shards on push to main, nightly and manual dispatch, with
+  no fixed `--timeout`, job-level `PROPTEST_CASES=32`, and `.cargo/mutants.toml` for the
+  scope. The summary uses `cargo xtask mutants-summary` over the shard outcomes and the
+  A-48 formula caught / (caught + missed + timeout), printing timeout and unviable counts.
+  No mutation run was performed in this lane, so no score is claimed. `oracles.yml` is
+  not added because `cargo xtask oracles` and the Node harness are not present on this
+  base; the wasm build remains in the existing `site` job.
+- **Config file.** `.chronotary.toml` is searched from the current directory upward and
+  stops at the first directory containing `.git`. Unknown keys, malformed TOML, an
+  unknown dialect/runtime/rule, a bad zone, `collision_limit = 0` or an empty `gha.ghes`
+  are E301 exit 64. A valid config applies `[defaults]` to the schedule commands and
+  `[lint]`/`[scan]` defaults to those commands; CLI flags win. `--no-config` skips the
+  file entirely. `[gha] ghes` is accepted and validated but CP025 (GHES gating) is P2 and
+  remains unshipped.
+- **Policies.** `chronotary policies [--runtime R]` prints the shipped rows with
+  citations in text mode. `--format json` emits `chronotary/policies/v1` with
+  `rows[{id, gap, fold, gap_wildcard, fold_large, citations[]}]`; `gap` is the
+  `gap_small` cell and `-` marks an absent cell.
+- **`--policy`.** The grammar is a row id from `policies`, or
+  `gap=<skip|shift|at-transition|shift-back>[,fold=<first|second|both>]` with fold
+  defaulting to `both`. A what-if builds the owned row `what-if` (no citations) and
+  borrows it into the decision, occurrence, lint, explain and why paths; nothing is
+  leaked. Unknown text is a usage error (exit 64). In text mode the note
+  `policy what-if (gap=..., fold=...): not a documented runtime` goes to stderr and the
+  evidence string gains `; row what-if`; in JSON the decision `evidence.text` gains the
+  same suffix and occurrence documents carry `policy_row: "what-if"`. The core
+  `Evidence` enum and its exact strings for real runtimes are unchanged.
+- **Stdin.** When an EXPR is `-`, the CLI reads `stdin.lock().take(4097)`: more than
+  4,096 bytes is E002 exit 6; exactly one trailing `\n` or `\r\n` is stripped; empty is
+  E001 exit 2; a terminal on stdin exits 64 with
+  `hint: pipe an expression or pass it as an argument`; invalid UTF-8 is refused rather
+  than lossily converted. All expression-taking commands share this path.
+- **`CHRONOTARY_NOW`.** Both now-resolution paths already returned E110 exit 5 for a
+  bad value; the new tests cover `next` and `eq`, and the Unix non-Unicode case.
+- **Atomic output.** P-032's `write_atomic` and T-16-124 (directory target, E303 exit
+  74, temp file removed, target untouched) are unchanged and pass.
+- **Deferred.** CK-20-3 (`v0.9.0` release with Windows + Linux binaries) is the human
+  P-043 tag/release step, and CK-20-4 (composite Action in the demo repo with visible
+  code-scanning alerts) needs the demo repository; neither was run here and neither is
+  claimed green. P-033's `small_scope` and P-041's `audit_minute_sweep` remain pending.

@@ -197,6 +197,25 @@ xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
   17 wasm, 28+112 CLI and 36 xtask tests. The heatmap and 30-day timeline are ST-5
   and not built. No deploy-smoke, Pages deploy, tag or push; P-042 and the human
   deployment remain.
+- **P-041b merged:** the P1 lints CP013, CP017, CP018, CP020, CP022, CP023, CP024,
+  CP026, CP027 and CP029 (25 shipped rules), `ScheduleRef` peers and CP013 collisions,
+  cronie `~` random ranges, `tz/engine_bugs.rs` with W011/W012 and EC-DEC-051; merged
+  at `e106a18` (commits `41a70e4`..`a450b43`). The smoke run is core 577 unit + 76
+  integration, CLI 28 unit + 150 integration, engine 4 + 10, oracle 22 + 5, scan 46 + 27,
+  wasm 17 and xtask 36 before this lane.
+- **P-042b in lane 32 (awaiting merge):** the composite Action (`action.yml` plus
+  `scripts/action-*.sh`) with `fail-on: error`, a `version` input, SARIF upload with
+  `continue-on-error` and a `::notice::`, the text step summary, and macOS assets
+  verified from `SHA256SUMS`; `.github/workflows/ci.yml` gains the `action` and `deep`
+  jobs (the latter records `small_scope`/`audit_minute_sweep` as pending for P-033/P-041);
+  `mutants.yml`, `.cargo/mutants.toml` and `xtask mutants-summary`; CLI `.chronotary.toml`
+  loading (`--no-config`, E301), the `policies` command, the `--policy` row-id/what-if
+  grammar wired through `engine::ask` and the occurrence, lint, explain and why paths,
+  bounded stdin (4,097 bytes -> E002, one trailing line break stripped, empty -> E001,
+  terminal -> exit 64 with the hint), and invalid `CHRONOTARY_NOW` -> E110. The atomic
+  `--output` path from P-032 is verified by T-16-124. CK-20-3/CK-20-4 (the release and
+  the demo repository) are human/CI evidence and are not claimed green here; no tag,
+  push or release was made.
 - **P-016T merged:** the engine `ask` path, CLI `eq`/`never` routed through it,
   `--certify-trace`, `certified_from` (`text`/`ir`), W010/E902 and the T-11-036/037 CLI
   assertions; engine 4+7 and CLI 27+42 tests; merged at `f1c466d`. The wasm slice still
@@ -240,7 +259,7 @@ rulings; the P-015 comparator test fails on any unruled mismatch.
 | Oracle | UTC-stepping oracle, its policy rows, gaps/folds/trace, the clean-room text parser and the 146,097-day audit (`audit.rs`) |
 | Engine | `OracleCertifier` bridge, the cross-parse `CrossParse` and the full-cycle audit with W008/E903 |
 | Scan | bounded scanner, GHA/K8s/crontab extraction, core lint findings, SARIF/JSON/text reports, CLI `scan` |
-| Lint | 15 P0 CP rules, silence matrix, CLI `lint` with text/JSON/SARIF and filters |
+| Lint | 25 shipped CP rules (P0 + P1), silence matrix, CLI `lint` with text/JSON/SARIF and filters |
 | Wasm | `version`, `decide` (eq/overlap/subset/never/rare), `explain`, `lint`, `translate` and `occurrences` over the certified engine and core; hashed site; offline playground |
 | CLI | `parse`, `next`/`prev`/`list`/`count`, `eq`/`overlap`/`subset`/`never`/`rare` (with `--audit`), `translate`, `explain`/`why`, `lint`, `scan`, `selftest`, `demo`, `version`; `--timing` on stderr only; stable exit codes, JSON/SARIF/caret |
 | xtask | `check-deps`, `check-history`, `docs-check`, `dogfood`, `smells`, `gen-queries`, `check-workflows`, `check-fixture-flips`, `wasm`, `web-check` |
@@ -259,6 +278,46 @@ cargo run --locked -p chronotary-cli -- parse '0 0 * * *' --runtime debian
 
 The last two are intentional refusals: E022 with the `@daily` hint, and E204 because
 Debian is ST-4 and is not shipped.
+
+## Composite Action (lane 32)
+
+`action.yml` is a composite Action that downloads the release binary for Linux, Windows
+or macOS, verifies it against `SHA256SUMS`, runs `chronotary scan --format sarif`, writes
+the text report to the job summary, uploads SARIF with `continue-on-error` and a
+`::notice::` when the upload fails, and fails the job only when findings meet `fail-on`
+(default `error`). Once the P-045 tag exists, the consumer block is:
+
+```yaml
+permissions: { contents: read, security-events: write }
+steps:
+  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  - uses: pal-123456789/chronotary@v1.0.0
+```
+
+Code-scanning alerts need public repos or GitHub Code Security on private ones; without
+it set `upload-sarif: false`. Errors block; warnings appear as code-scanning alerts.
+Tighten with `fail-on: warning` once clean, or silence a rule with `args: --disable CP009`.
+Fork PRs cannot upload because their token is read-only; run the Action on push or a
+schedule. The `version` input defaults to `latest` until the P-045 tag-pin commit changes
+it to `v1.0.0`.
+
+## Cron lines that surprise people
+
+| Line | What it looks like | What it does |
+|---|---|---|
+| `0 9 1-7 * 1` | the first Monday of the month | cron and Kubernetes run it on days 1 to 7 **and** on every Monday: 124 days in 2027, not 12 |
+| `MON-FRI/2` | Monday, Wednesday, Friday | Kubernetes: yes. Quartz 2.5.2 ignores the `/2` and runs all five days |
+| `0 2,3 * * *` in New York, 14 March 2027 | two runs, an hour apart | cron starts it twice within seconds at 3:00; Kubernetes runs it once |
+| `0 9 * * *` in a GitHub workflow, meant as 09:00 New York | 09:00 in New York | GitHub runs it at 09:00 UTC: 04:00 EST in winter and 05:00 EDT from 14 Mar 2027 |
+
+The fourth row is a certified refusal rather than a UTC rewrite:
+
+```text
+$ chronotary translate "0 9 * * *" --from vixie --tz America/New_York --to gha --now 2026-12-18T18:00:00Z
+cannot translate: same text, different runtime behaviour
+counterexample: 2027-03-14T13:00:00Z (Sunday 14th): the source fires, the rewrite does not (certified by chronotary-oracle (tz-rs 0.7.3, tzdata 2026f))
+hint: GitHub Actions runs cron in UTC; set `timezone:` in the workflow or pass `--to-tz`.
+```
 
 ## Not merged yet
 
@@ -294,7 +353,8 @@ dialects are refused with E034 until their STRETCH items ship.
   MOD-03's lower-case `mon` hint conflicts with the shared upper-case `MON`; the code
   keeps `MON`. The rulings are requested in [NOTES-FOR-HUMAN.md](NOTES-FOR-HUMAN.md).
 - The final README at P-045a will carry the complete judge path, claim table and
-  measured counts; this checkpoint README lists only merged surfaces.
+  measured counts; this checkpoint README lists merged surfaces and labels the lane-32
+  P-042b work separately.
 
 ## Limits and cases we do not handle
 

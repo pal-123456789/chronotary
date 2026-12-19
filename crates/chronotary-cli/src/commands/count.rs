@@ -2,7 +2,7 @@
 
 use std::io::Write;
 
-use chronotary_core::{Code, Diagnostics, ErrorCode, EvalCtx, ExitClass, count};
+use chronotary_core::{Code, Diagnostics, ErrorCode, ExitClass, count};
 
 use crate::args::{CommonOpts, CountArgs, Format};
 use crate::commands;
@@ -79,7 +79,7 @@ pub(crate) fn run(
         Err(diagnostics) => return fail(&diagnostics, common, color, out, err),
     };
     let limits = commands::cli_limits();
-    let ctx = match EvalCtx::for_schedule(&prepared.schedule, None, anchor, limits) {
+    let ctx = match commands::eval_ctx(&prepared.schedule, common, anchor, limits) {
         Ok(ctx) => ctx,
         Err(diagnostics) => return fail(&diagnostics, common, color, out, err),
     };

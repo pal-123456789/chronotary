@@ -13,7 +13,10 @@ pub use engine_bugs::{
     changeover_warning, engine_bug, repeated_start_warning, transition_local_date,
     weekday_forward_bug,
 };
-pub use policy::{FoldPolicy, GapPolicy, PolicyRow, ROWS, default_row, policy_table, row};
+pub use policy::{
+    FoldPolicy, GapPolicy, PolicyRow, PolicySelection, ROWS, default_row, parse_policy,
+    policy_table, row,
+};
 pub use resolve::{DstNote, Resolved, resolve};
 pub use transitions::{Transition, TransitionCache};
 pub use zone::{TZDATA, ZoneRef, ZoneSource, ZoneSpec, lookup};

@@ -1,0 +1,8 @@
+examine_globs = [
+  "crates/chronotary-core/src/cal/**/*.rs",
+  "crates/chronotary-core/src/decide/**/*.rs",
+  "crates/chronotary-core/src/occur/**/*.rs",
+  "crates/chronotary-core/src/tz/resolve.rs",
+  "crates/chronotary-core/src/dialect_*.rs",
+]
+# No timeout key: cargo-mutants derives its timeout from the measured baseline.

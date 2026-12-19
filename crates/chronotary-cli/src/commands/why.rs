@@ -33,7 +33,7 @@ pub(crate) fn run(
             return report_diagnostics(&diagnostics, common.format, color, out, err);
         }
     };
-    let ctx = match EvalCtx::for_schedule(&prepared.schedule, None, None, Limits::default()) {
+    let ctx = match commands::eval_ctx(&prepared.schedule, common, None, Limits::default()) {
         Ok(ctx) => ctx,
         Err(diagnostics) => {
             return report_diagnostics(&diagnostics, common.format, color, out, err);

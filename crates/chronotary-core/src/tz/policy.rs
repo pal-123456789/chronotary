@@ -148,6 +148,129 @@ pub fn row(id: &str) -> Option<&'static PolicyRow> {
     ROWS.iter().find(|row| row.id == id)
 }
 
+/// A parsed `--policy` selection: a shipped row or a what-if row owned by the caller.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PolicySelection {
+    /// A row from the shipped table.
+    Row(&'static PolicyRow),
+    /// The synthetic `what-if` row.
+    WhatIf(PolicyRow),
+}
+
+impl PolicySelection {
+    /// The row to borrow into an evaluation or decision context.
+    pub fn row(&self) -> &PolicyRow {
+        match self {
+            Self::Row(row) => row,
+            Self::WhatIf(row) => row,
+        }
+    }
+
+    /// Whether this selection is a synthetic what-if row.
+    pub fn is_what_if(&self) -> bool {
+        matches!(self, Self::WhatIf(_))
+    }
+
+    /// The note printed for a what-if selection, or `None` for a shipped row.
+    pub fn note(&self) -> Option<String> {
+        let Self::WhatIf(row) = self else {
+            return None;
+        };
+        Some(format!(
+            "policy what-if (gap={}, fold={}): not a documented runtime",
+            gap_name(row.gap_small),
+            fold_name(row.fold)
+        ))
+    }
+}
+
+/// Parse a policy row id or a `gap=...,fold=...` what-if selection.
+pub fn parse_policy(text: &str) -> Result<PolicySelection, Diagnostic> {
+    let text = text.trim();
+    if let Some(row) = row(text) {
+        return Ok(PolicySelection::Row(row));
+    }
+    let mut gap = None;
+    let mut fold = FoldPolicy::Both;
+    let mut fold_seen = false;
+    for part in text.split(',') {
+        let Some((key, value)) = part.split_once('=') else {
+            return Err(invalid_policy(text));
+        };
+        match key {
+            "gap" if gap.is_none() => {
+                gap = Some(parse_gap(value).ok_or_else(|| invalid_policy(text))?);
+            }
+            "fold" if !fold_seen => {
+                fold = parse_fold(value).ok_or_else(|| invalid_policy(text))?;
+                fold_seen = true;
+            }
+            _ => return Err(invalid_policy(text)),
+        }
+    }
+    let gap = gap.ok_or_else(|| invalid_policy(text))?;
+    Ok(PolicySelection::WhatIf(PolicyRow {
+        id: "what-if",
+        runtime: Runtime::Cronie,
+        gap_small: Some(gap),
+        gap_large: Some(gap),
+        threshold_minutes: None,
+        gap_wildcard: None,
+        fold: Some(fold),
+        fold_large: None,
+        fold_threshold_minutes: None,
+        citations: &[],
+    }))
+}
+
+fn parse_gap(text: &str) -> Option<GapPolicy> {
+    match text {
+        "skip" => Some(GapPolicy::Skip),
+        "shift" => Some(GapPolicy::Shift),
+        "at-transition" => Some(GapPolicy::AtTransition),
+        "shift-back" => Some(GapPolicy::ShiftBack),
+        _ => None,
+    }
+}
+
+fn parse_fold(text: &str) -> Option<FoldPolicy> {
+    match text {
+        "first" => Some(FoldPolicy::First),
+        "second" => Some(FoldPolicy::Second),
+        "both" => Some(FoldPolicy::Both),
+        _ => None,
+    }
+}
+
+fn gap_name(policy: Option<GapPolicy>) -> &'static str {
+    match policy {
+        Some(GapPolicy::Skip) => "skip",
+        Some(GapPolicy::Shift) => "shift",
+        Some(GapPolicy::AtTransition) => "at-transition",
+        Some(GapPolicy::ShiftBack) => "shift-back",
+        None => "-",
+    }
+}
+
+fn fold_name(policy: Option<FoldPolicy>) -> &'static str {
+    match policy {
+        Some(FoldPolicy::First) => "first",
+        Some(FoldPolicy::Second) => "second",
+        Some(FoldPolicy::Both) => "both",
+        Some(FoldPolicy::FirstFixedBothWildcard) => "first-fixed-both-wildcard",
+        Some(FoldPolicy::None) | None => "-",
+    }
+}
+
+fn invalid_policy(text: &str) -> Diagnostic {
+    let mut diagnostic = Diagnostic::new(ErrorCode::ConfigInvalid);
+    diagnostic.message = format!(
+        "unknown policy `{}`; use a row id from `chronotary policies` or gap=skip|shift|at-transition|shift-back[,fold=first|second|both]",
+        crate::escape::escape_for_display(text)
+    );
+    diagnostic
+}
+
 /// The shipped policy rows, which `docs/DST_POLICY.md` is generated from.
 pub fn policy_table() -> &'static [PolicyRow] {
     ROWS
@@ -408,5 +531,45 @@ mod tests {
             error.0.first().map(|diagnostic| diagnostic.code),
             Some(ErrorCode::RuntimeNotAllowed.into())
         );
+    }
+
+    #[test]
+    /// A row id selects the shipped row, and a what-if fills every DST cell.
+    fn parse_policy_accepts_a_row_id_or_a_what_if() {
+        let row = parse_policy("cronie.sys").expect("shipped row id");
+        assert!(!row.is_what_if());
+        assert_eq!(row.row().id, "cronie.sys");
+        assert_eq!(row.note(), None);
+
+        let what_if = parse_policy("gap=shift,fold=second").expect("what-if");
+        assert!(what_if.is_what_if());
+        assert_eq!(what_if.row().id, "what-if");
+        assert_eq!(what_if.row().gap_small, Some(GapPolicy::Shift));
+        assert_eq!(what_if.row().fold, Some(FoldPolicy::Second));
+        assert!(what_if.row().citations.is_empty());
+        assert_eq!(
+            what_if.note().as_deref(),
+            Some("policy what-if (gap=shift, fold=second): not a documented runtime")
+        );
+
+        let default_fold = parse_policy("gap=skip").expect("default fold");
+        assert_eq!(default_fold.row().fold, Some(FoldPolicy::Both));
+    }
+
+    #[test]
+    /// Unknown or malformed policy text is a usage error (E301, exit 64).
+    fn parse_policy_refuses_unknown_text_with_e301() {
+        for text in [
+            "nope",
+            "gap=sideways",
+            "gap=skip,fold=maybe",
+            "fold=first",
+            "gap=skip,gap=shift",
+            "gap=skip,extra=1",
+        ] {
+            let error = parse_policy(text).expect_err("unknown policy");
+            assert_eq!(error.code, ErrorCode::ConfigInvalid.into(), "{text}");
+            assert_eq!(error.code.exit_class(), crate::ExitClass::Usage, "{text}");
+        }
     }
 }

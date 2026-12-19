@@ -142,15 +142,24 @@ fn never_text(
     }
 }
 
-fn render_text(
-    prepared: &Prepared,
-    occurrences: &[Occurrence],
+struct TextView<'a> {
+    prepared: &'a Prepared,
+    common: &'a CommonOpts,
+    occurrences: &'a [Occurrence],
     reason: Option<NoNextReason>,
     now: jiff::Timestamp,
     direction: Direction,
     count: usize,
-    out: &mut dyn Write,
-) {
+}
+
+fn render_text(view: &TextView<'_>, out: &mut dyn Write) {
+    let prepared = view.prepared;
+    let common = view.common;
+    let occurrences = view.occurrences;
+    let reason = view.reason;
+    let now = view.now;
+    let direction = view.direction;
+    let count = view.count;
     let show_local = commands::show_local(prepared.zone.as_ref());
     for occurrence in occurrences {
         let _ = writeln!(out, "{}", commands::occurrence_text(occurrence, show_local));
@@ -163,7 +172,11 @@ fn render_text(
             Some(reason) => commands::evidence_for_reason(&prepared.schedule, reason, now),
             None => commands::evidence_period(now),
         };
-        let _ = writeln!(out, "evidence: {evidence}");
+        let _ = writeln!(
+            out,
+            "evidence: {}",
+            commands::policy_evidence(common, &evidence)
+        );
     }
 }
 
@@ -186,19 +199,19 @@ fn render_json(
     }
 }
 
-struct Setup {
+struct Setup<'r> {
     prepared: Prepared,
     now: jiff::Timestamp,
-    ctx: EvalCtx<'static>,
+    ctx: EvalCtx<'r>,
 }
 
-fn setup(
+fn setup<'r>(
     args: &OccurrenceArgs,
-    common: &CommonOpts,
+    common: &'r CommonOpts,
     color: bool,
     out: &mut dyn Write,
     err: &mut dyn Write,
-) -> Result<Setup, Outcome> {
+) -> Result<Setup<'r>, Outcome> {
     let prepared = match commands::prepare_schedule(&args.schedule) {
         Ok(prepared) => prepared,
         Err(diagnostics) => return Err(fail(&diagnostics, common, color, out, err)),
@@ -223,7 +236,7 @@ fn setup(
             err,
         ));
     }
-    let ctx = match EvalCtx::for_schedule(&prepared.schedule, None, anchor, limits) {
+    let ctx = match commands::eval_ctx(&prepared.schedule, common, anchor, limits) {
         Ok(ctx) => ctx,
         Err(diagnostics) => return Err(fail(&diagnostics, common, color, out, err)),
     };
@@ -231,6 +244,27 @@ fn setup(
         commands::report_assumed_zone(common.format, color, err);
     }
     Ok(Setup { prepared, now, ctx })
+}
+
+fn warning_window(
+    now: jiff::Timestamp,
+    occurrences: &[Occurrence],
+    direction: Direction,
+) -> (jiff::Timestamp, jiff::Timestamp) {
+    match direction {
+        Direction::Next => (
+            now,
+            occurrences
+                .last()
+                .map_or(now, |occurrence| occurrence.instant),
+        ),
+        Direction::Prev => (
+            occurrences
+                .last()
+                .map_or(now, |occurrence| occurrence.instant),
+            now,
+        ),
+    }
 }
 
 /// Run the `next` or `prev` command.
@@ -257,20 +291,7 @@ pub(crate) fn run(
             Err(diagnostics) => return fail(&diagnostics, common, color, out, err),
         },
     };
-    let (warn_from, warn_to) = match direction {
-        Direction::Next => (
-            now,
-            occurrences
-                .last()
-                .map_or(now, |occurrence| occurrence.instant),
-        ),
-        Direction::Prev => (
-            occurrences
-                .last()
-                .map_or(now, |occurrence| occurrence.instant),
-            now,
-        ),
-    };
+    let (warn_from, warn_to) = warning_window(now, &occurrences, direction);
     let warnings = commands::engine_bug_warnings(&prepared.schedule, &ctx, warn_from, warn_to);
     if common.strict
         && let Some(diagnostics) = commands::strict_changeover_error(&warnings)
@@ -290,7 +311,16 @@ pub(crate) fn run(
     let truncated = is_truncated(&prepared, now, count, &occurrences, &ctx, direction);
     match common.format {
         Format::Text => {
-            render_text(&prepared, &occurrences, reason, now, direction, count, out);
+            let view = TextView {
+                prepared: &prepared,
+                common,
+                occurrences: &occurrences,
+                reason,
+                now,
+                direction,
+                count,
+            };
+            render_text(&view, out);
         }
         Format::Json | Format::Sarif => render_json(&prepared, &ctx, &occurrences, truncated, out),
     }

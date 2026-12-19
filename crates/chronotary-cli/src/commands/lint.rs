@@ -58,7 +58,12 @@ pub(crate) fn run(
         kind: SourceKind::Expression,
         ..SourceMeta::default()
     };
-    let mut cx = match LintCtx::for_schedule(&setup.schedule, None, setup.now, &meta) {
+    let mut cx = match LintCtx::for_schedule(
+        &setup.schedule,
+        crate::commands::policy_row(common),
+        setup.now,
+        &meta,
+    ) {
         Ok(cx) => cx,
         Err(diagnostics) => {
             return report_diagnostics(&diagnostics, common.format, color, out, err);

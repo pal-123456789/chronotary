@@ -36,6 +36,7 @@ pub(crate) fn run(
         args.schedule.dialect,
         args.schedule.runtime,
         args.schedule.tz.as_deref(),
+        common.policy.as_deref(),
     );
     let count = usize::try_from(args.next).unwrap_or(1000);
     let result = match ask_explain(&side, now, count) {

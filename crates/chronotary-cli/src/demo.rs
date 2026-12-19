@@ -150,6 +150,9 @@ fn common() -> CommonOpts {
         anchor: None,
         fold: None,
         timing: false,
+        policy: None,
+        no_config: true,
+        policy_selection: None,
     }
 }
 

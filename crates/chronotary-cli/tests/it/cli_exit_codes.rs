@@ -1,7 +1,11 @@
 //! CLI-level tests for the clap shell: exit codes, streams and the panic hook.
 
 use std::ffi::OsString;
-use std::process::{Command, Output};
+use std::fs;
+use std::io::Write as _;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 fn binary() -> &'static str {
     env!("CARGO_BIN_EXE_chronotary")
@@ -303,4 +307,271 @@ fn parse_connects_and_reports_success() {
     assert_eq!(doc["ir"]["minutes"][0], 0);
     assert_eq!(doc["ir"]["flags"]["min"], "0");
     assert_eq!(doc["diagnostics"].as_array().map(Vec::len), Some(0));
+}
+
+static TEMP_ID: AtomicUsize = AtomicUsize::new(0);
+
+struct TempDir {
+    path: PathBuf,
+}
+
+impl TempDir {
+    fn new(name: &str) -> Self {
+        let id = TEMP_ID.fetch_add(1, Ordering::Relaxed);
+        let path =
+            std::env::temp_dir().join(format!("chronotary-cli-{name}-{}-{id}", std::process::id()));
+        let _ = fs::remove_dir_all(&path);
+        fs::create_dir_all(&path).expect("temp directory");
+        Self { path }
+    }
+
+    fn write(&self, relative: &str, text: &str) {
+        let path = self.path.join(relative);
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).expect("temp parent");
+        }
+        fs::write(path, text).expect("temp file");
+    }
+
+    fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.path);
+    }
+}
+
+fn run_in(directory: &Path, args: &[&str]) -> Output {
+    Command::new(binary())
+        .current_dir(directory)
+        .args(args)
+        .env_remove("CHRONOTARY_NOW")
+        .output()
+        .expect("the chronotary binary must start")
+}
+
+fn run_with_stdin(args: &[&str], input: &[u8]) -> Output {
+    let mut child = Command::new(binary())
+        .args(args)
+        .env_remove("CHRONOTARY_NOW")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the chronotary binary must start");
+    if let Some(mut stdin) = child.stdin.take() {
+        let _ = stdin.write_all(input);
+    }
+    child
+        .wait_with_output()
+        .expect("the chronotary binary must finish")
+}
+
+/// EC-CLI-011: an invalid config file is E301 exit 64; --no-config ignores it.
+#[test]
+fn t_16_011_invalid_config_is_e301_exit_64() {
+    let cases = [
+        "[defaults]\ndialect = \"nope\"\n",
+        "[defaults\n",
+        "[defaults]\nbogus = 1\n",
+        "[defaults]\ntz = \"Mars/Base\"\n",
+        "[lint]\ndisable = [\"CP999\"]\n",
+        "[scan]\ncollision_limit = 0\n",
+    ];
+    for (index, text) in cases.iter().enumerate() {
+        let directory = TempDir::new(&format!("bad-config-{index}"));
+        directory.write(".git/keep", "");
+        directory.write(".chronotary.toml", text);
+        let output = run_in(directory.path(), &["parse", "0 9 * * *"]);
+        assert_eq!(
+            status(&output),
+            Some(64),
+            "case {index}: {}",
+            stderr(&output)
+        );
+        assert!(output.stdout.is_empty(), "case {index}");
+        assert!(
+            stderr(&output).contains("E301"),
+            "case {index}: {}",
+            stderr(&output)
+        );
+        let ignored = run_in(directory.path(), &["parse", "0 9 * * *", "--no-config"]);
+        assert_eq!(
+            status(&ignored),
+            Some(0),
+            "case {index}: {}",
+            stderr(&ignored)
+        );
+    }
+}
+
+/// Config defaults apply to commands, and a CLI flag overrides each default.
+#[test]
+fn config_defaults_apply_and_cli_flags_override_them() {
+    let directory = TempDir::new("valid-config");
+    directory.write(".git/keep", "");
+    directory.write(
+        ".chronotary.toml",
+        "[defaults]\ndialect = \"gha\"\ntz = \"America/New_York\"\n[lint]\nfail_on = \"error\"\ndisable = [\"CP028\"]\n[gha]\nghes = \"3.22\"\n",
+    );
+    let defaulted = run_in(directory.path(), &["parse", "0 9 * * *"]);
+    assert_eq!(status(&defaulted), Some(0), "{}", stderr(&defaulted));
+    assert!(stdout(&defaulted).contains("dialect: gha"));
+    let overridden = run_in(
+        directory.path(),
+        &["parse", "0 9 * * *", "--dialect", "vixie"],
+    );
+    assert!(stdout(&overridden).contains("dialect: vixie"));
+    let local = run_in(
+        directory.path(),
+        &["next", "0 9 * * *", "--now", "2026-12-18T18:00:00Z"],
+    );
+    assert_eq!(status(&local), Some(0), "{}", stderr(&local));
+    assert!(stdout(&local).contains("2026-12-19T14:00:00Z"));
+    let disabled = run_in(directory.path(), &["lint", "0 9 1-7 * 1"]);
+    assert_eq!(status(&disabled), Some(0), "{}", stdout(&disabled));
+    assert!(!stdout(&disabled).contains("CP028"));
+    let cli_wins = run_in(
+        directory.path(),
+        &["lint", "0 9 1-7 * 1", "--disable", "CP003"],
+    );
+    assert!(stdout(&cli_wins).contains("CP028"), "{}", stdout(&cli_wins));
+}
+
+/// `[scan] exclude` in the config file skips matching files.
+#[test]
+fn config_scan_exclude_removes_matching_files() {
+    let directory = TempDir::new("scan-config");
+    directory.write(".git/keep", "");
+    directory.write(
+        ".chronotary.toml",
+        "[scan]\nexclude = [\".github/workflows/skip.yml\"]\n",
+    );
+    directory.write(
+        ".github/workflows/skip.yml",
+        "on:\n  schedule:\n    - cron: * * * * *\n",
+    );
+    directory.write(
+        ".github/workflows/keep.yml",
+        "on:\n  schedule:\n    - cron: \"0 9 1-7 * 1\"\n",
+    );
+    let output = run_in(
+        directory.path(),
+        &[
+            "scan",
+            ".",
+            "--now",
+            "2026-12-18T18:00:00Z",
+            "--format",
+            "json",
+        ],
+    );
+    assert_eq!(status(&output), Some(1), "{}", stderr(&output));
+    let text = stdout(&output);
+    assert!(!text.contains("skip.yml"), "{text}");
+    assert!(text.contains("keep.yml"), "{text}");
+}
+
+/// EC-CLI-008: policies JSON has the policies/v1 shape and shipped row ids.
+#[test]
+fn t_16_008_policies_json_has_the_policies_v1_shape() {
+    let output = run(&["policies", "--format", "json"]);
+    assert_eq!(status(&output), Some(0));
+    assert!(output.stderr.is_empty());
+    let document: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("policies JSON must parse");
+    assert_eq!(document["schema"], "chronotary/policies/v1");
+    assert_eq!(document["chronotary"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(document["tzdata"], "2026f");
+    let rows = document["rows"].as_array().expect("rows");
+    let ids: Vec<&str> = rows.iter().filter_map(|row| row["id"].as_str()).collect();
+    assert_eq!(
+        ids,
+        ["utc", "cronie.sys", "cronie.tz", "k8s", "gha-tz", "quartz"]
+    );
+    assert_eq!(rows[1]["gap"], "at-transition");
+    assert_eq!(rows[1]["fold"], "first-fixed-both-wildcard");
+    assert_eq!(rows[1]["gap_wildcard"], "skip");
+    assert_eq!(rows[1]["fold_large"], "both");
+    assert_eq!(rows[1]["citations"][0], "CIT-CRONIE-03");
+}
+
+/// The policies text table names every row and its citations.
+#[test]
+fn policies_text_lists_every_shipped_row() {
+    let output = run(&["policies"]);
+    assert_eq!(status(&output), Some(0));
+    assert!(output.stderr.is_empty());
+    let text = stdout(&output);
+    for id in ["utc", "cronie.sys", "cronie.tz", "k8s", "gha-tz", "quartz"] {
+        assert!(text.contains(id), "missing {id} in {text}");
+    }
+    assert!(text.contains("CIT-CRONIE-03"), "{text}");
+    let cronie = run(&["policies", "--runtime", "cronie"]);
+    let text = stdout(&cronie);
+    assert!(text.contains("cronie.sys"), "{text}");
+    assert!(text.contains("cronie.tz"), "{text}");
+    assert!(!text.contains("quartz"), "{text}");
+}
+
+/// EC-CLI-045: 4,097 bytes on stdin is E002 exit 6; empty stdin is E001 exit 2.
+#[test]
+fn t_16_122_stdin_size_limit_and_empty_input() {
+    let mut over = vec![b' '; 4097];
+    over[0] = b'*';
+    let too_long = run_with_stdin(&["parse", "-"], &over);
+    assert_eq!(status(&too_long), Some(6), "{}", stderr(&too_long));
+    assert!(too_long.stdout.is_empty());
+    assert!(stderr(&too_long).contains("E002"));
+
+    let empty = run_with_stdin(&["parse", "-"], b"");
+    assert_eq!(status(&empty), Some(2), "{}", stderr(&empty));
+    assert!(stderr(&empty).contains("E001"));
+}
+
+/// EC-CLI-046: exactly one trailing line break is stripped from stdin.
+#[test]
+fn t_16_122_stdin_strips_exactly_one_line_break() {
+    let crlf = run_with_stdin(&["parse", "-"], b"0 9 * * 1-5\r\n");
+    assert_eq!(status(&crlf), Some(0), "{}", stderr(&crlf));
+    assert!(stdout(&crlf).contains("canonical:"));
+    let two = run_with_stdin(&["parse", "-"], b"0 9 * * 1-5\n\n");
+    assert_eq!(status(&two), Some(2), "{}", stderr(&two));
+    assert!(stderr(&two).contains("E003"));
+}
+
+/// EC-CLI-047: a terminal on stdin is refused with exit 64 and the hint.
+#[cfg(target_os = "linux")]
+#[test]
+fn t_16_122_terminal_stdin_is_refused_with_exit_64() {
+    let quoted = binary().replace('\'', "'\\''");
+    let command = format!("'{quoted}' parse -");
+    let output = Command::new("script")
+        .args(["-qec", &command, "/dev/null"])
+        .output();
+    let output = match output {
+        Ok(output) => output,
+        Err(error) => {
+            println!("skipped: the pseudo-terminal test needs `script`: {error}");
+            return;
+        }
+    };
+    assert_eq!(
+        status(&output),
+        Some(64),
+        "stdout {:?} stderr {:?}",
+        stdout(&output),
+        stderr(&output)
+    );
+    assert!(stderr(&output).contains("pipe an expression or pass it as an argument"));
+}
+
+/// EC-CLI-047 is a pseudo-terminal test and runs on the Linux CI leg only.
+#[cfg(not(target_os = "linux"))]
+#[test]
+fn t_16_122_terminal_stdin_is_refused_with_exit_64() {
+    println!("skipped: the pseudo-terminal stdin test runs on the Linux CI leg");
 }

@@ -223,6 +223,55 @@ notes arrive at P-045a/P-033+.
   heatmap/timeline. The shipped surfaces refuse loudly (E034/E204); no STRETCH claim
   is made.
 
+## P-042b (lane 32, 2026-12-20; not tagged)
+
+Status: implemented on top of main `42a9c38`; not merged and not pushed. No tag or
+release was created.
+
+### Added
+
+- **Composite Action:** `action.yml` plus `scripts/action-{download,scan,summary}.sh`.
+  Inputs `path`, `version` (default `latest` until the P-045 tag-pin changes it to
+  `v1.0.0`), `fail-on` (default `error`), `upload-sarif`, `category` and `args`. The
+  download step verifies `SHA256SUMS` before extraction and handles Linux, Windows and
+  both macOS assets; the SARIF upload uses `continue-on-error: true` and a `::notice::`,
+  the text report goes to the job summary, and the final step alone decides red/green.
+- **Workflows:** `ci.yml` gains the `action` shell-test job and the `deep` job (release
+  tests with `PROPTEST_CASES=4096`, `selftest --checks 200000`, pending `small_scope`
+  and `audit_minute_sweep` notes); `mutants.yml` runs eight shards with no fixed
+  `--timeout`, `PROPTEST_CASES=32`, `.cargo/mutants.toml` and a summary job.
+- **xtask:** `mutants-summary FILE...` prints caught / (caught + missed + timeout) with
+  timeout and unviable counts.
+- **CLI config:** `.chronotary.toml` search stops at `.git`; strict validation is E301
+  exit 64; `[defaults]`, `[lint]`, `[scan]`, `[gha] ghes` are accepted; CLI flags win and
+  `--no-config` skips the file.
+- **CLI policies:** `chronotary policies [--runtime R]` prints the shipped rows with
+  citations; JSON is `chronotary/policies/v1`.
+- **CLI `--policy`:** row id or `gap=<...>[,fold=<...>]` what-if, wired through
+  `engine::ask` and the occurrence, lint, explain and why paths. The what-if row is
+  local, the note is printed in text mode, and text/JSON evidence names `what-if`.
+- **Bounded stdin:** EXPR `-` reads at most 4,097 bytes via `take(4097)`; 4,097 bytes is
+  E002 exit 6, one trailing `\n` or `\r\n` is stripped, empty is E001 exit 2, and a
+  terminal exits 64 with the hint.
+- **Tests:** T-16-008 (policies JSON), T-16-011 (config), T-16-017 (bad
+  `CHRONOTARY_NOW`), T-16-122 (stdin), T-16-124 (atomic output, unchanged), EC-OCC-013
+  via `--policy gap=shift`, the policy grammar and what-if decision tests, and
+  `scripts/action-test.sh` for T-20-004/005/008/023 and the macOS assets. Measured
+  workspace total: 1015 tests (core 577+76, CLI 28+164, engine 4+10, oracle 22+5,
+  scan 46+27, wasm 17, xtask 39).
+
+### Deferred
+
+- CK-20-3 (`v0.9.0` release) is the human P-043 tag/release step; CK-20-4 needs the
+  `chronotary-trap-demo` repository and visible code-scanning alerts. Neither is claimed
+  green here.
+- `small_scope` (P-033) and `audit_minute_sweep` (P-041) are recorded pending in the
+  deep job and docs; the selftest remains at 20,260 checks.
+- No mutation run was executed, so no mutation score is claimed. `oracles.yml` is not
+  added because the `oracles` xtask command and the Node harness are not on this base.
+- CP025 GHES gating is P2; `[gha] ghes` is parsed and validated but does not change
+  lint output.
+
 ## Links
 
 - [README](README.md) — the current checkpoint and the run commands.

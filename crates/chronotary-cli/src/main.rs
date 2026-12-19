@@ -6,16 +6,19 @@
 mod args;
 mod audit_render;
 mod commands;
+mod config;
 mod demo;
 mod exit;
 mod instant;
 mod render;
 mod selftest;
 
-use std::io::{BufWriter, IsTerminal, Write};
+use std::ffi::OsString;
+use std::io::{BufWriter, IsTerminal, Read, Write};
 use std::process::ExitCode;
 use std::sync::OnceLock;
 
+use chronotary_core::{Diagnostic, Diagnostics, ErrorCode, ExitClass, parse_policy};
 use clap::Parser;
 use clap::error::ErrorKind;
 
@@ -79,7 +82,7 @@ fn main() -> ExitCode {
 }
 
 fn run() -> ExitCode {
-    let cli = match Cli::try_parse() {
+    let mut cli = match Cli::try_parse() {
         Ok(cli) => cli,
         Err(error) => return handle_clap_error(&error),
     };
@@ -107,7 +110,10 @@ fn run() -> ExitCode {
     let stderr = std::io::stderr();
     let mut err = stderr.lock();
 
-    let mut outcome = dispatch(&cli, color, &mut out, &mut err);
+    let mut outcome = match prepare(&mut cli, color, &mut out, &mut err) {
+        Ok(()) => dispatch(&cli, color, &mut out, &mut err),
+        Err(outcome) => outcome,
+    };
     match out.finish() {
         None | Some(render::OutputFailure::BrokenPipe) => {}
         Some(render::OutputFailure::Other(error)) => {
@@ -119,6 +125,169 @@ fn run() -> ExitCode {
         let _ = writeln!(err, "elapsed: {} ms", started.elapsed().as_millis());
     }
     ExitCode::from(exit_code(&outcome))
+}
+
+fn prepare(
+    cli: &mut Cli,
+    color: bool,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> Result<(), Outcome> {
+    let argv: Vec<OsString> = std::env::args_os().skip(1).collect();
+    let loaded = match config::load(cli.common.no_config) {
+        Ok(loaded) => loaded,
+        Err(diagnostics) => {
+            return Err(commands::emit_diagnostics(
+                &diagnostics,
+                cli.common.format,
+                color,
+                out,
+                err,
+            ));
+        }
+    };
+    config::apply(cli, &loaded, &argv);
+    if cli.common.format == Format::Sarif
+        && !matches!(cli.command, Command::Lint(_) | Command::Scan(_))
+    {
+        let _ = writeln!(
+            err,
+            "error: --format sarif is only supported by the lint and scan commands"
+        );
+        return Err(Outcome::of(ExitClass::Usage));
+    }
+    if let Some(text) = cli.common.policy.clone() {
+        match parse_policy(&text) {
+            Ok(selection) => cli.common.policy_selection = Some(selection),
+            Err(diagnostic) => {
+                let _ = writeln!(err, "error: {}", diagnostic.message);
+                return Err(Outcome::of(ExitClass::Usage));
+            }
+        }
+    }
+    materialize_stdin(cli, color, out, err)?;
+    if cli.common.format == Format::Text
+        && prints_policy_note(&cli.command)
+        && let Some(note) = cli
+            .common
+            .policy_selection
+            .as_ref()
+            .and_then(chronotary_core::PolicySelection::note)
+    {
+        let _ = writeln!(err, "{note}");
+    }
+    Ok(())
+}
+
+fn prints_policy_note(command: &Command) -> bool {
+    matches!(
+        command,
+        Command::Eq(_)
+            | Command::Overlap(_)
+            | Command::Subset(_)
+            | Command::Never(_)
+            | Command::Rare(_)
+            | Command::Why(_)
+            | Command::Next(_)
+            | Command::Prev(_)
+            | Command::List(_)
+            | Command::Count(_)
+            | Command::Lint(_)
+    )
+}
+
+fn expression_slots(cli: &mut Cli) -> Vec<&mut String> {
+    match &mut cli.command {
+        Command::Parse(args) => vec![&mut args.expr],
+        Command::Eq(args) => vec![&mut args.left, &mut args.right],
+        Command::Overlap(args) => vec![&mut args.left, &mut args.right],
+        Command::Subset(args) => vec![&mut args.left, &mut args.right],
+        Command::Never(args) => vec![&mut args.expr],
+        Command::Rare(args) => vec![&mut args.expr],
+        Command::Explain(args) => vec![&mut args.schedule.expr],
+        Command::Why(args) => vec![&mut args.schedule.expr],
+        Command::Next(args) | Command::Prev(args) => vec![&mut args.schedule.expr],
+        Command::List(args) => vec![&mut args.schedule.expr],
+        Command::Count(args) => vec![&mut args.schedule.expr],
+        Command::Lint(args) => vec![&mut args.schedule.expr],
+        Command::Translate(args) => vec![&mut args.expr],
+        Command::Selftest(_)
+        | Command::Demo(_)
+        | Command::Version
+        | Command::Policies(_)
+        | Command::Scan(_) => Vec::new(),
+    }
+}
+
+fn stdin_error(
+    cli: &Cli,
+    color: bool,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+    diagnostic: Diagnostic,
+) -> Result<(), Outcome> {
+    Err(commands::emit_diagnostics(
+        &Diagnostics::one(diagnostic),
+        cli.common.format,
+        color,
+        out,
+        err,
+    ))
+}
+
+fn materialize_stdin(
+    cli: &mut Cli,
+    color: bool,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> Result<(), Outcome> {
+    let slots = expression_slots(cli);
+    let wanted = slots.iter().any(|slot| slot.as_str() == "-");
+    drop(slots);
+    if !wanted {
+        return Ok(());
+    }
+    if std::io::stdin().is_terminal() {
+        let _ = writeln!(err, "error: expression `-` needs stdin");
+        let _ = writeln!(err, "hint: pipe an expression or pass it as an argument");
+        return Err(Outcome::of(ExitClass::Usage));
+    }
+    let mut buffer = Vec::new();
+    if let Err(error) = std::io::stdin().lock().take(4097).read_to_end(&mut buffer) {
+        let mut diagnostic = Diagnostic::new(ErrorCode::InputTooLong);
+        diagnostic.message = format!(
+            "could not read stdin: {}",
+            chronotary_core::escape_for_display(&error.to_string())
+        );
+        return stdin_error(cli, color, out, err, diagnostic);
+    }
+    if buffer.len() > 4096 {
+        let diagnostic = Diagnostic::new(ErrorCode::InputTooLong)
+            .arg("len", buffer.len().to_string())
+            .arg("limit", "4096");
+        return stdin_error(cli, color, out, err, diagnostic);
+    }
+    if buffer.ends_with(b"\r\n") {
+        buffer.truncate(buffer.len().saturating_sub(2));
+    } else if buffer.ends_with(b"\n") {
+        buffer.truncate(buffer.len().saturating_sub(1));
+    }
+    if buffer.is_empty() {
+        let mut diagnostic = Diagnostic::new(ErrorCode::EmptyInput);
+        diagnostic.message = "input is empty".to_string();
+        return stdin_error(cli, color, out, err, diagnostic);
+    }
+    let Ok(text) = String::from_utf8(buffer) else {
+        let mut diagnostic = Diagnostic::new(ErrorCode::NonAscii);
+        diagnostic.message = "input is not valid UTF-8".to_string();
+        return stdin_error(cli, color, out, err, diagnostic);
+    };
+    for slot in expression_slots(cli) {
+        if slot.as_str() == "-" {
+            slot.clone_from(&text);
+        }
+    }
+    Ok(())
 }
 
 fn dispatch(cli: &Cli, color: bool, out: &mut dyn Write, err: &mut dyn Write) -> Outcome {
@@ -149,6 +318,7 @@ fn dispatch(cli: &Cli, color: bool, out: &mut dyn Write, err: &mut dyn Write) ->
         Command::List(list) => commands::list::run(list, &cli.common, color, out, err),
         Command::Count(count) => commands::count::run(count, &cli.common, color, out, err),
         Command::Version => commands::version::run(cli.common.format, out),
+        Command::Policies(policies) => commands::policies::run(policies, &cli.common, out),
         Command::Lint(lint) => commands::lint::run(lint, &cli.common, color, out, err),
         Command::Scan(scan) => commands::scan::run(scan, &cli.common, color, out, err),
         Command::Demo(demo) => demo::run(demo, &cli.common, color, out, err),

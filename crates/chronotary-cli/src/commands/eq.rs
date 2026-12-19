@@ -32,10 +32,17 @@ pub(crate) fn run(
         }
     };
     match common.format {
-        Format::Json | Format::Sarif => write_json(&outcome, out),
+        Format::Json | Format::Sarif => write_json(&outcome, common, out),
         Format::Text => {
             write_warnings(&outcome.warnings, color, err);
-            write_text(&outcome, common.no_certify, args.certify_trace, out, err);
+            write_text(
+                &outcome,
+                common,
+                common.no_certify,
+                args.certify_trace,
+                out,
+                err,
+            );
         }
     }
     decided_outcome(&outcome.evidence, outcome.result)
@@ -56,12 +63,14 @@ fn prepare(
         args.left_dialect.unwrap_or(args.dialect),
         args.left_runtime.or(args.runtime),
         args.left_tz.as_deref().or(args.tz.as_deref()),
+        common.policy.as_deref(),
     );
     let right = side_request(
         &args.right,
         args.right_dialect.unwrap_or(args.dialect),
         args.right_runtime.or(args.runtime),
         args.right_tz.as_deref().or(args.tz.as_deref()),
+        common.policy.as_deref(),
     );
     Ok((
         PairQuestion {
@@ -76,10 +85,11 @@ fn prepare(
     ))
 }
 
-fn write_json(outcome: &DecideOut, out: &mut dyn Write) {
+fn write_json(outcome: &DecideOut, common: &CommonOpts, out: &mut dyn Write) {
     match outcome.document(env!("CARGO_PKG_VERSION")) {
         Ok(document) => {
             if let Ok(text) = serde_json::to_string(&document) {
+                let text = crate::commands::policy_json(common, &outcome.evidence, text);
                 let _ = writeln!(out, "{text}");
             }
         }
@@ -91,6 +101,7 @@ fn write_json(outcome: &DecideOut, out: &mut dyn Write) {
 
 fn write_text(
     outcome: &DecideOut,
+    common: &CommonOpts,
     no_certify: bool,
     certify_trace: bool,
     out: &mut dyn Write,
@@ -104,7 +115,11 @@ fn write_text(
         "NOT EQUAL"
     };
     let _ = writeln!(out, "{verdict_word}");
-    let _ = writeln!(out, "evidence: {}", outcome.evidence.text());
+    let _ = writeln!(
+        out,
+        "evidence: {}",
+        crate::commands::policy_evidence(common, &outcome.evidence.text())
+    );
     if let Some(witness) = &outcome.witness {
         write_witness(witness, &outcome.left.zone, out);
         match witness.certified_by {

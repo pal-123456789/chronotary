@@ -538,7 +538,9 @@ def main(argv: list[str]) -> int:
     for record in manifests:
         output.append(json.dumps(record, ensure_ascii=True, separators=(",", ":")))
     output.extend(answers)
-    sys.stdout.write("\n".join(output) + "\n")
+    # Write bytes so Windows text mode cannot turn the answer file's LF into CRLF.
+    sys.stdout.buffer.write(("\n".join(output) + "\n").encode("ascii"))
+    sys.stdout.buffer.flush()
     if options.stats:
         sys.stderr.write(
             f"oracle harness: {len(queries)} queries, {len(answers)} answer lines, "

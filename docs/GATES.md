@@ -102,11 +102,13 @@ and the actual output is recorded here. A cut row removes its items from the gat
   (croniter) and 1-3 min (cronsim) for the full corpus; the measured full run below is
   far inside ±3× of those estimates.
 - **Full answer generation:** all 13,312 queries. cronsim:
-  `13312 queries -> 13312 answers in 4502 ms`; croniter:
-  `13312 queries -> 26624 answers in 20339 ms` (two profiles). Committed under
-  `fixtures/oracle/answers/cronsim-2.9.jsonl` (3,925,191 B) and
-  `fixtures/oracle/answers/croniter-7.0.0.jsonl` (9,155,146 B), both with manifest first
-  lines. `fixtures/oracle/manifest.json` aggregates them; the combined query digest is
+  `13312 queries -> 13312 answers in 4147 ms`; croniter:
+  `13312 queries -> 26624 answers in 21815 ms` (two profiles). Committed under
+  `fixtures/oracle/answers/cronsim-2.9.jsonl` (3,911,878 B) and
+  `fixtures/oracle/answers/croniter-7.0.0.jsonl` (9,128,521 B), both with manifest first
+  lines. The harness writes answer JSONL as LF bytes so a Windows checkout does not
+  change the file hash. `fixtures/oracle/manifest.json` aggregates them; the combined
+  query digest is
   `f2c62737cb43becafccef290dfed50cb85f8fa8854145661463511b1d3ae9984`.
 - **Tests/lint:** `cargo test --workspace --locked` green (all legs), `cargo clippy
   --workspace --all-targets --locked -- -D warnings` green, `cargo fmt --all --check`

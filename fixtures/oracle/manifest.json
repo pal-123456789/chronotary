@@ -48,7 +48,7 @@
       "runtime": "CPython 3.14.6",
       "oracle_tzdata": "2026f",
       "script": "oracles/python/run.py",
-      "script_sha256": "9bef10f3e7d98201d0cfcf81c6221666e7f629e17bec3040ac87c38e69ac9c1a",
+      "script_sha256": "eedbb01bc6630d9df9c54d2bd454ebcf1847e49ae0f5c84abb3efbe898b7fd48",
       "requirements_sha256": "27f72fa614887f06e66fc5340f0f8e1f6d80b4c749d1a191030cd1d4ccb7669e",
       "queries_sha256": "f2c62737cb43becafccef290dfed50cb85f8fa8854145661463511b1d3ae9984",
       "sets": [
@@ -62,11 +62,11 @@
       "profiles": [
         "cronsim"
       ],
-      "generated_utc": "2026-12-19T07:04:23Z",
-      "elapsed_ms": 4502,
+      "generated_utc": "2026-12-19T07:10:21Z",
+      "elapsed_ms": 4147,
       "answer_file": "fixtures/oracle/answers/cronsim-2.9.jsonl",
       "answer_lines": 13312,
-      "answers_sha256": "ed7b424ee8547181f2227d3d2a50e472c3a9b58a648ab9a31ea776eab81f2f37"
+      "answers_sha256": "7d4baa5fc30cb497da38fe34ad7c3eb84ae85ebeddf61b903ac776a2361bcd41"
     },
     {
       "kind": "manifest",
@@ -75,7 +75,7 @@
       "runtime": "CPython 3.14.6",
       "oracle_tzdata": "2026f",
       "script": "oracles/python/run.py",
-      "script_sha256": "9bef10f3e7d98201d0cfcf81c6221666e7f629e17bec3040ac87c38e69ac9c1a",
+      "script_sha256": "eedbb01bc6630d9df9c54d2bd454ebcf1847e49ae0f5c84abb3efbe898b7fd48",
       "requirements_sha256": "27f72fa614887f06e66fc5340f0f8e1f6d80b4c749d1a191030cd1d4ccb7669e",
       "queries_sha256": "f2c62737cb43becafccef290dfed50cb85f8fa8854145661463511b1d3ae9984",
       "sets": [
@@ -90,11 +90,11 @@
         "croniter:day_or=1,cron_bug=1",
         "croniter:day_or=1,cron_bug=0"
       ],
-      "generated_utc": "2026-12-19T07:04:52Z",
-      "elapsed_ms": 20339,
+      "generated_utc": "2026-12-19T07:10:44Z",
+      "elapsed_ms": 21815,
       "answer_file": "fixtures/oracle/answers/croniter-7.0.0.jsonl",
       "answer_lines": 26624,
-      "answers_sha256": "79f9b39d1b90ff2aed28d0cb3cbae494b4a4a63ada96963f6227e3116eafeb7c"
+      "answers_sha256": "bcac8088affe7d990e9a0f28e78a747eacefbfbc6d606d34025c3eacd78dfb5a"
     }
   ]
 }

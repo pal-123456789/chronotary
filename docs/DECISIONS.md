@@ -334,7 +334,8 @@ repository README measures its own via docs-check, R-6).
   is recorded in `docs/DIVERGENCES.md`.
 - CK-17-1 (1,000 vixie queries through both Python oracles): cronsim 505 ms for 1,000
   answers, croniter 2,071 ms for 2,000 answers, 2,576 ms total, exit 0. The full run took
-  cronsim 4,502 ms (13,312 answers) and croniter 20,339 ms (26,624 answers); the
-  committed answer files are about 13.1 MB, within the 30 MB budget. The harness
-  self-test prints `oracle self-test: OK (12 checks)`.
+  cronsim 4,147 ms (13,312 answers) and croniter 21,815 ms (26,624 answers); the
+  committed answer files are about 13.0 MB, within the 30 MB budget. The harness
+  self-test prints `oracle self-test: OK (12 checks)`. Answer JSONL is written as LF
+  bytes, not through Windows text mode, so the committed file hashes are stable.
 

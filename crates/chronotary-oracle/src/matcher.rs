@@ -22,6 +22,26 @@ pub fn day_matches(s: &OracleSchedule, y: i64, m: u8, d: u8) -> bool {
     let len = days_in_month(y, m);
     let first_weekday = weekday(unix_day(y, m, 1));
     let date_weekday = weekday(unix_day(y, m, d));
+    day_matches_context(s, y, m, d, len, first_weekday, date_weekday)
+}
+
+/// Returns true when the day rule matches with the month context already known.
+///
+/// `len`, `first_weekday` and `date_weekday` are the values `day_matches`
+/// computes; passing them lets the cycle walk step by day without walking the
+/// civil date again for every day.
+pub fn day_matches_context(
+    s: &OracleSchedule,
+    y: i64,
+    m: u8,
+    d: u8,
+    len: u8,
+    first_weekday: u8,
+    date_weekday: u8,
+) -> bool {
+    if !s.months.contains(&m) {
+        return false;
+    }
     let month_day_hit = s
         .dom
         .iter()

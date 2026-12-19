@@ -9,6 +9,7 @@
 #![warn(missing_docs)]
 
 pub mod adapter;
+pub mod audit;
 pub mod civil;
 pub mod explain;
 pub mod matcher;
@@ -18,6 +19,7 @@ pub mod step;
 pub mod text;
 pub mod zone;
 
+pub use audit::{AuditRelation, cycle_days, relate, time_set};
 pub use explain::explain_at;
 pub use model::{OCombine, ODom, ODow, OZone, OracleError, OracleSchedule};
 pub use rows::{FoldPolicy, GapPolicy, PolicyRow, ROWS};

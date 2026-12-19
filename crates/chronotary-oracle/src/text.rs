@@ -435,7 +435,15 @@ fn parse_standard(dialect: ODialect, fields: &[&str]) -> Result<OracleSchedule, 
     let (week_rules, week_numbers, week_starred) = parse_dow_side(dialect, week_field)?;
     let day_complete = is_full_dom(&day_numbers);
     let week_complete = is_full_dow(&week_numbers);
-    let combine = if !(day_starred || week_starred) {
+    let combine = if dialect == ODialect::Gha {
+        // DIV-GHA-01: GitHub Actions uses the POSIX "first character is `*`"
+        // reading for the day combine; a `*/n` field is starred on that reading.
+        if day_field.starts_with('*') || week_field.starts_with('*') {
+            OCombine::And
+        } else {
+            OCombine::Or
+        }
+    } else if !(day_starred || week_starred) {
         OCombine::Or
     } else if day_complete && week_complete {
         OCombine::DomOnly

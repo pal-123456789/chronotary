@@ -297,6 +297,9 @@ impl<'a, 'r> Engine<'a, 'r> {
             minutes: calendar.minutes,
             seconds: calendar.seconds,
         };
+        if times.count_per_day() == 0 || days.is_empty() {
+            return Ok(Err(NoNextReason::EmptySet));
+        }
         if let Some(offset) = utc::fixed_offset(self.ctx.zone()) {
             return match utc::next(days, &times, offset, after) {
                 Ok(instant) => Ok(Ok(occurrence_at(instant, self.ctx, None)?)),
@@ -326,6 +329,9 @@ impl<'a, 'r> Engine<'a, 'r> {
             minutes: calendar.minutes,
             seconds: calendar.seconds,
         };
+        if times.count_per_day() == 0 || days.is_empty() {
+            return Ok(Err(NoNextReason::EmptySet));
+        }
         if let Some(offset) = utc::fixed_offset(self.ctx.zone()) {
             return match utc::prev(days, &times, offset, before) {
                 Ok(instant) => Ok(Ok(occurrence_at(instant, self.ctx, None)?)),

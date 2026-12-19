@@ -7,19 +7,21 @@ are in `main` and `docs/GATES.md`; "active" means an agent is working in a lane 
 "queued" means the committed order has not reached it yet; "human" means the plan makes
 it a human action.
 
-**Audit snapshot:** 2026-12-19 17:36 IST; `main` at `a3c54b4`; CI run `50484047789` on
-`2a572ff` was green on all legs; the `a3c54b4` run is in progress. No gate is silently
-skipped. Merged rows: P-000, P-001, P-002, P-003, P-003B, P-004, P-004B, P-005/G-02,
-P-006, P-007, P-008/G-03, P-009, P-010, P-011, P-012, P-013, P-014, P-015, P-016 core,
-P-016S, P-016T (text/cross-parse and the engine/CLI remainder), P-017, P-018, P-019R,
-P-031 and P-034. P-034 merged at `3b754f8` (34 xtask tests, `docs-check --verify` OK,
-`check-history` OK, dogfood green). Q-2 b/c/d/e merged at `b0360f2`/`a3c54b4`: the
-fixture evidence/derivation/area/evidence-profile checks, the oracle dead-ruling,
+**Audit snapshot:** 2026-12-19 17:51 IST; `main` at `281fbc5`; CI run `50486430872`
+is green on all legs. No gate is silently skipped. Merged rows: P-000, P-001, P-002,
+P-003, P-003B, P-004, P-004B, P-005/G-02, P-006, P-007, P-008/G-03, P-009, P-010,
+P-011, P-012, P-013, P-014, P-015, P-016 core, P-016S, P-016T (text/cross-parse and the
+engine/CLI remainder), P-017, P-018, P-019R, P-031 and P-034. P-034 merged at `3b754f8`
+(34 xtask tests, `docs-check --verify` OK, `check-history` OK, dogfood green). Q-2
+b/c/d/e merged at `b0360f2` with follow-ups `70c7f65`/`0740400`: the fixture
+evidence/derivation/area/evidence-profile checks, the oracle dead-ruling,
 double-excuse and link checks, anti-law rows EC-DEC-029..031, and docs/SOUNDNESS.md;
-core 432+71 and CLI 27+68 tests; the docs-check markers were refreshed (15 markers;
-evidence_profile hand=158, spec=12, foreign=8, oracle=0, iana=0, property=0). P-019 is
-active in lane 20 (restarted from the P-018 tree; the earlier agents failed before
-writing); P-016T's wasm wiring and P-018's CK-17-3 remain recorded follow-ups.
+core 432+71 and CLI 27+68 tests; the docs-check markers are refreshed (15 markers;
+evidence_profile hand=158, spec=12, foreign=8, oracle=0, iana=0, property=0). `281fbc5`
+adds the O(1) alias-count precheck that keeps the EC-SCAN-005 alias-bomb test fast and
+stable, and the Q-2 follow-ups fix the stable-clippy lints. P-019 is active in lane 20
+with zoned-decider work in progress; P-016T's wasm wiring and P-018's CK-17-3 remain
+recorded follow-ups.
 
 ## Phase A and Q-1
 

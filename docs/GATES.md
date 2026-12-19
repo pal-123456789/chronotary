@@ -1,4 +1,4 @@
-# Gates
+﻿# Gates
 
 Every gate is a deadline, not a start time. Commands are run by the human or the agent
 and the actual output is recorded here. A cut row removes its items from the gate list
@@ -196,3 +196,25 @@ and the actual output is recorded here. A cut row removes its items from the gat
 - **Workspace:** after the P-011/P-012/P-013/P-014/P-016T merges, `cargo test
   --workspace --locked` is green: core 303, oracle 22 + 5, engine 2 + 5, CLI 20 + 20,
   xtask 4; `fixtures/edge/parse.toml` has 95 rows and `quartz.toml` 61 rows.
+## P-016 - core TZ/DST and policy rows (CK-08)
+
+- **CK-08-1/2/3:** deferred per A-52 R-2 to the prompt where `next` exists. At P-016 the CLI
+  has only `parse` and `version`; all three commands exit 64 with `error: unrecognized
+  subcommand 'next'`. The core behaviour they exercise is covered by T-08-021/022 (cronie
+  wildcard vs fixed fold) and T-08-030 (gha-tz runtime-dependent fold).
+- **Local:** `cargo test -p chronotary-core tz --locked` - 53 passed, 0 failed;
+  `cargo test -p chronotary-core --locked` - 231 passed, 0 failed; clippy, `fmt --all
+  --check` and `cargo doc` with `-D warnings` are green.
+- **Tests:** T-08-001..050, 053..057, 060, 069 and 070 are present; T-08-051/052
+  (truth table and generated docs) and T-08-058/059/061..068/071..074 belong to later
+  prompts (P-017/P-018/P-019/P-020). `missing_tests.py 08` reports 43 of 59.
+- **Hook blocker:** `dialect_gha.rs` and `dialect_k8s.rs` (P-013) are not in this tree, so
+  the MOD-04 `gha-tz`/`k8s` parser hook could not be wired. The rows themselves are in
+  `policy_table()`.
+- **Policy table:** `policy_table()` has exactly the six shipped rows; `debian.sys`,
+  `vixie4.sys`, `eb-scheduler`, `spring` and `systemd` are not compiled in.
+- **Docs hook:** `ROWS` and `policy_table()` are the source for `docs/DST_POLICY.md`;
+  `xtask docs-check` (MOD-21) does not exist yet, so that generated file is not committed.
+- **Smells:** files over 400 lines increased by `tz/policy.rs` (402), `tz/resolve.rs` (754)
+  and `tz/zone.rs` (741) because their unit tests live next to the code; there are no new
+  unlisted `.rs` files.

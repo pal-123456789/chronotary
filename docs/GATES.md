@@ -80,8 +80,8 @@ and the actual output is recorded here. A cut row removes its items from the gat
 
 ## P-012 — gen-queries and the Python harness (CK-17-1)
 
-- **When:** 2026-12-19 07:08 UTC, H+13:08; commits `ff056b1` (S1) and the S2 commit
-  recorded below.
+- **When:** 2026-12-19 07:08 UTC, H+13:08; commits `ff056b1` (S1), `e617817` (S2) and
+  `7819f25` (S2 LF answer-file fix).
 - **S1 generator:** `cargo run --locked -p xtask -- gen-queries --seed 20261218` exits 0
   and prints `xtask gen-queries: OK (13312 queries, seed 20261218)`: vixie 3,000,
   k8s 2,000, quartz 2,500, dst 4,112, accept 1,500, rare 200. A second run with the same

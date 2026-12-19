@@ -289,3 +289,52 @@ repository README measures its own via docs-check, R-6).
   Smallest plan fix: change W5's `year_off: 26` to `27`.
 - CK-07-2 and CK-07-3 are deferred per A-52 R-2 (recorded in docs/GATES.md): `rare` is not
   built yet, and `cargo bench` has no gate before OD-08.
+
+### P-012 — oracle query generation and Python harness (MOD-17 §13 S1-S2)
+
+- Query records follow MOD-00 §8.3 and add the provenance keys `evidence`, `derivation`
+  and (optional) `cites`, in the NN-17 spirit. `tags` and `probes` remain as specified.
+  The harness and the future comparator ignore unknown keys. All generated rows carry
+  `evidence = "spec"` and `cites = ["R-06"]`; their `derivation` says which SplitMix64
+  stream row or which EC/DIV reason produced the query, never an expected answer.
+- `qid` is `Q-<set>-<6 digits>`. At seed `20261218` the generator prints 3,000 vixie,
+  2,000 k8s, 2,500 quartz, 4,112 dst, 1,500 accept and 200 rare rows (13,312 total);
+  witness rows are included in those totals. The dst set is 4,104 grid rows plus 4 EC
+  extras and 4 witnesses. MOD-17 §18.2 estimated 4,056 because it assumed one
+  `Pacific/Apia` transition in 2011; tzdata 2026f has three (two DST changes and the
+  skipped day), so the grid is 168 × 24 + 3 × 24 = 4,104. This is recorded in
+  `docs/DIVERGENCES.md`; the comparator asserts the manifest count, not the plan number.
+- The quartz set includes `EC-QZ-079` at the request of the P-014 work:
+  `0 0 9 15W,LW * ?` from `2027-01-01T00:00:00Z`, `next` 24, tagged `ec:EC-QZ-079`
+  (qid `Q-quartz-000004`). Its derivation records the Quartz 2.5.2 measurement (23
+  firings in 2027, no 2027-05-31; the 24th is in 2028). Its foreign answer arrives with
+  the Java harness step; it is not copied from Chronotary.
+- The Python harness writes one answer file per binding oracle id under
+  `fixtures/oracle/answers/<oracle>.jsonl`. croniter's two profiles share one file and
+  are distinguished by the additive `profile` key
+  (`croniter:day_or=1,cron_bug=1`, `croniter:day_or=1,cron_bug=0`); cronsim uses
+  `profile = "cronsim"`. MOD-00 §8.3 does not list `profile`; adding it was the
+  smallest way to keep one file per oracle id while preserving both croniter profiles.
+- Each answer file starts with a `kind = "manifest"` line (oracle, version, runtime,
+  `oracle_tzdata`, script/requirements/query SHA-256, sets, profiles, `generated_utc`,
+  `elapsed_ms`). `fixtures/oracle/manifest.json` is an object with schema
+  `chronotary/oracle-manifest/v1`: the six query files with row counts and SHA-256, the
+  combined `queries_sha256`, and an `oracles` array that augments each manifest line with
+  `answer_file`, `answer_lines` and `answers_sha256`. The combined query digest is taken
+  over the six files concatenated in alphabetical set order
+  (`accept,dst,k8s,quartz,rare,vixie`); the current value is
+  `f2c62737cb43becafccef290dfed50cb85f8fa8854145661463511b1d3ae9984`.
+- Probed with the pinned environment (CPython 3.14.6): cronsim 2.9, croniter 7.0.0,
+  python-dateutil 4.0.0 and tzdata 2026.6 (`IANA_VERSION` 2026f). Both oracles' `next` and
+  `prev` are exclusive at a matching anchor (U-03 closed). croniter `match` uses 60 s
+  precision for five fields and 1 s for six/seven fields; six/seven fields are read
+  seconds-first. On the 2027-11-07 New York fold, cronsim repeats `0 * * * *` and runs
+  `0 0-23 * * *` once; croniter 7.0.0 repeats both (its fixed-job definition does not
+  suppress the repeated hour). croniter is a cross-check, not a DST authority; the probe
+  is recorded in `docs/DIVERGENCES.md`.
+- CK-17-1 (1,000 vixie queries through both Python oracles): cronsim 505 ms for 1,000
+  answers, croniter 2,071 ms for 2,000 answers, 2,576 ms total, exit 0. The full run took
+  cronsim 4,502 ms (13,312 answers) and croniter 20,339 ms (26,624 answers); the
+  committed answer files are about 13.1 MB, within the 30 MB budget. The harness
+  self-test prints `oracle self-test: OK (12 checks)`.
+

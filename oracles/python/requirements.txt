@@ -1,0 +1,17 @@
+# Python oracle dependencies for the MOD-17 Python harness.
+# Versions and hashes are copied from research/R-06 §2.1 (registry lookups on 5 Dec 2026).
+# Install with --require-hashes and -I, from the D: drive only:
+#   D:\co26\venvs\oracles\Scripts\python.exe -m pip install ^
+#       --cache-dir D:\co26\cache\pip --require-hashes -r oracles\python\requirements.txt
+# Licences: cronsim BSD-3-Clause; croniter MIT; python-dateutil Apache-2.0/BSD; tzdata Apache-2.0.
+# The packages are environment tooling, never committed into the repository.
+
+cronsim==2.9 \
+    --hash=sha256:fcee664c9a206ac06913d8fc4b41b5fc1bd9c38b8242b0d5cb14d21f142b8bda
+croniter==7.0.0 \
+    --hash=sha256:92090bce3cef195a037a46b78430c4cdd6250e90671d9d7dcd9e486147daaca4 \
+    --hash=sha256:a0b2568303c774f6a4ea2d4ce2e72b1ee911029c7070d64a1befe05cdb107f5a
+python-dateutil==4.0.0 \
+    --hash=sha256:a5e246f79eb80475e691bf93862cead98decd8a498cf53ba0516fcdc0f50dc1c
+tzdata==2026.6 \
+    --hash=sha256:0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec

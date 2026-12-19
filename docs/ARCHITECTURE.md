@@ -81,6 +81,30 @@ EC-POSIX-001..005). Every row carries `evidence` and a checkable `derivation`.
   three Pacific/Apia transitions in 2011 (the plan's §18.2 estimate assumed one), plus
   four EC extras and four witness rows.
 
+## P-012 S2 file map additions
+
+- `oracles/python/run.py` — the Python harness for cronsim 2.9 and croniter 7.0.0. It
+  reads query JSONL from stdin or file arguments, emits a manifest line per oracle and
+  answer JSONL to stdout, refuses a wrong package version, and has a `--self-test` with
+  12 pinned behaviour checks. It never writes files or calls the network.
+- `oracles/python/requirements.txt` — hash-pinned Python packages and licence notes
+  (cronsim BSD-3-Clause, croniter MIT, python-dateutil Apache-2.0/BSD, tzdata
+  Apache-2.0). The packages themselves are never committed.
+- `oracles/README.md` — the install, provenance, licence, profile and regeneration notes
+  for the harnesses; it also records the canonical query-file order used for
+  `queries_sha256`.
+- `fixtures/oracle/answers/cronsim-2.9.jsonl` — 13,312 cronsim answers (one per query).
+- `fixtures/oracle/answers/croniter-7.0.0.jsonl` — 26,624 croniter answers (two profiles
+  per query).
+- `fixtures/oracle/manifest.json` — the aggregated answer-file manifest: the six query
+  files with row counts and SHA-256, the combined `queries_sha256`, and for each oracle
+  its manifest line plus `answer_file`, `answer_lines` and `answers_sha256`.
+
+Each answer record is the MOD-00 §8.3 shape with one added `profile` key. A single
+answer file per binding oracle id keeps the tree at `answers/<oracle>.jsonl`; the
+croniter profiles are distinguished by that key. The first line of every answer file is
+a `kind = "manifest"` record carrying the script, requirements and query digests.
+
 ## Explain every part (R7)
 
 This section grows with each merged module. For every module, the human can explain:

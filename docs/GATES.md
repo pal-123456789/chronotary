@@ -77,3 +77,45 @@ and the actual output is recorded here. A cut row removes its items from the gat
   `cargo clippy --workspace --all-targets --locked -- -D warnings`,
   `cargo fmt --all --check` and `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
   --locked` are green.
+
+## P-012 — gen-queries and the Python harness (CK-17-1)
+
+- **When:** 2026-12-19 07:08 UTC, H+13:08; commits `ff056b1` (S1) and the S2 commit
+  recorded below.
+- **S1 generator:** `cargo run --locked -p xtask -- gen-queries --seed 20261218` exits 0
+  and prints `xtask gen-queries: OK (13312 queries, seed 20261218)`: vixie 3,000,
+  k8s 2,000, quartz 2,500, dst 4,112, accept 1,500, rare 200. A second run with the same
+  seed leaves `fixtures/oracle/queries/` unchanged (`git diff --quiet` exit 0), which is
+  the EC-ORX-021 / T-17-029 determinism evidence.
+- **Python environment:** `D:\co26\venvs\oracles\Scripts\python.exe` is CPython 3.14.6
+  with cronsim 2.9, croniter 7.0.0, python-dateutil 4.0.0 and tzdata 2026.6
+  (`IANA_VERSION` 2026f). `python -I oracles\python\run.py --self-test` prints
+  `oracle self-test: OK (12 checks)` and exits 0.
+- **CK-17-1 smoke:** 1,000 vixie queries through both Python oracles,
+  `python -I oracles\python\run.py --stats --limit 1000 fixtures\oracle\queries\vixie.jsonl`:
+  ```
+  cronsim-2.9: 1000 queries -> 1000 answers in 505 ms
+  croniter-7.0.0: 1000 queries -> 2000 answers in 2071 ms
+  oracle harness: 1000 queries, 3000 answer lines, 2576 ms total
+  ```
+  Exit 0, 3,002 lines including the two manifests. R-06 §2.11 estimates are 1-4 min
+  (croniter) and 1-3 min (cronsim) for the full corpus; the measured full run below is
+  far inside ±3× of those estimates.
+- **Full answer generation:** all 13,312 queries. cronsim:
+  `13312 queries -> 13312 answers in 4502 ms`; croniter:
+  `13312 queries -> 26624 answers in 20339 ms` (two profiles). Committed under
+  `fixtures/oracle/answers/cronsim-2.9.jsonl` (3,925,191 B) and
+  `fixtures/oracle/answers/croniter-7.0.0.jsonl` (9,155,146 B), both with manifest first
+  lines. `fixtures/oracle/manifest.json` aggregates them; the combined query digest is
+  `f2c62737cb43becafccef290dfed50cb85f8fa8854145661463511b1d3ae9984`.
+- **Tests/lint:** `cargo test --workspace --locked` green (all legs), `cargo clippy
+  --workspace --all-targets --locked -- -D warnings` green, `cargo fmt --all --check`
+  green. `cargo run -q -p xtask --locked -- smells` exits 0 and reports 9 files over
+  400 lines (including `xtask/src/gen_queries.rs`), and 3 unlisted `.rs` files: the
+  existing R-5 helper `crates/chronotary-cli/tests/it/edge_driver.rs` plus the R-5
+  extras `xtask/src/rng.rs` and `xtask/src/zones.rs`, both named in MOD-17 §10/§18.1 and
+  in `docs/ARCHITECTURE.md`.
+- **Plan finding:** the dst grid is 4,104 rows, not 4,056, because tzdata 2026f has three
+  `Pacific/Apia` transitions in 2011, not one. See `docs/DIVERGENCES.md` and
+  `docs/DECISIONS.md`.
+

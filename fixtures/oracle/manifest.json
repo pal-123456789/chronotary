@@ -1,0 +1,100 @@
+{
+  "schema": "chronotary/oracle-manifest/v1",
+  "seed": 20261218,
+  "queries_sha256": "f2c62737cb43becafccef290dfed50cb85f8fa8854145661463511b1d3ae9984",
+  "queries": [
+    {
+      "set": "accept",
+      "file": "fixtures/oracle/queries/accept.jsonl",
+      "rows": 1500,
+      "sha256": "2c46126df0e3e442125e2c3e4f127688dee66c782ffa5fa2061a19ede6a9c665"
+    },
+    {
+      "set": "dst",
+      "file": "fixtures/oracle/queries/dst.jsonl",
+      "rows": 4112,
+      "sha256": "56aad9fd47be2bfc3b101a11f9352dc484af107b8ea72fa5b52a0ae85156293d"
+    },
+    {
+      "set": "k8s",
+      "file": "fixtures/oracle/queries/k8s.jsonl",
+      "rows": 2000,
+      "sha256": "1f173ab9892b443866c08525fbbaf25b1a3b6494ac1d9a8bc01001a48e85d780"
+    },
+    {
+      "set": "quartz",
+      "file": "fixtures/oracle/queries/quartz.jsonl",
+      "rows": 2500,
+      "sha256": "f0fd163efaf3ac8fcd6fb55a9a57c8f58021456b0d5cb9bbd8e039102d2dc92e"
+    },
+    {
+      "set": "rare",
+      "file": "fixtures/oracle/queries/rare.jsonl",
+      "rows": 200,
+      "sha256": "929317328b746eb62db0f36eaecdfa28d6d5f15d04d93c670a224aeadb4f297c"
+    },
+    {
+      "set": "vixie",
+      "file": "fixtures/oracle/queries/vixie.jsonl",
+      "rows": 3000,
+      "sha256": "630778673b022540143e63a28990acfa0fb027a4cd53c6da2916c39cf5bb0ef7"
+    }
+  ],
+  "oracles": [
+    {
+      "kind": "manifest",
+      "oracle": "cronsim-2.9",
+      "version": "2.9",
+      "runtime": "CPython 3.14.6",
+      "oracle_tzdata": "2026f",
+      "script": "oracles/python/run.py",
+      "script_sha256": "9bef10f3e7d98201d0cfcf81c6221666e7f629e17bec3040ac87c38e69ac9c1a",
+      "requirements_sha256": "27f72fa614887f06e66fc5340f0f8e1f6d80b4c749d1a191030cd1d4ccb7669e",
+      "queries_sha256": "f2c62737cb43becafccef290dfed50cb85f8fa8854145661463511b1d3ae9984",
+      "sets": [
+        "accept",
+        "dst",
+        "k8s",
+        "quartz",
+        "rare",
+        "vixie"
+      ],
+      "profiles": [
+        "cronsim"
+      ],
+      "generated_utc": "2026-12-19T07:04:23Z",
+      "elapsed_ms": 4502,
+      "answer_file": "fixtures/oracle/answers/cronsim-2.9.jsonl",
+      "answer_lines": 13312,
+      "answers_sha256": "ed7b424ee8547181f2227d3d2a50e472c3a9b58a648ab9a31ea776eab81f2f37"
+    },
+    {
+      "kind": "manifest",
+      "oracle": "croniter-7.0.0",
+      "version": "7.0.0",
+      "runtime": "CPython 3.14.6",
+      "oracle_tzdata": "2026f",
+      "script": "oracles/python/run.py",
+      "script_sha256": "9bef10f3e7d98201d0cfcf81c6221666e7f629e17bec3040ac87c38e69ac9c1a",
+      "requirements_sha256": "27f72fa614887f06e66fc5340f0f8e1f6d80b4c749d1a191030cd1d4ccb7669e",
+      "queries_sha256": "f2c62737cb43becafccef290dfed50cb85f8fa8854145661463511b1d3ae9984",
+      "sets": [
+        "accept",
+        "dst",
+        "k8s",
+        "quartz",
+        "rare",
+        "vixie"
+      ],
+      "profiles": [
+        "croniter:day_or=1,cron_bug=1",
+        "croniter:day_or=1,cron_bug=0"
+      ],
+      "generated_utc": "2026-12-19T07:04:52Z",
+      "elapsed_ms": 20339,
+      "answer_file": "fixtures/oracle/answers/croniter-7.0.0.jsonl",
+      "answer_lines": 26624,
+      "answers_sha256": "79f9b39d1b90ff2aed28d0cb3cbae494b4a4a63ada96963f6227e3116eafeb7c"
+    }
+  ]
+}

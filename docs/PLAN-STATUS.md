@@ -78,7 +78,7 @@ its row; P-016T's wasm wiring and P-018's CK-17-3 remain recorded follow-ups.
 
 | Row | Status | Evidence / open item |
 |---|---|---|
-| P-030 | **active in lane 22** | P0 lints + silence matrix; CP009 help; registry; no commits yet |
+| P-030 | done | P0 lint engine and rules (CP001..CP012, CP016, CP021, CP028), CP009 UX-11 help, RuleSpec/`rules()` registry and the silence matrix; CK-14-3 green; 15 P0 rules, core 459+75 and CLI 27+68 on the lane; merged at the P-030 merge; CK-14-1/2 CLI deferred to P-032 |
 | P-031 | done | scanner, GHA/K8s/crontab extractors, SARIF/JSON/text reports, INN-02 engine-backed cross-parse, 4096-doc cap, CRON_TZ withholding, SC012/concurrencyPolicy; 46 unit + 27 integration scan tests; merged at `5250839` with follow-ups `d5cafdf`; exact trap count still waits for P-030 |
 | P-032 | queued | CLI lint/scan/real Recheck, full selftest, demo |
 | P-032D | queued | demo beat 5 trap repo from temp folder; T-16-014; beats 0-1 |

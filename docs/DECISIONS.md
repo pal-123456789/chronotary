@@ -844,3 +844,78 @@ repository README measures its own via docs-check, R-6).
   rows are green. INN-02 cross-parse is wired for the source and the rendered target;
   a mismatch is E902 (unit-tested), and Quartz `#`/`L` sources are OracleRejected
   (W010), as MOD-00 §5.7 requires until P2-7.
+
+
+### P-030 — P0 lint rules and the silence matrix
+
+- **P-030 implements all 15 P0 rules in this tree:** CP001, CP002, CP003, CP004,
+  CP005, CP006, CP007, CP008, CP009, CP010, CP011, CP012, CP016, CP021 and CP028.
+  CP003/CP004/CP011/CP012 (the four P-021 names as "first lints") are fully
+  implemented here, including their registry rows, spans, help and tests. P-021
+  therefore only adds the MOD-13 explain/why layer and calls the existing `lint`;
+  it does not add or replace those registry rows. CP014/CP015 (ST-4) and CP019
+  (ST-7) are deliberately absent from `RULES`; CP013, CP017, CP018, CP020, CP022,
+  CP023, CP024, CP026, CP027 and CP029 are also absent because they belong to P1/P2
+  (P-041b), not P-030.
+- **P-030 vs P-021.** The four P-021 rules are not duplicated or left as stubs:
+  their `rules/cp00n_*.rs` files and `RuleSpec` rows are the only implementation.
+  The public `lint(s, &mut LintCtx)` entry, `LintCtx::for_schedule` and the
+  `RuleSpec`/`RULES` table are ready for `explain` to build a context with
+  expression metadata and call `lint` without touching the registry.
+- **CP014/CP015/CP019 not registered.** `rules()` lists the 15 shipped rules only.
+  CP009's help is the UX-11 text naming Kubernetes 1.25+ (beta, on by default; GA
+  in 1.27), the 1.24 alpha gate and the "convert it to UTC" fallback. Its first
+  sentence says "CronJob has no spec.timeZone..." because `SourceMeta` has no
+  metadata name field; the full help is in the finding and registry metadata.
+- **CP028 help.** Until the P-020 translator is merged in this tree, the help is
+  "Restrict one day field. Check the date inside the job." The full
+  `chronotary translate` help from LINT-RULES-SPEC belongs to the tree where
+  `translate` exists; P-032/P-045a can tighten the text then.
+- **CP007 S `*/5 * * * *` also carries CP008.** CP008's trigger is "gha and the
+  minute set contains 0"; `*/5` contains 0. The S row therefore expects CP008 as an
+  allowed companion. MOD-14 §18.4's S-companion sentence omits this row; the
+  trigger and the no-false-positive rule win, and the companion is recorded in
+  `fixtures/edge/lint.toml` with its derivation. CP007 reports the pair with full
+  RFC 3339 seconds; the CK-14-2 shorthand writes "09:10Z -> 09:12Z" and the T-14
+  tests assert the same instants (`2027-01-15T09:10:00Z -> 09:12:00Z`).
+- **CP005/CP006 without `decide_rare`.** P-019 S6 is not merged in this tree, so
+  `decide_rare` does not exist. CP006 computes the 400-year day count from the
+  existing `DaySet` and the next run through `occur::next`; CP005 computes emptiness
+  from the `DaySet`/time set (and finite year spans via `days_in_span`). Both are
+  decided over the same exact bitsets; no sampling is used. When the P-019
+  `decide_rare`/zoned decider lands, CP006 can call it without changing the rule
+  registry or fixtures.
+- **CK-14-1 and CK-14-2 are deferred per R-2.** The `lint` CLI subcommand belongs to
+  P-032; `cargo run -p chronotary-cli -- lint ...` exits 64 (`unrecognized
+  subcommand 'lint'`) and no fake stub was added. CK-14-3
+  (`cargo test -p chronotary-core lint::silence_matrix`) is green. The core T-14
+  tests cover the same CP003 and CP007 findings and pairs.
+- **W007 is a CLI warning, not a lint finding.** CP009 fires only from K8sCronJob
+  metadata. A bare `--dialect k8s` expression gets no CP009 from `lint`; W007 is
+  emitted by the CLI path in P-032. EC-LINT-033 records the core expectation (no
+  CP009) and names W007 in its derivation.
+- **Evidence class for EC-LINT-036/037.** `fixtures/oracle/manifest.json` has no
+  cronie oracle, so these CP028 rows use `evidence = "hand"` with the arithmetic
+  derivations (84+52-12=124 and 53+12-1=64) instead of the plan's
+  `foreign:cronie-57c2913`; adding a cronie oracle is P-015/P-016/P-041b work.
+- **Type and metadata additions.** `SourceMeta` gains `command: Option<String>`
+  (A-52), `SourceKind`/`LineEnding`/`Confidence`/`RuleKind`/`RuleMeta` and
+  `rules()` are public in core (the A-52 `rules()` accessor), and `dialect.rs`
+  exposes the existing `runtime_name` plus a new `dialect_name` as `pub(crate)`.
+  `RuleSpec` carries `full` and `area` in addition to the MOD-14 §18.1 fields so
+  the one registry row feeds SARIF/doc metadata. `LintCtx.peers` is not added:
+  CP013 is P-041b and no `ScheduleRef` type exists in this tree; the private-field
+  `LintCtx` can add it without changing the public constructor.
+- **Scanner not edited.** `chronotary-scan` still owns its local `SourceMeta`,
+  `SourceKind`, `LineEnding` and `RuleMeta` table; P-032/P-041b should switch the
+  SARIF rule list to core `rules()` while wiring the real `lint` call. No scanner
+  file, wasm file, xtask docs-check/check-history file or fixture `expect` was
+  edited.
+- **Deferred tests.** T-14-032 (EC-INC incident regression suite), T-14-035/036/038
+  (P1 CP013/CP027/CP026), T-14-041 (CLI `--disable`), T-14-045/046 (P1 CP013) and
+  the P1/ST rows T-14-013..017, 018, 020, 022, 023, 024, 026, 027 remain for
+  P-032/P-033/P-041b. `missing_tests.py 14` reports 27 of 45 committed tests found.
+- **Tests run.** Workspace tests, workspace clippy with `-D warnings`, `cargo fmt
+  --all --check`, `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+  --locked`, `cargo xtask check-deps`, `check-workflows`, `check-fixture-flips`,
+  `smells` and `docs-check --verify` are green on the lane22 worktree.

@@ -1,0 +1,449 @@
+# Lint fixtures for the P0 rules. Every row carries `evidence` (NN-17) and a
+# derivation written before the run. `rules` is the exact finding set.
+
+[[case]]
+id = "EC-LINT-001"
+op = "lint"
+expr = "30 2 * * *"
+dialect = "vixie"
+runtime = "cronie"
+tz = "America/New_York"
+expect = { rules = ["CP001"] }
+derivation = "R-01 and CIT-CRONIE-03: New York skips 02:30 on 2027-03-14 and cronie.sys runs that gap at the transition, so CP001 fires."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-101"
+op = "lint"
+expr = "30 3 * * *"
+dialect = "vixie"
+runtime = "cronie"
+tz = "America/New_York"
+expect = { rules = [] }
+derivation = "R-01: 03:30 is outside the New York spring gap 02:00-03:00 on 2027-03-14, so no DST rule fires."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-002"
+op = "lint"
+expr = "30 1 * * *"
+dialect = "k8s"
+runtime = "k8s"
+tz = "America/New_York"
+expect = { rules = ["CP002"] }
+derivation = "R-02 K13 and CIT-ROBFIG-06: 01:30 occurs twice on 2027-11-07 and the k8s row runs both, so CP002 fires."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-102"
+op = "lint"
+expr = "30 1 * * *"
+dialect = "vixie"
+runtime = "cronie"
+tz = "America/New_York"
+expect = { rules = [] }
+derivation = "R-01 and CIT-CRONIE-04: the cronie fixed job runs 01:30 once on 2027-11-07, so CP002 is silent."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-003"
+op = "lint"
+expr = "0 0 1-31 * 1"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = ["CP003"] }
+derivation = "R-01 section 3.2: DOM 1-31 is every day and the OR rule makes the DOW side redundant, so CP003 fires."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-103"
+op = "lint"
+expr = "0 0 * * 1"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = [] }
+derivation = "R-01 section 3.2: the star DOM field selects the AND combine, so there is no OR trap for CP003."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-004"
+op = "lint"
+expr = "0 0 */2 * 1"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = ["CP004"] }
+derivation = "R-01 section 2.4 and R-02 R15: cronie reads DOM */2 as AND while robfig clears the star bit and reads OR, so CP004 fires."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-104"
+op = "lint"
+expr = "0 0 1-31/2 * 1"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = [] }
+derivation = "R-01 section 2.4: the DOM field 1-31/2 does not start with a star, so CP004 is silent."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-005"
+op = "lint"
+expr = "0 0 30 2 *"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = ["CP005"] }
+derivation = "R-01 section 3.2: February has at most 29 days, so DOM 30 never matches and CP005 fires; its precedence hides CP011."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-105"
+op = "lint"
+expr = "0 0 28 2 *"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = [] }
+derivation = "R-01 section 3.2: February 28 exists in every year, so CP005 is silent."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-006"
+op = "lint"
+expr = "0 0 29 2 *"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = ["CP006", "CP011"], companions = ["CP011"] }
+derivation = "R-05: 97 leap Februaries in 400 years give 97 runs, the longest gap 2922>366 days, and day 29 is missing in common-year Februaries."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-106"
+op = "lint"
+expr = "0 0 1 * *"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = [] }
+derivation = "R-05: the first of every month runs 4800 times per 400 years with a 31-day maximum gap, so CP006 is silent."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-007"
+op = "lint"
+expr = "0,3 0 1 1 *"
+dialect = "gha"
+runtime = "gha"
+expect = { rules = ["CP007", "CP008"], companions = ["CP008"] }
+derivation = "R-02 G11: minutes 0 and 3 are 180<300 seconds apart, so CP007 fires; minute 0 also fires CP008."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-040"
+op = "lint"
+expr = "*/3 * * * *"
+dialect = "gha"
+runtime = "gha"
+expect = { rules = ["CP007", "CP008"], companions = ["CP008"] }
+derivation = "R-02 G11: the time set has a 180<300 second inner gap, and minute 0 fires the allowed CP008 companion."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-041"
+op = "lint"
+expr = "0,10,12 9 15 * *"
+dialect = "gha"
+runtime = "gha"
+expect = { rules = ["CP007", "CP008"], companions = ["CP008"] }
+derivation = "R-02 G11/G12: 09:10 to 09:12 is 120<300 seconds, so the minimum gap is 2 minutes, and the minute set contains 0, so CP008 is the allowed companion."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-107"
+op = "lint"
+expr = "*/5 * * * *"
+dialect = "gha"
+runtime = "gha"
+expect = { rules = ["CP008"], companions = ["CP008"] }
+derivation = "R-02 G11/G12: the inner gap is 300, not below 300, so CP007 is silent; minute 0 is in the set, so CP008 fires."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-008"
+op = "lint"
+expr = "0 * * * *"
+dialect = "gha"
+runtime = "gha"
+expect = { rules = ["CP008"] }
+derivation = "R-02 G12: the minute set is exactly {0}, so CP008 fires at the top of every hour."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-108"
+op = "lint"
+expr = "7 * * * *"
+dialect = "gha"
+runtime = "gha"
+expect = { rules = [] }
+derivation = "R-02 G12: minute 7 is not in the top-of-hour set, so CP008 is silent."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-009"
+op = "lint"
+expr = "0 0 * * *"
+dialect = "k8s"
+runtime = "k8s"
+meta = { kind = "k8s-cron-job" }
+expect = { rules = ["CP009"] }
+derivation = "R-02 K6/K13: a CronJob manifest without spec.timeZone runs in the controller local zone, so CP009 fires."
+source = "spec"
+evidence = "spec"
+cites = ["R-02 K6", "R-02 K13"]
+
+[[case]]
+id = "EC-LINT-109"
+op = "lint"
+expr = "0 0 * * *"
+dialect = "k8s"
+runtime = "k8s"
+tz = "Etc/UTC"
+meta = { kind = "k8s-cron-job", k8s_time_zone = "Etc/UTC" }
+expect = { rules = [] }
+derivation = "R-02 K6: spec.timeZone is present, so CP009 is silent."
+source = "spec"
+evidence = "spec"
+cites = ["R-02 K6"]
+
+[[case]]
+id = "EC-LINT-010"
+op = "lint"
+expr = "TZ=UTC 0 0 * * *"
+dialect = "k8s"
+runtime = "k8s"
+expect = { rules = ["CP010"] }
+derivation = "R-02 D-R02-07: Kubernetes rejects a TZ= prefix in spec.schedule on create, so CP010 fires."
+source = "spec"
+evidence = "spec"
+cites = ["R-02 D-R02-07"]
+
+[[case]]
+id = "EC-LINT-110"
+op = "lint"
+expr = "TZ=UTC 0 0 * * *"
+dialect = "k8s"
+runtime = "robfig"
+expect = { rules = [] }
+derivation = "R-02 D-R02-07: robfig accepts the TZ= prefix, so CP010 is silent for that runtime."
+source = "spec"
+evidence = "spec"
+cites = ["R-02 D-R02-07"]
+
+[[case]]
+id = "EC-LINT-011"
+op = "lint"
+expr = "0 0 31 * *"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = ["CP011"] }
+derivation = "R-01 section 3.2: day 31 is missing in Feb, Apr, Jun, Sep and Nov, so CP011 fires."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-111"
+op = "lint"
+expr = "0 0 31 1,3,5,7,8,10,12 *"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = [] }
+derivation = "R-01 section 3.2: every listed month has 31 days, so CP011 is silent."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-012"
+op = "lint"
+expr = "0 0 9 ? * 1-5"
+dialect = "quartz"
+runtime = "quartz"
+expect = { rules = ["CP012"] }
+derivation = "R-03: Quartz numbers SUN=1, so 1-5 is Sunday to Thursday while the Vixie reading is Monday to Friday, so CP012 fires."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-112"
+op = "lint"
+expr = "0 0 9 ? * MON-FRI"
+dialect = "quartz"
+runtime = "quartz"
+expect = { rules = [] }
+derivation = "R-03: weekday names do not use the numeric numbering that CP012 flags, so it is silent."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-016"
+op = "lint"
+expr = "*-5 * * * *"
+dialect = "k8s"
+runtime = "k8s"
+expect = { rules = ["CP016"] }
+derivation = "R-02 R13: robfig accepts a star-headed range and ignores its tail, so CP016 fires."
+source = "spec"
+evidence = "spec"
+cites = ["R-02 R13"]
+
+[[case]]
+id = "EC-LINT-116"
+op = "lint"
+expr = "* * * * *"
+dialect = "k8s"
+runtime = "k8s"
+expect = { rules = [] }
+derivation = "R-02 R13: the plain star field has no robfig quirk, so CP016 is silent."
+source = "spec"
+evidence = "spec"
+cites = ["R-02 R13"]
+
+[[case]]
+id = "EC-LINT-021"
+op = "lint"
+expr = "30 1 * * *"
+dialect = "gha"
+runtime = "gha"
+tz = "America/New_York"
+expect = { rules = ["CP021"] }
+derivation = "CIT-GHA-05: GitHub Actions does not document its fall-back fold behaviour, so CP021 fires for 01:30 on 2027-11-07."
+source = "spec"
+evidence = "spec"
+cites = ["CIT-GHA-05"]
+
+[[case]]
+id = "EC-LINT-121"
+op = "lint"
+expr = "30 1 * * *"
+dialect = "gha"
+runtime = "gha"
+expect = { rules = [] }
+derivation = "CIT-GHA-02: UTC has no transition, so CP021 is silent."
+source = "spec"
+evidence = "spec"
+cites = ["CIT-GHA-02"]
+
+[[case]]
+id = "EC-LINT-028"
+op = "lint"
+expr = "0 9 1-7 * 1"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = ["CP028"] }
+derivation = "R-01 section 3.2: an OR rule with day 1-7 lasts 84+52-12=124 days in 2027, so CP028 fires."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-128"
+op = "lint"
+expr = "0 9 */31,2-7 * 1"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = ["CP004"], companions = ["CP004"] }
+derivation = "R-01 section 2.4: cronie reads the star-headed DOM as AND, so CP028 is silent while CP004 fires as its companion."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-036"
+op = "lint"
+expr = "0 9 1-7 * 1"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = ["CP028"] }
+derivation = "R-01 section 3.2: days 1-7 plus every Monday minus the 12 first-week Mondays is 84+52-12=124 days in 2027, not 12."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-037"
+op = "lint"
+expr = "0 0 13 * 5"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = ["CP028"] }
+derivation = "R-01 section 3.2: 2027 has 53 Fridays plus 12 thirteenths minus one Friday the 13th, 53+12-1=64 OR days, not 1."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-034"
+op = "lint"
+expr = "0 0 1,15 * 1"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = [] }
+derivation = "R-01 section 3.2: Mondays add days beyond 1 and 15, so neither CP003 nor CP028 fires."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-042"
+op = "lint"
+expr = "0 0 */2 * *"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = [] }
+derivation = "R-01 section 2.4: with the other day field open the AND and OR sets agree, so CP004 is silent."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-043"
+op = "lint"
+expr = "30 1 * * *"
+dialect = "vixie"
+runtime = "cronie"
+tz = "America/New_York"
+expect = { rules = [] }
+derivation = "R-01 and CIT-CRONIE-04: cronie runs the fixed-class 01:30 fold once, so CP002 is silent."
+source = "hand"
+evidence = "hand"
+
+[[case]]
+id = "EC-LINT-033"
+op = "lint"
+expr = "0 0 * * *"
+dialect = "k8s"
+runtime = "k8s"
+expect = { rules = [] }
+derivation = "R-02 K6 and the scope rule: a bare k8s expression has no manifest, so no CP009 fires and W007 is emitted by the CLI path."
+source = "spec"
+evidence = "spec"
+cites = ["R-02 K6"]
+
+[[case]]
+id = "EC-LINT-031"
+op = "lint"
+expr = "0 0 30 * *"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = ["CP011"] }
+derivation = "R-01 section 3.2: day 30 is missing only in February, so CP011 fires with Feb."
+source = "hand"
+evidence = "hand"

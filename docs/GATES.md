@@ -548,3 +548,47 @@ and the actual output is recorded here. A cut row removes its items from the gat
 - **Smells:** `cargo xtask smells` reports `occur/mod.rs` (619), `occur/count.rs` (419)
   and `occur/timeset.rs` (454) over 400 lines; the new test files are listed in
   `docs/ARCHITECTURE.md`.
+
+## P-030 — P0 lint rules, silence matrix and CP009 help (lane 22)
+
+- **Commits:** `cd96e8e` (P0 lints, silence matrix and RuleSpec registry) and
+  `30604c6` (clippy-clean P0 checks).
+- **Scope:** all 15 P0 rules are registered in id order: CP001..CP012, CP016, CP021
+  and CP028. CP003/CP004/CP011/CP012 (the four P-021 names) are fully implemented
+  here, so P-021 only adds explain/why and calls the existing `lint`. CP014/CP015
+  (ST-4) and CP019 (ST-7) are absent from `RULES`; the P1/P2 rules are also absent.
+- **CK-14-1:** `chronotary lint '0 0 1-31 * 1'` — the `lint` CLI subcommand belongs
+  to P-032. The command exits 64 with `unrecognized subcommand 'lint'` on this tree;
+  the core T-14-003/040 tests prove CP003 fires on the same input. Deferred per R-2.
+- **CK-14-2:** `chronotary lint --dialect gha "0,10,12 9 15 * *"` — same CLI deferral
+  (exit 64). The core T-14-047 test proves CP007 reports the pair
+  `2027-01-15T09:10:00Z -> 2027-01-15T09:12:00Z`; the plan's shorthand writes
+  `09:10Z -> 09:12Z`.
+- **CK-14-3:** `cargo test -p chronotary-core --locked lint::silence_matrix` — GREEN:
+  `lint::silence_matrix ... ok`.
+- **Tests:** `cargo test --workspace --locked` green: core 459 unit + 75 integration,
+  CLI 27 + 68, engine 4 + 7, oracle 22 + 5, scan 46 + 27, wasm 8, xtask 34. The new
+  core tests include T-14-001..012, 016, 021, 030, 031, 033, 034, 037, 039, 040, 042,
+  043, 044, 047, 048 and 049. `cargo clippy --workspace --all-targets --locked -- -D
+  warnings`, `cargo fmt --all --check`, `RUSTDOCFLAGS="-D warnings" cargo doc
+  --workspace --no-deps --locked`, `cargo xtask check-deps`, `check-workflows`,
+  `check-fixture-flips`, `smells` and `docs-check --verify` are GREEN.
+- **Fixtures:** `fixtures/edge/lint.toml` adds the EC-LINT P0 firing/silence rows and
+  the EC-LINT-031/033/034/036/037/040/041/042/043 edge rows. No existing fixture
+  `expect` was edited. EC-LINT-036/037 use `hand` because the manifest has no cronie
+  oracle. `fixtures/edge/lint.toml` raises the computed evidence profile to
+  hand=188, spec=21, and the README/CHANGELOG markers were refreshed.
+- **Deliberate deviation:** gha `*/5 * * * *` (the CP007 silence fixture) also fires
+  CP008 because its minute set contains 0; the companion is recorded in the fixture
+  row. CP028's help keeps the pre-P-020 fallback "Check the date inside the job."
+  until `translate` is merged. CP009's help carries the UX-11 Kubernetes 1.25+/1.27
+  text; its first sentence omits the CronJob name because `SourceMeta` has no name.
+- **missing_tests.py 14:** `27 of 45 committed tests found, 2 optional`. Remaining:
+  P1/ST rules T-14-013..027 (CP013/CP014/CP017/CP018/CP020/CP022..027), the
+  EC-INC T-14-032 suite, P1 CP013 T-14-035/045/046, CP027/CP026 T-14-036/038 and the
+  CLI `--disable` T-14-041; they belong to P-032/P-033/P-041b.
+- **Smells:** `cargo xtask smells` exits 0. The new R-5 file
+  `crates/chronotary-core/tests/it/lint.rs` and `lint/rules/mod.rs` are listed in
+  `docs/ARCHITECTURE.md`.
+- **Not touched:** wasm, scanner, `xtask/src/docs_check.rs`, `check-history`,
+  `docs/SOUNDNESS.md`, Q-2 fixture files and any fixture `expect`.

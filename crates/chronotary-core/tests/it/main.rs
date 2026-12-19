@@ -18,6 +18,7 @@ mod count;
 mod differential;
 mod dst_truth;
 mod fixture_evidence;
+mod lint;
 mod occur;
 mod oracle_differential_parse;
 mod oracle_fixtures;

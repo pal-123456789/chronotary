@@ -105,7 +105,22 @@ impl Dialect {
     }
 }
 
-fn runtime_name(runtime: Runtime) -> &'static str {
+/// The lowercase name of a dialect used in messages and JSON.
+pub(crate) fn dialect_name(dialect: Dialect) -> &'static str {
+    match dialect {
+        Dialect::Vixie => "vixie",
+        Dialect::Posix => "posix",
+        Dialect::Gha => "gha",
+        Dialect::K8s => "k8s",
+        Dialect::Quartz => "quartz",
+        Dialect::Aws => "aws",
+        Dialect::Spring => "spring",
+        Dialect::Systemd => "systemd",
+    }
+}
+
+/// The lowercase name of a runtime used in messages and JSON.
+pub(crate) fn runtime_name(runtime: Runtime) -> &'static str {
     match runtime {
         Runtime::Cronie => "cronie",
         Runtime::Debian => "debian",

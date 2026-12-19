@@ -12,11 +12,12 @@ should come with a proof, a certified counterexample, or an honest "I cannot dec
 > P-011/P-012/P-013/P-014/P-016/P-016T merges, the P-016 core TZ/DST merge
 > (`3f89141`), the P-019 S4/S5/S6 merge (`2511b60`), the P-020 translator merge
 > (`54466e5`, with the zoned-stage follow-up `bc910ed`), the P-030 lint merge
-> (`1bf1a56`) and the P-021 explain/why merge (`8873641`), with P-032 in progress and
-> the P-016T wasm, P-019 witness/rare follow-ups and P-018 CK-17-3 still open. The
-> P-034 oracle/evidence markers are live; other checkpoint counts remain historical
-> gate records until the final judge path, screenshots, claim table and measured
-> counts are added at P-045a.
+> (`1bf1a56`) and the P-021 explain/why merge (`8873641`), with P-032 in progress,
+> the P-040 playground implemented in lane 25 (code commits `32f3004`/`be0d153`/
+> `0fe7156`) and the P-019 witness/rare follow-ups and P-018 CK-17-3 still open. The
+> P-016T wasm follow-up is closed in lane 25. The P-034 oracle/evidence markers are
+> live; other checkpoint counts remain historical gate records until the final judge
+> path, screenshots, claim table and measured counts are added at P-045a.
 
 ## Run the tests
 
@@ -46,7 +47,8 @@ cargo run --locked -p xtask -- gen-queries
 ```
 
 At the current checkpoint the measured test run is: 542 core, 75 core integration, 22 + 5
-oracle, 4 + 10 engine, 8 wasm, 46 scan unit + 27 scan integration, 34 xtask, 28 CLI unit and 104 CLI integration tests; the CLI driver
+oracle, 4 + 10 engine, 17 wasm, 46 scan unit + 27 scan integration, 36 xtask, 28 CLI unit
+and 112 CLI integration tests (924 total); the CLI driver
 runs 167 parse fixture rows (106 in `parse.toml` and 61 in `quartz.toml`) and the P-008
 slice adds 8 decide rows (67 core decide tests and 21 CLI decide tests; the P-019 S6
 merge adds the never/rare/overlap/subset cases). The selftest is
@@ -146,6 +148,16 @@ four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md
   --runtime k8s` produces the full Y1 trace. Explain uses the MOD-13 CP011 sentence and
   capitalized CP012 dialect; lint keeps P-030's MOD-14 wording. The core suite is
   542+75, CLI 28+104, engine 4+10.
+- **P-040 (lane 25):** the full wasm boundary (`version`, `decide` for
+  eq/overlap/subset/never/rare, `explain`, `lint`, `translate`, `occurrences`), the
+  shared core JSON documents (the CLI and wasm serialize the same structs; 10
+  byte-for-byte parity tests) and the offline playground in `web/` (form, verdict,
+  evidence, witness, explain, next, lint and translate panels; `#s=` share hash; the
+  E901 guard; auto-run of example 1 on an empty hash; the six demo-clock examples).
+  CK-19-1 and M-19-6/M-19-7 headless evidence is in [docs/GATES.md](docs/GATES.md);
+  17 wasm, 28+112 CLI and 36 xtask tests. The heatmap and 30-day timeline are ST-5
+  and not built. No deploy-smoke, Pages deploy, tag or push; P-042 and the human
+  deployment remain.
 - **P-016T merged:** the engine `ask` path, CLI `eq`/`never` routed through it,
   `--certify-trace`, `certified_from` (`text`/`ir`), W010/E902 and the T-11-036/037 CLI
   assertions; engine 4+7 and CLI 27+42 tests; merged at `f1c466d`. The wasm slice still
@@ -188,7 +200,7 @@ rulings; the P-015 comparator test fails on any unruled mismatch.
 | Oracle | UTC-stepping oracle, its policy rows, gaps/folds/trace and the clean-room text parser |
 | Engine | `OracleCertifier` bridge and the cross-parse `CrossParse` |
 | Scan | bounded scanner, GHA/K8s/crontab extraction, SARIF/JSON/text reports |
-| Wasm | `version` and `decide` (eq/never) over the certified decider; hashed site |
+| Wasm | `version`, `decide` (eq/overlap/subset/never/rare), `explain`, `lint`, `translate` and `occurrences` over the certified engine and core; hashed site; offline playground |
 | CLI | `parse`, `eq`, `never`, `selftest`, `--version`, stable exit codes, JSON/caret |
 | xtask | `check-deps`, `check-history`, `docs-check`, `dogfood`, `smells`, `gen-queries`, `check-workflows`, `check-fixture-flips`, `wasm`, `web-check` |
 | Registry | 72 errors + 12 warnings, generated in [docs/ERROR_CODES.md](docs/ERROR_CODES.md) |
@@ -209,11 +221,10 @@ Debian is ST-4 and is not shipped.
 
 ## Not merged yet
 
-zoned and finite-span decisions (P-019); the P-016T wasm wiring follow-up; lints
-(P-030); translate (P-020); the full
-playground (P-040); the LSP (P-067/ST-8); the full selftest (P-032); release assets
-(P-033+). The AWS, Spring and systemd parsers are STRETCH and are not shipped. No claim
-is made for any of these until they are merged and tested.
+The P-040 playground implementation is in lane 25 and awaits merge; the full selftest
+and demo (P-032), release assets (P-033+) and the LSP (P-067/ST-8) remain. The AWS,
+Spring and systemd parsers are STRETCH and are not shipped. No claim is made for any
+of these until they are merged and tested.
 
 The P0 Quartz/GHA/K8s parser tests arrive with P-011/P-013; the dispatch currently
 refuses `quartz`, `gha`, `k8s`, `aws`, `spring` and `systemd` with E034. Debian and

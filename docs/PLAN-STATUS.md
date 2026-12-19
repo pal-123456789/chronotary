@@ -7,24 +7,27 @@ are in `main` and `docs/GATES.md`; "active" means an agent is working in a lane 
 "queued" means the committed order has not reached it yet; "human" means the plan makes
 it a human action.
 
-**Audit snapshot:** 2026-12-19 20:20 IST; `main` at `8873641`; CI is pending for the
-P-021 merge (the P-020/P-030 runs `50497047488`/`50495778688` and the later docs push
-were green). No gate is silently skipped. Merged rows: P-000, P-001, P-002, P-003,
-P-003B, P-004, P-004B, P-005/G-02, P-006, P-007, P-008/G-03, P-009, P-010, P-011,
-P-012, P-013, P-014, P-015, P-016 core, P-016S, P-016T (text/cross-parse and the
-engine/CLI remainder), P-017, P-018, P-019 S4/S5/S6, P-019R, P-020, P-021, P-030,
-P-031 and P-034. P-034 merged at `3b754f8` (34 xtask tests, `docs-check --verify` OK,
-`check-history` OK, dogfood green). Q-2 b/c/d/e merged at `b0360f2` with follow-ups
-`70c7f65`/`0740400`: the fixture evidence/derivation/area/evidence-profile checks, the
-oracle dead-ruling, double-excuse and link checks, anti-law rows EC-DEC-029..031, and
-docs/SOUNDNESS.md; the docs-check markers are refreshed (15 markers; evidence_profile
-hand=188, spec=21, foreign=8, oracle=0, iana=0, property=0). P-019 S4/S5 merged at
-`66210fb`; S6 merged at `2511b60`. P-020 merged at `54466e5` with the zoned-stage
-follow-up `bc910ed`; P-030 merged at `1bf1a56`; P-021 merged at `8873641` (core 542+75,
-CLI 28+104, engine 4+10, oracle 22+5, scan 46+27, wasm 8, xtask 34; local fmt, clippy,
-tests, check-deps and docs-check --verify green). P-032 is active in lane 24. P-019's
-remaining items are recorded in its row; P-016T's wasm wiring and P-018's CK-17-3 remain
-recorded follow-ups.
+**Audit snapshot:** 2026-12-19 21:15 IST; `main` at `4c858d3`; the last recorded CI
+status is the P-021 merge (the P-020/P-030 runs `50497047488`/`50495778688` and the
+later docs push were green). No gate is silently skipped. Merged rows: P-000, P-001,
+P-002, P-003, P-003B, P-004, P-004B, P-005/G-02, P-006, P-007, P-008/G-03, P-009,
+P-010, P-011, P-012, P-013, P-014, P-015, P-016 core, P-016S, P-016T (text/cross-parse
+and the engine/CLI remainder), P-017, P-018, P-019 S4/S5/S6, P-019R, P-020, P-021,
+P-030, P-031 and P-034. P-034 merged at `3b754f8` (34 xtask tests, `docs-check
+--verify` OK, `check-history` OK, dogfood green). Q-2 b/c/d/e merged at `b0360f2` with
+follow-ups `70c7f65`/`0740400`: the fixture evidence/derivation/area/evidence-profile
+checks, the oracle dead-ruling, double-excuse and link checks, anti-law rows
+EC-DEC-029..031, and docs/SOUNDNESS.md; the docs-check markers are refreshed (15
+markers; evidence_profile hand=188, spec=21, foreign=8, oracle=0, iana=0, property=0).
+P-019 S4/S5 merged at `66210fb`; S6 merged at `2511b60`. P-020 merged at `54466e5` with
+the zoned-stage follow-up `bc910ed`; P-030 merged at `1bf1a56`; P-021 merged at
+`8873641` (core 542+75, CLI 28+104, engine 4+10, oracle 22+5, scan 46+27, wasm 8,
+xtask 34; local fmt, clippy, tests, check-deps and docs-check --verify green). P-032 is
+active in lane 24. P-040 is implemented in lane 25 (commits `32f3004`/`be0d153`/
+`0fe7156` plus this docs commit; 924 tests; CK-19-1, M-19-6 and M-19-7 headless checks
+recorded in GATES) and awaits merge. P-019's remaining items are recorded in its row;
+the P-016T wasm follow-up is closed in lane 25; P-018's CK-17-3 remains a recorded
+follow-up.
 
 ## Phase A and Q-1
 
@@ -60,7 +63,7 @@ recorded follow-ups.
 | P-015 | done | comparator over 44,436 answers: agree 18,551, ruled 2,991, mismatch 0, not-computable 22,894; CK-17-2 robfig/k8s 2000/2000; Quartz 2,285 agree + 17 DIV-QZ-16; approved uppercase-WED vixie fix; 9 core integration tests; merged `7c949bd`. Next-list/DIV-QZ-32 comparison waits for P-018; the Apia finding is in NOTES-FOR-HUMAN |
 | P-016 | done | bundled zones, transitions, classify, six shipped policy rows |
 | P-016S | done | GHA `timezone:` hook, K8s lookup, `@every`; merged `47ec79d` |
-| P-016T | done (wasm follow-up open) | text oracle + CrossParse + engine `ask`, CLI eq/never wiring, `--certify-trace`, `certified_from`, W010/E902, T-11-036/037 CLI; engine 4+7 and CLI 27+42; merged `f1c466d`. The wasm slice still uses the P-008 decider directly; `ask::explain` waits for P-021 |
+| P-016T | done (wasm follow-up closed in lane 25) | text oracle + CrossParse + engine `ask`, CLI eq/never wiring, `--certify-trace`, `certified_from`, W010/E902, T-11-036/037 CLI; engine 4+7 and CLI 27+42; merged `f1c466d`. The wasm `decide`/`explain` follow-up is wired through `engine::ask` in lane 25 (`32f3004`, with byte parity tests) and awaits merge |
 | P-017 | done | 163 transition rows, four control zones, 45 policy-cell cases; merged `db1c4d5` |
 | P-018 | done (CK-17-3 follow-up open) | occurrence engine S1-S5, next/prev/list/count CLI, count/anchored, core oracle differential and T-05-100 tests; 39/39 MOD-09 ids; CK-09-1/2/3 and CK-08-3 measured; core 432+57 and CLI 27+65; merged at `5e42585`. CK-17-3 (foreign-oracle next-list comparison with P-015) is the remaining follow-up |
 | P-019 | done (documented follow-ups) | S4 zoned Theorem 2 (RD-aware scan, policy pairs), S5 finite spans and S6 never/rare/overlap/subset plus the zoned CLI merged at `2511b60` (from `aebaa9c`/`d76c330`/`de707b0`); core 452+71, CLI 27+73, engine 4+10; CK-10-1/2/3 measured (CK-10-2 witness `2027-11-07T06:00:00Z`, CK-10-3 witness `1970-01-01T00:15:00Z`). CQ-5 `LintCtx::for_schedule` is now supplied by P-030's lint engine and used by P-021's explain. Open: CK-10-4 benchmark (OD-08), local witness text still prints UTC, rare DST note absent, T-10-014 waits for ST-6, EC-DEC rows are P-032/P-033 |
@@ -92,7 +95,7 @@ recorded follow-ups.
 
 | Row | Status | Evidence / open item |
 |---|---|---|
-| P-040 | queued | full playground, guard, auto-run, six binding example links; needs P-009 |
+| P-040 | **implemented in lane 25; awaiting merge** | six wasm exports (`version`, `decide`, `explain`, `lint`, `translate`, `occurrences`), shared core JSON, and the offline playground with the guard, auto-run of example 1 on an empty hash and the six binding example links; 17 wasm tests, 10 CLI/wasm parity tests and 36 xtask tests; CK-19-1, M-19-6 and M-19-7 headless evidence is in GATES. No deploy-smoke, Pages deploy, tag or push from the lane; P-042 and the human deployment remain |
 | P-041 | queued | INN-03 audit.rs, `--audit`, `--timing`, W008, E903, T-16-125/126 |
 | P-041b | queued | P1 lints, W011/W012/engine bugs, CP029, EC-DEC-051 |
 | P-042 | queued | verify.html, facts, web-check, deploy-smoke, redeploy/liveness |
@@ -135,17 +138,17 @@ is present.
 ## Gaps found by this audit
 
 1. **P-016T remainder** (engine::ask/CLI/--certify-trace/certified_from/W010/E902/T-11-036/037):
-   started as lane 16; not complete at this snapshot.
+   merged at `f1c466d`; the wasm `decide`/`explain` wiring follow-up is closed in lane 25.
 2. **Q-1 lane 2 a-c / Q-2 a-g / Q-3 a-g:** not independently evidenced yet. They are
    scheduled into P-032..P-045a; a coverage check must be run at P-035 so nothing falls
    between the P rows. This is a real open audit item, not a green claim.
 3. **P-015 uppercase-WED parser fix:** the comparator exposed a core vixie bug (uppercase
    `WED` rejected as Quartz syntax). Fixed and merged in `7c949bd` with a regression test;
    no fixture `expect` changed.
-4. **P-016T/engine::ask is the one path for CLI and wasm:** P-009 is merged and its wasm
-   slice still calls the P-008 decider directly; P-016T lane 16 exposes `engine::ask`, and
-   a follow-up must wire the wasm slice to it so there is truly one path. P-009's T-19-007
-   must still pass after that wiring.
+4. **P-016T/engine::ask is the one path for CLI and wasm:** lane 25 wires the wasm
+   `decide`/`explain` exports through `engine::ask` (`32f3004`); the extended T-19-007
+   parity tests (decide, explain, translate and occurrences) pass. It awaits merge into
+   `main`.
 5. **Human gates:** P-019T (rc1 dry-run tag), P-043 (v0.9.0 tag, liveness, G-09), P-046,
    P-047, P-047V and the human half of P-047S are not agent actions. They require your
    explicit go-ahead; no tag has been pushed.

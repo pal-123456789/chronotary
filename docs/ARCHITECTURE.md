@@ -11,7 +11,7 @@ with a proof or a certified counterexample. It is a pure function from
 | `chronotary-core` | parsers, IR, calendar, zones/DST, occurrences, decider, translate, explain, lint | none |
 | `chronotary-oracle` | independent naive oracle; no core, jiff, chrono or chrono-tz | none |
 | `chronotary-engine` | the one place that joins core and oracle | none |
-| `chronotary-wasm` | JSON-in/JSON-out wasm exports (`version`, `decide`) over core and the engine certifier | none |
+| `chronotary-wasm` | JSON-in/JSON-out wasm exports (`version`, `decide`, `explain`, `lint`, `translate`, `occurrences`) over core and the engine certifier | none |
 | `chronotary-scan` | repository walk, extraction and text/JSON/SARIF reporters | yes |
 | `chronotary-cli` | `chronotary` binary; arguments, rendering, exits, selftest, demo | yes |
 | `xtask` | repository automation | yes |
@@ -221,6 +221,35 @@ a `kind = "manifest"` record carrying the script, requirements and query digests
 - `.github/workflows/ci.yml` — the placeholder `site` job is replaced by the wasm build,
   `web-check`, notes artifact and site artifact; `facts` and the full deploy-smoke job
   remain P-042.
+## P-040 file map additions
+
+- `crates/chronotary-wasm/src/{lib.rs,req.rs}` — the full P-040 boundary: `version`,
+  `decide` (eq/overlap/subset/never/rare), `explain`, `lint`, `translate` and
+  `occurrences` (at most 2,000 firings). `decide` and `explain` call
+  `chronotary_engine::ask`; `translate` certifies through the engine's
+  `OracleCertifier`; there is no bridge copy in the crate. Request shapes are in
+  `docs/WASM_API.md`.
+- `crates/chronotary-core/src/json.rs` — the shared `PairDecisionOut`, `NeverOut`,
+  `RareOut`, `DecisionOut`, `TranslateOut`, `LintOut` and `OccurrencesOut` documents
+  with their constructors. The CLI and the wasm crate serialize the same structs, so
+  their JSON cannot drift.
+- `crates/chronotary-engine/src/ask.rs` — `DecideOut::document` maps one engine answer
+  to the shared `chronotary/decide/v1` document for both the CLI and wasm.
+- `web/{index.html,app.js,style.css}` — the offline playground: the form, the
+  verdict/evidence/witness/explain/next/lint/translate panels, the `#s=` share hash,
+  the six binding example links with the demo clock, the internal-error guard
+  (E901, sessionStorage, Reload, disabled Go), the `computing...` paint wait and the
+  auto-run of example 1 on an empty hash. The heatmap and 30-day timeline are ST-5 and
+  are not built.
+- `crates/chronotary-cli/tests/it/wasm_parity.rs` — byte-for-byte parity for decide
+  (eq/overlap/subset/never/rare), explain (success and E045 error), translate (proved
+  and refused) and occurrences versus `list --format json`.
+- `xtask/src/web_check.rs` — the internal-error guard, the six example links, the
+  binding element ids, the 40 zones and the demo clock in the six examples.
+- `.github/workflows/ci.yml` — the site job checks that `getrandom` is absent from the
+  wasm dependency graph.
+- `docs/WASM_API.md` — the JSON request shapes and response schema ids of the six
+  exports.
 ## P-031 file map additions
 
 - `crates/chronotary-scan/src/{lib.rs,walk.rs,classify.rs,meta.rs,finding.rs}`,

@@ -12,10 +12,10 @@ merges (`47ec79d`, `db1c4d5`), the P-019R merge (`5fce821`), the P-009 wasm/site
 the P-016T engine-ask merge (`f1c466d`), the P-018 occurrence-engine merge (`5e42585`),
 the P-011/P-012/P-013/P-014/P-016/P-016T merges, the P-016 core TZ/DST merge
 (`3f89141`), the P-019 S4/S5/S6 merge (`2511b60`), the P-020 translator merge
-(`54466e5`, with the zoned-stage follow-up `bc910ed`) and the P-030 lint merge
-(`1bf1a56`). The P-034 oracle/evidence markers are live; other checkpoint counts remain
-historical gate records. The final judge path, screenshots and release notes arrive at
-P-045a/P-033+.
+(`54466e5`, with the zoned-stage follow-up `bc910ed`), the P-030 lint merge (`1bf1a56`)
+and the P-021 explain/why merge (`8873641`). The P-034 oracle/evidence markers are live;
+other checkpoint counts remain historical gate records. The final judge path, screenshots
+and release notes arrive at P-045a/P-033+.
 
 ### Added
 
@@ -113,6 +113,12 @@ P-045a/P-033+.
   merged at `1bf1a56` (`cd96e8e`/`30604c6`/`a9eac4c`). CK-14-3 green; CK-14-1/2 CLI
   `lint` belongs to P-032; CP013/peers waits for P-041b; scanner metadata switches to
   core `rules()` in P-032.
+- **P-021:** `english.rs`, `explain.rs`, `why.rs`, rare narrative, the E900 trace,
+  `engine::ask::explain` and the `explain`/`why` CLI text+JSON; merged at `8873641`
+  (`b10c128`/`3b0f264`). CK-13-1 passes; CK-13-2's literal `--runtime k8s` form exits
+  2/E204 under the default vixie dialect, while `--dialect k8s --runtime k8s` gives the
+  full Y1 trace. Explain uses the MOD-13 CP011 sentence and capitalized CP012 dialect;
+  lint keeps P-030's MOD-14 wording. Core 542+75, CLI 28+104, engine 4+10.
 - **P-016T remainder:** the engine `ask` path, CLI `eq`/`never` wired through it,
   `--certify-trace`, `certified_from` (`text`/`ir`), W010/E902 and the T-11-036/037 CLI
   assertions; engine 4+7 and CLI 27+42 tests; merged at `f1c466d`. The wasm slice still

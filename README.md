@@ -11,11 +11,12 @@ should come with a proof, a certified counterexample, or an honest "I cannot dec
 > P-031 scanner merge (`5250839`), the P-015 comparator merge (`7c949bd`), the
 > P-011/P-012/P-013/P-014/P-016/P-016T merges, the P-016 core TZ/DST merge
 > (`3f89141`), the P-019 S4/S5/S6 merge (`2511b60`), the P-020 translator merge
-> (`54466e5`, with the zoned-stage follow-up `bc910ed`) and the P-030 lint merge
-> (`1bf1a56`), with P-021 in progress and the P-016T wasm, P-019 LintCtx and P-018
-> CK-17-3 follow-ups still open. The P-034 oracle/evidence markers are live; other
-> checkpoint counts remain historical gate records until the final judge path,
-> screenshots, claim table and measured counts are added at P-045a.
+> (`54466e5`, with the zoned-stage follow-up `bc910ed`), the P-030 lint merge
+> (`1bf1a56`) and the P-021 explain/why merge (`8873641`), with P-032 in progress and
+> the P-016T wasm, P-019 witness/rare follow-ups and P-018 CK-17-3 still open. The
+> P-034 oracle/evidence markers are live; other checkpoint counts remain historical
+> gate records until the final judge path, screenshots, claim table and measured
+> counts are added at P-045a.
 
 ## Run the tests
 
@@ -44,8 +45,8 @@ The seeded oracle-query set is regenerated with:
 cargo run --locked -p xtask -- gen-queries
 ```
 
-At the current checkpoint the measured test run is: 511 core, 75 core integration, 22 + 5
-oracle, 4 + 10 engine, 8 wasm, 46 scan unit + 27 scan integration, 34 xtask, 28 CLI unit and 87 CLI integration tests; the CLI driver
+At the current checkpoint the measured test run is: 542 core, 75 core integration, 22 + 5
+oracle, 4 + 10 engine, 8 wasm, 46 scan unit + 27 scan integration, 34 xtask, 28 CLI unit and 104 CLI integration tests; the CLI driver
 runs 167 parse fixture rows (106 in `parse.toml` and 61 in `quartz.toml`) and the P-008
 slice adds 8 decide rows (67 core decide tests and 21 CLI decide tests; the P-019 S6
 merge adds the never/rare/overlap/subset cases). The selftest is
@@ -138,6 +139,13 @@ four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md
   UX-11 help; merged at `1bf1a56` (commits `cd96e8e`/`30604c6`/`a9eac4c`). CK-14-3 is
   green on the lane; the CK-14-1/2 CLI `lint` cases belong to P-032. CP013/peers waits
   for P-041b; the scanner's local metadata should switch to core `rules()` in P-032.
+- **P-021 merged:** `english.rs`, `explain.rs`, `why.rs`, rare narrative, E900 trace
+  integration, `engine::ask::explain` and `explain`/`why` CLI text+JSON; merged at
+  `8873641` (`b10c128`/`3b0f264`). CK-13-1 passes; CK-13-2's literal `--runtime k8s`
+  form exits 2/E204 under the default vixie dialect (MOD-00), while `--dialect k8s
+  --runtime k8s` produces the full Y1 trace. Explain uses the MOD-13 CP011 sentence and
+  capitalized CP012 dialect; lint keeps P-030's MOD-14 wording. The core suite is
+  542+75, CLI 28+104, engine 4+10.
 - **P-016T merged:** the engine `ask` path, CLI `eq`/`never` routed through it,
   `--certify-trace`, `certified_from` (`text`/`ir`), W010/E902 and the T-11-036/037 CLI
   assertions; engine 4+7 and CLI 27+42 tests; merged at `f1c466d`. The wasm slice still

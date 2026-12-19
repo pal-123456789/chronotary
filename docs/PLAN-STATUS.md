@@ -7,23 +7,24 @@ are in `main` and `docs/GATES.md`; "active" means an agent is working in a lane 
 "queued" means the committed order has not reached it yet; "human" means the plan makes
 it a human action.
 
-**Audit snapshot:** 2026-12-19 19:45 IST; `main` at `1bf1a56`; CI run for the P-030
-merge is queued (the P-020 merge `54466e5`/`bc910ed` runs `50495778688`/`50497047488`
+**Audit snapshot:** 2026-12-19 20:20 IST; `main` at `8873641`; CI is pending for the
+P-021 merge (the P-020/P-030 runs `50497047488`/`50495778688` and the later docs push
 were green). No gate is silently skipped. Merged rows: P-000, P-001, P-002, P-003,
 P-003B, P-004, P-004B, P-005/G-02, P-006, P-007, P-008/G-03, P-009, P-010, P-011,
 P-012, P-013, P-014, P-015, P-016 core, P-016S, P-016T (text/cross-parse and the
-engine/CLI remainder), P-017, P-018, P-019 S4/S5/S6, P-019R, P-020, P-030, P-031 and
-P-034. P-034 merged at `3b754f8` (34 xtask tests, `docs-check --verify` OK,
+engine/CLI remainder), P-017, P-018, P-019 S4/S5/S6, P-019R, P-020, P-021, P-030,
+P-031 and P-034. P-034 merged at `3b754f8` (34 xtask tests, `docs-check --verify` OK,
 `check-history` OK, dogfood green). Q-2 b/c/d/e merged at `b0360f2` with follow-ups
 `70c7f65`/`0740400`: the fixture evidence/derivation/area/evidence-profile checks, the
 oracle dead-ruling, double-excuse and link checks, anti-law rows EC-DEC-029..031, and
 docs/SOUNDNESS.md; the docs-check markers are refreshed (15 markers; evidence_profile
 hand=188, spec=21, foreign=8, oracle=0, iana=0, property=0). P-019 S4/S5 merged at
 `66210fb`; S6 merged at `2511b60`. P-020 merged at `54466e5` with the zoned-stage
-follow-up `bc910ed`; P-030 merged at `1bf1a56` (core 511+75, CLI 28+87, engine 4+10,
-oracle 22+5, scan 46+27, wasm 8, xtask 34; local fmt, clippy, tests, check-deps and
-docs-check --verify green). P-021 (lane 23) is active. P-019's remaining items are
-recorded in its row; P-016T's wasm wiring and P-018's CK-17-3 remain recorded follow-ups.
+follow-up `bc910ed`; P-030 merged at `1bf1a56`; P-021 merged at `8873641` (core 542+75,
+CLI 28+104, engine 4+10, oracle 22+5, scan 46+27, wasm 8, xtask 34; local fmt, clippy,
+tests, check-deps and docs-check --verify green). P-032 is active in lane 24. P-019's
+remaining items are recorded in its row; P-016T's wasm wiring and P-018's CK-17-3 remain
+recorded follow-ups.
 
 ## Phase A and Q-1
 
@@ -62,7 +63,7 @@ recorded in its row; P-016T's wasm wiring and P-018's CK-17-3 remain recorded fo
 | P-016T | done (wasm follow-up open) | text oracle + CrossParse + engine `ask`, CLI eq/never wiring, `--certify-trace`, `certified_from`, W010/E902, T-11-036/037 CLI; engine 4+7 and CLI 27+42; merged `f1c466d`. The wasm slice still uses the P-008 decider directly; `ask::explain` waits for P-021 |
 | P-017 | done | 163 transition rows, four control zones, 45 policy-cell cases; merged `db1c4d5` |
 | P-018 | done (CK-17-3 follow-up open) | occurrence engine S1-S5, next/prev/list/count CLI, count/anchored, core oracle differential and T-05-100 tests; 39/39 MOD-09 ids; CK-09-1/2/3 and CK-08-3 measured; core 432+57 and CLI 27+65; merged at `5e42585`. CK-17-3 (foreign-oracle next-list comparison with P-015) is the remaining follow-up |
-| P-019 | done (deferred CQ-5 LintCtx and follow-ups) | S4 zoned Theorem 2 (RD-aware scan, policy pairs), S5 finite spans and S6 never/rare/overlap/subset plus the zoned CLI merged at `2511b60` (from `aebaa9c`/`d76c330`/`de707b0`); core 452+71, CLI 27+73, engine 4+10; CK-10-1/2/3 measured (CK-10-2 witness `2027-11-07T06:00:00Z`, CK-10-3 witness `1970-01-01T00:15:00Z`). Open: CQ-5 `LintCtx::for_schedule` (needs P-021/P-030's lint types), CK-10-4 benchmark (OD-08), local witness text still prints UTC, rare DST note absent, T-10-014 waits for ST-6, EC-DEC rows are P-032/P-033 |
+| P-019 | done (documented follow-ups) | S4 zoned Theorem 2 (RD-aware scan, policy pairs), S5 finite spans and S6 never/rare/overlap/subset plus the zoned CLI merged at `2511b60` (from `aebaa9c`/`d76c330`/`de707b0`); core 452+71, CLI 27+73, engine 4+10; CK-10-1/2/3 measured (CK-10-2 witness `2027-11-07T06:00:00Z`, CK-10-3 witness `1970-01-01T00:15:00Z`). CQ-5 `LintCtx::for_schedule` is now supplied by P-030's lint engine and used by P-021's explain. Open: CK-10-4 benchmark (OD-08), local witness text still prints UTC, rare DST note absent, T-10-014 waits for ST-6, EC-DEC rows are P-032/P-033 |
 | P-019R | done | release.yml, macOS legs, checks, check-workflows/fixture-flips; merged `5fce821`; end-to-end release/SBOM deferred/not green |
 | P-019T | **human** | `v0.1.0-rc1` dry-run tag/push; must wait for the release workflow to be usable |
 | Q-2 a) | **queued** | wire EC-QZ/GHA/K8S/DST/OCC rows; P-032/P-033 must close |
@@ -73,7 +74,7 @@ recorded in its row; P-016T's wasm wiring and P-018's CK-17-3 remain recorded fo
 | Q-2 f) | **active in lane 21** | P-020 translator (with INN-13 `synth.rs`) and the translate CLI |
 | Q-2 g) | **queued** | A-41 cronie-sim / parse-fuzz, only after P-020; record what is missing |
 | P-020 | done (zoned stage now proved; P2-2 diff tests deferred) | Translator, INN-13 synth, translate CLI, INN-02 cross-parse, certified refusal witnesses; merged at `54466e5` (commits `5dd4280`/`93ad1ba`/`b83c983`). Zoned-stage follow-up `bc910ed` adds IANA offset-at-from shifts, the GHA `timezone:` note/hint, and CLI tests T-12-010..013, 053..055, 059; CK-12-2 refuses with witness `2027-03-14T07:00:00Z`, CK-12-1 and EC-TR-027/028 pass. T-12-040..046 (P2-2 diff) remain P2 scope; EC-TR-027/028 evidence is `hand` pending cronie-sim |
-| P-021 | **active in lane 23** | explain/why, first lints CP003/004/011/012; no commits yet |
+| P-021 | done (CK-13-2 literal command deviation) | `english.rs`, `explain.rs`, `why.rs`, rare narrative, E900 trace, engine `ask::explain`, `explain`/`why` CLI text+JSON; merged at `8873641` (commits `b10c128`/`3b0f264`); CK-13-1 passes; CK-13-2 as written exits 2/E204 because `--runtime k8s` under the default vixie dialect is disallowed by MOD-00; the equivalent `--dialect k8s --runtime k8s` produces the full Y1 trace. The first four lints are P-030's rules; explain uses the MOD-13 CP011 sentence and the capitalized CP012 dialect while lint keeps the MOD-14 §18.2 wording. T-13-001..031 covered; T-13-040..044 are P2-1 replay scope; rare narrative is an additive public helper recorded in DECISIONS |
 
 ## Phase C
 
@@ -81,7 +82,7 @@ recorded in its row; P-016T's wasm wiring and P-018's CK-17-3 remain recorded fo
 |---|---|---|
 | P-030 | done | P0 lint engine and rules (CP001..CP012, CP016, CP021, CP028), CP009 UX-11 help, RuleSpec/`rules()` registry and the silence matrix; merged at `1bf1a56` (commits `cd96e8e`/`30604c6`/`a9eac4c`); CK-14-3 green; core 511+75 and CLI 28+87 on main. CK-14-1/2 CLI lint deferred to P-032; CP013/peers is P-041b; scanner local metadata should switch to core `rules()` in P-032/P-041b |
 | P-031 | done | scanner, GHA/K8s/crontab extractors, SARIF/JSON/text reports, INN-02 engine-backed cross-parse, 4096-doc cap, CRON_TZ withholding, SC012/concurrencyPolicy; 46 unit + 27 integration scan tests; merged at `5250839` with follow-ups `d5cafdf`; exact trap count still waits for P-030 |
-| P-032 | queued | CLI lint/scan/real Recheck, full selftest, demo |
+| P-032 | **active in lane 24** | CLI lint/scan/real Recheck, full selftest, demo; P-021 explain/why now merged on main |
 | P-032D | queued | demo beat 5 trap repo from temp folder; T-16-014; beats 0-1 |
 | P-033 | queued | MOD-18 full driver, hostile rows, claims, support matrix, README claims |
 | P-034 | done | `xtask check-history`, `docs-check`/`--verify` markers, INN-08 `.github` dogfood; 34 xtask tests; merged `3b754f8`; `docs-check --verify`, `check-history`, `check-workflows` green. The final docs markers remain live as later prompts change the numbers |

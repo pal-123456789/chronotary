@@ -23,6 +23,15 @@ pub(crate) enum ColorChoice {
     Never,
 }
 
+/// Which occurrence of a repeated local instant to choose.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub(crate) enum FoldArg {
+    /// The first occurrence.
+    First,
+    /// The second occurrence.
+    Second,
+}
+
 /// Flags shared by every command.
 #[derive(Args, Debug, Clone)]
 pub(crate) struct CommonOpts {
@@ -32,6 +41,18 @@ pub(crate) struct CommonOpts {
     /// Colour policy for diagnostics.
     #[arg(long, global = true, value_enum, default_value = "auto")]
     pub(crate) color: ColorChoice,
+    /// The instant used as "now" for next, prev and list.
+    #[arg(long, global = true, value_name = "INSTANT")]
+    pub(crate) now: Option<String>,
+    /// Turn a runtime-dependent answer into E205.
+    #[arg(long, global = true)]
+    pub(crate) strict: bool,
+    /// The anchor for an anchored schedule.
+    #[arg(long, global = true, value_name = "INSTANT")]
+    pub(crate) anchor: Option<String>,
+    /// Which occurrence of an ambiguous local instant to use.
+    #[arg(long, global = true, value_enum)]
+    pub(crate) fold: Option<FoldArg>,
 }
 
 /// A dialect name accepted on the command line.
@@ -145,11 +166,75 @@ pub(crate) struct ParseArgs {
     pub(crate) tz: Option<String>,
 }
 
+/// Arguments shared by schedule commands.
+#[derive(Args, Debug, Clone)]
+pub(crate) struct ScheduleArgs {
+    /// The schedule expression; use -- before an expression that starts with -.
+    #[arg(value_name = "EXPR")]
+    pub(crate) expr: String,
+    /// Dialect of the expression.
+    #[arg(long, value_enum, default_value = "vixie")]
+    pub(crate) dialect: DialectArg,
+    /// Runtime of the expression (default: the dialect's runtime).
+    #[arg(long, value_enum)]
+    pub(crate) runtime: Option<RuntimeArg>,
+    /// Zone used when the expression does not carry its own.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) tz: Option<String>,
+}
+
+/// Arguments of the `next` and `prev` commands.
+#[derive(Args, Debug)]
+pub(crate) struct OccurrenceArgs {
+    #[command(flatten)]
+    pub(crate) schedule: ScheduleArgs,
+    /// Number of occurrences to print.
+    #[arg(long, default_value_t = 1)]
+    pub(crate) count: u64,
+}
+
+/// Arguments of the `list` command.
+#[derive(Args, Debug)]
+pub(crate) struct ListArgs {
+    #[command(flatten)]
+    pub(crate) schedule: ScheduleArgs,
+    /// Start of the half-open window.
+    #[arg(long, value_name = "INSTANT")]
+    pub(crate) from: Option<String>,
+    /// End of the half-open window.
+    #[arg(long, value_name = "INSTANT")]
+    pub(crate) to: Option<String>,
+    /// Maximum number of occurrences to print.
+    #[arg(long, value_name = "N")]
+    pub(crate) count: Option<u64>,
+}
+
+/// Arguments of the `count` command.
+#[derive(Args, Debug)]
+pub(crate) struct CountArgs {
+    #[command(flatten)]
+    pub(crate) schedule: ScheduleArgs,
+    /// Start of the half-open window.
+    #[arg(long, value_name = "INSTANT")]
+    pub(crate) from: String,
+    /// End of the half-open window.
+    #[arg(long, value_name = "INSTANT")]
+    pub(crate) to: String,
+}
+
 /// The `chronotary` command tree.
 #[derive(Subcommand, Debug)]
 pub(crate) enum Command {
     /// Parse an expression and show its canonical form and IR.
     Parse(ParseArgs),
+    /// Print the next occurrences after --now.
+    Next(OccurrenceArgs),
+    /// Print the previous occurrences before --now.
+    Prev(OccurrenceArgs),
+    /// Print all occurrences in a window.
+    List(ListArgs),
+    /// Count the occurrences in a window.
+    Count(CountArgs),
     /// Print the version line and the pinned versions.
     Version,
 }

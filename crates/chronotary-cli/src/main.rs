@@ -6,6 +6,7 @@
 mod args;
 mod commands;
 mod exit;
+mod instant;
 mod render;
 
 use std::io::{BufWriter, IsTerminal, Write};
@@ -106,6 +107,24 @@ fn run() -> ExitCode {
 fn dispatch(cli: &Cli, color: bool, out: &mut dyn Write, err: &mut dyn Write) -> Outcome {
     match &cli.command {
         Command::Parse(parse) => commands::parse::run(parse, &cli.common, color, out, err),
+        Command::Next(next) => commands::next::run(
+            next,
+            &cli.common,
+            color,
+            out,
+            err,
+            commands::next::Direction::Next,
+        ),
+        Command::Prev(prev) => commands::next::run(
+            prev,
+            &cli.common,
+            color,
+            out,
+            err,
+            commands::next::Direction::Prev,
+        ),
+        Command::List(list) => commands::list::run(list, &cli.common, color, out, err),
+        Command::Count(count) => commands::count::run(count, &cli.common, color, out, err),
         Command::Version => commands::version::run(cli.common.format, out),
     }
 }

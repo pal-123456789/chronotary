@@ -3,8 +3,8 @@
 use chronotary_core::dialect::{Dialect, Runtime};
 use chronotary_core::tz::ZoneSpec;
 use chronotary_core::{
-    Diagnostics, EvalCtx, Limits, NoNextReason, Occurrence, ParseOptions, Schedule, next,
-    next_with_reason, parse, prev,
+    Diagnostics, ErrorCode, EvalCtx, Limits, NoNextReason, Occurrence, ParseOptions, Schedule,
+    Trigger, next, next_with_reason, parse, prev,
 };
 use jiff::Timestamp;
 
@@ -23,6 +23,19 @@ fn parse_vixie(expr: &str, zone: Option<ZoneSpec>) -> Schedule {
         },
     )
     .expect("vixie test schedule parses")
+}
+
+fn parse_with(expr: &str, dialect: Dialect, runtime: Runtime, zone: Option<ZoneSpec>) -> Schedule {
+    parse(
+        expr,
+        &ParseOptions {
+            dialect,
+            runtime: Some(runtime),
+            zone,
+            limits: Limits::default(),
+        },
+    )
+    .expect("test schedule parses")
 }
 
 fn parse_quartz(expr: &str, zone: Option<ZoneSpec>) -> Schedule {
@@ -183,5 +196,36 @@ fn t_09_042_fixed_offset_midnight_is_utc_evening() {
     assert_eq!(
         next_instant(&schedule, "2026-12-18T18:00:00Z").expect("next succeeds"),
         Some(instant("2026-12-18T18:15:00Z"))
+    );
+}
+
+/// An anchored trigger without an anchor is E202.
+/// T-09-021
+#[test]
+fn t_09_021_anchored_trigger_without_anchor_is_e202() {
+    let mut schedule = parse_with("* * * * *", Dialect::K8s, Runtime::K8s, None);
+    schedule.trigger = Trigger::Anchored {
+        period_seconds: 5_400,
+    };
+    let error = EvalCtx::for_schedule(&schedule, None, None, Limits::default())
+        .err()
+        .expect("anchor is required");
+    assert_eq!(
+        error.0.first().map(|diagnostic| diagnostic.code),
+        Some(ErrorCode::AnchorRequired.into())
+    );
+}
+
+/// A reboot trigger cannot answer occurrence questions and is E201.
+/// T-09-022
+#[test]
+fn t_09_022_reboot_trigger_is_e201() {
+    let schedule = parse_vixie("@reboot", None);
+    let error = EvalCtx::for_schedule(&schedule, None, None, Limits::default())
+        .err()
+        .expect("@reboot is not time-based");
+    assert_eq!(
+        error.0.first().map(|diagnostic| diagnostic.code),
+        Some(ErrorCode::NotTimeBased.into())
     );
 }

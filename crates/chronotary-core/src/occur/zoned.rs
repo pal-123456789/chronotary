@@ -21,7 +21,7 @@ struct Zoned<'a, 'r> {
     times: &'a TimeSet,
     ctx: &'a EvalCtx<'r>,
     class: DstClass,
-    cache: TransitionCache,
+    cache: &'a mut TransitionCache,
     buffer: BTreeMap<i64, Option<DstNote>>,
     start: i64,
     last: i64,
@@ -35,13 +35,14 @@ impl<'a, 'r> Zoned<'a, 'r> {
         class: DstClass,
         start: i64,
         last: i64,
+        cache: &'a mut TransitionCache,
     ) -> Self {
         Self {
             days,
             times,
             ctx,
             class,
-            cache: TransitionCache::new(ctx.zone()),
+            cache,
             buffer: BTreeMap::new(),
             start,
             last,
@@ -66,7 +67,7 @@ impl<'a, 'r> Zoned<'a, 'r> {
             self.ctx.zone(),
             self.ctx.row(),
             self.class,
-            &mut self.cache,
+            self.cache,
         ) {
             Resolved::None => {}
             Resolved::One(instant, note) => self.insert(instant, note),
@@ -76,7 +77,7 @@ impl<'a, 'r> Zoned<'a, 'r> {
                 self.insert(second, Some(DstNote::FoldSecond { row }));
             }
             Resolved::RuntimeDependent(reason) => {
-                let (lower, upper) = marker_bounds(wall, self.ctx.zone(), &mut self.cache);
+                let (lower, upper) = marker_bounds(wall, self.ctx.zone(), self.cache);
                 if upper >= self.start {
                     let key = lower.max(self.start);
                     self.buffer
@@ -93,7 +94,7 @@ impl<'a, 'r> Zoned<'a, 'r> {
             self.ctx.zone(),
             self.ctx.row(),
             self.class,
-            &mut self.cache,
+            self.cache,
         ) {
             Resolved::None => {}
             Resolved::One(instant, note) => self.insert_before(instant, note),
@@ -103,7 +104,7 @@ impl<'a, 'r> Zoned<'a, 'r> {
                 self.insert_before(second, Some(DstNote::FoldSecond { row }));
             }
             Resolved::RuntimeDependent(reason) => {
-                let (lower, upper) = marker_bounds(wall, self.ctx.zone(), &mut self.cache);
+                let (lower, upper) = marker_bounds(wall, self.ctx.zone(), self.cache);
                 if lower <= self.last && upper >= 0 {
                     let key = upper.min(self.last);
                     self.buffer
@@ -115,7 +116,7 @@ impl<'a, 'r> Zoned<'a, 'r> {
     }
 
     fn process_next_day(&mut self, day: i64) {
-        if is_hot(&self.cache, day) {
+        if is_hot(self.cache, day) {
             for tod in self.times.tods() {
                 let wall = civil_secs(day).saturating_add(i64::from(tod));
                 self.resolve_next(wall);
@@ -140,7 +141,7 @@ impl<'a, 'r> Zoned<'a, 'r> {
     }
 
     fn process_prev_day(&mut self, day: i64) {
-        if is_hot(&self.cache, day) {
+        if is_hot(self.cache, day) {
             for tod in self.times.tods() {
                 let wall = civil_secs(day).saturating_add(i64::from(tod));
                 self.resolve_prev(wall);
@@ -247,6 +248,7 @@ pub(crate) fn next(
     ctx: &EvalCtx<'_>,
     class: DstClass,
     after: Timestamp,
+    cache: &mut TransitionCache,
 ) -> Result<Result<super::Occurrence, NoNextReason>, Diagnostics> {
     let start = floor_second(after).saturating_add(1).max(0);
     let after_day = local_day(ctx.zone(), start);
@@ -256,15 +258,14 @@ pub(crate) fn next(
         HORIZON_UNIX_DAY
     };
     let first_day = after_day.saturating_sub(3);
-    let mut zoned = Zoned::new(days, times, ctx, class, start, 0);
-    zoned
-        .cache
+    cache
         .ensure(
             ctx.zone(),
             civil_secs(first_day.saturating_sub(3)),
             civil_secs(limit_day.saturating_add(3)),
         )
         .map_err(Diagnostics::one)?;
+    let zoned = Zoned::new(days, times, ctx, class, start, 0, cache);
     zoned.run_next(first_day, limit_day)
 }
 
@@ -275,6 +276,7 @@ pub(crate) fn prev(
     ctx: &EvalCtx<'_>,
     class: DstClass,
     before: Timestamp,
+    cache: &mut TransitionCache,
 ) -> Result<Result<super::Occurrence, NoNextReason>, Diagnostics> {
     let last = strict_before_second(before);
     if last < 0 {
@@ -282,15 +284,14 @@ pub(crate) fn prev(
     }
     let before_day = local_day(ctx.zone(), last);
     let first_day = before_day.saturating_add(3);
-    let mut zoned = Zoned::new(days, times, ctx, class, 0, last);
-    zoned
-        .cache
+    cache
         .ensure(
             ctx.zone(),
             civil_secs(-3),
             civil_secs(first_day.saturating_add(3)),
         )
         .map_err(Diagnostics::one)?;
+    let zoned = Zoned::new(days, times, ctx, class, 0, last, cache);
     zoned.run_prev(first_day)
 }
 

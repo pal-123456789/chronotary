@@ -64,7 +64,8 @@ pub use ir::{
 };
 pub use limits::Limits;
 pub use occur::{
-    EvalCtx, NoNextReason, Occurrence, SodSet, TimeSet, contains, next, next_with_reason, prev,
+    EvalCtx, NoNextReason, Occurrence, OccurrenceIter, SodSet, TimeSet, contains, count, iter,
+    next, next_with_reason, prev,
 };
 pub use precheck::precheck;
 pub use span::{Span, char_col, utf16_col};

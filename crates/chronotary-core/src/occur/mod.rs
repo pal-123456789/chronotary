@@ -1,5 +1,7 @@
 //! Occurrence engine: next, prev, iter and count.
 
+mod anchored;
+mod count;
 mod timeset;
 mod utc;
 mod zoned;
@@ -19,9 +21,9 @@ use crate::cal::{
 };
 use crate::cal::{DaySet, DaySetCache};
 use crate::error::{Diagnostic, Diagnostics, ErrorCode};
-use crate::ir::{CalendarSpec, Schedule, Trigger, YearSpec};
+use crate::ir::{CalendarSpec, DstClass, Schedule, Trigger, YearSpec};
 use crate::limits::Limits;
-use crate::tz::{DstNote, PolicyRow, ZoneRef, default_row};
+use crate::tz::{DstNote, PolicyRow, TransitionCache, ZoneRef, default_row};
 
 /// One firing of a schedule.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -205,7 +207,6 @@ impl DaySource {
     }
 
     /// The number of matching days in `[lo, hi)`.
-    #[expect(dead_code, reason = "INVARIANT: consumed by the occurrence count step")]
     pub(crate) fn days_in(&self, lo: i64, hi: i64) -> u64 {
         if lo >= hi {
             return 0;
@@ -250,6 +251,91 @@ impl DaySource {
     }
 }
 
+struct Engine<'a, 'r> {
+    schedule: &'a Schedule,
+    ctx: &'a EvalCtx<'r>,
+    days: Option<DaySource>,
+    cache: TransitionCache,
+    class: DstClass,
+}
+
+impl<'a, 'r> Engine<'a, 'r> {
+    fn new(schedule: &'a Schedule, ctx: &'a EvalCtx<'r>) -> Self {
+        let days = match &schedule.trigger {
+            Trigger::Calendar(calendar) => {
+                let mut day_cache = DaySetCache::new();
+                Some(DaySource::new(calendar, &mut day_cache))
+            }
+            Trigger::Anchored { .. } | Trigger::Reboot | Trigger::Once { .. } => None,
+        };
+        Self {
+            schedule,
+            ctx,
+            days,
+            cache: TransitionCache::new(ctx.zone()),
+            class: schedule.flags.dst_class(),
+        }
+    }
+
+    fn next_with_reason(
+        &mut self,
+        after: Timestamp,
+    ) -> Result<Result<Occurrence, NoNextReason>, Diagnostics> {
+        let Trigger::Calendar(calendar) = &self.schedule.trigger else {
+            return next_non_calendar(self.schedule, after, self.ctx);
+        };
+        if calendar.nondeterministic {
+            return Err(Diagnostics::one(Diagnostic::new(
+                ErrorCode::NondeterministicField,
+            )));
+        }
+        let Some(days) = self.days.as_ref() else {
+            return Err(internal("calendar days missing"));
+        };
+        let times = TimeSet {
+            hours: calendar.hours,
+            minutes: calendar.minutes,
+            seconds: calendar.seconds,
+        };
+        if let Some(offset) = utc::fixed_offset(self.ctx.zone()) {
+            return match utc::next(days, &times, offset, after) {
+                Ok(instant) => Ok(Ok(occurrence_at(instant, self.ctx, None)?)),
+                Err(reason) => Ok(Err(reason)),
+            };
+        }
+        zoned::next(days, &times, self.ctx, self.class, after, &mut self.cache)
+    }
+
+    fn prev_with_reason(
+        &mut self,
+        before: Timestamp,
+    ) -> Result<Result<Occurrence, NoNextReason>, Diagnostics> {
+        let Trigger::Calendar(calendar) = &self.schedule.trigger else {
+            return prev_non_calendar(self.schedule, before, self.ctx);
+        };
+        if calendar.nondeterministic {
+            return Err(Diagnostics::one(Diagnostic::new(
+                ErrorCode::NondeterministicField,
+            )));
+        }
+        let Some(days) = self.days.as_ref() else {
+            return Err(internal("calendar days missing"));
+        };
+        let times = TimeSet {
+            hours: calendar.hours,
+            minutes: calendar.minutes,
+            seconds: calendar.seconds,
+        };
+        if let Some(offset) = utc::fixed_offset(self.ctx.zone()) {
+            return match utc::prev(days, &times, offset, before) {
+                Ok(instant) => Ok(Ok(occurrence_at(instant, self.ctx, None)?)),
+                Err(reason) => Ok(Err(reason)),
+            };
+        }
+        zoned::prev(days, &times, self.ctx, self.class, before, &mut self.cache)
+    }
+}
+
 /// The first firing strictly after `after`.
 pub fn next(
     schedule: &Schedule,
@@ -265,40 +351,23 @@ pub fn next_with_reason(
     after: Timestamp,
     ctx: &EvalCtx<'_>,
 ) -> Result<Result<Occurrence, NoNextReason>, Diagnostics> {
-    let Trigger::Calendar(calendar) = &schedule.trigger else {
-        return next_non_calendar(schedule, ctx);
-    };
-    if calendar.nondeterministic {
-        return Err(Diagnostics::one(Diagnostic::new(
-            ErrorCode::NondeterministicField,
-        )));
-    }
-    let mut day_cache = DaySetCache::new();
-    let days = DaySource::new(calendar, &mut day_cache);
-    let times = TimeSet {
-        hours: calendar.hours,
-        minutes: calendar.minutes,
-        seconds: calendar.seconds,
-    };
-    if let Some(offset) = utc::fixed_offset(ctx.zone()) {
-        return match utc::next(&days, &times, offset, after) {
-            Ok(instant) => Ok(Ok(occurrence_at(instant, ctx, None)?)),
-            Err(reason) => Ok(Err(reason)),
-        };
-    }
-    zoned::next(&days, &times, ctx, schedule.flags.dst_class(), after)
+    let mut engine = Engine::new(schedule, ctx);
+    engine.next_with_reason(after)
 }
 
 fn next_non_calendar(
     schedule: &Schedule,
+    after: Timestamp,
     ctx: &EvalCtx<'_>,
 ) -> Result<Result<Occurrence, NoNextReason>, Diagnostics> {
     match &schedule.trigger {
-        Trigger::Anchored { .. } => {
-            if ctx.anchor().is_none() {
-                Err(Diagnostics::one(Diagnostic::new(ErrorCode::AnchorRequired)))
-            } else {
-                Err(anchored_step_placeholder())
+        Trigger::Anchored { period_seconds } => {
+            let Some(anchor) = ctx.anchor() else {
+                return Err(Diagnostics::one(Diagnostic::new(ErrorCode::AnchorRequired)));
+            };
+            match anchored::next(anchor, *period_seconds, after) {
+                Some(instant) => Ok(Ok(occurrence_at(instant, ctx, None)?)),
+                None => Ok(Err(NoNextReason::SpanExhausted)),
             }
         }
         Trigger::Once { .. } => Err(once_step_placeholder()),
@@ -322,46 +391,98 @@ pub(crate) fn prev_with_reason(
     before: Timestamp,
     ctx: &EvalCtx<'_>,
 ) -> Result<Result<Occurrence, NoNextReason>, Diagnostics> {
-    let Trigger::Calendar(calendar) = &schedule.trigger else {
-        return prev_non_calendar(schedule, ctx);
-    };
-    if calendar.nondeterministic {
-        return Err(Diagnostics::one(Diagnostic::new(
-            ErrorCode::NondeterministicField,
-        )));
-    }
-    let mut day_cache = DaySetCache::new();
-    let days = DaySource::new(calendar, &mut day_cache);
-    let times = TimeSet {
-        hours: calendar.hours,
-        minutes: calendar.minutes,
-        seconds: calendar.seconds,
-    };
-    if let Some(offset) = utc::fixed_offset(ctx.zone()) {
-        return match utc::prev(&days, &times, offset, before) {
-            Ok(instant) => Ok(Ok(occurrence_at(instant, ctx, None)?)),
-            Err(reason) => Ok(Err(reason)),
-        };
-    }
-    zoned::prev(&days, &times, ctx, schedule.flags.dst_class(), before)
+    let mut engine = Engine::new(schedule, ctx);
+    engine.prev_with_reason(before)
 }
 
 fn prev_non_calendar(
     schedule: &Schedule,
+    before: Timestamp,
     ctx: &EvalCtx<'_>,
 ) -> Result<Result<Occurrence, NoNextReason>, Diagnostics> {
     match &schedule.trigger {
-        Trigger::Anchored { .. } => {
-            if ctx.anchor().is_none() {
-                Err(Diagnostics::one(Diagnostic::new(ErrorCode::AnchorRequired)))
-            } else {
-                Err(anchored_step_placeholder())
+        Trigger::Anchored { period_seconds } => {
+            let Some(anchor) = ctx.anchor() else {
+                return Err(Diagnostics::one(Diagnostic::new(ErrorCode::AnchorRequired)));
+            };
+            match anchored::prev(anchor, *period_seconds, before) {
+                Some(instant) => Ok(Ok(occurrence_at(instant, ctx, None)?)),
+                None => Ok(Err(NoNextReason::SpanExhausted)),
             }
         }
         Trigger::Once { .. } => Err(once_step_placeholder()),
         Trigger::Reboot => Err(Diagnostics::one(Diagnostic::new(ErrorCode::NotTimeBased))),
         Trigger::Calendar(_) => Err(internal("calendar trigger reached the non-calendar branch")),
     }
+}
+
+/// The firing occurrences at or after `from`, in ascending order.
+pub fn iter<'a>(
+    schedule: &'a Schedule,
+    from: Timestamp,
+    ctx: &'a EvalCtx<'a>,
+) -> Result<OccurrenceIter<'a>, Diagnostics> {
+    let engine = Engine::new(schedule, ctx);
+    Ok(OccurrenceIter {
+        engine,
+        cursor: ceil_second(from).saturating_sub(1),
+        reason: None,
+        done: false,
+    })
+}
+
+/// An iterator over the firing occurrences at or after its start instant.
+pub struct OccurrenceIter<'a> {
+    engine: Engine<'a, 'a>,
+    cursor: i64,
+    reason: Option<NoNextReason>,
+    done: bool,
+}
+
+impl OccurrenceIter<'_> {
+    /// Why the iterator ended, once it has ended.
+    pub fn end_reason(&self) -> Option<NoNextReason> {
+        self.reason
+    }
+}
+
+impl Iterator for OccurrenceIter<'_> {
+    type Item = Occurrence;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.done {
+            return None;
+        }
+        let Ok(after) = Timestamp::from_second(self.cursor) else {
+            self.done = true;
+            return None;
+        };
+        match self.engine.next_with_reason(after) {
+            Ok(Ok(occurrence)) => {
+                self.cursor = occurrence.instant.as_second();
+                Some(occurrence)
+            }
+            Ok(Err(reason)) => {
+                self.reason = Some(reason);
+                self.done = true;
+                None
+            }
+            Err(_) => {
+                self.done = true;
+                None
+            }
+        }
+    }
+}
+
+/// Count the distinct firing instants in `[from, to)`.
+pub fn count(
+    schedule: &Schedule,
+    from: Timestamp,
+    to: Timestamp,
+    ctx: &EvalCtx<'_>,
+) -> Result<u64, Diagnostics> {
+    count::count(schedule, from, to, ctx)
 }
 
 /// Whether the schedule fires at exactly `at`.
@@ -408,7 +529,6 @@ pub(crate) fn floor_second(timestamp: Timestamp) -> i64 {
     timestamp.as_millisecond().div_euclid(1000)
 }
 
-#[expect(dead_code, reason = "INVARIANT: consumed by the occurrence count step")]
 pub(crate) fn ceil_second(timestamp: Timestamp) -> i64 {
     let millis = timestamp.as_millisecond();
     let second = millis.div_euclid(1000);
@@ -459,10 +579,6 @@ fn instant_out_of_range() -> Diagnostics {
 
 fn internal(why: &'static str) -> Diagnostics {
     Diagnostics::one(Diagnostic::new(ErrorCode::InternalInvariant).arg("why", why))
-}
-
-fn anchored_step_placeholder() -> Diagnostics {
-    internal("anchored triggers are not available in this step")
 }
 
 fn once_step_placeholder() -> Diagnostics {

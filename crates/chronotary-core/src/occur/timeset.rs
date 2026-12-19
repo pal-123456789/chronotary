@@ -160,10 +160,6 @@ impl TimeSet {
     }
 
     /// Whether second `sod` of the day is in the set.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "INVARIANT: consumed by the occurrence count step")
-    )]
     pub(crate) fn contains_tod(&self, sod: u32) -> bool {
         if sod >= SECONDS_PER_DAY {
             return false;

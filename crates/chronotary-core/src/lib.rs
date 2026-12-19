@@ -43,6 +43,7 @@ pub mod escape;
 pub(crate) mod hint;
 pub mod ir;
 pub mod limits;
+pub mod occur;
 pub mod precheck;
 pub mod span;
 pub mod tz;
@@ -62,6 +63,7 @@ pub use ir::{
     Resolution, Schedule, SyntaxFlags, Trigger, Weekday, YearSpec, to_dialect_text,
 };
 pub use limits::Limits;
+pub use occur::{SodSet, TimeSet};
 pub use precheck::precheck;
 pub use span::{Span, char_col, utf16_col};
 pub use tz::{

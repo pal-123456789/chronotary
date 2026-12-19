@@ -1,6 +1,7 @@
 //! Integration tests for the `chronotary` binary.
 
 mod anti_laws;
+mod audit;
 mod cli_exit_codes;
 mod decide_cli;
 mod demo;

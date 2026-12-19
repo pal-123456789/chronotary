@@ -201,10 +201,9 @@ mod tests {
         }];
         let found = lint_with_peers(&london, &peer);
         assert_eq!(found.len(), 1);
-        assert!(
-            found[0].message.contains("2027-03-28T03:00:00Z"),
-            "message was {}",
-            found[0].message
+        assert_eq!(
+            found[0].message,
+            "collides with line 1 at 2027-03-28T03:00:00Z. Offset one job if they compete for resources."
         );
     }
 

@@ -79,7 +79,12 @@ mod tests {
     #[test]
     fn cp029_fires_on_absent_or_allow_policy_with_a_short_gap() {
         let job = cronjob();
-        assert_eq!(rules_of(&lint_with(&job, &meta(None), NOW)), vec!["CP029"]);
+        let found = lint_with(&job, &meta(None), NOW);
+        assert_eq!(rules_of(&found), vec!["CP029"]);
+        assert_eq!(
+            found[0].message,
+            "a run longer than 10 minutes starts a second copy; set concurrencyPolicy: Forbid. Set `concurrencyPolicy: Forbid` (or `Replace`) if two runs must not overlap."
+        );
         assert_eq!(
             rules_of(&lint_with(&job, &meta(Some("Allow")), NOW)),
             vec!["CP029"]

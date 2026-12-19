@@ -17,11 +17,14 @@
 mod count;
 mod differential;
 mod dst_truth;
+mod fixture_evidence;
 mod occur;
 mod oracle_differential_parse;
 mod oracle_fixtures;
 mod oracle_membership;
+mod oracle_rulings;
 mod policy_cells;
+mod policy_rows;
 mod properties;
 mod quartz_next;
 mod zoned;

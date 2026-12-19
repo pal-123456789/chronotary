@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
+use std::sync::OnceLock;
 
 use chronotary_core::{
     DomItem, ExitClass, Limits, ParseOptions, Schedule, Trigger, ZoneRef, parse, tz::lookup,
@@ -88,7 +89,7 @@ struct Bucket {
 
 /// The complete comparator report.
 #[derive(Debug, Default)]
-struct Report {
+pub(crate) struct Report {
     table: BTreeMap<(String, String, String), Bucket>,
     mismatches: Vec<MismatchLine>,
     not_computable_rows: Vec<NotComputableLine>,
@@ -103,6 +104,16 @@ impl Report {
             .entry((oracle.to_string(), profile.to_string(), set.to_string()))
             .or_default()
     }
+
+    pub(crate) fn used_rulings(&self) -> &BTreeMap<String, usize> {
+        &self.ruled
+    }
+
+    pub(crate) fn has_double_excuse(&self) -> bool {
+        self.mismatches
+            .iter()
+            .any(|line| line.class == "double_excuse")
+    }
 }
 
 /// One parsed answer file ready for streaming.
@@ -110,7 +121,14 @@ struct AnswerFile {
     lines: std::vec::IntoIter<String>,
 }
 
-fn main_test() -> Report {
+static REPORT: OnceLock<Report> = OnceLock::new();
+
+/// The comparator report shared by the P-015 test and the INN-06 rule checks.
+pub(crate) fn shared_report() -> &'static Report {
+    REPORT.get_or_init(compute_report)
+}
+
+fn compute_report() -> Report {
     let root = repo_root();
     let manifest = load_manifest(&root).expect("manifest.json loads");
     let queries = load_queries(&root, &manifest).expect("queries load and are fresh");
@@ -688,9 +706,10 @@ fn apply_ruling(
         zone: &row.query.zone,
         code: core.code.as_deref(),
     };
-    let matching: Vec<&Ruling> = rulings.iter().filter(|r| r.matches(&key)).collect();
-    match matching.as_slice() {
-        [] => {
+    let ids = crate::oracle_rulings::matching_ruling_ids(rulings, &key);
+    match crate::oracle_rulings::single_excuse(&ids) {
+        Ok(Some(id)) => RowKind::Ruled(id.to_owned()),
+        Ok(None) => {
             if entry.oracle_tzdata != CORE_TZDATA && is_deny_zone(&row.query.zone) {
                 RowKind::NotComputable {
                     class: "skipped_tzdata",
@@ -706,16 +725,9 @@ fn apply_ruling(
                 }
             }
         }
-        [one] => RowKind::Ruled(one.id.clone()),
-        many => RowKind::Mismatch {
+        Err(detail) => RowKind::Mismatch {
             class: "double_excuse",
-            detail: format!(
-                "one mismatch excused by {}",
-                many.iter()
-                    .map(|ruling| ruling.id.as_str())
-                    .collect::<Vec<_>>()
-                    .join(" and ")
-            ),
+            detail,
         },
     }
 }
@@ -856,14 +868,14 @@ fn ck_17_2(report: &Report) -> Option<(usize, usize, usize, usize)> {
 /// The foreign answers must agree with core on acceptance and UTC membership, or be ruled.
 #[test]
 fn oracle_differential_parse_accepts_and_membership_agree_or_are_ruled() {
-    let report = main_test();
-    print_report(&report);
+    let report = shared_report();
+    print_report(report);
     assert!(
         report.mismatches.is_empty(),
         "{} unruled mismatches; see the MISMATCH lines above",
         report.mismatches.len()
     );
-    let (decided, agree, ruled, rows) = ck_17_2(&report).expect("robfig k8s row exists");
+    let (decided, agree, ruled, rows) = ck_17_2(report).expect("robfig k8s row exists");
     println!(
         "CK-17-2 robfig-v3.0.1 k8s: agree={agree} ruled={ruled} decided={decided}/{rows} = {:.2}% (parse acceptance + UTC membership; next lists deferred to P-018)",
         percent(decided, rows)

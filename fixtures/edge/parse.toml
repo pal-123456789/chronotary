@@ -310,7 +310,8 @@ dialect = "vixie"
 expect = { ok = true }
 derivation = "R-01 2.5: @daily expands to 0 0 * * * with both day star flags."
 source = "MOD-03 EC-MAC-001"
-evidence = "hand"
+evidence = "spec"
+cites = ["R-01 2.5"]
 
 [[case]]
 id = "EC-MAC-003"
@@ -360,7 +361,8 @@ dialect = "vixie"
 expect = { ok = false, code = "E001" }
 derivation = "R-01 2.1: an empty expression has no fields and is E001."
 source = "MOD-01 EC-LEX-001"
-evidence = "hand"
+evidence = "spec"
+cites = ["R-01 2.1"]
 
 [[case]]
 id = "EC-LEX-002"
@@ -422,7 +424,8 @@ dialect = "posix"
 expect = { ok = false, code = "E021" }
 derivation = "R-01 Q53: POSIX has no weekday names, so mon in day-of-week is refused as E021."
 source = "MOD-03 EC-POSIX-001"
-evidence = "hand"
+evidence = "spec"
+cites = ["R-01 Q53", "A-52 Q-08"]
 
 [[case]]
 id = "EC-POSIX-002"
@@ -476,7 +479,8 @@ dialect = "gha"
 expect = { ok = true }
 derivation = "R-02 G7/G8: minute 30, hour 5, Mon-Fri; DOM * sets the star flag so combine is And."
 source = "MOD-04 EC-GHA-001 (T-04-001)"
-evidence = "hand"
+evidence = "spec"
+cites = ["R-02 G7", "R-02 G8"]
 
 [[case]]
 id = "EC-GHA-002"

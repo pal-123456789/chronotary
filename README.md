@@ -137,8 +137,9 @@ xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
   core 452+71, CLI 27+73 and engine 4+10 tests; CK-10-1/2/3 measured (the CK-10-2 witness
   is `2027-11-07T06:00:00Z`; CK-10-3's is `1970-01-01T00:15:00Z`); merged at `2511b60`
   from `aebaa9c`/`d76c330`/`de707b0`. CK-10-4 waits for OD-08; the CQ-5 `LintCtx` item
-  waits for P-021/P-030; the local witness text display and the rare DST note remain
-  follow-ups; EC-DEC rows are P-032/P-033; T-10-014 waits for ST-6.
+  is supplied by P-030; the local witness text now renders the zone abbreviation and
+  offset (CK-10-2 shows `2027-11-07 01:00 EST`); the rare DST note remains a follow-up;
+  EC-DEC rows are P-032/P-033; T-10-014 waits for ST-6.
 - **P-020 merged:** the proved translator (`translate` API and CLI), INN-13 day/time
   synthesis with Lemmas E/F, `NoLine` refusal witnesses, INN-02 source/target
   cross-parse and IANA offset-at-from shifts; merged at `54466e5` with the zoned-stage

@@ -562,9 +562,21 @@ pub(crate) fn decided_outcome(evidence: &Evidence, positive: bool) -> Outcome {
 
 /// Render an instant as local wall time and UTC, with its zone label.
 pub(crate) fn format_instant(instant: Timestamp, zone: &ZoneSpec) -> String {
-    let offset = match zone {
-        ZoneSpec::Utc | ZoneSpec::Iana(_) => 0,
-        ZoneSpec::Fixed { offset_seconds } => *offset_seconds,
+    let (offset, label) = match zone {
+        ZoneSpec::Utc => (0, "UTC".to_string()),
+        ZoneSpec::Fixed { offset_seconds } => {
+            let offset = *offset_seconds;
+            let label = if offset == 0 {
+                "UTC".to_string()
+            } else {
+                format!("UTC{}", format_offset(offset))
+            };
+            (offset, label)
+        }
+        ZoneSpec::Iana(name) => match lookup(name) {
+            Ok((zone, _)) => (zone.offset_at(instant), zone.abbreviation_at(instant)),
+            Err(_) => (0, "UTC".to_string()),
+        },
     };
     let time_zone = Offset::from_seconds(offset).map_or(TimeZone::UTC, TimeZone::fixed);
     let local = instant.to_zoned_datetime(time_zone);
@@ -577,11 +589,6 @@ pub(crate) fn format_instant(instant: Timestamp, zone: &ZoneSpec) -> String {
             local.minute(),
             local.second()
         )
-    };
-    let label = if offset == 0 {
-        "UTC".to_string()
-    } else {
-        format!("UTC{}", format_offset(offset))
     };
     format!(
         "{:04}-{:02}-{:02} {clock} {label} ({instant})",

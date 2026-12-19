@@ -83,6 +83,11 @@ impl ZoneRef {
         self.tz.to_offset(instant).seconds()
     }
 
+    /// The zone abbreviation at an instant, such as `EST` or `UTC`.
+    pub fn abbreviation_at(&self, instant: Timestamp) -> String {
+        self.tz.to_offset_info(instant).abbreviation().to_string()
+    }
+
     /// Whether the zone has no transitions (UTC or a fixed offset).
     pub fn is_fixed(&self) -> bool {
         matches!(&self.spec, ZoneSpec::Utc | ZoneSpec::Fixed { .. })

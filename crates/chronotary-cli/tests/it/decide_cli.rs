@@ -391,6 +391,7 @@ fn t_10_001_ck_10_2_cronie_wildcard_differs_at_the_fold() {
     let text = stdout(&output);
     assert!(text.starts_with("NOT EQUAL\n"), "stdout was {text:?}");
     assert!(text.contains("2027-11-07T06:00:00Z"), "stdout was {text:?}");
+    assert!(text.contains("2027-11-07 01:00 EST"), "stdout was {text:?}");
     assert!(text.contains("left fires, right does not"));
     assert!(text.contains("certified by chronotary-oracle"));
 }

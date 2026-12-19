@@ -47,8 +47,8 @@ The seeded oracle-query set is regenerated with:
 cargo run --locked -p xtask -- gen-queries
 ```
 
-At the current checkpoint the measured test run is: 575 core, 76 core integration, 22 + 5
-oracle, 4 + 10 engine, 17 wasm, 46 scan unit + 27 scan integration, 36 xtask, 28 CLI unit and 150 CLI integration tests (996 total); the CLI driver
+At the current checkpoint the measured test run is: 577 core, 76 core integration, 28 + 5
+oracle, 4 + 10 engine, 17 wasm, 46 scan unit + 27 scan integration, 54 xtask, 28 CLI unit and 183 CLI integration tests (1055 total); the CLI driver
 runs 167 parse fixture rows (106 in `parse.toml` and 61 in `quartz.toml`) and the P-008
 slice adds 8 decide rows plus the lint/translate fixture rows. The selftest is 60/60 cases,
 20,000/20,000 differential checks, 200/200 certified witnesses and 20/20 audit pairs:
@@ -122,7 +122,7 @@ xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
   `--fail-on`, `--rules`/`--disable`, CK-14-1/2), `scan` (production engine Recheck,
   text/JSON/SARIF, atomic `--output`, CK-15-1/2, E300/E204/E303 exits), the full
   selftest (60 judge cases including explain/why, 20,000 differential checks, 200
-  certified witnesses, `selftest: OK (20260 checks)`) and the six-beat demo. The trap
+  certified witnesses, the 20 audit pairs and `selftest: OK (20280 checks)`) and the six-beat demo. The trap
   repo reports 22 findings after P-041b and the clean control stays at 0
   errors/warnings with one SC012 note. P-032D embeds every trap-repo schedule file
   (the CRLF `ops/cron/user.crontab` with `include_bytes!`), writes it to a
@@ -265,7 +265,7 @@ worktree.
 
 - `build.json` carries the version, tag, commit, CI run, tzdata, `wasm_sha256` and the
   content-addressed asset directory.
-- `facts.json` carries <!--V:test_count-->1011<!--/V--> tests, <!--V:ec_count-->245<!--/V-->
+- `facts.json` carries <!--V:test_count-->1055<!--/V--> tests, <!--V:ec_count-->245<!--/V-->
   named edge cases, evidence profile <!--V:evidence_profile-->hand=203, oracle=0, foreign=8, iana=2, spec=32, property=0<!--/V-->,
   <!--V:oracle_count-->4<!--/V--> foreign oracles over <!--V:oracle_lines-->44436<!--/V-->
   answers with <!--V:agree_unruled-->0<!--/V--> unruled mismatches. The values are

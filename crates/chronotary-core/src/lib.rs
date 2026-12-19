@@ -22,6 +22,7 @@
 )]
 
 mod dialect_gha;
+mod dialect_k8s;
 mod dialect_quartz;
 mod dialect_vixie;
 

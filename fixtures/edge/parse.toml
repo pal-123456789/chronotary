@@ -1,5 +1,5 @@
-# Parse fixtures: 31 EC-VIX rows, 5 EC-MAC rows, 5 EC-LEX rows, 5 EC-POSIX rows,
-# 15 EC-GHA rows. Every row carries evidence and a checkable derivation.
+# Parse fixtures: 31 EC-VIX rows, 5 EC-MAC rows, 6 EC-LEX rows, 5 EC-POSIX rows,
+# 15 EC-GHA rows, 33 EC-K8S rows. Every row carries evidence and a checkable derivation.
 
 [[case]]
 id = "EC-VIX-001"
@@ -615,4 +615,350 @@ dialect = "gha"
 expect = { ok = true }
 derivation = "R-02 G11: */4 is valid syntax; the shorter-than-5-minute finding is CP007 later."
 source = "MOD-04 EC-GHA-018 (T-04-075)"
+evidence = "hand"
+
+
+# Kubernetes/robfig rows (MOD-04 S2). TZ-prefix rows are added by S3; E100 rows wait for P-016.
+
+[[case]]
+id = "EC-K8S-001"
+op = "parse"
+expr = "*/10 * * * *"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R15: */10 is minutes 0,10,...,50; step >1 clears the robfig star bit."
+source = "MOD-04 EC-K8S-001 (T-04-020)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-002"
+op = "parse"
+expr = "0 0 */2 * 1"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R15/R21: step 2 clears the DOM star bit; neither day field has the star bit so combine is Or."
+source = "MOD-04 EC-K8S-002 (T-04-021)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-003"
+op = "parse"
+expr = "0 0 */1 * 1"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R15/R21: step 1 keeps the DOM star bit, so combine is And."
+source = "MOD-04 EC-K8S-003 (T-04-022)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-004"
+op = "parse"
+expr = "*-5 * * * *"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R13: a star head ignores the rest of the hyphen split, so minutes are 0-59; CP016."
+source = "MOD-04 EC-K8S-004 (T-04-023)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-005"
+op = "parse"
+expr = "?-3 * * * *"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R13: ? is a star head and ignores -3, so minutes are 0-59; CP016."
+source = "MOD-04 EC-K8S-005 (T-04-024)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-006"
+op = "parse"
+expr = "+5 * * * *"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R17: Atoi accepts a leading plus, so minute 5; CP016."
+source = "MOD-04 EC-K8S-006 (T-04-025)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-007"
+op = "parse"
+expr = "1,,2 * * * *"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R12: FieldsFunc drops empty items, so minutes are {1,2}; CP016."
+source = "MOD-04 EC-K8S-007 (T-04-026)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-008"
+op = "parse"
+expr = ", * * * *"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R12: the field has no items after empty items are dropped, so the minute set is empty."
+source = "MOD-04 EC-K8S-008 (T-04-027)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-009"
+op = "parse"
+expr = "0\u00a00\u00a0*\u00a0*\u00a0*"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R10: Go strings.Fields accepts U+00A0 as a separator; parse succeeds with CP016."
+source = "MOD-04 EC-K8S-009 (T-04-028)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-010"
+op = "parse"
+expr = "* * * * 7"
+dialect = "k8s"
+expect = { ok = false, code = "E010" }
+derivation = "R-02 R19: robfig day-of-week is 0-6, so 7 is E010 with the Vixie hint."
+source = "MOD-04 EC-K8S-010 (T-04-029)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-021"
+op = "parse"
+expr = "@Daily"
+dialect = "k8s"
+expect = { ok = false, code = "E022" }
+derivation = "R-02 R6/R9: descriptors are case-sensitive and exact, so @Daily is E022."
+source = "MOD-04 EC-K8S-021 (T-04-040)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-022"
+op = "parse"
+expr = "@reboot"
+dialect = "k8s"
+expect = { ok = false, code = "E022" }
+derivation = "R-02 R9: @reboot is not a robfig descriptor, so E022."
+source = "MOD-04 EC-K8S-022 (T-04-041)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-023"
+op = "parse"
+expr = "0 0 30 2 *"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R16/R21: February 30 parses; it is a later never-fires question."
+source = "MOD-04 EC-K8S-023 (T-04-042)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-024"
+op = "parse"
+expr = "1-2-3 * * * *"
+dialect = "k8s"
+expect = { ok = false, code = "E014" }
+derivation = "R-02 R14: more than one hyphen in a non-star range is E014."
+source = "MOD-04 EC-K8S-024 (T-04-043)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-025"
+op = "parse"
+expr = "*/0 * * * *"
+dialect = "k8s"
+expect = { ok = false, code = "E012" }
+derivation = "R-02 R16: a zero step is E012 after bounds."
+source = "MOD-04 EC-K8S-025 (T-04-044)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-026"
+op = "parse"
+expr = "5-1 * * * *"
+dialect = "k8s"
+expect = { ok = false, code = "E011" }
+derivation = "R-02 R16: robfig has no wrap-around, so 5-1 is E011."
+source = "MOD-04 EC-K8S-026 (T-04-045)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-027"
+op = "parse"
+expr = "0 0 * * sun-sat"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R18/R19: three-letter names span 0-6; sun=0 and sat=6."
+source = "MOD-04 EC-K8S-027 (T-04-046)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-028"
+op = "parse"
+expr = "0 0 * * mon/2"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R15/R18: mon/2 is 1-6/2 = Mon, Wed, Fri."
+source = "MOD-04 EC-K8S-028 (T-04-047)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-029"
+op = "parse"
+expr = "0 0 * * */mon"
+dialect = "k8s"
+expect = { ok = false, code = "E016" }
+derivation = "R-02 R18: a name is never a step, so E016."
+source = "MOD-04 EC-K8S-029 (T-04-048)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-030"
+op = "parse"
+expr = "0 0 0 29 2 ?"
+dialect = "k8s"
+expect = { ok = false, code = "E005" }
+derivation = "R-02 R11: the 6-field Quartz-style expression is E005."
+source = "MOD-04 EC-K8S-030 (T-04-049)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-031"
+op = "parse"
+expr = "0 0 29 2 *"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R19: the leap-day schedule parses; the next date is a calendar question."
+source = "MOD-04 EC-K8S-031 (T-04-050)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-032"
+op = "parse"
+expr = "0 0 29 2 1"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R21: neither day field has the robfig star bit, so combine is Or."
+source = "MOD-04 EC-K8S-032 (T-04-051)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-039"
+op = "parse"
+expr = "@weekly"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R7: @weekly has DOM * and DOW 0; the DOM star gives And and Sunday midnight."
+source = "MOD-04 EC-K8S-039 (T-04-069)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-040"
+op = "parse"
+expr = "*/-5 * * * *"
+dialect = "k8s"
+expect = { ok = false, code = "E014" }
+derivation = "R-02 R17: Atoi gives a negative step, which robfig rejects as malformed E014."
+source = "MOD-04 EC-K8S-040 (T-04-070)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-041"
+op = "parse"
+expr = "0 0 * * 0-6/2"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R13/R21: DOW 0-6/2 gives Sun,Tue,Thu,Sat; DOM * keeps the star bit so And."
+source = "MOD-04 EC-K8S-041 (T-04-071)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-043"
+op = "parse"
+expr = "0 0 *,1 * 1"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R21: any item headed by * sets the DOM star bit, so combine is And and DOW 1 keeps Monday."
+source = "MOD-04 EC-K8S-043 (T-04-077)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-044"
+op = "parse"
+expr = "0 9 * * MON-FRI/2"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R15/R18: MON-FRI/2 is 1-5/2 = Mon, Wed, Fri."
+source = "MOD-04 EC-K8S-044 (T-04-078)"
+evidence = "hand"
+
+[[case]]
+id = "EC-LEX-035"
+op = "parse"
+expr = "0\u00a00\u00a0*\u00a0*\u00a0*"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R10: Go strings.Fields accepts U+00A0 as a separator under --dialect k8s with CP016."
+source = "MOD-01 EC-LEX-035 (T-01-072)"
+evidence = "hand"
+
+
+# TZ-prefix rows (MOD-04 S3). The E100 zone-lookup rows (EC-K8S-017, EC-K8S-042) wait for P-016.
+
+[[case]]
+id = "EC-K8S-011"
+op = "parse"
+expr = "TZ=0"
+dialect = "k8s"
+expect = { ok = false, code = "E033" }
+derivation = "R-02 R4: a TZ prefix with no ASCII space makes robfig panic; Chronotary returns E033."
+source = "MOD-04 EC-K8S-011 (T-04-030)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-012"
+op = "parse"
+expr = "CRON_TZ= * * * * *"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R5: the text between = and the first space is empty, which robfig reads as UTC."
+source = "MOD-04 EC-K8S-012 (T-04-031)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-013"
+op = "parse"
+expr = "TZ=Asia/Tokyo"
+dialect = "k8s"
+expect = { ok = false, code = "E033" }
+derivation = "R-02 R4: TZ=Asia/Tokyo has no space and no fields; robfig panics, so it is E033."
+source = "MOD-04 EC-K8S-013 (T-04-032)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-014"
+op = "parse"
+expr = "TZ=Asia/Tokyo 0 9 * * *"
+dialect = "k8s"
+expect = { ok = true }
+derivation = "R-02 R3/R5: TZ=Asia/Tokyo is well formed; the zone is stored as IANA and CP010 is the k8s lint."
+source = "MOD-04 EC-K8S-014 (T-04-033)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-015"
+op = "parse"
+expr = "TZ=Asia/Tokyo 0 9 * * *"
+dialect = "robfig"
+expect = { ok = true }
+derivation = "R-02 R3/R5: the same text under the robfig alias keeps the zone and has no k8s validation layer."
+source = "MOD-04 EC-K8S-015 (T-04-034)"
+evidence = "hand"
+
+[[case]]
+id = "EC-K8S-016"
+op = "parse"
+expr = "TZ=Local 0 9 * * *"
+dialect = "k8s"
+expect = { ok = false, code = "E101" }
+derivation = "R-02 R5: Local means the controller process zone, which cannot be known; E101 with the spec.timeZone hint."
+source = "MOD-04 EC-K8S-016 (T-04-035)"
 evidence = "hand"

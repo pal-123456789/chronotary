@@ -258,6 +258,37 @@ and the actual output is recorded here. A cut row removes its items from the gat
 - **Workspace:** after the P-011/P-012/P-013/P-014/P-016T merges, `cargo test
   --workspace --locked` is green: core 303, oracle 22 + 5, engine 2 + 5, CLI 20 + 20,
   xtask 4; `fixtures/edge/parse.toml` has 95 rows and `quartz.toml` 61 rows.
+
+## P-016T remainder — `engine::ask`, `--certify-trace`, `certified_from`, W010/E902
+
+- **Commits:** the engine ask path, then the CLI wiring, then this docs record; see the
+  lane 16 log. No fixture row was added or changed.
+- **Acceptance:** `chronotary eq --left-dialect quartz "0 0 9 ? * 2-6" "0 9 * * 1-5"
+  --certify-trace --now 2026-12-18T18:00:00Z` prints `EQUAL`, evidence exact (period
+  proof; tzdata 2026f), two `certify-trace:` lines containing `bridge IR agrees`, and
+  exits 0. With `--format json` the same side pair is `result:true`, `witness:null`.
+- **T-11-034..039:** `cargo test -p chronotary-oracle text --locked` 5 passed;
+  `cargo test -p chronotary-engine --test it textcheck --locked` 5 passed; the engine ask
+  suite (which also exercises T-11-036/037 through `ask::decide`) is part of the workspace
+  run below.
+- **T-11-036/037 CLI assertions:** `cargo test -p chronotary-cli --test it textcheck
+  --locked` 3 passed: the quartz trace command above, a `CRON_TZ=` left side that warns
+  W010 in text mode and certifies from `ir` in JSON, and the same W010 path on `never`.
+  The P-008 decide tests (`--test it decide_cli`) are 16 passed; the P-008 JSON test now
+  expects `certified_from:"text"` for an agreed vixie pair (the P-016T cross-parse result).
+- **Engine ask:** `crates/chronotary-engine/src/ask.rs` calls core's parser and decider
+  with `OracleCertifier`; every side is cross-parsed first. `Agree` gives
+  `certified_from:"text"`, `OracleRejected` gives W010 + `"ir"`, and `Mismatch` gives E902
+  (exit 7) with both field sets escaped. `never` has no witness object, so no JSON
+  `certified_from` key, but W010 and the trace are wired through the same call.
+- **Workspace:** `cargo test --workspace --locked` is green: CLI 27 + 39, core 419 + 4,
+  engine 4 + 7, oracle 22 + 5, xtask 13.
+- **Gates:** `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked
+  -- -D warnings`, `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked`,
+  `cargo xtask check-deps`, `cargo xtask check-fixture-flips` exit 0. `cargo xtask smells`
+  exits 0 with the known warn-only notices; `ask.rs` is 692 lines (recorded in
+  `docs/DECISIONS.md`). `python tools/missing_tests.py 11 <repo>` reports 4 of 37
+  committed MOD-11 tests found (the script reads MOD-11, not the A-17/NN-18 ids).
 ## P-016 - core TZ/DST and policy rows (CK-08)
 
 - **CK-08-1/2/3:** deferred per A-52 R-2 to the prompt where `next` exists. At P-016 the CLI

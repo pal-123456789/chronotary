@@ -1,14 +1,28 @@
 //! The `never` command: does a schedule fire at or after now?
 
-use chronotary_core::{DecideCtx, Evidence, ExitClass, Limits, decide_never};
+use chronotary_core::{Evidence, ExitClass};
+use chronotary_engine::ask::{DecideOut, PairQuestion, Question, decide};
+use serde::Serialize;
 use std::io::Write;
 
 use crate::args::{CommonOpts, Format, NeverArgs};
 use crate::commands::{
-    NeverOut, common_zone, format_instant, parse_subject, report_diagnostics, resolve_now,
-    schedule_zone,
+    EvidenceJson, SideJson, common_zone, dialect_label, format_instant, report_diagnostics,
+    resolve_now, runtime_label, side_request, write_trace, write_warnings, zone_label,
 };
 use crate::exit::Outcome;
+
+#[derive(Serialize)]
+struct NeverDocument<'a> {
+    schema: &'static str,
+    chronotary: &'static str,
+    tzdata: &'static str,
+    question: &'a str,
+    subject: SideJson<'a>,
+    result: bool,
+    evidence: EvidenceJson,
+    first: Option<String>,
+}
 
 /// Run the `never` command and return its outcome.
 pub(crate) fn run(
@@ -18,12 +32,6 @@ pub(crate) fn run(
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> Outcome {
-    let subject = match parse_subject(&args.expr, args.dialect, args.runtime, args.tz.as_deref()) {
-        Ok(schedule) => schedule,
-        Err(diagnostics) => {
-            return report_diagnostics(&diagnostics, common.format, color, out, err);
-        }
-    };
     let zone = match common_zone(args.tz.as_deref()) {
         Ok(zone) => zone,
         Err(diagnostics) => {
@@ -36,61 +44,76 @@ pub(crate) fn run(
             return report_diagnostics(&diagnostics, common.format, color, out, err);
         }
     };
-    let ctx = DecideCtx {
-        from: now,
-        certifier: None,
-        limits: Limits::default(),
+    let question = PairQuestion {
+        op: Question::Never,
+        left: side_request(&args.expr, args.dialect, args.runtime, args.tz.as_deref()),
+        right: None,
         anchor: None,
+        audit: false,
+        strict: false,
     };
-    let verdict = match decide_never(&subject, &ctx) {
-        Ok(verdict) => verdict,
+    let outcome = match decide(&question, now, !common.no_certify) {
+        Ok(outcome) => outcome,
         Err(diagnostics) => {
             return report_diagnostics(&diagnostics, common.format, color, out, err);
         }
     };
     match common.format {
-        Format::Json => write_json(&verdict, &subject, out),
-        Format::Text => write_text(&verdict, &subject, out),
+        Format::Json => write_json(&outcome, out),
+        Format::Text => {
+            write_warnings(&outcome.warnings, color, err);
+            write_text(&outcome, args.certify_trace, out);
+        }
     }
-    if matches!(verdict.evidence, Evidence::RuntimeDependent { .. }) {
+    if matches!(outcome.evidence, Evidence::RuntimeDependent { .. }) {
         Outcome::of(ExitClass::Undecided)
-    } else if verdict.never {
+    } else if outcome.result {
         Outcome::of(ExitClass::NeverFires)
     } else {
         Outcome::of(ExitClass::Ok)
     }
 }
 
-fn write_json(
-    verdict: &chronotary_core::NeverVerdict,
-    subject: &chronotary_core::Schedule,
-    out: &mut dyn Write,
-) {
-    let document = NeverOut::from_verdict(subject, verdict, env!("CARGO_PKG_VERSION"));
+fn write_json(outcome: &DecideOut, out: &mut dyn Write) {
+    let subject_zone = zone_label(&outcome.left.zone);
+    let document = NeverDocument {
+        schema: "chronotary/decide/v1",
+        chronotary: env!("CARGO_PKG_VERSION"),
+        tzdata: jiff_tzdb::VERSION,
+        question: "never",
+        subject: SideJson {
+            expr: &outcome.left.expr,
+            dialect: dialect_label(outcome.left.dialect),
+            runtime: runtime_label(outcome.left.runtime),
+            zone: &subject_zone,
+        },
+        result: outcome.result,
+        evidence: EvidenceJson::from_evidence(&outcome.evidence),
+        first: outcome.first.map(|instant| instant.to_string()),
+    };
     if let Ok(text) = serde_json::to_string(&document) {
         let _ = writeln!(out, "{text}");
     }
 }
 
-fn write_text(
-    verdict: &chronotary_core::NeverVerdict,
-    subject: &chronotary_core::Schedule,
-    out: &mut dyn Write,
-) {
-    let word = if matches!(verdict.evidence, Evidence::RuntimeDependent { .. }) {
+fn write_text(outcome: &DecideOut, certify_trace: bool, out: &mut dyn Write) {
+    let word = if matches!(outcome.evidence, Evidence::RuntimeDependent { .. }) {
         "RUNTIME-DEPENDENT"
-    } else if verdict.never {
+    } else if outcome.result {
         "NEVER FIRES"
     } else {
         "FIRES"
     };
     let _ = writeln!(out, "{word}");
-    let _ = writeln!(out, "evidence: {}", verdict.evidence.text());
-    if let Some(first) = verdict.first {
+    let _ = writeln!(out, "evidence: {}", outcome.evidence.text());
+    if let Some(first) = outcome.first {
         let _ = writeln!(
             out,
             "first:    {}",
-            format_instant(first, &schedule_zone(subject))
+            format_instant(first, &outcome.left.zone)
         );
+    }
+    if certify_trace {
+        write_trace(&outcome.trace, out);
     }
 }

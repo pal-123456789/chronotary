@@ -126,6 +126,13 @@ EC-POSIX-001..005). Every row carries `evidence` and a checkable `derivation`.
 - `crates/chronotary-engine/src/textcheck.rs` — `CrossParse` and `cross_parse` (MOD-00 §5.7).
 - `crates/chronotary-engine/tests/it/{main.rs,textcheck.rs}` — R-5 test files: T-11-034..038
   bridge-versus-text checks and the T-11-038 rejection-agreement report.
+- `crates/chronotary-engine/src/ask.rs` — the one decision path (`decide`, `PairQuestion`,
+  `SideReq`, `DecideOut`): parses each side, runs the text cross-parse, then calls core's
+  decider with the `OracleCertifier` when certification is on.
+- `crates/chronotary-engine/tests/it/ask.rs` — R-5 test file: T-11-036/037 assertions at
+  the engine boundary.
+- `crates/chronotary-cli/tests/it/textcheck.rs` — R-5 test file: T-11-036 quartz trace and
+  T-11-037 W010/IR-fallback assertions through the binary.
 ## P-017 file map additions
 
 - `fixtures/dst/{VERSION,truth_table.jsonl,gen.md}` - R-5 fixture files: the

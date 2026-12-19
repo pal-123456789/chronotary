@@ -190,6 +190,9 @@ pub(crate) struct EqArgs {
     /// Domain start for the decision (default: `--now`).
     #[arg(long, value_name = "INSTANT")]
     pub(crate) since: Option<String>,
+    /// Print the text-oracle cross-parse trace.
+    #[arg(long)]
+    pub(crate) certify_trace: bool,
 }
 
 /// Arguments of the `never` command.
@@ -207,6 +210,9 @@ pub(crate) struct NeverArgs {
     /// Zone of the expression.
     #[arg(long, value_name = "ZONE")]
     pub(crate) tz: Option<String>,
+    /// Print the text-oracle cross-parse trace.
+    #[arg(long)]
+    pub(crate) certify_trace: bool,
 }
 
 /// Arguments of the `selftest` command.

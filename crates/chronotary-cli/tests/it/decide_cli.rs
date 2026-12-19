@@ -188,7 +188,7 @@ fn t_16_008_eq_json_has_the_decide_v1_shape_and_witness_fields() {
         document["witness"]["certified_by"],
         "chronotary-oracle (tz-rs 0.7.3, tzdata 2026f)"
     );
-    assert_eq!(document["witness"]["certified_from"], "ir");
+    assert_eq!(document["witness"]["certified_from"], "text");
     // serde_json's default map is a BTreeMap, so a parsed Value exposes keys in
     // sorted order; compare the key set, not an object-order guarantee.
     let mut key_order: Vec<&str> = document

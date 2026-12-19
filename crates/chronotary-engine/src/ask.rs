@@ -1,0 +1,692 @@
+//! The one question path shared by the command line and the wasm playground.
+//!
+//! Every accepted expression is read twice: by core's parser and by the
+//! clean-room text oracle. The bridge IR may certify a witness only after the
+//! two readings agree; a mismatch is E902, and an unmodelled text is W010.
+
+use chronotary_core::{
+    Certification, DecideCtx, Diagnostic, Diagnostics, Dialect, ErrorCode, Evidence, Limits,
+    ParseOptions, Runtime, Schedule, Side, WarningCode, Witness, ZoneSpec, decide_eq, decide_never,
+    decide_overlap, decide_subset, escape_for_display, parse, tz::lookup,
+};
+use chronotary_oracle::text::ODialect;
+use chronotary_oracle::{ODom, ODow, OracleSchedule};
+use jiff::Timestamp;
+
+use crate::bridge::{OracleCertifier, to_oracle};
+use crate::textcheck::{CrossParse, cross_parse};
+
+/// A decision question. `Rare` is filled in by the rare-decider slice.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Question {
+    /// Are the two firing sets equal?
+    Eq,
+    /// Does the left fire only when the right fires?
+    Subset,
+    /// Do the two fire at a common instant?
+    Overlap,
+    /// Does the schedule never fire at or after the domain start?
+    Never,
+    /// How often does the schedule fire, and what is its longest gap?
+    Rare,
+}
+
+impl Question {
+    /// The lower-case JSON question label.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Eq => "eq",
+            Self::Subset => "subset",
+            Self::Overlap => "overlap",
+            Self::Never => "never",
+            Self::Rare => "rare",
+        }
+    }
+}
+
+/// One side of a decision request, exactly as the CLI or wasm supplies it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SideReq {
+    /// The schedule text as the user wrote it.
+    pub expr: String,
+    /// The selected dialect.
+    pub dialect: Dialect,
+    /// The selected runtime, or the dialect's default when absent.
+    pub runtime: Option<Runtime>,
+    /// The zone name, or UTC when absent.
+    pub tz: Option<String>,
+    /// A policy row id or what-if string; not implemented in this slice.
+    pub policy: Option<String>,
+}
+
+/// One complete decision request.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PairQuestion {
+    /// Which question is asked.
+    pub op: Question,
+    /// The left-hand or single schedule.
+    pub left: SideReq,
+    /// The right-hand schedule for the pair questions.
+    pub right: Option<SideReq>,
+    /// The anchor for an anchored trigger.
+    pub anchor: Option<Timestamp>,
+    /// Whether the full-cycle audit was requested; not implemented in this slice.
+    pub audit: bool,
+    /// Whether a runtime-dependent verdict becomes E205 instead of a verdict.
+    pub strict: bool,
+}
+
+/// Where a certified witness came from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CertifiedFrom {
+    /// The clean-room text parser read the expression the same way as core.
+    Text,
+    /// The text oracle did not model the expression, so the bridge IR was used.
+    Ir,
+}
+
+impl CertifiedFrom {
+    /// The lower-case JSON value.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Text => "text",
+            Self::Ir => "ir",
+        }
+    }
+}
+
+/// The rendered side metadata of a decision.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SideOut {
+    /// The schedule text as supplied.
+    pub expr: String,
+    /// The effective dialect.
+    pub dialect: Dialect,
+    /// The effective runtime.
+    pub runtime: Runtime,
+    /// The effective zone; absent means UTC.
+    pub zone: ZoneSpec,
+}
+
+/// A witness with its certification provenance.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WitnessOut {
+    /// The witness instant.
+    pub instant: Timestamp,
+    /// Whether the left schedule fires at the witness.
+    pub left_fires: bool,
+    /// Whether the right schedule fires at the witness.
+    pub right_fires: bool,
+    /// The certifying oracle's name, when certified.
+    pub certified_by: Option<&'static str>,
+    /// Where the certified reading came from, when certified.
+    pub certified_from: Option<CertifiedFrom>,
+}
+
+/// The result of one decision request.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DecideOut {
+    /// The question asked.
+    pub question: Question,
+    /// The left or single side.
+    pub left: SideOut,
+    /// The right side of a pair question.
+    pub right: Option<SideOut>,
+    /// The verdict bit: equal/subset/overlap/never.
+    pub result: bool,
+    /// Why the answer is exact or undecided.
+    pub evidence: Evidence,
+    /// The certified witness, when the answer has one.
+    pub witness: Option<WitnessOut>,
+    /// The first firing for a `never` answer.
+    pub first: Option<Timestamp>,
+    /// Notes attached to the verdict.
+    pub notes: Vec<String>,
+    /// Warnings that belong with the answer, such as W010.
+    pub warnings: Vec<Diagnostic>,
+    /// The `--certify-trace` lines for the cross-parse and witness check.
+    pub trace: Vec<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Source {
+    Text,
+    Ir,
+}
+
+#[derive(Debug)]
+struct SideCheck {
+    source: Source,
+    warnings: Vec<Diagnostic>,
+    trace: String,
+}
+
+fn oracle_dialect(dialect: Dialect, runtime: Runtime) -> Option<ODialect> {
+    if matches!((dialect, runtime), (Dialect::Vixie, Runtime::Cronie)) {
+        return Some(ODialect::Cronie);
+    }
+    if matches!(
+        (dialect, runtime),
+        (Dialect::Vixie | Dialect::Posix, Runtime::Posix)
+    ) {
+        return Some(ODialect::Posix);
+    }
+    if matches!((dialect, runtime), (Dialect::Gha, Runtime::Gha)) {
+        return Some(ODialect::Gha);
+    }
+    if matches!(
+        (dialect, runtime),
+        (Dialect::K8s, Runtime::K8s | Runtime::Robfig)
+    ) {
+        return Some(ODialect::K8s);
+    }
+    if matches!((dialect, runtime), (Dialect::Quartz, Runtime::Quartz)) {
+        return Some(ODialect::Quartz);
+    }
+    if matches!(
+        (dialect, runtime),
+        (Dialect::Vixie, Runtime::Debian | Runtime::Vixie4)
+    ) {
+        return Some(ODialect::Vixie);
+    }
+    None
+}
+
+fn internal_invariant(why: &str) -> Diagnostics {
+    Diagnostics::one(Diagnostic::new(ErrorCode::InternalInvariant).arg("why", why))
+}
+
+fn tag_diagnostics(mut diagnostics: Diagnostics, side: Side, expr: &str) -> Diagnostics {
+    for diagnostic in &mut diagnostics.0 {
+        diagnostic.side = Some(side);
+        if diagnostic.echo.is_none() {
+            diagnostic.echo = Some(escape_for_display(expr).into_owned());
+        }
+    }
+    diagnostics
+}
+
+fn side_label(side: Side) -> &'static str {
+    match side {
+        Side::Left => "left",
+        Side::Right => "right",
+    }
+}
+
+fn parse_side(req: &SideReq, side: Side) -> Result<Schedule, Diagnostics> {
+    if req.policy.is_some() {
+        return Err(internal_invariant(
+            "policy overrides are not implemented in ask",
+        ));
+    }
+    let runtime = req.runtime.unwrap_or_else(|| req.dialect.default_runtime());
+    let zone = match &req.tz {
+        Some(text) => match lookup(text) {
+            Ok((zone, _warnings)) => Some(zone.spec().clone()),
+            Err(diagnostic) => {
+                return Err(tag_diagnostics(
+                    Diagnostics::one(diagnostic),
+                    side,
+                    &req.expr,
+                ));
+            }
+        },
+        None => None,
+    };
+    parse(
+        &req.expr,
+        &ParseOptions {
+            dialect: req.dialect,
+            runtime: Some(runtime),
+            zone,
+            limits: Limits::default(),
+        },
+    )
+    .map_err(|diagnostics| tag_diagnostics(diagnostics, side, &req.expr))
+}
+
+fn unparsed_warning(side: Side, expr: &str, reason: &str) -> Diagnostic {
+    let mut diagnostic = Diagnostic::new(WarningCode::OracleTextUnparsed)
+        .side(side)
+        .echo(expr);
+    diagnostic.hint = Some(format!(
+        "oracle rejected the text: {}",
+        escape_for_display(reason)
+    ));
+    diagnostic
+}
+
+fn mismatch_diagnostic(
+    side: Side,
+    expr: &str,
+    bridge: &OracleSchedule,
+    text: &OracleSchedule,
+) -> Diagnostics {
+    let mut diagnostic = Diagnostic::new(ErrorCode::ParseModelMismatch);
+    diagnostic.message = format!(
+        "parse model mismatch: {} expression \"{}\": bridge IR {} != text IR {}",
+        side_label(side),
+        escape_for_display(expr),
+        escape_for_display(&describe_schedule(bridge)),
+        escape_for_display(&describe_schedule(text)),
+    );
+    diagnostic.side = Some(side);
+    diagnostic.echo = Some(escape_for_display(expr).into_owned());
+    diagnostic.hint = Some("please report: both field sets are printed above".to_string());
+    Diagnostics::one(diagnostic)
+}
+
+fn set_text(values: &[u8]) -> String {
+    if values.is_empty() {
+        return "{}".to_string();
+    }
+    let mut parts = Vec::new();
+    let mut start = values[0];
+    let mut previous = start;
+    for &value in values.iter().skip(1) {
+        if value == previous.saturating_add(1) {
+            previous = value;
+            continue;
+        }
+        parts.push(range_text(start, previous));
+        start = value;
+        previous = value;
+    }
+    parts.push(range_text(start, previous));
+    format!("{{{}}}", parts.join(","))
+}
+
+fn range_text(start: u8, end: u8) -> String {
+    if start == end {
+        start.to_string()
+    } else {
+        format!("{start}..{end}")
+    }
+}
+
+fn dom_text(dom: &[ODom]) -> String {
+    if dom.is_empty() {
+        return "{}".to_string();
+    }
+    if dom.len() == 31 && dom.iter().copied().eq((1..=31).map(ODom::Day)) {
+        return "*".to_string();
+    }
+    let days: Vec<u8> = dom
+        .iter()
+        .filter_map(|item| match item {
+            ODom::Day(day) => Some(*day),
+            ODom::Last(_) | ODom::NearestWeekday(_) | ODom::NearestWeekdayLastMinus(_) => None,
+        })
+        .collect();
+    if days.len() == dom.len() {
+        set_text(&days)
+    } else {
+        format!("{dom:?}")
+    }
+}
+
+fn dow_text(dow: &[ODow]) -> String {
+    if dow.is_empty() {
+        return "{}".to_string();
+    }
+    if dow.len() == 7 && dow.iter().copied().eq((1..=7).map(ODow::Day)) {
+        return "*".to_string();
+    }
+    let days: Vec<u8> = dow
+        .iter()
+        .filter_map(|item| match item {
+            ODow::Day(day) => Some(*day),
+            ODow::Last(_) | ODow::Nth(_, _) => None,
+        })
+        .collect();
+    if days.len() == dow.len() {
+        set_text(&days)
+    } else {
+        format!("{dow:?}")
+    }
+}
+
+fn describe_schedule(schedule: &OracleSchedule) -> String {
+    let years = match &schedule.years {
+        Some(years) => {
+            let text = years
+                .iter()
+                .map(u16::to_string)
+                .collect::<Vec<_>>()
+                .join(",");
+            format!("{{{text}}}")
+        }
+        None => "*".to_string(),
+    };
+    format!(
+        "seconds={} minutes={} hours={} months={} dom={} dow={} combine={:?} years={} wildcard_class={}",
+        set_text(&schedule.seconds),
+        set_text(&schedule.minutes),
+        set_text(&schedule.hours),
+        set_text(&schedule.months),
+        dom_text(&schedule.dom),
+        dow_text(&schedule.dow),
+        schedule.combine,
+        years,
+        schedule.wildcard_class,
+    )
+}
+
+fn check_side(
+    req: &SideReq,
+    side: Side,
+    schedule: &Schedule,
+    runtime: Runtime,
+) -> Result<SideCheck, Diagnostics> {
+    let Some(oracle_dialect) = oracle_dialect(req.dialect, runtime) else {
+        let reason = "dialect not modelled by the text oracle";
+        return Ok(SideCheck {
+            source: Source::Ir,
+            warnings: vec![unparsed_warning(side, &req.expr, reason)],
+            trace: format!(
+                "oracle parsed from text: {}: rejected ({reason}); bridge IR used",
+                side_label(side)
+            ),
+        });
+    };
+    match cross_parse(&req.expr, oracle_dialect, schedule) {
+        CrossParse::Agree => {
+            let description = to_oracle(schedule).map_or_else(
+                |_| "unavailable".to_string(),
+                |value| describe_schedule(&value),
+            );
+            Ok(SideCheck {
+                source: Source::Text,
+                warnings: Vec::new(),
+                trace: format!(
+                    "oracle parsed from text: {}: {description}; bridge IR agrees",
+                    side_label(side)
+                ),
+            })
+        }
+        CrossParse::OracleRejected(reason) => Ok(SideCheck {
+            source: Source::Ir,
+            warnings: vec![unparsed_warning(side, &req.expr, reason)],
+            trace: format!(
+                "oracle parsed from text: {}: rejected ({reason}); bridge IR used",
+                side_label(side)
+            ),
+        }),
+        CrossParse::Mismatch { bridge, text } => {
+            Err(mismatch_diagnostic(side, &req.expr, &bridge, &text))
+        }
+    }
+}
+
+fn side_out(req: &SideReq, schedule: &Schedule) -> SideOut {
+    SideOut {
+        expr: req.expr.clone(),
+        dialect: schedule.dialect,
+        runtime: schedule.runtime,
+        zone: schedule.zone.clone().unwrap_or(ZoneSpec::Utc),
+    }
+}
+
+fn witness_out(witness: &Witness, all_text: bool) -> WitnessOut {
+    let (certified_by, certified_from) = match &witness.certified {
+        Certification::Certified { oracle } => (
+            Some(*oracle),
+            Some(if all_text {
+                CertifiedFrom::Text
+            } else {
+                CertifiedFrom::Ir
+            }),
+        ),
+        Certification::NotCertified => (None, None),
+    };
+    WitnessOut {
+        instant: witness.instant,
+        left_fires: witness.left_fires,
+        right_fires: witness.right_fires,
+        certified_by,
+        certified_from,
+    }
+}
+
+fn trace_witness(trace: &mut Vec<String>, witness: Option<&WitnessOut>) {
+    if let Some(witness) = witness {
+        trace.push(format!(
+            "witness re-evaluated: left fires={}, right fires={}",
+            witness.left_fires, witness.right_fires
+        ));
+    }
+}
+
+struct VerdictParts {
+    result: bool,
+    evidence: Evidence,
+    witness: Option<Witness>,
+    first: Option<Timestamp>,
+    notes: Vec<String>,
+}
+
+fn validate_question(q: &PairQuestion) -> Result<(), Diagnostics> {
+    if q.audit {
+        return Err(internal_invariant(
+            "the full-cycle audit is not implemented in ask",
+        ));
+    }
+    if q.op == Question::Rare {
+        return Err(internal_invariant(
+            "the rare decider is not implemented in ask",
+        ));
+    }
+    let needs_right = matches!(q.op, Question::Eq | Question::Subset | Question::Overlap);
+    if needs_right && q.right.is_none() {
+        return Err(internal_invariant("this question needs a right side"));
+    }
+    if !needs_right && q.right.is_some() {
+        return Err(internal_invariant("this question takes no right side"));
+    }
+    Ok(())
+}
+
+type ParsedSides = (Schedule, Option<Schedule>, SideCheck, Option<SideCheck>);
+
+fn parse_sides(q: &PairQuestion) -> Result<ParsedSides, Diagnostics> {
+    let left_schedule = parse_side(&q.left, Side::Left)?;
+    let left_runtime = q
+        .left
+        .runtime
+        .unwrap_or_else(|| q.left.dialect.default_runtime());
+    let left_check = check_side(&q.left, Side::Left, &left_schedule, left_runtime)?;
+    let right = match &q.right {
+        Some(req) => {
+            let schedule = parse_side(req, Side::Right)?;
+            let runtime = req.runtime.unwrap_or_else(|| req.dialect.default_runtime());
+            let check = check_side(req, Side::Right, &schedule, runtime)?;
+            Some((schedule, check))
+        }
+        None => None,
+    };
+    Ok(match right {
+        Some((schedule, check)) => (left_schedule, Some(schedule), left_check, Some(check)),
+        None => (left_schedule, None, left_check, None),
+    })
+}
+
+fn evaluate(
+    q: &PairQuestion,
+    left: &Schedule,
+    right: Option<&Schedule>,
+    ctx: &DecideCtx<'_>,
+) -> Result<VerdictParts, Diagnostics> {
+    match q.op {
+        Question::Eq => {
+            let right = right.ok_or_else(|| internal_invariant("eq needs a right side"))?;
+            let verdict = decide_eq(left, right, ctx)?;
+            Ok(VerdictParts {
+                result: verdict.equal,
+                evidence: verdict.evidence,
+                witness: verdict.witness,
+                first: None,
+                notes: verdict.notes,
+            })
+        }
+        Question::Subset => {
+            let right = right.ok_or_else(|| internal_invariant("subset needs a right side"))?;
+            let verdict = decide_subset(left, right, ctx)?;
+            Ok(VerdictParts {
+                result: verdict.subset,
+                evidence: verdict.evidence,
+                witness: verdict.witness,
+                first: None,
+                notes: verdict.notes,
+            })
+        }
+        Question::Overlap => {
+            let right = right.ok_or_else(|| internal_invariant("overlap needs a right side"))?;
+            let verdict = decide_overlap(left, right, ctx)?;
+            Ok(VerdictParts {
+                result: verdict.overlap,
+                evidence: verdict.evidence,
+                witness: verdict.first_common,
+                first: None,
+                notes: verdict.notes,
+            })
+        }
+        Question::Never => {
+            let verdict = decide_never(left, ctx)?;
+            Ok(VerdictParts {
+                result: verdict.never,
+                evidence: verdict.evidence,
+                witness: None,
+                first: verdict.first,
+                notes: Vec::new(),
+            })
+        }
+        Question::Rare => Err(internal_invariant(
+            "the rare decider is not implemented in ask",
+        )),
+    }
+}
+
+/// Answers one decision question with cross-parsed text and a certified witness.
+///
+/// `now` is the domain start (the CLI passes `--since` when present, else
+/// `--now`). With `certify` false the witness is left uncertified.
+pub fn decide(q: &PairQuestion, now: Timestamp, certify: bool) -> Result<DecideOut, Diagnostics> {
+    validate_question(q)?;
+    let (left_schedule, right_schedule, left_check, right_check) = parse_sides(q)?;
+    let mut warnings = left_check.warnings;
+    let mut trace = vec![left_check.trace];
+    let mut all_text = left_check.source == Source::Text;
+    if let Some(check) = right_check {
+        warnings.extend(check.warnings);
+        trace.push(check.trace);
+        all_text = all_text && check.source == Source::Text;
+    }
+    let certifier = OracleCertifier;
+    let ctx = DecideCtx {
+        from: now,
+        certifier: if certify { Some(&certifier) } else { None },
+        limits: Limits::default(),
+        anchor: q.anchor,
+    };
+    let parts = evaluate(q, &left_schedule, right_schedule.as_ref(), &ctx)?;
+    if q.strict && matches!(parts.evidence, Evidence::RuntimeDependent { .. }) {
+        return Err(Diagnostics::one(Diagnostic::new(
+            ErrorCode::QuestionRuntimeDependent,
+        )));
+    }
+    let witness = parts.witness.map(|value| witness_out(&value, all_text));
+    trace_witness(&mut trace, witness.as_ref());
+    Ok(DecideOut {
+        question: q.op,
+        left: side_out(&q.left, &left_schedule),
+        right: right_schedule
+            .as_ref()
+            .zip(q.right.as_ref())
+            .map(|(schedule, req)| side_out(req, schedule)),
+        result: parts.result,
+        evidence: parts.evidence,
+        witness,
+        first: parts.first,
+        notes: parts.notes,
+        warnings,
+        trace,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn schedule(expr: &str) -> Schedule {
+        parse(
+            expr,
+            &ParseOptions {
+                dialect: Dialect::Vixie,
+                runtime: Some(Runtime::Cronie),
+                zone: None,
+                limits: Limits::default(),
+            },
+        )
+        .expect("test expression must parse")
+    }
+
+    fn request(expr: &str) -> SideReq {
+        SideReq {
+            expr: expr.to_string(),
+            dialect: Dialect::Vixie,
+            runtime: Some(Runtime::Cronie),
+            tz: None,
+            policy: None,
+        }
+    }
+
+    /// A shifted bridge schedule must surface as E902, never as an answer.
+    #[test]
+    fn a_bridge_mismatch_is_e902() {
+        let shifted = schedule("0 0 * * 2");
+        let error = check_side(&request("0 0 * * 1"), Side::Left, &shifted, Runtime::Cronie)
+            .expect_err("a mismatch must be an error");
+        let diagnostic = error.0.first().expect("one diagnostic");
+        assert_eq!(diagnostic.code, ErrorCode::ParseModelMismatch.into());
+        assert_eq!(
+            diagnostic.code.exit_class(),
+            chronotary_core::ExitClass::InternalMismatch
+        );
+        assert!(diagnostic.message.contains("bridge IR"));
+        assert!(diagnostic.message.contains("text IR"));
+    }
+
+    /// An unmodelled text must be W010 and fall back to the bridge IR.
+    #[test]
+    fn an_unparsed_text_is_w010_and_ir() {
+        let accepted = parse(
+            "CRON_TZ=UTC 0 * * * *",
+            &ParseOptions {
+                dialect: Dialect::K8s,
+                runtime: Some(Runtime::K8s),
+                zone: None,
+                limits: Limits::default(),
+            },
+        )
+        .expect("the K8s prefix parses in core");
+        let check = check_side(
+            &SideReq {
+                expr: "CRON_TZ=UTC 0 * * * *".to_string(),
+                dialect: Dialect::K8s,
+                runtime: Some(Runtime::K8s),
+                tz: None,
+                policy: None,
+            },
+            Side::Left,
+            &accepted,
+            Runtime::K8s,
+        )
+        .expect("a rejection is not a mismatch");
+        assert_eq!(check.source, Source::Ir);
+        assert_eq!(check.warnings.len(), 1);
+        assert_eq!(
+            check.warnings[0].code,
+            WarningCode::OracleTextUnparsed.into()
+        );
+    }
+}

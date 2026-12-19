@@ -317,6 +317,40 @@ repository README measures its own via docs-check, R-6).
 - `text.rs` is 577 lines, above the 400-line table target in MOD-11 §18. The extra code is
   the robfig quirks, Quartz wrap and year handling, and the split helpers that keep every
   function under the 60-line limit; `cargo xtask smells` will warn on the file size.
+
+### P-016T remainder — `engine::ask`, `--certify-trace`, `certified_from` and W010/E902
+
+- `crates/chronotary-engine/src/ask.rs` is the one decision path used by the CLI `eq` and
+  `never` commands (and available to the wasm exports). CLI `eq.rs` and `never.rs` now pass
+  a `PairQuestion` of `SideReq` values and receive a `DecideOut`; they only render text or
+  JSON and map exit classes. Each side is parsed by core, then cross-parsed with the
+  clean-room text oracle before the core decider runs with `OracleCertifier`.
+- **Ask result shape.** `core/src/json.rs` is not present in this branch, and the engine
+  manifest (CARGO-MANIFESTS §3a) has no serde dependency, so `ask::decide` returns the
+  engine-local `DecideOut`/`SideOut`/`WitnessOut` types (fields mirror MOD-00 §5.7:
+  question, sides, result, evidence, witness, first, notes, warnings, trace). The CLI
+  renders the existing `chronotary/decide/v1` shape from those fields; when `core/src/json.rs`
+  arrives, the two output paths can share those structs without changing the decision logic.
+- **Not in this slice.** `ask::explain` is absent until the explain module (P-021), because
+  core has no `explain` to call. `Question::Rare`, `PairQuestion.audit` and `SideReq.policy`
+  are present in the planned shape but return E901 internal-invariant diagnostics in this
+  branch; P-019/P-041/P1 fill them in. `decide`'s `now` argument is the domain start: the
+  CLI passes `--since` when present, otherwise `--now`.
+- **Certification labels.** Cross-parse `Agree` on every side gives
+  `certified_from:"text"` when the witness is certified; any `OracleRejected` side emits
+  W010 and gives `certified_from:"ir"`, and the witness is still certified through the
+  bridge IR. A `Mismatch` returns E902 with both field sets escaped and exit class 7. The
+  P-008 JSON test's `certified_from` assertion changed from `"ir"` to `"text"` for the
+  agreed vixie pair; no fixture `expect` was touched.
+- **Never JSON.** `never` has no witness object in the P-008 slice, so it has no
+  `certified_from` key; its cross-parse, W010 warning and trace are wired through the same
+  `ask::decide` path. `--certify-trace` is a per-command flag on `eq` and `never` for now;
+  in text mode it prints `certify-trace: ...` lines on stdout, and in JSON mode the single
+  document and empty stderr are preserved. W010 warnings are rendered on stderr in text
+  mode only.
+- `ask.rs` is 692 lines (main code plus the E902/W010 unit tests), above the 400-line
+  smells target; `cargo xtask smells` reports it warn-only. No clean-room core file was
+  opened and `text.rs` was not edited.
 ### P-011 — Quartz parser (MOD-05 S1-S4, E045)
 
 - `dialect_quartz.rs` implements the Quartz 2.5.2 strict grammar: ASCII upper-casing first,

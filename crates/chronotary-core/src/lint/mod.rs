@@ -340,13 +340,13 @@ pub(crate) fn whole_span(schedule: &Schedule) -> Option<Span> {
 }
 
 /// The span covering both day fields.
-pub(crate) fn day_fields_span(schedule: &Schedule) -> Option<Span> {
+pub(crate) fn day_fields_span(schedule: &Schedule) -> Span {
     let dom = schedule.flags.dom.text;
     let dow = schedule.flags.dow.text;
-    Some(Span {
+    Span {
         start: dom.start.min(dow.start),
         end: dom.end.max(dow.end),
-    })
+    }
 }
 
 /// The wall date of a wall second as `YYYY-MM-DD`.

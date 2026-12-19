@@ -16,7 +16,7 @@ use super::{Confidence, LintCtx, LintFinding};
 /// How a rule reaches its verdict.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RuleKind {
-    /// Uses the decider, occurrence engine or DaySet.
+    /// Uses the decider, occurrence engine or `DaySet`.
     Decided,
     /// A documented runtime fact.
     Cited,

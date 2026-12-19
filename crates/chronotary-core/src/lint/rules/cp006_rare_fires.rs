@@ -48,9 +48,7 @@ pub(crate) fn check(
             let mut gap = 0u64;
             for pair in days.windows(2) {
                 if let (Some(left), Some(right)) = (pair.first(), pair.get(1)) {
-                    gap = gap.max(
-                        u64::try_from(right.saturating_sub(*left)).unwrap_or(u64::MAX),
-                    );
+                    gap = gap.max(u64::try_from(right.saturating_sub(*left)).unwrap_or(u64::MAX));
                 }
             }
             (count, gap)

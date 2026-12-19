@@ -8,6 +8,10 @@ use crate::lint::{
 };
 
 /// Check CP028 for one schedule.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "INVARIANT: every registry check shares the fallible signature so lint can propagate a spent budget"
+)]
 pub(crate) fn check(
     schedule: &Schedule,
     cx: &mut LintCtx<'_>,
@@ -25,19 +29,21 @@ pub(crate) fn check(
         return Ok(Vec::new());
     }
     let months = calendar.months;
-    let dom_rule = DayRule {
+    let monthday_rule = DayRule {
         combine: DayCombine::DomOnly,
         dom: calendar.day.dom.clone(),
         dow: Vec::new(),
     };
-    let dow_rule = DayRule {
+    let weekday_rule = DayRule {
         combine: DayCombine::DowOnly,
         dom: Vec::new(),
         dow: calendar.day.dow.clone(),
     };
-    let dom_set = cx.dayset(&dom_rule, months);
-    let dow_set = cx.dayset(&dow_rule, months);
-    if dow_set.and_not(&dom_set).is_empty() || dom_set.and_not(&dow_set).is_empty() {
+    let monthday_set = cx.dayset(&monthday_rule, months);
+    let weekday_set = cx.dayset(&weekday_rule, months);
+    if weekday_set.and_not(&monthday_set).is_empty()
+        || monthday_set.and_not(&weekday_set).is_empty()
+    {
         return Ok(Vec::new());
     }
     let year = next_full_year(cx.now());
@@ -55,7 +61,7 @@ pub(crate) fn check(
         rule: LintId::CP028,
         severity: crate::error::Severity::Warning,
         confidence: crate::lint::Confidence::High,
-        span: day_fields_span(schedule),
+        span: Some(day_fields_span(schedule)),
         message: format!(
             "runs on {actual} days in {year}, not {both}: cron runs this when the day of month OR the weekday matches."
         ),
@@ -76,7 +82,8 @@ fn dom_run(items: &[DomItem]) -> Option<Vec<u8>> {
     let first = *values.first()?;
     let last = *values.last()?;
     let span = u32::from(last).checked_sub(u32::from(first))?;
-    if usize::try_from(span).ok()? + 1 != values.len() {
+    let expected = usize::try_from(span).ok()?.checked_add(1)?;
+    if expected != values.len() {
         return None;
     }
     Some(values)

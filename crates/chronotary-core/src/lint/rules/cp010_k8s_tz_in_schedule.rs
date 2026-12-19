@@ -1,4 +1,4 @@
-//! CP010: TZ= or CRON_TZ= inside a Kubernetes spec.schedule is rejected on create.
+//! CP010: `TZ=` or `CRON_TZ=` inside a Kubernetes `spec.schedule` is rejected on create.
 
 use crate::dialect::{Dialect, Runtime};
 use crate::error::Diagnostics;
@@ -7,6 +7,10 @@ use crate::lint::{LintCtx, LintFinding};
 use crate::span::Span;
 
 /// Check CP010 for one schedule.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "INVARIANT: every registry check shares the fallible signature so lint can propagate a spent budget"
+)]
 pub(crate) fn check(
     schedule: &Schedule,
     _cx: &mut LintCtx<'_>,

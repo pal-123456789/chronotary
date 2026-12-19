@@ -148,12 +148,9 @@ fn own_rule(row: &FixtureRow) -> Option<String> {
     let offset = match number {
         1..=12 => number,
         101..=112 => number - 100,
-        16 => 16,
-        116 => 16,
-        21 => 21,
-        121 => 21,
-        28 => 28,
-        128 => 28,
+        16 | 116 => 16,
+        21 | 121 => 21,
+        28 | 128 => 28,
         _ => return None,
     };
     Some(format!("CP{offset:03}"))

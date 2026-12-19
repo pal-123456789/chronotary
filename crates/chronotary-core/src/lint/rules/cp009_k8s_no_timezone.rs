@@ -1,10 +1,14 @@
-//! CP009: a scanned Kubernetes CronJob has no spec.timeZone.
+//! CP009: a scanned Kubernetes `CronJob` has no `spec.timeZone`.
 
 use crate::error::Diagnostics;
 use crate::ir::{LintId, Schedule};
 use crate::lint::{LintCtx, LintFinding, SourceKind, whole_span};
 
 /// Check CP009 for one schedule.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "INVARIANT: every registry check shares the fallible signature so lint can propagate a spent budget"
+)]
 pub(crate) fn check(
     schedule: &Schedule,
     cx: &mut LintCtx<'_>,
@@ -33,7 +37,7 @@ mod tests {
     use crate::lint::{SourceKind, SourceMeta};
     use crate::tz::ZoneSpec;
 
-    /// T-14-009: a CronJob manifest without timeZone fires CP009 and its help names the versions.
+    /// T-14-009: a `CronJob` manifest without timeZone fires CP009 and its help names the versions.
     #[test]
     fn t_14_009_cp009_fires_without_timezone_and_help_names_the_kubernetes_versions() {
         let firing = schedule("0 0 * * *", Dialect::K8s, Runtime::K8s, None);

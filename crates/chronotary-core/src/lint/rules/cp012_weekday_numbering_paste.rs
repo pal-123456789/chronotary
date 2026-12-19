@@ -6,6 +6,10 @@ use crate::ir::{LintId, ParseNote, Schedule};
 use crate::lint::{LintCtx, LintFinding, dialect_text, field_text, span_text};
 
 /// Check CP012 for one schedule.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "INVARIANT: every registry check shares the fallible signature so lint can propagate a spent budget"
+)]
 pub(crate) fn check(
     schedule: &Schedule,
     _cx: &mut LintCtx<'_>,

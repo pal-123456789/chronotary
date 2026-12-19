@@ -6,9 +6,13 @@ use crate::ir::{LintId, Schedule};
 use crate::lint::{LintCtx, LintFinding, calendar};
 
 /// Check CP008 for one schedule.
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "INVARIANT: every registry check shares the fallible signature so lint can propagate a spent budget"
+)]
 pub(crate) fn check(
     schedule: &Schedule,
-    cx: &mut LintCtx<'_>,
+    _cx: &mut LintCtx<'_>,
 ) -> Result<Vec<LintFinding>, Diagnostics> {
     if schedule.dialect != Dialect::Gha {
         return Ok(Vec::new());
@@ -19,7 +23,6 @@ pub(crate) fn check(
     if !calendar.minutes.contains(0) {
         return Ok(Vec::new());
     }
-    let _ = cx;
     Ok(vec![LintFinding {
         rule: LintId::CP008,
         severity: crate::error::Severity::Note,

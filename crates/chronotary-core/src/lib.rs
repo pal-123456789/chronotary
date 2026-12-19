@@ -49,6 +49,8 @@ pub mod limits;
 pub mod occur;
 pub mod precheck;
 pub mod span;
+pub(crate) mod synth;
+pub mod translate;
 pub mod tz;
 
 pub(crate) mod cursor;
@@ -76,6 +78,8 @@ pub use occur::{
 };
 pub use precheck::precheck;
 pub use span::{Span, char_col, utf16_col};
+pub use synth::{Blocked, NoLine, NoLinePart};
+pub use translate::{RefusalReason, TranslateOutcome, translate};
 pub use tz::{
     Classified, DstNote, FoldPolicy, GapPolicy, PolicyRow, ROWS, Resolved, Transition,
     TransitionCache, WallClass, ZoneRef, ZoneSource, ZoneSpec, classify, default_row, lookup,

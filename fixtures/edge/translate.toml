@@ -1,0 +1,28 @@
+# Translation fixtures for P-020 (MOD-12). The full translate driver arrives with
+# the P-033 edge-driver sweep; each row carries evidence and a written derivation.
+
+[[case]]
+id = "EC-TR-027"
+op = "translate"
+expr = "0 0 9 ? * MON#1"
+dialect = "quartz"
+runtime = "quartz"
+to = "vixie"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = true, text = "0 9 */31,2-7 * 1" }
+derivation = "Lemma F: the first Monday is day 1-7 AND Monday; cronie writes day 1 with */31 and adds 2-7, so */31,2-7 sets the star bit and gives days 1-7; 2027 has 12 first Mondays (Jan 4, Feb 1, Mar 1, Apr 5, May 3, Jun 7, Jul 5, Aug 2, Sep 6, Oct 4, Nov 1, Dec 6). The step-size note cites cronie entry.c:696-698."
+source = "R-01 §2.4, cronie entry.c:696-698"
+evidence = "hand"
+
+[[case]]
+id = "EC-TR-028"
+op = "translate"
+expr = "0 0 9 ? * MON#1"
+dialect = "quartz"
+runtime = "quartz"
+to = "k8s"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = false, refusal = "no_line", witness = "2026-12-21T09:00:00Z" }
+derivation = "Lemma E over the first-Monday day set: the first uncovered run day at or after 2026-12-18 is Mon 2027-01-04; the only Kubernetes atoms reaching it are 'day 4' and 'Monday'. Day 4 also fires on Thu 2027-02-04 (not a first Monday), and Monday also fires on Mon 2026-12-21 (not a first Monday), so no union line exists."
+source = "MOD-12 §18.5 EC-TR-028"
+evidence = "hand"

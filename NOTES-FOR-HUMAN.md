@@ -246,3 +246,30 @@ No blocker for the scanner itself; CK-15-1 and CK-15-2 are deferred to P-030/P-0
    `crates/chronotary-scan/tests/it/` files are R-5 extras; both are documented in
    `docs/ARCHITECTURE.md`. The local rule table is temporary and should disappear with
    the P-030 merge.
+
+## P-020 (lane 21): translator and INN-13
+
+Status: core/direct/synth/refusal tests and the fixed-offset path are green; CK-12-1
+is green. CK-12-2 and the zoned EC-TR rows are blocked by P-019 (lane 20) and are not
+claimed green.
+
+- **CK-12-1 (green):** `chronotary translate --from vixie --to quartz "0 9 * * 1-5"
+  --now 2026-12-18T18:00:00Z` prints `quartz:  0 0 9 ? * 2-6` and a `proof: equal -`
+  line, exit 0.
+- **CK-12-2 (blocked):** `chronotary translate --from vixie --to k8s --tz
+  America/New_York --from-runtime cronie "30 2 * * *"` currently exits 4 with E101
+  because core `decide_eq` only decides UTC and fixed offsets in this lane. It needs
+  P-019's zoned decider; do not mark it green until that merges.
+- **EC-TR-027 (green):** quartz→vixie `0 0 9 ? * MON#1` prints
+  `vixie:  0 9 */31,2-7 * 1`, the proof line and the cronie `*/31` step-size note,
+  exit 0. The clean-room oracle rejects the Quartz `#` source (W010), which is the
+  expected pre-P2-7 behaviour.
+- **EC-TR-028 (green):** quartz→k8s is refused, exit 1, with the no-line proof dates
+  `2027-01-04` (runs), `2027-02-04` (day 4 adds) and `2026-12-21` (Monday adds), plus
+  the counterexample `2026-12-21T09:00:00Z`.
+- **EC-TR-008 plan/derivation conflict:** the plan prints `0 0-2,22-23 * * 1-5`; the
+  current MOD-02 renderer lists a two-value run, so this lane derives
+  `0 0-2,22,23 * * 1-5`. Both are recorded in `docs/DECISIONS.md`; the renderer was
+  not changed.
+- **Not in this lane:** P-019 (zoned decider), P-021, P-030, P-032..P-035, P-040,
+  P-041/P-041b/P-042, any P2/ST/OD item. No existing fixture `expect` was edited.

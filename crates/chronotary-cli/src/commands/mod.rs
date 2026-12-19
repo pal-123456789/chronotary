@@ -9,6 +9,7 @@ pub(crate) mod overlap;
 pub(crate) mod parse;
 pub(crate) mod rare;
 pub(crate) mod subset;
+pub(crate) mod translate;
 pub(crate) mod version;
 
 use std::io::Write;

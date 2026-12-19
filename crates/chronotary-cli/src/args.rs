@@ -213,6 +213,32 @@ pub(crate) struct EqArgs {
     pub(crate) certify_trace: bool,
 }
 
+/// Arguments of the `translate` command.
+#[derive(Args, Debug)]
+pub(crate) struct TranslateArgs {
+    /// The schedule expression.
+    #[arg(value_name = "EXPR")]
+    pub(crate) expr: String,
+    /// Source dialect of the expression.
+    #[arg(long, value_enum)]
+    pub(crate) from: DialectArg,
+    /// Target dialect of the translation.
+    #[arg(long, value_enum)]
+    pub(crate) to: DialectArg,
+    /// Runtime of the source expression.
+    #[arg(long, value_enum)]
+    pub(crate) from_runtime: Option<RuntimeArg>,
+    /// Runtime of the target expression.
+    #[arg(long, value_enum)]
+    pub(crate) to_runtime: Option<RuntimeArg>,
+    /// Zone of the source expression.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) tz: Option<String>,
+    /// Zone of the target expression.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) to_tz: Option<String>,
+}
+
 /// Arguments of the `never` command.
 #[derive(Args, Debug)]
 pub(crate) struct NeverArgs {
@@ -438,6 +464,8 @@ pub(crate) enum Command {
     Count(CountArgs),
     /// Print the version line and the pinned versions.
     Version,
+    /// Translate a schedule to another dialect, proving it equal or refusing.
+    Translate(TranslateArgs),
 }
 
 /// The top-level command line.

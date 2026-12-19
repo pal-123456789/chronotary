@@ -209,7 +209,7 @@ Vixie4 are refused with E204 until ST-4.
 - The parser follows the vixie/cronie and strict POSIX grammars; the parse/v1 `ir` shape
   is the manual MOD-02 §5 object; every edge fixture row carries evidence and a
   derivation, and the current evidence profile is
-  <!--V:evidence_profile-->hand=158, oracle=0, foreign=8, iana=0, spec=12, property=0<!--/V-->.
+  <!--V:evidence_profile-->hand=160, oracle=0, foreign=8, iana=0, spec=12, property=0<!--/V-->.
 - ST-4 is refused, not approximated: Debian and Vixie4 return E204 and no quirks are
   implemented. The R-5 parse helper is listed in `docs/ARCHITECTURE.md`.
 - `docs/ERROR_CODES.md` is generated from the `codes!` table; T-01-064 checks every code

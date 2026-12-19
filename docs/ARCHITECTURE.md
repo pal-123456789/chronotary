@@ -278,6 +278,19 @@ a `kind = "manifest"` record carrying the script, requirements and query digests
 - `xtask/Cargo.toml` gains the workspace crates `chronotary-core` and `chronotary-scan`
   for the dogfood helper.
 
+## P-020 file map additions
+
+- `crates/chronotary-core/src/{translate,synth}.rs` — the proved translator, the
+  day/time synthesis with Lemmas E and F, `NoLine`/`NoLinePart`/`Blocked` and the
+  certified refusal path (MOD-12, INN-13).
+- `crates/chronotary-core/src/cal/dayset.rs` — a `shifted` helper used only by the
+  fixed-offset candidate path.
+- `crates/chronotary-cli/src/commands/translate.rs` — the thin `translate` command,
+  text/JSON output and the INN-02 source/target cross-parse.
+- `crates/chronotary-cli/tests/it/translate_cli.rs` — R-5 CLI tests for CK-12-1,
+  EC-TR-027/028/040, E203 and the fixed-offset split-time refusal.
+- `fixtures/edge/translate.toml` — R-5 fixture rows EC-TR-027 and EC-TR-028.
+
 ## Explain every part (R7)
 
 This section grows with each merged module. For every module, the human can explain:

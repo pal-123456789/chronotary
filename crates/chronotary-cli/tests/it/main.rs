@@ -6,4 +6,5 @@ mod decide_cli;
 mod edge_driver;
 mod occurrences;
 mod textcheck;
+mod translate_cli;
 mod wasm_parity;

@@ -63,6 +63,16 @@ EC-POSIX-001..005). Every row carries `evidence` and a checkable `derivation`.
 - `crates/chronotary-core/src/ir/canon.rs` — adds the crate-internal `day_key` used by the
   DaySet cache; the IR canonical encoding stays the single day-rule source.
 
+## P-011 file map additions
+
+- `crates/chronotary-core/src/dialect_quartz.rs` — the Quartz 2.5.2 parser (MOD-00 §4,
+  MOD-05 S1-S4). `dialect.rs` dispatches `Dialect::Quartz` to `parse_quartz`.
+- `fixtures/edge/quartz.toml` — R-5 fixture file with the P-011 Quartz parse rows
+  (EC-QZ-001..046, 055, 056, 061..077, the Quartz side of EC-QS-002/005/010, and
+  EC-IR-006). Every row carries `evidence` and a checkable `derivation`. Next-date and
+  count rows stay for MOD-09.
+- `docs/DIVERGENCES.md` gains the `DIV-QZ` rows for the strict-grammar refusals.
+
 ## Explain every part (R7)
 
 This section grows with each merged module. For every module, the human can explain:

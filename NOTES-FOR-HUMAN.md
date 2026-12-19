@@ -55,3 +55,26 @@ here:
 - `_ =>` arms, vague names, duplicate-prone function names and Option/bool counts are printed
   by the sweep; the workspace-enum arms in `ir/to_text.rs`/`english.rs` are for the human's
   P-035 sweep.
+
+## P-011 (lane 3): Quartz parser — two plan questions
+
+Status: all required P-011 commands pass; CK-05-2 is green; CK-05-1/CK-05-3 are deferred per
+A-52 R-2 (P-018 / P-032). No blocker.
+
+1. **W003 has no field in the IR.** MOD-05 S3 says "year field + W003", but MOD-00 §5.3's
+   `Schedule`/`SyntaxFlags` has no warning list, and the public change list in A-52 §2 does
+   not add one. The parser puts the unbounded-year W003 text in a `ParseNote` with
+   `LintId::CP017`, and `year_horizon_warning(schedule, load_year)` returns the actual
+   `WarningCode::QuartzMaxYear` diagnostic when the caller supplies the JVM load year.
+   Explicit-year W003 (EC-QZ-077, 2190) therefore needs P-030's CP017 lint (which has `now`).
+   Question: should the IR gain a warning list, or is the CP017 note + lint enough?
+2. **T-05-090 cannot use the full `/s` and full-range forms for minutes/hours.** The
+   canonical key includes the cronie DST class (from `first_char_star`), and the Quartz
+   renderer writes a full minute/hour set as `*`, so a valid Quartz expression written
+   without a leading `*` (e.g. `* /1 /1 * * ?`) parses to a different canonical key after
+   `to_dialect_text`. The property test keeps minute and hour star-headed and exercises the
+   rest of the MOD-05 §4.1b grammar. Smallest plan fix: either exempt Quartz from the DST
+   class in the canonical key or make the Quartz renderer preserve `first_char_star`; until
+   then T-05-090 as written is too strong.
+3. **T-05-101 / EC-QZ-069.** Only the Quartz half is tested (third Friday + CP012 note);
+   the Spring half waits for ST-6.

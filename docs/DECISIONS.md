@@ -289,3 +289,39 @@ repository README measures its own via docs-check, R-6).
   Smallest plan fix: change W5's `year_off: 26` to `27`.
 - CK-07-2 and CK-07-3 are deferred per A-52 R-2 (recorded in docs/GATES.md): `rare` is not
   built yet, and `cargo bench` has no gate before OD-08.
+
+### P-011 — Quartz parser (MOD-05 S1-S4, E045)
+
+- `dialect_quartz.rs` implements the Quartz 2.5.2 strict grammar: ASCII upper-casing first,
+  SPACE/TAB tokenizer, 6/7 fields, the shared `Cursor` for every number and name, wrap
+  fills with per-field modulus, per-field step limits (59/59/23/31/12/7; year has none),
+  `L`/`L-n`/`nW`/`LW`/`L-nW`, `dL`/`d#k`/`L` alone, exactly one `?`, and the year field.
+  `dialect.rs` dispatches `Dialect::Quartz` to `parse_quartz`; Spring stays E034.
+- E045 is checked after the name shape (E015) and before the value range/step checks
+  (`EC-QZ-071..074`); the hint prints the numeric form and `MON-FRI/2` gets the literal
+  "Quartz ignores the step after a name: this would run every weekday" message.
+- **W003 and the missing warning channel.** MOD-00 §5.3's `Schedule`/`SyntaxFlags` has no
+  warning list, so the parser records the unbounded-year W003 as a `ParseNote` with
+  `LintId::CP017` ("Quartz stops at its own start year + 100...") and exposes
+  `pub(crate) fn year_horizon_warning(schedule, load_year) -> Option<Diagnostic>`
+  (`WarningCode::QuartzMaxYear`). The explicit-year case (EC-QZ-077) needs the JVM load
+  year, which core cannot read (no clock); P-030's CP017 lint has `now` and covers it.
+  This is the one deviation from MOD-05 S3's "year field + W003"; the plan owner should
+  say whether a warning field is wanted in the IR.
+- **T-05-090 generator restriction.** Full-EBNF generated Quartz expressions round-trip
+  through `to_dialect_text` except when minute/hour are full sets written without a
+  leading `*` (e.g. `/1` or `0-59`): the canonical key encodes the cronie DST class from
+  `first_char_star`, while the Quartz renderer writes a full set as `*`. The property
+  generator therefore keeps minute and hour star-headed and generates the rest of the
+  EBNF freely. This is a MOD-02 canonical/renderer mismatch, not a parser bug; recorded
+  for the plan owner.
+- T-05-101 / EC-QZ-069: only the Quartz half (3rd Friday + CP012 note) is tested, because
+  Spring is ST-6 and still refused E034.
+- EC-QZ-047..054, 058..060, 078, 079 are next/count rows owned by MOD-09 and are not in
+  `fixtures/edge/quartz.toml`; parse-level rows (incl. EC-QS-002/005/010 and EC-IR-006)
+  are. The CLI edge driver passes all rows.
+- Small shared changes: the vixie `bits*` helpers became `pub(crate)` for reuse; the
+  stale `#[expect(dead_code)]` on `YearSpec::new_set` and `weekday_from_dialect` was
+  removed because the Quartz parser now calls them. `T-02-006` (Quartz year 1969 E032)
+  is green in `dialect_quartz` tests.
+- CK-05-1 and CK-05-3 are deferred per A-52 R-2 (P-018 and P-032); CK-05-2 is green.

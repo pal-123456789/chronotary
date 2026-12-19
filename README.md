@@ -51,9 +51,9 @@ At the current checkpoint the measured test run is: 575 core, 76 core integratio
 oracle, 4 + 10 engine, 17 wasm, 46 scan unit + 27 scan integration, 36 xtask, 28 CLI unit and 150 CLI integration tests (996 total); the CLI driver
 runs 167 parse fixture rows (106 in `parse.toml` and 61 in `quartz.toml`) and the P-008
 slice adds 8 decide rows plus the lint/translate fixture rows. The selftest is 60/60 cases,
-20,000/20,000 differential checks and 200/200 certified witnesses:
-`selftest: OK (20260 checks)`; `--checks 5` gives 265 checks (the plan's 285 includes the
-P-041 audit group). The generated registry has 72 error codes and 12 warning codes. The
+20,000/20,000 differential checks, 200/200 certified witnesses and 20/20 audit pairs:
+`selftest: OK (20280 checks)`; `--checks 5` gives 285 checks and `--checks 0` gives 280.
+The generated registry has 72 error codes and 12 warning codes. The
 P-012 query set adds 13,312 generated rows; its SplitMix64 vector is one of the four
 xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
 
@@ -169,6 +169,17 @@ xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
   `scan`; the trap repo reports the P0+P1 total (22 findings: 6 errors, 10 warnings,
   6 notes). Smoke tests on the merged tree: core 575+76, CLI 28+150, engine 4+10,
   scan 47+27, oracle 22+5, wasm 17, xtask 36.
+- **P-041 in lane 29 (awaiting merge):** the INN-03 full-cycle audit.
+  `crates/chronotary-oracle/src/audit.rs` adds `cycle_days`, `time_set` and `relate`
+  over all 146,097 days; `engine::ask` compares the oracle relation and counts with the
+  verdict, emits W008 (`zoned`/`mixed-offset`/`year-field`/`anchored`) when the question
+  is outside the audit, and E903/exit 7 on a disagreement. `--audit` works on `eq`,
+  `subset`, `overlap`, `never` and `rare`; `--timing` prints `elapsed: <ms> ms` on
+  stderr only. `eq "0 9 * * 1-5" "0 9 * * MON-FRI" --audit` prints `EQUAL` and
+  `audited: 146097 days, 0 differences`; T-16-125's first-Monday pair audits equal
+  with 4,800 firings per cycle. The selftest gains `audit: 20/20 agree (146097 days
+  each)` and the totals 20,280 (285 with `--checks 5`). T-11-040/041, T-16-100..105,
+  T-16-108, T-16-125/126 are green.
 - **P-021 merged:** `english.rs`, `explain.rs`, `why.rs`, rare narrative, E900 trace
   integration, `engine::ask::explain` and `explain`/`why` CLI text+JSON; merged at
   `8873641` (`b10c128`/`3b0f264`). CK-13-1 passes; CK-13-2's literal `--runtime k8s`
@@ -226,12 +237,12 @@ rulings; the P-015 comparator test fails on any unruled mismatch.
 | IR | parse/v1 JSON `ir` object, canonical keys and `to_dialect_text` |
 | Calendar | `cal/civil`, `cycle`, `dayrule`, `dayset`, finite-span lists |
 | Core TZ | bundled-zone lookup, transition cache, gap/fold classes, six shipped policy rows |
-| Oracle | UTC-stepping oracle, its policy rows, gaps/folds/trace and the clean-room text parser |
-| Engine | `OracleCertifier` bridge and the cross-parse `CrossParse` |
+| Oracle | UTC-stepping oracle, its policy rows, gaps/folds/trace, the clean-room text parser and the 146,097-day audit (`audit.rs`) |
+| Engine | `OracleCertifier` bridge, the cross-parse `CrossParse` and the full-cycle audit with W008/E903 |
 | Scan | bounded scanner, GHA/K8s/crontab extraction, core lint findings, SARIF/JSON/text reports, CLI `scan` |
 | Lint | 15 P0 CP rules, silence matrix, CLI `lint` with text/JSON/SARIF and filters |
 | Wasm | `version`, `decide` (eq/overlap/subset/never/rare), `explain`, `lint`, `translate` and `occurrences` over the certified engine and core; hashed site; offline playground |
-| CLI | `parse`, `next`/`prev`/`list`/`count`, `eq`/`overlap`/`subset`/`never`/`rare`, `translate`, `explain`/`why`, `lint`, `scan`, `selftest`, `demo`, `version`; stable exit codes, JSON/SARIF/caret |
+| CLI | `parse`, `next`/`prev`/`list`/`count`, `eq`/`overlap`/`subset`/`never`/`rare` (with `--audit`), `translate`, `explain`/`why`, `lint`, `scan`, `selftest`, `demo`, `version`; `--timing` on stderr only; stable exit codes, JSON/SARIF/caret |
 | xtask | `check-deps`, `check-history`, `docs-check`, `dogfood`, `smells`, `gen-queries`, `check-workflows`, `check-fixture-flips`, `wasm`, `web-check` |
 | Registry | 72 errors + 12 warnings, generated in [docs/ERROR_CODES.md](docs/ERROR_CODES.md) |
 

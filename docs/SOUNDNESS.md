@@ -168,3 +168,53 @@ This lane adds no production parser/decider change. It adds test-only checks, th
 three anti-law fixture rows, the cited evidence metadata on four existing parse rows,
 two citation refinements on existing hand derivations, the T-11-030 policy-table
 comparison, this document, and the decision log entry.
+
+## What the audit proves and what it trusts (INN-03)
+
+The audit is a second evaluation of a schedule's 400-year firing set, not a proof of
+the parser or of the policy rows. `oracle::audit::cycle_days` walks all 146,097 days
+with the oracle's own month lengths and month-scanning matcher, `time_set` builds the
+second-of-day product, and `relate` compares the per-day products, counts and the
+first differing day. `engine::ask::decide` compares that relation with the core
+verdict and fails with `E903` (exit 7) on a disagreement. `selftest` re-derives 20
+fixed pairs over the cycle with the same path.
+
+The executable checks are `T-11-040`, `T-11-041`, `T-16-100`..`T-16-105`,
+`T-16-108`, `T-16-125` and `T-16-126`; the hand counts on the oracle side are 97
+February 29ths, 688 Friday the 13ths and 104,355 weekdays per cycle, and the
+first-differing-day search is pinned by the `0 9` vs `0 10` and `0 0 1,15 * 5` vs
+`0 0 1,15 * *` cases. The scope is UTC or one shared fixed offset with no year field
+and no anchor; zoned, mixed-offset, year-field and anchored questions get registered
+W008 (`AUDIT_NOT_APPLICABLE`) and keep their verdict and exit code.
+
+The audit still trusts, and this file must not overstate:
+
+- **The parsed schedule.** The audit receives the bridge `OracleSchedule` from core's
+  parse. The text cross-parse has already run: when it agrees, the text and bridge
+  readings are identical; when the text oracle rejects a construct (for example
+  Quartz `L`, `W` or `#` before P2-7), the engine has already emitted `W010` and the
+  witness is labelled `certified_from: "ir"`. The audit therefore re-derives the
+  evaluation of that schedule, not the reading of the text. `T-16-125` and the
+  Quartz `L`/`W` audit test pin the W010 label on this path.
+- **The shared calendar assumption.** Both sides use the 400-year Gregorian period
+  (Theorem 1); the audit JSON states `shared_assumptions: ["400-year Gregorian
+  period"]`.
+- **No DST policy for the audited scope.** UTC and fixed offsets do not consult a
+  policy row, so the audit does not re-check any DST cell; zoned questions are out of
+  scope and labelled `zoned: not audited`.
+- **`rare`.** The audit re-derives `firings_per_400y` and compares it with the core
+  count. It also checks that an oracle count below 12 is not reported as `not_rare`.
+  The longest-gap criterion remains core's computation (`RareVerdict.longest_gap_days`)
+  and is not re-derived by the audit, so a core `RARE` with a count of 12 or more is
+  allowed even when the oracle's count criterion alone would say `not_rare`; the
+  `relation_oracle` label for `rare` is the count criterion. `T-11-041` and the
+  selftest audit pairs check the counts 1,697 and 97.
+- **Not "formally verified".** The audit is an independent executable recomputation
+  and a comparison, not a machine-checked proof. The claim is limited to the scope
+  above, as C-29 words it.
+
+If the audit disagrees, the engine returns `E903` with both relation labels, both
+counts and the first differing day, and exits 7; it never prints the disagreeing
+verdict. The first-differing-day check for `eq` not-equal also compares the cycle day
+with the certified witness's day, so the audit and the witness cannot silently name
+different days.

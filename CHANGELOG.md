@@ -13,9 +13,10 @@ the P-016T engine-ask merge (`f1c466d`), the P-018 occurrence-engine merge (`5e4
 the P-011/P-012/P-013/P-014/P-016/P-016T merges, the P-016 core TZ/DST merge
 (`3f89141`), the P-019 S4/S5/S6 merge (`2511b60`), the P-020 translator merge
 (`54466e5`, with the zoned-stage follow-up `bc910ed`), the P-030 lint merge (`1bf1a56`)
-and the P-021 explain/why merge (`8873641`). The P-034 oracle/evidence markers are live;
-other checkpoint counts remain historical gate records. The final judge path, screenshots
-and release notes arrive at P-045a/P-033+.
+and the P-021 explain/why merge (`8873641`). The P-040 playground is implemented in
+lane 25 (`32f3004`/`be0d153`/`0fe7156`) and awaits merge. The P-034 oracle/evidence
+markers are live; other checkpoint counts remain historical gate records. The final
+judge path, screenshots and release notes arrive at P-045a/P-033+.
 
 ### Added
 
@@ -121,10 +122,17 @@ and release notes arrive at P-045a/P-033+.
   2/E204 under the default vixie dialect, while `--dialect k8s --runtime k8s` gives the
   full Y1 trace. Explain uses the MOD-13 CP011 sentence and capitalized CP012 dialect;
   lint keeps P-030's MOD-14 wording. Core 542+75, CLI 28+104, engine 4+10.
+- **P-040 (lane 25):** the full wasm boundary (`version`, `decide` for
+  eq/overlap/subset/never/rare, `explain`, `lint`, `translate`, `occurrences`), the
+  shared core JSON documents (10 CLI/wasm byte-for-byte parity tests) and the offline
+  playground in `web/` with the E901 guard, the `#s=` share hash, auto-run of example 1
+  on an empty hash and the six demo-clock example links. CK-19-1, M-19-6 and M-19-7
+  headless evidence is in `docs/GATES.md`; wasm 17, CLI 28+112, xtask 36 (924 total).
+  The ST-5 heatmap/timeline are not built; no deploy-smoke, Pages deploy, tag or push.
 - **P-016T remainder:** the engine `ask` path, CLI `eq`/`never` wired through it,
   `--certify-trace`, `certified_from` (`text`/`ir`), W010/E902 and the T-11-036/037 CLI
-  assertions; engine 4+7 and CLI 27+42 tests; merged at `f1c466d`. The wasm slice still
-  calls the decider directly (follow-up); `ask::explain` waits for P-021.
+  assertions; engine 4+7 and CLI 27+42 tests; merged at `f1c466d`. The wasm wiring
+  follow-up is closed in lane 25 (`32f3004`); `ask::explain` arrived with P-021.
 - **P-016T:** the clean-room oracle text parser, `CrossParse` and the T-11-033..039
   tests; the hand table carries DIV-GHA-01, K8s accepts Unicode White_Space and the
   T-11-034 generated suite now includes GHA/K8s/Quartz (`bb2c08a`, `c99d198`, `2f46cc0`,

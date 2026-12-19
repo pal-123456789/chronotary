@@ -3,6 +3,7 @@
 use std::io::Write;
 
 use chronotary_core::dialect::{Dialect, ParseOptions, Runtime};
+use chronotary_core::json::TranslateOut as TranslateDocument;
 use chronotary_core::{
     Blocked, Certification, DecideCtx, Diagnostic, Diagnostics, ErrorCode, Limits, NoLine,
     NoLinePart, RefusalReason, Schedule, Side, TranslateOutcome, WarningCode, escape_for_display,
@@ -14,13 +15,9 @@ use chronotary_engine::textcheck::{CrossParse, cross_parse};
 use jiff::Timestamp;
 use jiff::civil::Weekday;
 use jiff::tz::TimeZone;
-use serde::Serialize;
 
 use crate::args::{CommonOpts, Format, RuntimeArg, TranslateArgs};
-use crate::commands::{
-    EvidenceJson, WitnessJson, common_zone, dialect_label, report_diagnostics, resolve_now,
-    resolve_zone,
-};
+use crate::commands::{common_zone, dialect_label, report_diagnostics, resolve_now, resolve_zone};
 use crate::exit::Outcome;
 
 struct Setup {
@@ -170,16 +167,6 @@ fn cross_check_target(
         ))
     })?;
     cross_check(text, setup.to, setup.to_runtime, &parsed, Side::Right)
-}
-
-fn reason_label(reason: &RefusalReason) -> &'static str {
-    match reason {
-        RefusalReason::TargetNotEnabled => "target_not_enabled",
-        RefusalReason::NoLine(_) => "no_line",
-        RefusalReason::Unsupported { .. } => "unsupported",
-        RefusalReason::Inexpressible { .. } => "inexpressible",
-        RefusalReason::NotEqual { .. } => "not_equal",
-    }
 }
 
 fn target_label(dialect: Dialect) -> &'static str {
@@ -442,141 +429,14 @@ fn write_text(
     }
 }
 
-#[derive(Serialize)]
-struct NoLineBlockedJson {
-    atom: String,
-    effect: &'static str,
-    date: String,
-}
-
-#[derive(Serialize)]
-struct NoLinePartJson {
-    form: &'static str,
-    runs_on: String,
-    blocked: Vec<NoLineBlockedJson>,
-}
-
-#[derive(Serialize)]
-struct NoLineJson {
-    kind: &'static str,
-    parts: Vec<NoLinePartJson>,
-}
-
-#[derive(Serialize)]
-struct RefusalJson {
-    reason: &'static str,
-    witness: Option<WitnessJson>,
-    no_line: Option<NoLineJson>,
-}
-
-#[derive(Serialize)]
-struct TranslateDocument<'a> {
-    schema: &'static str,
-    chronotary: &'static str,
-    tzdata: &'static str,
-    from: &'a str,
-    to: &'a str,
-    input: &'a str,
-    outcome: &'static str,
-    output: Option<&'a str>,
-    notes: Vec<String>,
-    evidence: Option<EvidenceJson>,
-    refusal: Option<RefusalJson>,
-}
-
-fn date_text(unix_day: i64) -> String {
-    day_parts(unix_day).map_or_else(|| unix_day.to_string(), |(utc, _, _)| utc)
-}
-
-fn no_line_json(no_line: &NoLine) -> NoLineJson {
-    match no_line {
-        NoLine::Days { parts } => NoLineJson {
-            kind: "days",
-            parts: parts
-                .iter()
-                .map(|part| NoLinePartJson {
-                    form: part.form,
-                    runs_on: date_text(part.runs_on),
-                    blocked: part
-                        .blocked
-                        .iter()
-                        .map(|(atom, blocked)| {
-                            let (effect, date) = match blocked {
-                                Blocked::Adds(day) => ("adds", *day),
-                                Blocked::Misses(day) => ("misses", *day),
-                            };
-                            NoLineBlockedJson {
-                                atom: atom.clone(),
-                                effect,
-                                date: date_text(date),
-                            }
-                        })
-                        .collect(),
-                })
-                .collect(),
-        },
-        NoLine::Times { .. } => NoLineJson {
-            kind: "times",
-            parts: Vec::new(),
-        },
-    }
-}
-
-fn witness_json(witness: &chronotary_core::Witness) -> WitnessJson {
-    let (certified_by, certified_from) = match &witness.certified {
-        Certification::Certified { oracle } => (Some(*oracle), Some("ir")),
-        Certification::NotCertified => (None, None),
-    };
-    WitnessJson {
-        utc: witness.instant.to_string(),
-        left_fires: witness.left_fires,
-        right_fires: witness.right_fires,
-        certified_by,
-        certified_from,
-    }
-}
-
 fn write_json(outcome: &TranslateOutcome, setup: &Setup, out: &mut dyn Write) {
-    let (outcome_label, output, notes, evidence, refusal) = match outcome {
-        TranslateOutcome::Translated {
-            text,
-            evidence,
-            notes,
-        } => (
-            "translated",
-            Some(text.as_str()),
-            notes.clone(),
-            Some(EvidenceJson::from_evidence(evidence)),
-            None,
-        ),
-        TranslateOutcome::Refused { reason, witness } => (
-            "refused",
-            None,
-            Vec::new(),
-            None,
-            Some(RefusalJson {
-                reason: reason_label(reason),
-                witness: witness.as_ref().map(witness_json),
-                no_line: match reason {
-                    RefusalReason::NoLine(no_line) => Some(no_line_json(no_line)),
-                    _ => None,
-                },
-            }),
-        ),
-    };
-    let document = TranslateDocument {
-        schema: "chronotary/translate/v1",
-        chronotary: env!("CARGO_PKG_VERSION"),
-        tzdata: jiff_tzdb::VERSION,
-        from: dialect_label(setup.from),
-        to: dialect_label(setup.to),
-        input: &setup.source.source,
-        outcome: outcome_label,
-        output,
-        notes,
-        evidence,
-        refusal,
-    };
+    let document = TranslateDocument::from_outcome(
+        outcome,
+        setup.from,
+        setup.to,
+        &setup.source.source,
+        env!("CARGO_PKG_VERSION"),
+    );
     if let Ok(text) = serde_json::to_string(&document) {
         let _ = writeln!(out, "{text}");
     }

@@ -9,9 +9,11 @@ use crate::dialect::{Dialect, Runtime};
 use crate::error::{Diagnostic, Diagnostics, Severity};
 use crate::explain::Explanation;
 use crate::ir::Schedule;
-use crate::lint::LintFinding;
+use crate::lint::{LintFinding, rules};
 use crate::occur::Occurrence;
 use crate::span::{char_col, utf16_col};
+use crate::synth::{Blocked, NoLine, NoLinePart};
+use crate::translate::{RefusalReason, TranslateOutcome};
 use crate::tz::{DstNote, ZoneSpec, tzdata_version};
 
 /// The side object of a two-schedule document.
@@ -35,6 +37,16 @@ impl SideOut {
             dialect: dialect_label(schedule.dialect),
             runtime: runtime_label(schedule.runtime),
             zone: zone_label(&schedule_zone(schedule)),
+        }
+    }
+
+    /// Build one side from the effective labels of a parsed schedule.
+    pub fn new(expr: &str, dialect: Dialect, runtime: Runtime, zone: &ZoneSpec) -> Self {
+        Self {
+            expr: expr.to_string(),
+            dialect: dialect_label(dialect),
+            runtime: runtime_label(runtime),
+            zone: zone_label(zone),
         }
     }
 }
@@ -152,6 +164,23 @@ impl WitnessOut {
             certified_from,
         }
     }
+
+    /// Build one witness object from already-formatted parts.
+    pub fn new(
+        utc: String,
+        left_fires: bool,
+        right_fires: bool,
+        certified_by: Option<&'static str>,
+        certified_from: Option<&'static str>,
+    ) -> Self {
+        Self {
+            utc,
+            left_fires,
+            right_fires,
+            certified_by,
+            certified_from,
+        }
+    }
 }
 
 /// The `chronotary/decide/v1` document for an equality question.
@@ -199,6 +228,54 @@ impl EqOut {
     }
 }
 
+/// The `chronotary/decide/v1` document for a two-schedule question.
+#[derive(Serialize)]
+pub struct PairDecisionOut {
+    /// The schema id.
+    pub schema: &'static str,
+    /// The build version.
+    pub chronotary: String,
+    /// The tzdata release.
+    pub tzdata: &'static str,
+    /// The question name: `eq`, `overlap` or `subset`.
+    pub question: &'static str,
+    /// The left-hand side.
+    pub left: SideOut,
+    /// The right-hand side.
+    pub right: SideOut,
+    /// The answer bit.
+    pub result: bool,
+    /// Why the answer is exact or undecided.
+    pub evidence: EvidenceOut,
+    /// The witness, if any.
+    pub witness: Option<WitnessOut>,
+}
+
+impl PairDecisionOut {
+    /// Build a decide/v1 document for a two-schedule question.
+    pub fn new(
+        question: &'static str,
+        left: SideOut,
+        right: SideOut,
+        result: bool,
+        evidence: &Evidence,
+        witness: Option<WitnessOut>,
+        chronotary: &str,
+    ) -> Self {
+        Self {
+            schema: "chronotary/decide/v1",
+            chronotary: chronotary.to_string(),
+            tzdata: tzdata_version(),
+            question,
+            left,
+            right,
+            result,
+            evidence: EvidenceOut::from_evidence(evidence),
+            witness,
+        }
+    }
+}
+
 /// The `chronotary/decide/v1` document for a never-fires question.
 #[derive(Serialize)]
 pub struct NeverOut {
@@ -234,6 +311,89 @@ impl NeverOut {
             first: verdict.first.map(|instant| instant.to_string()),
         }
     }
+
+    /// Build the decide/v1 document from a decided single-schedule answer.
+    pub fn new(
+        subject: SideOut,
+        result: bool,
+        evidence: &Evidence,
+        first: Option<String>,
+        chronotary: &str,
+    ) -> Self {
+        Self {
+            schema: "chronotary/decide/v1",
+            chronotary: chronotary.to_string(),
+            tzdata: tzdata_version(),
+            question: "never",
+            subject,
+            result,
+            evidence: EvidenceOut::from_evidence(evidence),
+            first,
+        }
+    }
+}
+
+/// The `chronotary/decide/v1` document for a rare-fires question.
+#[derive(Serialize)]
+pub struct RareOut {
+    /// The schema id.
+    pub schema: &'static str,
+    /// The build version.
+    pub chronotary: String,
+    /// The tzdata release.
+    pub tzdata: &'static str,
+    /// The question name.
+    pub question: &'static str,
+    /// The single schedule.
+    pub subject: SideOut,
+    /// Whether the schedule is rare.
+    pub result: bool,
+    /// Why the answer is exact or undecided.
+    pub evidence: EvidenceOut,
+    /// The next firing, if one exists.
+    pub next: Option<String>,
+    /// Firings per 400-year cycle.
+    pub firings_per_400y: Option<u64>,
+    /// Longest firing-to-firing distance in days.
+    pub longest_gap_days: Option<u32>,
+}
+
+impl RareOut {
+    /// Build the decide/v1 document for a rare-fires answer.
+    pub fn new(
+        subject: SideOut,
+        result: bool,
+        evidence: &Evidence,
+        next: Option<String>,
+        firings_per_400y: Option<u64>,
+        longest_gap_days: Option<u32>,
+        chronotary: &str,
+    ) -> Self {
+        Self {
+            schema: "chronotary/decide/v1",
+            chronotary: chronotary.to_string(),
+            tzdata: tzdata_version(),
+            question: "rare",
+            subject,
+            result,
+            evidence: EvidenceOut::from_evidence(evidence),
+            next,
+            firings_per_400y,
+            longest_gap_days,
+        }
+    }
+}
+
+/// One `chronotary/decide/v1` document in the shape of its question.
+#[derive(Serialize)]
+#[serde(untagged)]
+pub enum DecisionOut {
+    /// A two-schedule question.
+    Pair(PairDecisionOut),
+    /// A never-fires question.
+    Never(NeverOut),
+    /// A rare-fires question.
+    Rare(RareOut),
 }
 
 /// The `chronotary/version/v1` document.
@@ -412,6 +572,57 @@ impl OccurrenceOut {
     }
 }
 
+/// The `chronotary/occurrences/v1` document for a list of firings.
+#[derive(Serialize)]
+pub struct OccurrencesOut {
+    /// The schema id.
+    pub schema: &'static str,
+    /// The build version.
+    pub chronotary: String,
+    /// The tzdata release.
+    pub tzdata: &'static str,
+    /// The effective dialect label.
+    pub dialect: &'static str,
+    /// The effective runtime label.
+    pub runtime: &'static str,
+    /// The effective zone label.
+    pub zone: String,
+    /// The DST policy row id.
+    pub policy_row: &'static str,
+    /// The firings in ascending order.
+    pub occurrences: Vec<OccurrenceOut>,
+    /// Whether more firings exist after the last returned one.
+    pub truncated: bool,
+}
+
+impl OccurrencesOut {
+    /// Build an occurrences/v1 document.
+    pub fn new(
+        dialect: &'static str,
+        runtime: &'static str,
+        zone: &str,
+        policy_row: &'static str,
+        occurrences: &[Occurrence],
+        truncated: bool,
+        chronotary: &str,
+    ) -> Self {
+        Self {
+            schema: "chronotary/occurrences/v1",
+            chronotary: chronotary.to_string(),
+            tzdata: tzdata_version(),
+            dialect,
+            runtime,
+            zone: zone.to_string(),
+            policy_row,
+            occurrences: occurrences
+                .iter()
+                .map(OccurrenceOut::from_occurrence)
+                .collect(),
+            truncated,
+        }
+    }
+}
+
 /// The span of one trap in JSON.
 #[derive(Serialize)]
 pub struct TrapSpanOut {
@@ -455,6 +666,79 @@ impl TrapOut {
     }
 }
 
+/// One lint finding in the `chronotary/lint/v1` document.
+#[derive(Serialize)]
+pub struct LintFindingOut {
+    /// The rule id, such as `CP028`.
+    pub rule: String,
+    /// The kebab-case rule name.
+    pub slug: &'static str,
+    /// The default severity.
+    pub severity: &'static str,
+    /// The default confidence.
+    pub confidence: &'static str,
+    /// The escaped finding message.
+    pub message: String,
+    /// The escaped help text, when present.
+    pub help: Option<String>,
+    /// The source span, when known.
+    pub span: Option<TrapSpanOut>,
+    /// Why the finding is exact or runtime-dependent, when known.
+    pub evidence: Option<EvidenceOut>,
+}
+
+impl LintFindingOut {
+    /// Convert one lint finding into its JSON object.
+    pub fn from_finding(finding: &LintFinding) -> Self {
+        Self {
+            rule: finding.rule.to_string(),
+            slug: rule_slug(finding.rule),
+            severity: severity_name(finding.severity),
+            confidence: finding.confidence.as_str(),
+            message: finding.message.clone(),
+            help: finding.help.clone(),
+            span: finding.span.map(|span| TrapSpanOut {
+                start: span.start,
+                end: span.end,
+            }),
+            evidence: finding.evidence.as_ref().map(EvidenceOut::from_evidence),
+        }
+    }
+}
+
+/// The `chronotary/lint/v1` document.
+#[derive(Serialize)]
+pub struct LintOut {
+    /// The schema id.
+    pub schema: &'static str,
+    /// The build version.
+    pub chronotary: String,
+    /// The tzdata release.
+    pub tzdata: &'static str,
+    /// The findings in rule and span order.
+    pub findings: Vec<LintFindingOut>,
+}
+
+impl LintOut {
+    /// Build a lint/v1 document from lint findings.
+    pub fn from_findings(findings: &[LintFinding], chronotary: &str) -> Self {
+        Self {
+            schema: "chronotary/lint/v1",
+            chronotary: chronotary.to_string(),
+            tzdata: tzdata_version(),
+            findings: findings.iter().map(LintFindingOut::from_finding).collect(),
+        }
+    }
+}
+
+fn rule_slug(rule: crate::ir::LintId) -> &'static str {
+    let text = rule.to_string();
+    rules()
+        .iter()
+        .find(|meta| meta.id == text.as_str())
+        .map_or("", |meta| meta.name)
+}
+
 /// The `chronotary/explain/v1` document.
 #[derive(Serialize)]
 pub struct ExplainOut {
@@ -495,6 +779,200 @@ impl ExplainOut {
                 .collect(),
         }
     }
+}
+
+/// One blocked atom inside a translation refusal.
+#[derive(Serialize)]
+pub struct NoLineBlockedOut {
+    /// The day-field atom.
+    pub atom: String,
+    /// `adds` or `misses`.
+    pub effect: &'static str,
+    /// The UTC date where the atom differs.
+    pub date: String,
+}
+
+/// One candidate day form inside a translation refusal.
+#[derive(Serialize)]
+pub struct NoLinePartOut {
+    /// The form name.
+    pub form: &'static str,
+    /// The UTC date on which the schedule runs.
+    pub runs_on: String,
+    /// Every atom that reaches that day and why it fails.
+    pub blocked: Vec<NoLineBlockedOut>,
+}
+
+/// The `no_line` explanation of a refusal.
+#[derive(Serialize)]
+pub struct NoLineOut {
+    /// `days` or `times`.
+    pub kind: &'static str,
+    /// The candidate parts for a day refusal.
+    pub parts: Vec<NoLinePartOut>,
+}
+
+/// The refusal object of a translate/v1 document.
+#[derive(Serialize)]
+pub struct RefusalOut {
+    /// The stable refusal reason label.
+    pub reason: &'static str,
+    /// The certified or uncertified difference, when one exists.
+    pub witness: Option<WitnessOut>,
+    /// The day or time proof, when the refusal is a no-line proof.
+    pub no_line: Option<NoLineOut>,
+}
+
+/// The `chronotary/translate/v1` document.
+#[derive(Serialize)]
+pub struct TranslateOut {
+    /// The schema id.
+    pub schema: &'static str,
+    /// The build version.
+    pub chronotary: String,
+    /// The tzdata release.
+    pub tzdata: &'static str,
+    /// The source dialect label.
+    pub from: &'static str,
+    /// The target dialect label.
+    pub to: &'static str,
+    /// The source expression as written.
+    pub input: String,
+    /// `translated` or `refused`.
+    pub outcome: &'static str,
+    /// The translated line, when one was proved.
+    pub output: Option<String>,
+    /// Notes about runtime quirks in the rendered line.
+    pub notes: Vec<String>,
+    /// The equality proof, when translated.
+    pub evidence: Option<EvidenceOut>,
+    /// The refusal details, when refused.
+    pub refusal: Option<RefusalOut>,
+}
+
+impl TranslateOut {
+    /// Build a translate/v1 document from a core translation result.
+    pub fn from_outcome(
+        outcome: &TranslateOutcome,
+        from: Dialect,
+        to: Dialect,
+        input: &str,
+        chronotary: &str,
+    ) -> Self {
+        let (label, output, notes, evidence, refusal) = match outcome {
+            TranslateOutcome::Translated {
+                text,
+                evidence,
+                notes,
+            } => (
+                "translated",
+                Some(text.clone()),
+                notes.clone(),
+                Some(EvidenceOut::from_evidence(evidence)),
+                None,
+            ),
+            TranslateOutcome::Refused { reason, witness } => (
+                "refused",
+                None,
+                Vec::new(),
+                None,
+                Some(RefusalOut {
+                    reason: refusal_reason_label(reason),
+                    witness: witness.as_ref().map(witness_json),
+                    no_line: match reason {
+                        RefusalReason::NoLine(no_line) => Some(no_line_json(no_line)),
+                        _ => None,
+                    },
+                }),
+            ),
+        };
+        Self {
+            schema: "chronotary/translate/v1",
+            chronotary: chronotary.to_string(),
+            tzdata: tzdata_version(),
+            from: dialect_label(from),
+            to: dialect_label(to),
+            input: input.to_string(),
+            outcome: label,
+            output,
+            notes,
+            evidence,
+            refusal,
+        }
+    }
+}
+
+fn refusal_reason_label(reason: &RefusalReason) -> &'static str {
+    match reason {
+        RefusalReason::TargetNotEnabled => "target_not_enabled",
+        RefusalReason::NoLine(_) => "no_line",
+        RefusalReason::Unsupported { .. } => "unsupported",
+        RefusalReason::Inexpressible { .. } => "inexpressible",
+        RefusalReason::NotEqual { .. } => "not_equal",
+    }
+}
+
+fn witness_json(witness: &Witness) -> WitnessOut {
+    let (certified_by, certified_from) = match &witness.certified {
+        Certification::Certified { oracle } => (Some(*oracle), Some("ir")),
+        Certification::NotCertified => (None, None),
+    };
+    WitnessOut::new(
+        witness.instant.to_string(),
+        witness.left_fires,
+        witness.right_fires,
+        certified_by,
+        certified_from,
+    )
+}
+
+fn no_line_json(no_line: &NoLine) -> NoLineOut {
+    match no_line {
+        NoLine::Days { parts } => NoLineOut {
+            kind: "days",
+            parts: parts.iter().map(no_line_part_json).collect(),
+        },
+        NoLine::Times { .. } => NoLineOut {
+            kind: "times",
+            parts: Vec::new(),
+        },
+    }
+}
+
+fn no_line_part_json(part: &NoLinePart) -> NoLinePartOut {
+    NoLinePartOut {
+        form: part.form,
+        runs_on: date_text(part.runs_on),
+        blocked: part.blocked.iter().map(no_line_blocked_json).collect(),
+    }
+}
+
+fn no_line_blocked_json((atom, blocked): &(String, Blocked)) -> NoLineBlockedOut {
+    let (effect, date) = match blocked {
+        Blocked::Adds(day) => ("adds", *day),
+        Blocked::Misses(day) => ("misses", *day),
+    };
+    NoLineBlockedOut {
+        atom: atom.clone(),
+        effect,
+        date: date_text(date),
+    }
+}
+
+fn date_text(unix_day: i64) -> String {
+    let Some(seconds) = unix_day.checked_mul(86_400) else {
+        return unix_day.to_string();
+    };
+    let Ok(instant) = jiff::Timestamp::from_second(seconds) else {
+        return unix_day.to_string();
+    };
+    let zoned = instant.to_zoned_datetime(jiff::tz::TimeZone::UTC);
+    format!(
+        "{:04}-{:02}-{:02}",
+        zoned.year(),
+        zoned.month(),
+        zoned.day()
+    )
 }
 
 fn severity_name(severity: Severity) -> &'static str {

@@ -1002,3 +1002,63 @@ repository README measures its own via docs-check, R-6).
 - **CQ-5 closure.** P-030's `LintCtx::for_schedule` is the constructor the P-019 CQ-5
   item called for; P-021's explain now uses it. The P-019 row records the closure and
   keeps the remaining CK-10-4/witness/rare/T-10-014/EC-DEC follow-ups open.
+
+### P-040 — full wasm boundary, shared JSON and the offline playground
+
+- **Shared documents.** `crates/chronotary-core/src/json.rs` now also owns the
+  `PairDecisionOut`, `NeverOut`, `RareOut`, `DecisionOut`, `TranslateOut`, `LintOut`
+  and `OccurrencesOut` documents. `chronotary_engine::ask::DecideOut::document` maps an
+  engine answer to the shared `chronotary/decide/v1` document. The CLI `eq`, `overlap`,
+  `subset`, `never`, `rare`, `translate` and `list` JSON paths were moved onto those
+  shared structs, so the CLI and wasm no longer build parallel copies. The byte-for-byte
+  parity test in `crates/chronotary-cli/tests/it/wasm_parity.rs` covers eq, overlap,
+  subset, never, rare, explain (success and E045 error), translate (proved and refused)
+  and occurrences versus `list --format json` (10 tests).
+- **Wasm exports.** `crates/chronotary-wasm` exports `version`, `decide`, `explain`,
+  `lint`, `translate` and `occurrences`. `decide` and `explain` call
+  `chronotary_engine::ask::decide` / `ask::explain`; `lint` calls core `lint` with the
+  expression's zone and runtime; `translate` calls core `translate` with the engine
+  `OracleCertifier`; `occurrences` returns at most 2,000 firings with the
+  `chronotary/occurrences/v1` schema. There is no bridge copy in the crate. All exports
+  use the 16 KiB request cap, `E302` for malformed or unknown request fields, `E111`
+  for a negative `now_ms`, and no `jiff` `js` feature or `getrandom` dependency.
+- **Request shapes.** `docs/WASM_API.md` records the exact request and response shapes.
+  There is no generator for that page yet, so it is maintained by hand in this lane; the
+  plan's "generated" label remains a P-042/P-045a follow-up if a generator is added.
+- **Playground.** `web/{index.html,app.js,style.css}` is the full plain HTML/JS/CSS page:
+  the form, the verdict/evidence/witness/explain/next/lint/translate panels, the `#s=`
+  share hash, the six binding example links with `now_ms = 1797616800000`, the
+  double-quoted CLI line, the footer from `build.json`, the `computing...` paint wait,
+  the try/catch internal-error guard (`internal error (E901); reload the page`,
+  sessionStorage restore, Reload button, disabled Go, stale-result clear) and the
+  auto-run of example 1 on an empty hash. All output uses `textContent`; there is no
+  framework, CDN, server or tracking. The 30-day timeline and the 24x7 heatmap are
+  STRETCH ST-5 and are not built.
+- **Test-only throw trigger.** `?debug=throw` makes the page wrapper throw before it
+  calls the export, so M-19-7 can be exercised headlessly. The query string is not
+  state: state remains in `location.hash` only, and the trigger is inert without the
+  parameter. The page source uses ASCII HTML entities / JS escapes for the verdict
+  icons so the committed source stays ASCII while the rendered text shows the icon.
+- **CK-19-1 (local).** `cargo xtask wasm --site out/site` is green and
+  `cargo xtask web-check out/site` is green. A local `python -m http.server -d out/site
+  8000` plus headless Chrome (CDP) showed the page loaded (`data-ready="1"`), the empty
+  hash auto-ran example 1 (`TRANSLATED`, `vixie: 0 9 */31,2-7 * 1`), and an eq from the
+  form returned `EQUAL` with the exact-period-proof evidence. All six example links
+  rendered their expected lines; a shared hash filled the form without running and Go
+  then returned `NOT EQUAL` with the `2026-12-19T00:00:00Z` witness for example 3.
+- **M-19-6 / M-19-7.** Headless CDP: the empty hash auto-ran example 1; the
+  `?debug=throw` run showed `internal error (E901); reload the page`, disabled Go,
+  showed Reload and saved the form in sessionStorage; after reload the form was
+  restored, the stale result was gone, sessionStorage was cleared and nothing ran.
+- **Deploy.** At code commit `0fe7156`, `xtask wasm` produced asset dir
+  `b/604dfb2b903577e3` and wasm `1,321,486` bytes (sha256
+  `0fcb50261ba6b27cf1cd1c5d61620c88dbfbeb88aadc158c37f6188d5a73455b`, under the
+  2 MB budget; site 1,379,065 bytes). The wasm embeds the short build commit, so a CI
+  build at the merge commit will have a different asset dir and wasm hash; the size
+  and checks stay the same. No deploy-smoke, Pages deploy, release, tag or push was
+  performed from this lane; the live smoke remains P-042 and the human deployment.
+  The CI `site` job also checks that `getrandom` is absent from the wasm graph.
+- **Deferred.** The CLI `lint` command is P-032 (lane 24), so wasm lint parity against
+  `chronotary lint --format json` cannot be compared in this tree; the wasm lint
+  schema follows MOD-00 section 8.2 and has native tests for CP028. The page's lint
+  CLI line is the future command; the CLI line for `lint` will work when P-032 lands.

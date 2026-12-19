@@ -22,6 +22,12 @@ pub(crate) const GUARD_TEXT: &str = "This page was updated while open; reload";
 /// The unsupported-browser message that boot.js must contain.
 pub(crate) const BROWSER_TEXT: &str =
     "This browser cannot run the playground; use the release binaries";
+/// The internal-error guard text that app.js must contain.
+pub(crate) const INTERNAL_GUARD_TEXT: &str = "internal error (E901); reload the page";
+/// The demo clock that every example carries.
+const DEMO_NOW_LITERAL: &str = "nowMs: 1797616800000";
+/// The number of binding playground examples.
+const EXAMPLE_COUNT: usize = 6;
 
 /// The wasm size budget in bytes.
 const WASM_BUDGET: u64 = 2 * 1024 * 1024;
@@ -81,6 +87,9 @@ fn check_site(site: &Path, problems: &mut Vec<String>) {
     check_build_json(site, problems);
     if site.join("boot.js").is_file() {
         check_boot(&site.join("boot.js"), problems);
+    }
+    if site.join("index.html").is_file() {
+        check_playground_html(&site.join("index.html"), problems);
     }
     let mut total = 0u64;
     let entries = WalkDir::new(site).follow_links(false).sort_by_file_name();
@@ -306,6 +315,102 @@ fn check_js(rel: &str, text: &str, problems: &mut Vec<String>) {
             problems.push(format!("{rel}: banned DOM sink {sink}"));
         }
     }
+    if rel.ends_with("app.js") {
+        check_playground_js(rel, text, problems);
+    }
+}
+
+fn check_playground_js(rel: &str, text: &str, problems: &mut Vec<String>) {
+    if !text.contains(INTERNAL_GUARD_TEXT) {
+        problems.push(format!("{rel}: lacks the internal-error guard string"));
+    }
+    if count_matches(text, DEMO_NOW_LITERAL) < EXAMPLE_COUNT {
+        problems.push(format!(
+            "{rel}: fewer than {EXAMPLE_COUNT} examples carry the demo clock"
+        ));
+    }
+    for marker in [
+        "location.hash",
+        "sessionStorage",
+        "requestAnimationFrame",
+        "textContent",
+        "#s=",
+    ] {
+        if !text.contains(marker) {
+            problems.push(format!("{rel}: lacks {marker}"));
+        }
+    }
+    for label in [
+        "First Monday in cron",
+        "First Monday in Kubernetes",
+        "Same text, two runtimes",
+        "New York, November",
+        "MON-FRI/2",
+        "The either-day trap",
+    ] {
+        if !text.contains(label) {
+            problems.push(format!("{rel}: lacks the example {label}"));
+        }
+    }
+}
+
+fn check_playground_html(path: &Path, problems: &mut Vec<String>) {
+    let Ok(html) = fs::read_to_string(path) else {
+        problems.push("index.html cannot be read".to_string());
+        return;
+    };
+    for id in [
+        "op",
+        "l-expr",
+        "r-expr",
+        "l-dialect",
+        "r-dialect",
+        "l-runtime",
+        "r-runtime",
+        "l-tz",
+        "r-tz",
+        "zones",
+        "examples",
+        "go",
+        "verdict",
+        "evidence",
+        "witness",
+        "explain",
+        "next",
+        "lint",
+        "share",
+        "cli-line",
+        "footer",
+    ] {
+        let needle = format!("id=\"{id}\"");
+        if !html.contains(&needle) {
+            problems.push(format!("index.html lacks the element id {id}"));
+        }
+    }
+    if count_matches(&html, "data-example=\"") != EXAMPLE_COUNT {
+        problems.push(format!(
+            "index.html must carry {EXAMPLE_COUNT} example links"
+        ));
+    }
+    if count_matches(&html, "href=\"#s=") != EXAMPLE_COUNT {
+        problems.push(format!(
+            "index.html must carry {EXAMPLE_COUNT} share-link examples"
+        ));
+    }
+    let zones = html
+        .find("<datalist id=\"zones\">")
+        .and_then(|start| html.get(start..))
+        .and_then(|rest| rest.find("</datalist>").map(|end| &rest[..end]))
+        .map_or(0, |block| count_matches(block, "<option value="));
+    if zones != 40 {
+        problems.push(format!(
+            "index.html datalist#zones has {zones} zones, expected 40"
+        ));
+    }
+}
+
+fn count_matches(text: &str, needle: &str) -> usize {
+    text.match_indices(needle).count()
 }
 
 fn check_boot(path: &Path, problems: &mut Vec<String>) {
@@ -333,4 +438,42 @@ fn sha256_hex(bytes: &[u8]) -> String {
         let _ = write!(text, "{byte:02x}");
     }
     text
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        EXAMPLE_COUNT, INTERNAL_GUARD_TEXT, check_playground_html, check_playground_js,
+        count_matches, repo_root,
+    };
+    use std::fs;
+
+    /// T-19-009: the committed playground JavaScript carries the internal-error guard.
+    #[test]
+    fn t_19_009_playground_js_carries_the_internal_error_guard() {
+        let root = repo_root();
+        let app = fs::read_to_string(root.join("web/app.js")).expect("web/app.js reads");
+        let mut problems = Vec::new();
+        check_playground_js("app.js", &app, &mut problems);
+        assert!(problems.is_empty(), "{problems:?}");
+        let without = app.replace(INTERNAL_GUARD_TEXT, "");
+        let mut broken = Vec::new();
+        check_playground_js("app.js", &without, &mut broken);
+        assert!(
+            broken
+                .iter()
+                .any(|problem| problem.contains("internal-error guard"))
+        );
+    }
+
+    /// The committed index page carries the binding ids and six example links.
+    #[test]
+    fn playground_html_carries_the_binding_ids_and_six_examples() {
+        let root = repo_root();
+        let html = fs::read_to_string(root.join("web/index.html")).expect("web/index.html reads");
+        let mut problems = Vec::new();
+        check_playground_html(&root.join("web/index.html"), &mut problems);
+        assert!(problems.is_empty(), "{problems:?}");
+        assert_eq!(count_matches(&html, "data-example=\""), EXAMPLE_COUNT);
+    }
 }

@@ -595,3 +595,66 @@ and the actual output is recorded here. A cut row removes its items from the gat
   `docs/ARCHITECTURE.md`.
 - **Not touched:** wasm, scanner, `xtask/src/docs_check.rs`, `check-history`,
   `docs/SOUNDNESS.md`, Q-2 fixture files and any fixture `expect`.
+
+## P-040 — full wasm boundary and the offline playground (lane 25)
+
+- **Commits:** `32f3004` (`feat(wasm): JSON-in/JSON-out exports over core`),
+  `be0d153` (`feat(web): offline playground for exact cron decisions`) and
+  `0fe7156` (`ci: check the wasm graph for getrandom`), followed by this docs commit.
+- **Build (code commit `0fe7156`):** `cargo run --locked -p xtask -- wasm --site
+  out/site` is green and ends with
+  `xtask wasm: OK (asset_dir b/604dfb2b903577e3, wasm 0fcb5026...a73455b, commit 0fe7156...)`.
+  `cargo run --locked -p xtask -- web-check out/site` is green. The wasm is
+  **1,321,486 bytes** (under the 2 MB budget) and the whole site is 1,379,065 bytes.
+  The wasm embeds the short build commit, so the CI build at the merge commit will
+  have a new asset dir and wasm hash with the same size; no deploy was performed.
+- **CK-19-1 (local, GREEN):** a local `python -m http.server -d out/site 8000` plus
+  headless Chrome (CDP) loaded the page with `data-ready="1"`. The form eq
+  `*/15 * * * *` against `0,15,30,45 * * * *` returned `EQUAL` with
+  `evidence: exact (period proof; tzdata 2026f; from 2026-12-19T15:39:51.911Z)` and
+  the CLI line `chronotary eq "*/15 * * * *" "0,15,30,45 * * * *" --left-dialect
+  vixie --left-runtime cronie --right-dialect vixie --right-runtime cronie --now
+  2026-12-19T15:39:51.911Z` (the page's live clock, as expected for a Go click).
+- **M-19-6 (local, GREEN):** on an empty hash the page ran example 1 by itself and
+  rendered `TRANSLATED`, `proof: exact (period proof; tzdata 2026f; from
+  2026-12-18T18:00Z)` and `vixie: 0 9 */31,2-7 * 1` with the demo clock.
+- **Six example links (local, GREEN; each uses `now_ms = 1797616800000`):**
+  1. First Monday in cron: `TRANSLATED`; `vixie: 0 9 */31,2-7 * 1`; exact proof.
+  2. First Monday in Kubernetes: `REFUSED`; witness `2026-12-21T09:00:00Z`;
+     `no single Kubernetes cron line can say this`; dates `2027-01-04`,
+     `2027-02-04` and `2026-12-21`.
+  3. Same text, two runtimes: `NOT EQUAL`; witness `2026-12-19T00:00:00Z`; only the
+     second runs (Kubernetes), certified by chronotary-oracle.
+  4. New York, November: `NOT EQUAL`; witness `2027-11-07T06:00:00Z` (`01:00 EST`);
+     only the first runs, certified by chronotary-oracle.
+  5. MON-FRI/2: `EXPLANATION`; left `E045` with `hint: 2-6/2`; right
+     `at 09:00 on Monday, Wednesday and Friday in UTC`; next firings
+     `2026-12-21T09:00:00Z` through `2026-12-30T09:00:00Z`.
+  6. The either-day trap: `FINDINGS`; `CP028 either-day-trap`; `runs on 124 days in
+     2027, not 12`.
+- **Share hash:** a shared `#s=` hash filled the form without running (`#verdict`
+  empty); pressing Go then returned `NOT EQUAL` with the live-clock witness
+  `2026-12-23T00:00:00Z` for example 3. A hash-only load never auto-runs; only the
+  empty-hash built-in example 1 does.
+- **M-19-7 (local, GREEN):** `?debug=throw` makes the wrapper throw before the
+  export call. The page showed the exact text `internal error (E901); reload the
+  page`, disabled Go, showed the Reload button, kept the inputs and saved them in
+  sessionStorage. After reload the form was restored, the verdict and evidence were
+  empty, sessionStorage was cleared and Go was enabled again; nothing ran on its own.
+- **Tests:** `cargo test --workspace --locked` is green: core 542 unit + 75
+  integration, CLI 28 unit + 112 integration, engine 4 + 10, oracle 22 + 5, scan 46
+  + 27, wasm 17, xtask 36 (924 total). The new wasm tests are T-19-003/004/006/
+  010/011/012/013 plus the question, translate and lint shapes; the CLI parity file
+  has 10 byte-for-byte tests. `cargo fmt --all --check`, `cargo clippy --workspace
+  --all-targets --locked -- -D warnings`, `RUSTDOCFLAGS="-D warnings" cargo doc
+  --workspace --no-deps --locked`, `cargo run --locked -p xtask -- check-deps`,
+  `docs-check --verify`, `check-workflows`, `check-fixture-flips` and the warn-only
+  `smells` are green. `smells` reports `crates/chronotary-wasm/src/lib.rs` (609) and
+  `xtask/src/web_check.rs` (479) over the warn-only 400-line threshold; no new .rs
+  file was added.
+- **Deferred / not run:** CK-19-2 (Pages deploy) and deploy-smoke are not run from
+  this lane; the `deploy-smoke` job and the live Pages check remain P-042 and the
+  human deployment. The CLI `lint` command is P-032, so wasm lint byte parity with
+  the CLI is deferred; the wasm lint document follows the MOD-00 section 8.2 schema
+  and is tested natively for CP028. The ST-5 heatmap and 30-day timeline are not
+  built. No tag, release, push or merge was performed.

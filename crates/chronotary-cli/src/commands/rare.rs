@@ -2,30 +2,14 @@
 
 use chronotary_core::{Evidence, ExitClass};
 use chronotary_engine::ask::{DecideOut, PairQuestion, Question};
-use serde::Serialize;
 use std::io::Write;
 
 use crate::args::{CommonOpts, Format, RareArgs};
 use crate::commands::{
-    EvidenceJson, SideJson, ask_decide, common_zone, dialect_label, format_instant,
-    report_diagnostics, resolve_now, runtime_label, side_request, write_trace, write_warnings,
-    zone_label,
+    ask_decide, common_zone, format_instant, report_diagnostics, resolve_now, side_request,
+    write_trace, write_warnings,
 };
 use crate::exit::Outcome;
-
-#[derive(Serialize)]
-struct RareDocument<'a> {
-    schema: &'static str,
-    chronotary: &'static str,
-    tzdata: &'static str,
-    question: &'a str,
-    subject: SideJson<'a>,
-    result: bool,
-    evidence: EvidenceJson,
-    next: Option<String>,
-    firings_per_400y: Option<u64>,
-    longest_gap_days: Option<u32>,
-}
 
 /// Run the `rare` command and return its outcome.
 pub(crate) fn run(
@@ -76,26 +60,15 @@ pub(crate) fn run(
 }
 
 fn write_json(outcome: &DecideOut, out: &mut dyn Write) {
-    let subject_zone = zone_label(&outcome.left.zone);
-    let document = RareDocument {
-        schema: "chronotary/decide/v1",
-        chronotary: env!("CARGO_PKG_VERSION"),
-        tzdata: jiff_tzdb::VERSION,
-        question: "rare",
-        subject: SideJson {
-            expr: &outcome.left.expr,
-            dialect: dialect_label(outcome.left.dialect),
-            runtime: runtime_label(outcome.left.runtime),
-            zone: &subject_zone,
-        },
-        result: outcome.result,
-        evidence: EvidenceJson::from_evidence(&outcome.evidence),
-        next: outcome.next.map(|instant| instant.to_string()),
-        firings_per_400y: outcome.firings_per_400y,
-        longest_gap_days: outcome.longest_gap_days,
-    };
-    if let Ok(text) = serde_json::to_string(&document) {
-        let _ = writeln!(out, "{text}");
+    match outcome.document(env!("CARGO_PKG_VERSION")) {
+        Ok(document) => {
+            if let Ok(text) = serde_json::to_string(&document) {
+                let _ = writeln!(out, "{text}");
+            }
+        }
+        Err(diagnostics) => {
+            let _ = crate::render::write_json_error(&diagnostics, out);
+        }
     }
 }
 

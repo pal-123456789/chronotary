@@ -5,15 +5,172 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>Chronotary</title>
+  <title>Chronotary playground</title>
 </head>
 <body data-page="app">
+  <header class="masthead">
+    <a class="brand" href="./">Chronotary</a>
+    <span class="edition">playground of v<span id="head-version">1.0.0</span></span>
+  </header>
   <main>
-    <h1>Chronotary</h1>
-    <p id="status">Loading…</p>
-    <noscript>This page needs JavaScript.</noscript>
+    <h1>Do these two schedules run at the same times?</h1>
+    <p id="status" role="status" aria-live="polite">Loading...</p>
+    <form id="form" novalidate>
+      <div class="pair">
+        <fieldset class="field rose">
+          <legend>First schedule</legend>
+          <label for="l-expr">Expression</label>
+          <input id="l-expr" type="text" maxlength="4096" spellcheck="false" autocomplete="off" placeholder="0 0 9 ? * MON#1">
+          <div class="row">
+            <div>
+              <label for="l-dialect">Dialect</label>
+              <select id="l-dialect">
+                <option value="vixie">vixie</option>
+                <option value="posix">posix</option>
+                <option value="gha">gha</option>
+                <option value="k8s">k8s</option>
+                <option value="robfig">robfig</option>
+                <option value="quartz">quartz</option>
+              </select>
+            </div>
+            <div>
+              <label for="l-runtime">Runtime</label>
+              <select id="l-runtime">
+                <option value="cronie">cronie</option>
+              </select>
+            </div>
+            <div>
+              <label for="l-tz">Zone</label>
+              <input id="l-tz" type="text" list="zones" spellcheck="false" autocomplete="off" placeholder="UTC">
+            </div>
+          </div>
+        </fieldset>
+        <fieldset class="field sky">
+          <legend>Second schedule</legend>
+          <label for="r-expr">Expression</label>
+          <input id="r-expr" type="text" maxlength="4096" spellcheck="false" autocomplete="off" placeholder="0 9 * * 1-5">
+          <div class="row">
+            <div>
+              <label for="r-dialect">Dialect</label>
+              <select id="r-dialect">
+                <option value="vixie">vixie</option>
+                <option value="posix">posix</option>
+                <option value="gha">gha</option>
+                <option value="k8s">k8s</option>
+                <option value="robfig">robfig</option>
+                <option value="quartz">quartz</option>
+              </select>
+            </div>
+            <div>
+              <label for="r-runtime">Runtime</label>
+              <select id="r-runtime">
+                <option value="cronie">cronie</option>
+              </select>
+            </div>
+            <div>
+              <label for="r-tz">Zone</label>
+              <input id="r-tz" type="text" list="zones" spellcheck="false" autocomplete="off" placeholder="UTC">
+            </div>
+          </div>
+        </fieldset>
+      </div>
+      <div class="controls">
+        <div>
+          <label for="op">Question</label>
+          <select id="op">
+            <option value="eq">Compare</option>
+            <option value="overlap">Do they ever overlap?</option>
+            <option value="subset">Is the first a subset of the second?</option>
+            <option value="never">Does it ever run?</option>
+            <option value="rare">How rare is it?</option>
+            <option value="explain">Explain it</option>
+            <option value="lint">Lint it</option>
+            <option value="translate">Translate it</option>
+          </select>
+        </div>
+        <button id="go" type="submit">Compare</button>
+        <button id="share" type="button">Copy link</button>
+      </div>
+      <datalist id="zones">
+        <option value="UTC"></option>
+        <option value="Etc/GMT-14"></option>
+        <option value="America/New_York"></option>
+        <option value="America/Chicago"></option>
+        <option value="America/Denver"></option>
+        <option value="America/Phoenix"></option>
+        <option value="America/Los_Angeles"></option>
+        <option value="America/Anchorage"></option>
+        <option value="America/Sao_Paulo"></option>
+        <option value="America/Santiago"></option>
+        <option value="America/St_Johns"></option>
+        <option value="America/Mexico_City"></option>
+        <option value="America/Vancouver"></option>
+        <option value="America/Nuuk"></option>
+        <option value="Europe/London"></option>
+        <option value="Europe/Dublin"></option>
+        <option value="Europe/Paris"></option>
+        <option value="Europe/Berlin"></option>
+        <option value="Europe/Riga"></option>
+        <option value="Europe/Moscow"></option>
+        <option value="Europe/Istanbul"></option>
+        <option value="Africa/Casablanca"></option>
+        <option value="Africa/Cairo"></option>
+        <option value="Africa/Johannesburg"></option>
+        <option value="Asia/Kolkata"></option>
+        <option value="Asia/Kathmandu"></option>
+        <option value="Asia/Dubai"></option>
+        <option value="Asia/Tehran"></option>
+        <option value="Asia/Shanghai"></option>
+        <option value="Asia/Tokyo"></option>
+        <option value="Asia/Seoul"></option>
+        <option value="Asia/Pyongyang"></option>
+        <option value="Asia/Singapore"></option>
+        <option value="Australia/Sydney"></option>
+        <option value="Australia/Adelaide"></option>
+        <option value="Australia/Lord_Howe"></option>
+        <option value="Pacific/Auckland"></option>
+        <option value="Pacific/Chatham"></option>
+        <option value="Pacific/Apia"></option>
+        <option value="Antarctica/Troll"></option>
+      </datalist>
+    </form>
+    <section class="examples" aria-labelledby="examples-heading">
+      <h2 id="examples-heading">Try one</h2>
+      <ul id="examples">
+        <li><a href="#s=%7B%22v%22%3A1%2C%22op%22%3A%22translate%22%2C%22l%22%3A%7B%22e%22%3A%220%200%209%20%3F%20*%20MON%231%22%2C%22d%22%3A%22quartz%22%2C%22r%22%3A%22quartz%22%2C%22z%22%3A%22%22%7D%2C%22r%22%3A%7B%22e%22%3A%22%22%2C%22d%22%3A%22vixie%22%2C%22r%22%3A%22cronie%22%2C%22z%22%3A%22%22%7D%7D" data-example="0">First Monday in cron</a></li>
+        <li><a href="#s=%7B%22v%22%3A1%2C%22op%22%3A%22translate%22%2C%22l%22%3A%7B%22e%22%3A%220%200%209%20%3F%20*%20MON%231%22%2C%22d%22%3A%22quartz%22%2C%22r%22%3A%22quartz%22%2C%22z%22%3A%22%22%7D%2C%22r%22%3A%7B%22e%22%3A%22%22%2C%22d%22%3A%22k8s%22%2C%22r%22%3A%22k8s%22%2C%22z%22%3A%22%22%7D%7D" data-example="1">First Monday in Kubernetes</a></li>
+        <li><a href="#s=%7B%22v%22%3A1%2C%22op%22%3A%22eq%22%2C%22l%22%3A%7B%22e%22%3A%220%200%20*%2F2%20*%201%22%2C%22d%22%3A%22vixie%22%2C%22r%22%3A%22cronie%22%2C%22z%22%3A%22%22%7D%2C%22r%22%3A%7B%22e%22%3A%220%200%20*%2F2%20*%201%22%2C%22d%22%3A%22k8s%22%2C%22r%22%3A%22k8s%22%2C%22z%22%3A%22%22%7D%7D" data-example="2">Same text, two runtimes</a></li>
+        <li><a href="#s=%7B%22v%22%3A1%2C%22op%22%3A%22eq%22%2C%22l%22%3A%7B%22e%22%3A%220%20*%20*%20*%20*%22%2C%22d%22%3A%22vixie%22%2C%22r%22%3A%22cronie%22%2C%22z%22%3A%22America%2FNew_York%22%7D%2C%22r%22%3A%7B%22e%22%3A%220%200-23%20*%20*%20*%22%2C%22d%22%3A%22vixie%22%2C%22r%22%3A%22cronie%22%2C%22z%22%3A%22America%2FNew_York%22%7D%7D" data-example="3">New York, November</a></li>
+        <li><a href="#s=%7B%22v%22%3A1%2C%22op%22%3A%22explain%22%2C%22l%22%3A%7B%22e%22%3A%220%200%209%20%3F%20*%20MON-FRI%2F2%22%2C%22d%22%3A%22quartz%22%2C%22r%22%3A%22quartz%22%2C%22z%22%3A%22%22%7D%2C%22r%22%3A%7B%22e%22%3A%220%209%20*%20*%20MON-FRI%2F2%22%2C%22d%22%3A%22k8s%22%2C%22r%22%3A%22k8s%22%2C%22z%22%3A%22%22%7D%7D" data-example="4">MON-FRI/2</a></li>
+        <li><a href="#s=%7B%22v%22%3A1%2C%22op%22%3A%22lint%22%2C%22l%22%3A%7B%22e%22%3A%220%209%201-7%20*%201%22%2C%22d%22%3A%22vixie%22%2C%22r%22%3A%22cronie%22%2C%22z%22%3A%22%22%7D%2C%22r%22%3A%7B%22e%22%3A%22%22%2C%22d%22%3A%22vixie%22%2C%22r%22%3A%22cronie%22%2C%22z%22%3A%22%22%7D%7D" data-example="5">The either-day trap</a></li>
+      </ul>
+    </section>
+    <section class="result" aria-labelledby="result-heading">
+      <h2 id="result-heading" class="visually-hidden">Result</h2>
+      <div id="verdict" role="status" aria-live="polite"></div>
+      <button id="reload" type="button" hidden>Reload</button>
+      <div id="evidence"></div>
+      <div id="witness"></div>
+      <div id="explain"></div>
+      <ol id="next"></ol>
+      <div id="lint"></div>
+      <div class="cli">
+        <button id="cli-copy" type="button">Open in CLI</button>
+        <code id="cli-line"></code>
+      </div>
+    </section>
   </main>
-  <footer id="footer"></footer>
+  <footer id="footer">
+    <p id="footer-meta"></p>
+    <p class="note">Runs locally in your browser; nothing is sent anywhere.</p>
+    <p class="links">
+      <a id="link-repo" href="https://github.com/&lt;owner&gt;/chronotary">repository</a>
+      <span aria-hidden="true">&middot;</span>
+      <a id="link-docs" href="https://github.com/&lt;owner&gt;/chronotary/tree/main/docs">docs</a>
+      <span aria-hidden="true">&middot;</span>
+      <a id="link-cli" href="https://github.com/&lt;owner&gt;/chronotary/releases">CLI download</a>
+    </p>
+  </footer>
   <script src="./boot.js"></script>
 </body>
 </html>

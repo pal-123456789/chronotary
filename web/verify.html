@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Verify Chronotary</title>
+</head>
+<body data-page="verify">
+  <header class="masthead">
+    <a class="brand" href="./">Chronotary</a>
+    <span class="edition">verify page of v<span id="head-version">1.0.0</span></span>
+  </header>
+  <main>
+    <h1>Verify this site</h1>
+    <p id="status" role="status" aria-live="polite">Loading...</p>
+
+    <section class="verify-panel" aria-labelledby="build-heading">
+      <h2 id="build-heading">Build identity</h2>
+      <p class="note">These values come from <code>build.json</code>, the file the CI site build wrote.</p>
+      <dl class="facts">
+        <dt>Version</dt>
+        <dd id="build-version">unavailable</dd>
+        <dt>Tag</dt>
+        <dd id="build-tag">unavailable</dd>
+        <dt>Commit</dt>
+        <dd><a id="build-commit">unavailable</a></dd>
+        <dt>CI run</dt>
+        <dd><a id="build-run">unavailable</a></dd>
+        <dt>tzdata</dt>
+        <dd id="build-tzdata">unavailable</dd>
+        <dt>WASM SHA-256 (from build.json)</dt>
+        <dd><code id="build-wasm-sha256">unavailable</code></dd>
+        <dt>WASM SHA-256 computed in this browser</dt>
+        <dd><code id="wasm-hash-computed">checking...</code></dd>
+        <dt>WASM hash result</dt>
+        <dd><strong id="wasm-hash-status">checking...</strong></dd>
+      </dl>
+      <p id="hash-note" class="note"></p>
+    </section>
+
+    <section class="verify-panel" aria-labelledby="facts-heading">
+      <h2 id="facts-heading">What CI measured</h2>
+      <p class="note">These values come from <code>facts.json</code>, written by <code>cargo xtask facts</code> from the same collectors as <code>docs-check</code>.</p>
+      <p id="facts-status" role="status" aria-live="polite">unavailable</p>
+      <dl class="facts">
+        <dt>Tests</dt>
+        <dd id="fact-tests">unavailable</dd>
+        <dt>Named edge cases</dt>
+        <dd id="fact-edge-cases">unavailable</dd>
+        <dt>Evidence profile</dt>
+        <dd id="fact-evidence-profile">unavailable</dd>
+        <dt>Meta-test</dt>
+        <dd id="fact-meta-test">unavailable</dd>
+        <dt>Foreign oracles</dt>
+        <dd id="fact-oracles">unavailable</dd>
+        <dt>Unruled mismatches</dt>
+        <dd id="fact-unruled">unavailable</dd>
+        <dt>Small-scope checks</dt>
+        <dd id="fact-small-scope">unavailable</dd>
+        <dt>Audit selftest</dt>
+        <dd id="fact-audit-selftest">unavailable</dd>
+        <dt>Mutation score</dt>
+        <dd id="fact-mutation">unavailable</dd>
+      </dl>
+    </section>
+
+    <section class="verify-panel" aria-labelledby="commands-heading">
+      <h2 id="commands-heading">Verify the binaries yourself</h2>
+      <p>Download the release assets into one folder, then run one of these commands.</p>
+      <h3>Linux, macOS or WSL</h3>
+      <pre><code>sha256sum -c --ignore-missing SHA256SUMS</code></pre>
+      <h3>Windows PowerShell</h3>
+      <pre><code>Get-FileHash .\chronotary-x86_64-pc-windows-msvc.zip -Algorithm SHA256</code></pre>
+      <p>Compare the printed hash with the matching line of <code>SHA256SUMS</code>.</p>
+      <h3>Build provenance</h3>
+      <pre><code>gh attestation verify chronotary-x86_64-unknown-linux-musl.tar.gz -R pal-123456789/chronotary
+gh attestation verify site-v1.0.0.tar.gz -R pal-123456789/chronotary</code></pre>
+      <p>The site tarball holds the same <code>build.json</code> and WASM file that this page checks.</p>
+    </section>
+
+    <section class="verify-panel" aria-labelledby="rerun-heading">
+      <h2 id="rerun-heading">Re-run the evidence</h2>
+      <p>The binary and the source tree ship their own checks. Run them with the same fixed clock as the examples.</p>
+      <pre><code>chronotary selftest
+chronotary selftest --seed 1
+chronotary eq "0 9 * * 1-5" "0 9 * * MON-FRI" --now 2026-12-18T18:00:00Z
+cargo test --workspace --locked</code></pre>
+      <p class="note">Not in this build: <code>chronotary selftest --hostile</code> (P-033) and <code>chronotary eq ... --audit</code> (P-041). The commands above are the checks present at this commit.</p>
+    </section>
+
+    <section class="verify-panel" aria-labelledby="limits-heading">
+      <h2 id="limits-heading">What this page does not prove</h2>
+      <p>A hash match shows that the served file equals the file CI built. A provenance attestation shows that CI built it from the named commit. Neither proves that the decider is correct: that is what <code>SOUNDNESS.md</code>, the independent oracle and the tests are for.</p>
+    </section>
+  </main>
+  <footer id="footer">
+    <p id="footer-meta"></p>
+    <p class="note">Runs locally in your browser; nothing is sent anywhere.</p>
+    <p class="links">
+      <a id="link-repo" href="https://github.com/pal-123456789/chronotary">repository</a>
+      <span aria-hidden="true">&middot;</span>
+      <a id="link-docs" href="https://github.com/pal-123456789/chronotary/tree/main/docs">docs</a>
+      <span aria-hidden="true">&middot;</span>
+      <a id="link-play" href="./">playground</a>
+    </p>
+  </footer>
+  <script src="./boot.js"></script>
+</body>
+</html>

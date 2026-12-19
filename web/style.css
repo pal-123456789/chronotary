@@ -377,6 +377,76 @@ footer .links a {
   border: 0;
 }
 
+.verify-panel {
+  margin-top: 1.5rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--seal);
+  border-radius: 0.5rem;
+  background: var(--card);
+}
+
+.verify-panel h2 {
+  margin: 0 0 0.35rem;
+  font-family: system-ui, sans-serif;
+  font-size: 1.05rem;
+}
+
+.verify-panel h3 {
+  margin: 1rem 0 0.25rem;
+  font-family: system-ui, sans-serif;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.verify-panel p {
+  margin: 0.4rem 0;
+  font-family: system-ui, sans-serif;
+  font-size: 0.92rem;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: minmax(10rem, 15rem) minmax(0, 1fr);
+  gap: 0.3rem 0.9rem;
+  margin: 0.75rem 0 0;
+  font-family: system-ui, sans-serif;
+  font-size: 0.9rem;
+}
+
+.facts dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.verify-panel pre {
+  margin: 0.4rem 0 0.75rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  background: var(--paper);
+  overflow-x: auto;
+  font-family: ui-monospace, "Cascadia Mono", "Courier New", monospace;
+  font-size: 0.82rem;
+}
+
+.verify-panel code {
+  overflow-wrap: anywhere;
+}
+
+#wasm-hash-status {
+  font-family: ui-monospace, "Cascadia Mono", "Courier New", monospace;
+}
+
+#hash-note {
+  color: var(--muted);
+}
+
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;

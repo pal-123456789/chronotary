@@ -28,6 +28,83 @@ pub(crate) const INTERNAL_GUARD_TEXT: &str = "internal error (E901); reload the 
 const DEMO_NOW_LITERAL: &str = "nowMs: 1797616800000";
 /// The number of binding playground examples.
 const EXAMPLE_COUNT: usize = 6;
+/// Element ids that make the verify page inspectable by a headless browser.
+const VERIFY_IDS: [&str; 21] = [
+    "status",
+    "build-version",
+    "build-tag",
+    "build-commit",
+    "build-run",
+    "build-tzdata",
+    "build-wasm-sha256",
+    "wasm-hash-computed",
+    "wasm-hash-status",
+    "hash-note",
+    "facts-status",
+    "fact-tests",
+    "fact-edge-cases",
+    "fact-evidence-profile",
+    "fact-meta-test",
+    "fact-oracles",
+    "fact-unruled",
+    "fact-small-scope",
+    "fact-audit-selftest",
+    "fact-mutation",
+    "footer",
+];
+/// Commands and limitations the verify page must show to a reader.
+const VERIFY_STRINGS: [&str; 11] = [
+    "sha256sum -c --ignore-missing SHA256SUMS",
+    "Get-FileHash .\\chronotary-x86_64-pc-windows-msvc.zip -Algorithm SHA256",
+    "gh attestation verify chronotary-x86_64-unknown-linux-musl.tar.gz -R",
+    "gh attestation verify site-v1.0.0.tar.gz -R",
+    "chronotary selftest",
+    "chronotary selftest --seed 1",
+    "chronotary eq \"0 9 * * 1-5\" \"0 9 * * MON-FRI\"",
+    "cargo test --workspace --locked",
+    "What this page does not prove",
+    "chronotary selftest --hostile",
+    "Not in this build",
+];
+/// Contract strings that verify.js must carry for the hash panel and facts panel.
+const VERIFY_JS_STRINGS: [&str; 11] = [
+    "wasm-hash-status",
+    "MISMATCH",
+    "hash unavailable here; use sha256sum",
+    "unavailable",
+    "facts.json",
+    "build.json",
+    "chronotary_wasm_bg.wasm",
+    "textContent",
+    "crypto.subtle",
+    "data-ready",
+    "match",
+];
+/// The asset names every build of the site must contain under the asset directory.
+const REQUIRED_ASSETS: [&str; 5] = [
+    "app.js",
+    "verify.js",
+    "style.css",
+    "chronotary_wasm.js",
+    "chronotary_wasm_bg.wasm",
+];
+/// The facts keys the verify page reads.
+const FACTS_KEYS: [&str; 14] = [
+    "schema",
+    "commit",
+    "run_url",
+    "tzdata",
+    "tests",
+    "edge_cases",
+    "evidence_profile",
+    "meta_test",
+    "oracles",
+    "unruled",
+    "small_scope",
+    "audit_selftest",
+    "mutation",
+    "wasm_sha256",
+];
 
 /// The wasm size budget in bytes.
 const WASM_BUDGET: u64 = 2 * 1024 * 1024;
@@ -79,18 +156,7 @@ fn check_site(site: &Path, problems: &mut Vec<String>) {
         problems.push(format!("site directory not found: {}", site.display()));
         return;
     }
-    for name in ["index.html", "boot.js", "build.json"] {
-        if !site.join(name).is_file() {
-            problems.push(format!("missing required root file: {name}"));
-        }
-    }
-    check_build_json(site, problems);
-    if site.join("boot.js").is_file() {
-        check_boot(&site.join("boot.js"), problems);
-    }
-    if site.join("index.html").is_file() {
-        check_playground_html(&site.join("index.html"), problems);
-    }
+    check_root_files(site, problems);
     let mut total = 0u64;
     let entries = WalkDir::new(site).follow_links(false).sort_by_file_name();
     for entry in entries {
@@ -111,17 +177,54 @@ fn check_site(site: &Path, problems: &mut Vec<String>) {
                     check_js(&rel, &text, problems);
                 }
             }
-            Some("wasm") if byte_count > WASM_BUDGET => {
-                problems.push(format!(
-                    "{rel}: wasm is {byte_count} bytes; budget is {WASM_BUDGET}"
-                ));
+            Some("wasm") => {
+                if let Some(problem) = wasm_size_problem(&rel, byte_count) {
+                    problems.push(problem);
+                }
             }
             _ => {}
         }
     }
-    if total > SITE_BUDGET {
-        problems.push(format!("site is {total} bytes; budget is {SITE_BUDGET}"));
+    if let Some(problem) = site_size_problem(total) {
+        problems.push(problem);
     }
+}
+
+fn check_root_files(site: &Path, problems: &mut Vec<String>) {
+    for name in [
+        "index.html",
+        "verify.html",
+        "boot.js",
+        "build.json",
+        "facts.json",
+        "_headers",
+    ] {
+        if !site.join(name).is_file() {
+            problems.push(format!("missing required root file: {name}"));
+        }
+    }
+    check_build_json(site, problems);
+    check_facts_json(site, problems);
+    if site.join("boot.js").is_file() {
+        check_boot(&site.join("boot.js"), problems);
+    }
+    if site.join("index.html").is_file() {
+        check_playground_html(&site.join("index.html"), problems);
+    }
+    if site.join("verify.html").is_file() {
+        check_verify_html(&site.join("verify.html"), problems);
+    }
+    if site.join("_headers").is_file() {
+        check_headers(&site.join("_headers"), problems);
+    }
+}
+
+fn wasm_size_problem(rel: &str, bytes: u64) -> Option<String> {
+    (bytes > WASM_BUDGET).then(|| format!("{rel}: wasm is {bytes} bytes; budget is {WASM_BUDGET}"))
+}
+
+fn site_size_problem(total: u64) -> Option<String> {
+    (total > SITE_BUDGET).then(|| format!("site is {total} bytes; budget is {SITE_BUDGET}"))
 }
 
 fn check_build_json(site: &Path, problems: &mut Vec<String>) {
@@ -183,6 +286,12 @@ fn check_assets(
     if asset_dir.is_empty() {
         return;
     }
+    for name in REQUIRED_ASSETS {
+        let rel = format!("{asset_dir}/{name}");
+        if !assets.contains_key(&rel) {
+            problems.push(format!("build.json assets lacks {rel}"));
+        }
+    }
     let wasm_rel = format!("{asset_dir}/chronotary_wasm_bg.wasm");
     let wasm_path = site.join(&wasm_rel);
     if !wasm_path.is_file() {
@@ -197,6 +306,99 @@ fn check_assets(
     }
     if !assets.contains_key(&wasm_rel) {
         problems.push(format!("build.json assets lacks {wasm_rel}"));
+    }
+}
+
+fn check_facts_json(site: &Path, problems: &mut Vec<String>) {
+    let path = site.join("facts.json");
+    let Ok(text) = fs::read_to_string(&path) else {
+        return;
+    };
+    let Ok(facts) = serde_json::from_str::<Value>(&text) else {
+        problems.push("facts.json is not valid JSON".to_string());
+        return;
+    };
+    if facts.get("schema").and_then(Value::as_str) != Some("chronotary/facts/v1") {
+        problems.push("facts.json schema is not chronotary/facts/v1".to_string());
+    }
+    for key in FACTS_KEYS {
+        if facts.get(key).is_none() {
+            problems.push(format!("facts.json lacks the key {key}"));
+        }
+    }
+    if let Some(oracles) = facts.get("oracles").and_then(Value::as_array) {
+        for oracle in oracles {
+            for key in ["name", "version", "queries", "agree", "ruled"] {
+                if oracle.get(key).is_none() {
+                    problems.push(format!("facts.json oracle lacks the key {key}"));
+                }
+            }
+        }
+    }
+    if let Some(mutation) = facts.get("mutation") {
+        for key in ["score", "as_of"] {
+            if mutation.get(key).is_none() {
+                problems.push(format!("facts.json mutation lacks the key {key}"));
+            }
+        }
+    }
+    check_facts_identity(site, &facts, problems);
+}
+
+fn check_facts_identity(site: &Path, facts: &Value, problems: &mut Vec<String>) {
+    let path = site.join("build.json");
+    let Ok(text) = fs::read_to_string(&path) else {
+        return;
+    };
+    let Ok(build) = serde_json::from_str::<Value>(&text) else {
+        return;
+    };
+    for key in ["commit", "run_url", "tzdata", "wasm_sha256"] {
+        let build_value = build.get(key);
+        let fact_value = facts.get(key);
+        if build_value.is_some() && fact_value.is_some() && build_value != fact_value {
+            problems.push(format!("facts.json {key} differs from build.json"));
+        }
+    }
+}
+
+fn check_verify_html(path: &Path, problems: &mut Vec<String>) {
+    let Ok(html) = fs::read_to_string(path) else {
+        problems.push("verify.html cannot be read".to_string());
+        return;
+    };
+    for id in VERIFY_IDS {
+        let needle = format!("id=\"{id}\"");
+        if !html.contains(&needle) {
+            problems.push(format!("verify.html lacks the element id {id}"));
+        }
+    }
+    for value in VERIFY_STRINGS {
+        if !html.contains(value) {
+            problems.push(format!(
+                "verify.html lacks the verify contract string {value}"
+            ));
+        }
+    }
+    if !html.contains("wasm-hash-status") {
+        problems.push("verify.html lacks the wasm hash status".to_string());
+    }
+}
+
+fn check_headers(path: &Path, problems: &mut Vec<String>) {
+    let Ok(text) = fs::read_to_string(path) else {
+        problems.push("_headers cannot be read".to_string());
+        return;
+    };
+    for needle in [
+        CSP_CONTENT,
+        "frame-ancestors 'none'",
+        "X-Content-Type-Options: nosniff",
+        "Referrer-Policy: no-referrer",
+    ] {
+        if !text.contains(needle) {
+            problems.push(format!("_headers lacks {needle}"));
+        }
     }
 }
 
@@ -317,6 +519,20 @@ fn check_js(rel: &str, text: &str, problems: &mut Vec<String>) {
     }
     if rel.ends_with("app.js") {
         check_playground_js(rel, text, problems);
+    }
+    if rel.ends_with("verify.js") {
+        check_verify_js(rel, text, problems);
+    }
+}
+
+fn check_verify_js(rel: &str, text: &str, problems: &mut Vec<String>) {
+    for needle in VERIFY_JS_STRINGS {
+        if !text.contains(needle) {
+            problems.push(format!("{rel}: lacks {needle}"));
+        }
+    }
+    if !text.contains("HASH_UNAVAILABLE") && !text.contains("use sha256sum") {
+        problems.push(format!("{rel}: lacks the crypto.subtle fallback text"));
     }
 }
 
@@ -443,10 +659,26 @@ fn sha256_hex(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        EXAMPLE_COUNT, INTERNAL_GUARD_TEXT, check_playground_html, check_playground_js,
-        count_matches, repo_root,
+        CSP_META, EXAMPLE_COUNT, INTERNAL_GUARD_TEXT, REFERRER_META, SITE_BUDGET, WASM_BUDGET,
+        check_html, check_js, check_playground_html, check_playground_js, check_verify_html,
+        check_verify_js, count_matches, repo_root, site_size_problem, wasm_size_problem,
     };
     use std::fs;
+    use std::path::PathBuf;
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let path = std::env::temp_dir().join(format!(
+            "chronotary-web-check-{}-{name}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&path);
+        fs::create_dir_all(&path).expect("temp site directory");
+        path
+    }
+
+    fn page_with(body: &str, csp: &str) -> String {
+        format!("<!doctype html><html><head>{csp}{REFERRER_META}</head><body>{body}</body></html>")
+    }
 
     /// T-19-009: the committed playground JavaScript carries the internal-error guard.
     #[test]
@@ -475,5 +707,112 @@ mod tests {
         check_playground_html(&root.join("web/index.html"), &mut problems);
         assert!(problems.is_empty(), "{problems:?}");
         assert_eq!(count_matches(&html, "data-example=\""), EXAMPLE_COUNT);
+    }
+
+    /// EC-WASM-010: an external URL in a script, link or img is refused before deploy.
+    #[test]
+    fn t_20_010_external_url_in_page_assets_fails_the_web_check() {
+        let root = temp_dir("external-url");
+        let page = root.join("index.html");
+        let html = page_with(
+            "<script src=\"https://example.invalid/x.js\"></script><link rel=\"stylesheet\" href=\"http://example.invalid/s.css\"><img src=\"//example.invalid/i.png\">",
+            CSP_META,
+        );
+        fs::write(&page, html).expect("write page");
+        let mut problems = Vec::new();
+        check_html(&root, &page, &mut problems);
+        assert_eq!(
+            problems
+                .iter()
+                .filter(|problem| problem.contains("external URL"))
+                .count(),
+            3,
+            "{problems:?}"
+        );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    /// EC-REL-016: an altered CSP meta differs from the binding string and is refused.
+    #[test]
+    fn t_20_011_altered_csp_meta_fails_the_web_check() {
+        let root = temp_dir("csp");
+        let page = root.join("index.html");
+        let altered = CSP_META.replace("default-src 'none'", "default-src *");
+        fs::write(&page, page_with("", &altered)).expect("write page");
+        let mut problems = Vec::new();
+        check_html(&root, &page, &mut problems);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("CSP meta differs"))
+        );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    /// A DOM injection sink in shipped JavaScript is refused, including in verify.js.
+    #[test]
+    fn t_20_012_dom_sinks_in_shipped_javascript_fail_the_web_check() {
+        let mut problems = Vec::new();
+        check_js(
+            "verify.js",
+            "node.innerHTML = '<p>x</p>'; node.insertAdjacentHTML('beforeend', 'x'); eval('1'); new Function('return 1'); node.outerHTML = ''; document.write('x');",
+            &mut problems,
+        );
+        for sink in [
+            "innerHTML",
+            "outerHTML",
+            "insertAdjacentHTML",
+            "document.write",
+            "eval(",
+            "new Function",
+        ] {
+            assert!(
+                problems
+                    .iter()
+                    .any(|problem| problem.contains("banned DOM sink") && problem.contains(sink)),
+                "missing {sink}: {problems:?}"
+            );
+        }
+    }
+
+    /// EC-WASM-008: the wasm and whole-site size budgets fail loudly when exceeded.
+    #[test]
+    fn t_20_013_size_budgets_fail_loudly() {
+        assert!(wasm_size_problem("b/x/chronotary_wasm_bg.wasm", WASM_BUDGET).is_none());
+        let problem = wasm_size_problem("b/x/chronotary_wasm_bg.wasm", WASM_BUDGET + 1)
+            .expect("over budget wasm must fail");
+        assert!(problem.contains("budget"));
+        assert!(site_size_problem(SITE_BUDGET).is_none());
+        let problem = site_size_problem(SITE_BUDGET + 1).expect("over budget site must fail");
+        assert!(problem.contains("budget"));
+    }
+
+    /// The committed verify page and script carry the inspectable ids and fallback strings.
+    #[test]
+    fn verify_page_and_script_carry_the_contract() {
+        let root = repo_root();
+        let html = fs::read_to_string(root.join("web/verify.html")).expect("verify page reads");
+        let js = fs::read_to_string(root.join("web/verify.js")).expect("verify script reads");
+        let mut problems = Vec::new();
+        check_verify_html(&root.join("web/verify.html"), &mut problems);
+        assert!(problems.is_empty(), "{problems:?}");
+        let mut js_problems = Vec::new();
+        check_verify_js("verify.js", &js, &mut js_problems);
+        assert!(js_problems.is_empty(), "{js_problems:?}");
+        assert!(html.contains("id=\"wasm-hash-status\""));
+        assert!(js.contains("hash unavailable here; use sha256sum"));
+        let broken = html.replace("id=\"wasm-hash-status\"", "id=\"not-there\"");
+        assert!(!broken.contains("id=\"wasm-hash-status\""));
+        let mut missing = Vec::new();
+        check_verify_js(
+            "verify.js",
+            &js.replace("crypto.subtle", "nothing"),
+            &mut missing,
+        );
+        assert!(
+            missing
+                .iter()
+                .any(|problem| problem.contains("crypto.subtle"))
+        );
     }
 }

@@ -102,10 +102,8 @@ fn build(root: &Path, site_dir: &Path) -> Result<()> {
         site_assets.insert(format!("{asset_dir}/{rel}"), hash.clone());
     }
     copy_root_file(root, site_dir, "index.html")?;
+    copy_root_file(root, site_dir, "verify.html")?;
     copy_root_file(root, site_dir, "boot.js")?;
-    if root.join("web").join("verify.html").is_file() {
-        copy_root_file(root, site_dir, "verify.html")?;
-    }
     fs::write(site_dir.join("_headers"), headers_text()).context("write the site _headers file")?;
     let build = BuildJson {
         schema: "chronotary/build/v1",
@@ -149,9 +147,10 @@ fn copy_root_file(root: &Path, site_dir: &Path, name: &str) -> Result<()> {
 fn copy_web_assets(root: &Path, stage: &Path) -> Result<()> {
     for name in ["app.js", "verify.js", "style.css"] {
         let from = root.join("web").join(name);
-        if from.is_file() {
-            fs::copy(&from, stage.join(name)).with_context(|| format!("copy web/{name}"))?;
+        if !from.is_file() {
+            bail!("missing required web asset: web/{name}");
         }
+        fs::copy(&from, stage.join(name)).with_context(|| format!("copy web/{name}"))?;
     }
     Ok(())
 }

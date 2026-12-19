@@ -267,3 +267,203 @@ derivation = "R-03 3 QZ-Q24: the commented-out C calendar construct is refused a
 source = "MOD-05 EC-QZ-035"
 evidence = "hand"
 
+[[case]]
+id = "EC-QZ-014"
+op = "parse"
+expr = "0 0 0 ?,5 * MON"
+dialect = "quartz"
+expect = { ok = false, code = "E043" }
+derivation = "R-03 3 QZ-Q06: Quartz lets ? inside a DOM list and ignores 5; Chronotary requires ? to be the whole day field as E043."
+source = "MOD-05 EC-QZ-014"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-015"
+op = "parse"
+expr = "0 0 0 ? * L"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 3 QZ-Q07: DOW L alone means SATURDAY (Quartz 7), so the IR is DowItem::Days({Sat}) with a CP012 note."
+source = "MOD-05 EC-QZ-015"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-016"
+op = "parse"
+expr = "0 0 0 ? * 6#3,2"
+dialect = "quartz"
+expect = { ok = false, code = "E028" }
+derivation = "R-03 3 QZ-Q08: Quartz accepts # with another DOW item and silently uses the first weekday; Chronotary refuses it as E028."
+source = "MOD-05 EC-QZ-016"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-017"
+op = "parse"
+expr = "0 0 0 ? * 2-6L"
+dialect = "quartz"
+expect = { ok = false, code = "E044" }
+derivation = "R-03 3 QZ-Q09: Quartz drops the L after a DOW range, so 2-6L means 2-6; Chronotary refuses the misplaced L as E044."
+source = "MOD-05 EC-QZ-017"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-018"
+op = "parse"
+expr = "0 0 0 ? * 1-5#2"
+dialect = "quartz"
+expect = { ok = false, code = "E044" }
+derivation = "R-03 3 QZ-Q09: Quartz drops #2 after a DOW range; Chronotary refuses the misplaced # as E044."
+source = "MOD-05 EC-QZ-018"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-019"
+op = "parse"
+expr = "0 0 0 ? * 5L,MON"
+dialect = "quartz"
+expect = { ok = false, code = "E028" }
+derivation = "R-03 3 QZ-Q10: Quartz refuses an L day with other DOW items; Chronotary refuses the same list as E028."
+source = "MOD-05 EC-QZ-019"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-020"
+op = "parse"
+expr = "0 0 0 ? L MON"
+dialect = "quartz"
+expect = { ok = false, code = "E044" }
+derivation = "R-03 3 QZ-Q11: Quartz accepts L in the month field and leaves the month set empty; Chronotary refuses L in month as E044."
+source = "MOD-05 EC-QZ-020"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-021"
+op = "parse"
+expr = "0 0 0 L-W * ?"
+dialect = "quartz"
+expect = { ok = false, code = "E030" }
+derivation = "R-03 3 QZ-Q12: Quartz reads L-W as LW; Chronotary refuses the malformed offset as E030 with the LW hint."
+source = "MOD-05 EC-QZ-021"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-022"
+op = "parse"
+expr = "0 0 0 1-5W * ?"
+dialect = "quartz"
+expect = { ok = false, code = "E044" }
+derivation = "R-03 3 QZ-Q13: Quartz drops the W after a DOM range; Chronotary refuses the misplaced W as E044."
+source = "MOD-05 EC-QZ-022"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-044"
+op = "parse"
+expr = "0 0 12 * * MON"
+dialect = "quartz"
+expect = { ok = false, code = "E025" }
+derivation = "R-03 2.4: Quartz refuses both day fields restricted, even when one is *; Chronotary returns E025 with the Spring hint."
+source = "MOD-05 EC-QZ-044"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-045"
+op = "parse"
+expr = "0 0 12 ? * ?"
+dialect = "quartz"
+expect = { ok = false, code = "E026" }
+derivation = "R-03 2.4: both day fields cannot be ?; Chronotary returns E026."
+source = "MOD-05 EC-QZ-045"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-046"
+op = "parse"
+expr = "0 0 12 ? * 0"
+dialect = "quartz"
+expect = { ok = false, code = "E027" }
+derivation = "R-03 2.1: Quartz weekdays run 1-7 with SUN=1; numeric 0 is refused as E027 with the numbering hint."
+source = "MOD-05 EC-QZ-046"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-026"
+op = "parse"
+expr = "0 0 12 14W * ?"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 2.3: 14W builds NearestWeekday(Day(14)); the documented rule runs on Mon 15 Jun 2026 (DIV-QZ-16 vs Quartz >= 2.5)."
+source = "MOD-05 EC-QZ-026"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-028"
+op = "parse"
+expr = "0 0 0 31W * ?"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 3 QZ-Q18: 31W is NearestWeekday(Day(31)); in a 30-day month the base day has no firing."
+source = "MOD-05 EC-QZ-028"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-029"
+op = "parse"
+expr = "0 0 0 L-30 * ?"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 2.3: L-30 is DomItem::Last with offset 30, the largest documented offset."
+source = "MOD-05 EC-QZ-029"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-031"
+op = "parse"
+expr = "0 0 0 ? * 2#5"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 2.3: 2#5 is the fifth Monday, DowItem::Nth(Mon, 5); months without five Mondays do not fire."
+source = "MOD-05 EC-QZ-031"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-065"
+op = "parse"
+expr = "0 0 12 14W * ?"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 and MOD-05 18.5: 14 June 2026 is a Sunday, so 14W is NearestWeekday(Day(14)); the documented run is Mon 15 June 2026."
+source = "MOD-05 EC-QZ-065"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-066"
+op = "parse"
+expr = "0 0 0 31W * ?"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 and MOD-05 18.5: 31 May 2026 is a Sunday and the last day, so 31W lands on Friday 29 May; the IR item is NearestWeekday(Day(31))."
+source = "MOD-05 EC-QZ-066"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-067"
+op = "parse"
+expr = "0 15 10 L-5W * ? 2010"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 and MOD-05 18.5: September 2010 has 30 days, so L-5 is the 25th (a Saturday) and L-5W is NearestWeekday(LastMinus(5)); year 2010."
+source = "MOD-05 EC-QZ-067"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-068"
+op = "parse"
+expr = "0 0 0 ? * 2#5"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 and MOD-05 18.5: 2#5 is the fifth Monday, DowItem::Nth(Mon, 5); its per-cycle count is a MOD-07 row."
+source = "MOD-05 EC-QZ-068"
+evidence = "hand"
+

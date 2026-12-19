@@ -7,7 +7,7 @@ are in `main` and `docs/GATES.md`; "active" means an agent is working in a lane 
 "queued" means the committed order has not reached it yet; "human" means the plan makes
 it a human action.
 
-**Audit snapshot:** 2026-12-19 17:51 IST; `main` at `281fbc5`; CI run `50486430872`
+**Audit snapshot:** 2026-12-19 17:55 IST; `main` at `ae0a634`; CI run `50486700823`
 is green on all legs. No gate is silently skipped. Merged rows: P-000, P-001, P-002,
 P-003, P-003B, P-004, P-004B, P-005/G-02, P-006, P-007, P-008/G-03, P-009, P-010,
 P-011, P-012, P-013, P-014, P-015, P-016 core, P-016S, P-016T (text/cross-parse and the
@@ -19,9 +19,10 @@ double-excuse and link checks, anti-law rows EC-DEC-029..031, and docs/SOUNDNESS
 core 432+71 and CLI 27+68 tests; the docs-check markers are refreshed (15 markers;
 evidence_profile hand=158, spec=12, foreign=8, oracle=0, iana=0, property=0). `281fbc5`
 adds the O(1) alias-count precheck that keeps the EC-SCAN-005 alias-bomb test fast and
-stable, and the Q-2 follow-ups fix the stable-clippy lints. P-019 is active in lane 20
-with zoned-decider work in progress; P-016T's wasm wiring and P-018's CK-17-3 remain
-recorded follow-ups.
+stable, and the Q-2 follow-ups fix the stable-clippy lints. P-019 is active in lane 20:
+S4 zoned decisions (commit `aebaa9c`) is committed on the lane and S5 finite spans are
+in progress, unmerged; P-020 is active in lane 21. P-016T's wasm wiring and P-018's
+CK-17-3 remain recorded follow-ups.
 
 ## Phase A and Q-1
 
@@ -60,7 +61,7 @@ recorded follow-ups.
 | P-016T | done (wasm follow-up open) | text oracle + CrossParse + engine `ask`, CLI eq/never wiring, `--certify-trace`, `certified_from`, W010/E902, T-11-036/037 CLI; engine 4+7 and CLI 27+42; merged `f1c466d`. The wasm slice still uses the P-008 decider directly; `ask::explain` waits for P-021 |
 | P-017 | done | 163 transition rows, four control zones, 45 policy-cell cases; merged `db1c4d5` |
 | P-018 | done (CK-17-3 follow-up open) | occurrence engine S1-S5, next/prev/list/count CLI, count/anchored, core oracle differential and T-05-100 tests; 39/39 MOD-09 ids; CK-09-1/2/3 and CK-08-3 measured; core 432+57 and CLI 27+65; merged at `5e42585`. CK-17-3 (foreign-oracle next-list comparison with P-015) is the remaining follow-up |
-| P-019 | **active (lane 20 restart)** | zoned Theorem 2 decider, EC-DEC-005/016, overlap/subset/rare, EvalCtx/LintCtx/Pair; the first two agents failed before writing, so the lane is restarting from `3b754f8` |
+| P-019 | **active in lane 20** | S4 zoned decisions (Theorem 2, RD-aware scan, policy pairs) committed at `aebaa9c`; S5 finite spans and S6 rare/overlap/subset plus CQ-5 are in progress. Not merged or claimed until the lane is verified |
 | P-019R | done | release.yml, macOS legs, checks, check-workflows/fixture-flips; merged `5fce821`; end-to-end release/SBOM deferred/not green |
 | P-019T | **human** | `v0.1.0-rc1` dry-run tag/push; must wait for the release workflow to be usable |
 | Q-2 a) | **queued** | wire EC-QZ/GHA/K8S/DST/OCC rows; P-032/P-033 must close |
@@ -68,9 +69,9 @@ recorded follow-ups.
 | Q-2 c) INN-06 | done | dead-ruling, double-excuse and link checks in `oracle_rulings` and the comparator test; merged `b0360f2` |
 | Q-2 d) INN-09 | done | anti-law rows EC-DEC-029..031 plus `anti_laws` CLI checks; existing `expect` values unchanged; merged `b0360f2` |
 | Q-2 e) | done | `docs/SOUNDNESS.md` (soundness argument, certification trust and DM-13 paragraph); merged `b0360f2` |
-| Q-2 f) | **queued** | P-020 translator (with INN-13 `synth.rs`) |
+| Q-2 f) | **active in lane 21** | P-020 translator (with INN-13 `synth.rs`) and the translate CLI |
 | Q-2 g) | **queued** | A-41 cronie-sim / parse-fuzz, only after P-020; record what is missing |
-| P-020 | queued | translator, translate CLI, cross-parse |
+| P-020 | **active in lane 21** | translator, translate CLI, INN-13 synth, INN-02 cross-parse; no commits yet |
 | P-021 | queued | explain/why, first lints CP003/004/011/012 |
 
 ## Phase C

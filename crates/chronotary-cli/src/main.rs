@@ -111,6 +111,24 @@ fn dispatch(cli: &Cli, color: bool, out: &mut dyn Write, err: &mut dyn Write) ->
         Command::Eq(eq) => commands::eq::run(eq, &cli.common, color, out, err),
         Command::Never(never) => commands::never::run(never, &cli.common, color, out, err),
         Command::Selftest(selftest) => selftest::run(selftest, &cli.common, out),
+        Command::Next(next) => commands::next::run(
+            next,
+            &cli.common,
+            color,
+            out,
+            err,
+            commands::next::Direction::Next,
+        ),
+        Command::Prev(prev) => commands::next::run(
+            prev,
+            &cli.common,
+            color,
+            out,
+            err,
+            commands::next::Direction::Prev,
+        ),
+        Command::List(list) => commands::list::run(list, &cli.common, color, out, err),
+        Command::Count(count) => commands::count::run(count, &cli.common, color, out, err),
         Command::Version => commands::version::run(cli.common.format, out),
     }
 }

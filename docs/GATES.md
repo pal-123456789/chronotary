@@ -505,3 +505,46 @@ and the actual output is recorded here. A cut row removes its items from the gat
 - **Smells:** `cargo xtask smells` exits 0; the scan crate adds files over the 400-line
   warn-only threshold and two R-5 test files listed above. `Recheck`'s production
   implementation arrives with the CLI in P-032; the tests provide its doubles.
+
+## P-018 — occurrence engine, CLI next/prev/list/count and oracle next
+
+- **Commits:** `126dede` (S1 timeset), `e92cc2a` (S2 UTC/fixed), `1430adc` (S3 zoned),
+  `d329e1d` (S4 horizon), `305ff52` (S5 count/anchored), `78581b7` (`@every`),
+  `bb16f52` (T-05-100), `592bbea` (CLI next/prev/list/count).
+- **CK-09-1:** `chronotary next "0 0 29 2 *" --now 2096-03-01T00:00:00Z` prints
+  `2104-02-29T00:00:00Z`, exit 0. GREEN.
+- **CK-09-2:**
+  `chronotary next --dialect quartz "0 30 2 ? 3 1#2" --tz America/New_York --now 2026-12-18T18:00:00Z`
+  prints `never fires again` and
+  `evidence: exact (period proof; tzdata 2026f; from 2026-12-18T18:00Z)`, exit 3.
+  GREEN.
+- **CK-09-3:** cronie wildcard `30 * * * *` after 2026-11-01T04:00:00Z with count 4
+  prints 04:30Z, 05:30Z, 06:30Z, 07:30Z; fixed `30 0-23 * * *` prints 04:30Z, 05:30Z,
+  07:30Z, 08:30Z. Both exit 0. GREEN.
+- **CK-05-1:** `chronotary next --dialect quartz "0 0 0 ? * 6#3" --now 2026-12-01T00:00:00Z`
+  prints `2026-12-18T00:00:00Z`, exit 0. GREEN.
+- **CK-08-1/2/3:** CK-08-1 and CK-08-2 match the CK-09-3 rows. CK-08-3
+  `next "30 1 * * *" --dialect gha --tz America/New_York --now 2027-11-06T12:00:00Z`
+  prints `2027-11-07T05:30:00Z ... runtime-dependent here: gha-tz does not document
+  this DST cell`, exit 0; `--strict` exits 8 with E205.
+- **N15/N16:** `count "* * * * * ?" --dialect quartz` over
+  2026-01-01T00:00:00Z..2126-01-01T00:00:00Z prints `3155673600` UTC and
+  `3155313600` with `--tz America/New_York`, both exit 0.
+- **Tests:** `cargo test -p chronotary-core --locked` is green: 362 unit tests and 48
+  integration tests. `cargo test -p chronotary-cli --locked` is green: 20 unit tests and
+  43 integration tests. `cargo test --workspace --locked` is green (core 362 + 48, CLI
+  20 + 43, oracle 22 + 5, engine 2 + 5, xtask 4, scan 0).
+  `cargo clippy --workspace --all-targets --locked -- -D warnings`,
+  `cargo fmt --all --check` and `RUSTDOCFLAGS="-D warnings" cargo doc --workspace
+  --no-deps --locked` are green.
+- **missing_tests.py:** MOD-09 `39 of 39 committed tests found`; MOD-05 `68 of 71
+  committed tests found` (remaining T-05-091 differential and T-05-110/111 W011
+  engine-bug rows).
+- **Deferred / blockers:** CK-17-3 (foreign-oracle next comparator) is not runnable on
+  this tree because the P-015 comparator is not merged on main; the T-11-032
+  core-vs-oracle differential is implemented in `crates/chronotary-core/tests/it`.
+  W012/catchup starts (P-041b), the `--policy` CLI what-if (P1 S6) and ST-3 `Once` are
+  not implemented.
+- **Smells:** `cargo xtask smells` reports `occur/mod.rs` (619), `occur/count.rs` (419)
+  and `occur/timeset.rs` (454) over 400 lines; the new test files are listed in
+  `docs/ARCHITECTURE.md`.

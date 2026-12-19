@@ -10,7 +10,7 @@ should come with a proof, a certified counterexample, or an honest "I cannot dec
 > P-019R release-workflow merge (`5fce821`), the P-009 wasm/site merge (`8558fa7`), the
 > P-031 scanner merge (`5250839`), the P-015 comparator merge (`7c949bd`), the
 > P-011/P-012/P-013/P-014/P-016/P-016T merges and the P-016 core TZ/DST merge
-> (`3f89141`), with P-018 onward and the P-016T wasm follow-up still open. The final judge
+> (`3f89141`), with P-019 onward and the P-016T wasm follow-up still open. The final judge
 > path, screenshots, claim table and final measured counts are added at P-045a.
 
 ## Run the tests
@@ -37,8 +37,8 @@ The seeded oracle-query set is regenerated with:
 cargo run --locked -p xtask -- gen-queries
 ```
 
-At the current checkpoint the measured test run is: 420 core, 9 core integration, 22 + 5
-oracle, 4 + 7 engine, 8 wasm, 46 scan unit + 27 scan integration, 14 xtask, 27 CLI unit and 42 CLI integration tests; the CLI driver
+At the current checkpoint the measured test run is: 432 core, 57 core integration, 22 + 5
+oracle, 4 + 7 engine, 8 wasm, 46 scan unit + 27 scan integration, 14 xtask, 27 CLI unit and 65 CLI integration tests; the CLI driver
 runs 167 parse fixture rows (106 in `parse.toml` and 61 in `quartz.toml`) and the P-008
 slice adds 8 decide rows (47 core decide tests and 16 CLI decide tests). The selftest is
 117/117 cases with 129 checks. The generated registry has 72 error codes and 12 warning
@@ -105,6 +105,11 @@ four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md
   `concurrencyPolicy`); 46 scan unit + 27 scan integration tests; merged at `5250839`
   with follow-ups at `d5cafdf` (engine-backed cross-parse, 4096-document cap, unknown
   CRON_TZ withholding). The trap-repo count still waits for P-030; the scan CLI is P-032.
+- **P-018 merged:** the occurrence engine (field-jumping, UTC/fixed, DST-correct zoned,
+  never-again horizon, count/anchored) and `next`/`prev`/`list`/`count` CLI; core 432+57
+  and CLI 27+65 tests; 39/39 MOD-09 ids; CK-09-1/2/3 and CK-08-3 measured; merged at
+  `5e42585`. CK-17-3's foreign-oracle next-list comparison with P-015 is the remaining
+  follow-up; the P-019 zoned decider is next.
 - **P-016T merged:** the engine `ask` path, CLI `eq`/`never` routed through it,
   `--certify-trace`, `certified_from` (`text`/`ir`), W010/E902 and the T-11-036/037 CLI
   assertions; engine 4+7 and CLI 27+42 tests; merged at `f1c466d`. The wasm slice still
@@ -149,7 +154,7 @@ Debian is ST-4 and is not shipped.
 
 ## Not merged yet
 
-zoned and finite-span decisions (P-018/P-019); the P-016T wasm wiring follow-up; lints
+zoned and finite-span decisions (P-019); the P-016T wasm wiring follow-up; lints
 (P-030); translate (P-020); the full
 playground (P-040); the LSP (P-067/ST-8); the full selftest (P-032); release assets
 (P-033+). The AWS, Spring and systemd parsers are STRETCH and are not shipped. No claim

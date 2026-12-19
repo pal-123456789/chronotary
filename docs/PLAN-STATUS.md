@@ -7,15 +7,16 @@ are in `main` and `docs/GATES.md`; "active" means an agent is working in a lane 
 "queued" means the committed order has not reached it yet; "human" means the plan makes
 it a human action.
 
-**Audit snapshot:** 2026-12-19 15:05 IST; `main` at `f1c466d`; the last full CI run on
-`d5cafdf` was green on all legs (ubuntu 1.98/stable, windows 1.98/stable, macos stable,
+**Audit snapshot:** 2026-12-19 15:25 IST; `main` at `5e42585`; the last full CI run on
+`ee7b134` was green on all legs (ubuntu 1.98/stable, windows 1.98/stable, macos stable,
 lint, xtask, selftest, site, pages). No gate is silently skipped. Merged rows: P-000,
 P-001, P-002, P-003, P-003B, P-004, P-004B, P-005/G-02, P-006, P-007, P-008/G-03, P-009,
 P-010, P-011, P-012, P-013, P-014, P-015, P-016 core, P-016S, P-016T (text/cross-parse and
-the engine/CLI remainder), P-017, P-019R, P-031. P-018's lane-12 branch is complete
-(occurrence engine, next/prev/list/count, tests) and is being merged into main by lane 17;
-the CLI integration with P-008/P-016T is the active merge task. P-015 is done (`7c949bd`),
-P-031 is done (`5250839` + `d5cafdf`), and P-016T's engine/CLI work is done (`f1c466d`);
+the engine/CLI remainder), P-017, P-018, P-019R, P-031. P-018 merged at `5e42585` with
+core 432+57 and CLI 27+65 tests, 39/39 MOD-09 ids and CK-09-1/2/3/CK-08-3 measured;
+CK-17-3's foreign-oracle next-list comparison with P-015 is the remaining follow-up.
+P-034 (check-history/docs-check/INN-08) and the Q-2 b/c/d/e innovation checks are active
+in lanes 18/19; P-019 is the next critical lane. P-016T's engine/CLI work is merged;
 the wasm slice still calls the decider directly (follow-up).
 
 ## Phase A and Q-1
@@ -54,7 +55,7 @@ the wasm slice still calls the decider directly (follow-up).
 | P-016S | done | GHA `timezone:` hook, K8s lookup, `@every`; merged `47ec79d` |
 | P-016T | done (wasm follow-up open) | text oracle + CrossParse + engine `ask`, CLI eq/never wiring, `--certify-trace`, `certified_from`, W010/E902, T-11-036/037 CLI; engine 4+7 and CLI 27+42; merged `f1c466d`. The wasm slice still uses the P-008 decider directly; `ask::explain` waits for P-021 |
 | P-017 | done | 163 transition rows, four control zones, 45 policy-cell cases; merged `db1c4d5` |
-| P-018 | **lane 12 complete; merge active in lane 17** | occurrence engine S1-S5, next/prev/list/count CLI, count/anchored, core oracle differential and T-05-100 tests; 39/39 MOD-09 ids; CK-09-1/2/3 and CK-08-3 measured. The remaining task is merging the P-018 CLI with the P-008/P-016T/P-009 CLI on main; CK-17-3 next-list comparison with the P-015 comparator is still to run after the merge |
+| P-018 | done (CK-17-3 follow-up open) | occurrence engine S1-S5, next/prev/list/count CLI, count/anchored, core oracle differential and T-05-100 tests; 39/39 MOD-09 ids; CK-09-1/2/3 and CK-08-3 measured; core 432+57 and CLI 27+65; merged at `5e42585`. CK-17-3 (foreign-oracle next-list comparison with P-015) is the remaining follow-up |
 | P-019 | queued | starts after P-018; zoned decider, EC-DEC-005/016, overlap/subset/rare, EvalCtx/LintCtx |
 | P-019R | done | release.yml, macOS legs, checks, check-workflows/fixture-flips; merged `5fce821`; end-to-end release/SBOM deferred/not green |
 | P-019T | **human** | `v0.1.0-rc1` dry-run tag/push; must wait for the release workflow to be usable |

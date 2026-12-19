@@ -290,6 +290,8 @@ name = "chronotary-scan"
 version = "0.1.0"
 dependencies = [
  "chronotary-core",
+ "chronotary-engine",
+ "chronotary-oracle",
  "jsonschema",
  "proptest",
  "serde",

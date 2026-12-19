@@ -8,7 +8,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use chronotary_core::{Certifier, CertifyError, Schedule, ZoneSpec};
+use chronotary_core::{Certifier, CertifyError, Dialect, Runtime, Schedule, ZoneSpec};
+use chronotary_engine::{CrossParse, OracleCertifier, cross_parse};
+use chronotary_oracle::text::ODialect;
 use chronotary_scan::{
     Recheck, ScanError, ScanOptions, ScanReport, render_json, render_sarif, render_text, scan,
 };
@@ -87,6 +89,60 @@ impl Recheck for TestRecheck {
     }
 }
 
+/// The production-shaped double: the scanner passes every parsed expression to the
+/// engine's clean-room text check; an unmodelled input is W010, not a mismatch.
+struct EngineRecheck {
+    certifier: OracleCertifier,
+    calls: AtomicUsize,
+    rejected: AtomicUsize,
+}
+
+impl EngineRecheck {
+    fn new() -> Self {
+        Self {
+            certifier: OracleCertifier,
+            calls: AtomicUsize::new(0),
+            rejected: AtomicUsize::new(0),
+        }
+    }
+}
+
+impl Recheck for EngineRecheck {
+    fn certifier(&self) -> &dyn Certifier {
+        &self.certifier
+    }
+
+    fn cross_parse(&self, text: &str, s: &Schedule) -> Result<(), String> {
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        let Some(dialect) = oracle_dialect(s) else {
+            return Ok(());
+        };
+        match cross_parse(text, dialect, s) {
+            CrossParse::Agree => Ok(()),
+            CrossParse::OracleRejected(_) => {
+                self.rejected.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            }
+            CrossParse::Mismatch { .. } => Err(format!("text parser disagrees on `{text}`")),
+        }
+    }
+}
+
+fn oracle_dialect(schedule: &Schedule) -> Option<ODialect> {
+    match schedule.dialect {
+        Dialect::Vixie => Some(if matches!(schedule.runtime, Runtime::Cronie) {
+            ODialect::Cronie
+        } else {
+            ODialect::Vixie
+        }),
+        Dialect::Posix => Some(ODialect::Posix),
+        Dialect::Gha => Some(ODialect::Gha),
+        Dialect::K8s => Some(ODialect::K8s),
+        Dialect::Quartz => Some(ODialect::Quartz),
+        Dialect::Aws | Dialect::Spring | Dialect::Systemd => None,
+    }
+}
+
 fn scan_temp(tree: &TempTree) -> ScanReport {
     scan(&tree.root, &ScanOptions::default(), None).expect("scan succeeds")
 }
@@ -106,6 +162,15 @@ fn rules(report: &ScanReport) -> Vec<String> {
         .findings()
         .map(|finding| finding.rule.clone())
         .collect()
+}
+
+/// The scanner row shape used by the scan fixture format: path, line, col, rule.
+#[derive(Debug, PartialEq, Eq)]
+struct ScanRow {
+    path: String,
+    line: u32,
+    col: u32,
+    rule: String,
 }
 
 fn sarif_value(report: &ScanReport) -> serde_json::Value {
@@ -331,21 +396,48 @@ fn t_15_024_missing_root_is_noinput_exit_66() {
 /// The trap repo yields its seeded schedules and exactly the scanner-level SC findings.
 #[test]
 fn t_15_025_trap_repo_extracts_seeded_schedules_and_scanner_findings() {
+    let recheck = EngineRecheck::new();
     let report = scan(
         &repo_path("examples/trap-repo"),
         &ScanOptions::default(),
-        None,
+        Some(&recheck),
     )
     .expect("trap repo");
     assert_eq!(report.stats.schedules_found, 19);
-    let mut found = rules(&report);
-    found.sort();
+    // One expression per extracted schedule reaches the text check (EC-SCAN-025); the
+    // TZ= prefix is unmodelled by the text parser (W010), not a mismatch.
+    assert_eq!(recheck.calls.load(Ordering::SeqCst), 19);
+    assert_eq!(recheck.rejected.load(Ordering::SeqCst), 1);
+    let rows = report
+        .findings()
+        .map(|finding| ScanRow {
+            path: finding.file.clone(),
+            line: finding.line,
+            col: finding.col,
+            rule: finding.rule.clone(),
+        })
+        .collect::<Vec<_>>();
     assert_eq!(
-        found,
+        rows,
         vec![
-            "SC004".to_string(),
-            "SC004".to_string(),
-            "SC010".to_string()
+            ScanRow {
+                path: ".github/workflows/bad-zone.yml".to_string(),
+                line: 5,
+                col: 17,
+                rule: "SC010".to_string(),
+            },
+            ScanRow {
+                path: ".github/workflows/unquoted.yml".to_string(),
+                line: 4,
+                col: 13,
+                rule: "SC004".to_string(),
+            },
+            ScanRow {
+                path: "deploy/k8s/multi.yaml".to_string(),
+                line: 9,
+                col: 7,
+                rule: "SC004".to_string(),
+            },
         ]
     );
     assert!(
@@ -358,10 +450,11 @@ fn t_15_025_trap_repo_extracts_seeded_schedules_and_scanner_findings() {
 /// The clean control has seven schedules, no errors/warnings and one SC012 note.
 #[test]
 fn t_15_026_clean_repo_has_one_sc012_note_and_seven_schedules() {
+    let recheck = EngineRecheck::new();
     let report = scan(
         &repo_path("examples/clean-repo"),
         &ScanOptions::default(),
-        None,
+        Some(&recheck),
     )
     .expect("clean repo");
     assert_eq!(report.stats.files_scanned, 8);
@@ -369,12 +462,20 @@ fn t_15_026_clean_repo_has_one_sc012_note_and_seven_schedules() {
     assert_eq!(report.stats.errors, 0);
     assert_eq!(report.stats.warnings, 0);
     assert_eq!(report.stats.notes, 1);
+    // The Helm template is a note and yields no expression for the cross-parse check.
+    assert_eq!(recheck.calls.load(Ordering::SeqCst), 7);
     let findings = report.findings().collect::<Vec<_>>();
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].rule, "SC012");
+    assert_eq!(findings[0].severity, chronotary_core::Severity::Note);
     assert_eq!(findings[0].file, "charts/app/templates/cronjob.yaml");
     assert_eq!(findings[0].line, 1);
     assert_eq!(findings[0].col, 1);
+    assert!(
+        findings[0]
+            .message
+            .contains("Go/Helm template: render first (`helm template . > out.yaml`)")
+    );
 }
 
 /// The SARIF skeleton has one run, stable rules and complete locations.
@@ -621,6 +722,104 @@ fn t_15_053_repository_below_etc_is_found_and_nested_workflow_is_not() {
     let report = scan(&repo, &ScanOptions::default(), None).expect("scan");
     assert_eq!(report.stats.schedules_found, 1);
     assert_eq!(report.files[0].path, ".github/workflows/a.yml");
+}
+
+/// The JSON report carries the MOD-00 scan inventory, the additive schedules[] list and
+/// the same fingerprints as SARIF; the trap repo is the worked dataset.
+#[test]
+fn trap_repo_json_lists_schedules_and_fingerprints() {
+    let report = scan(
+        &repo_path("examples/trap-repo"),
+        &ScanOptions::default(),
+        None,
+    )
+    .expect("trap repo");
+    let json: serde_json::Value = serde_json::from_str(&render_json(&report)).expect("JSON");
+    assert_eq!(json["schema"], "chronotary/scan/v1");
+    assert_eq!(json["chronotary"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(json["tzdata"], chronotary_core::tzdata_version());
+    assert_eq!(json["files_scanned"], 20);
+    assert_eq!(json["schedules_found"], 19);
+    let findings = json["findings"].as_array().expect("findings");
+    assert_eq!(findings.len(), 3);
+    for finding in findings {
+        let fingerprint = finding["fingerprint"].as_str().expect("fingerprint");
+        assert_eq!(fingerprint.len(), 64);
+        assert!(fingerprint.chars().all(|ch| ch.is_ascii_hexdigit()));
+    }
+    let schedules = json["schedules"].as_array().expect("schedules");
+    assert_eq!(schedules.len(), 19);
+    let nightly = schedules
+        .iter()
+        .find(|row| row["file"] == ".github/workflows/nightly.yml")
+        .expect("nightly row");
+    assert_eq!(nightly["line"], 5);
+    assert_eq!(nightly["col"], 15);
+    assert_eq!(nightly["kind"], "gha-workflow");
+    assert_eq!(nightly["name"], "Nightly");
+    assert_eq!(nightly["expr"], "30 2 * * *");
+    assert_eq!(nightly["dialect"], "gha");
+    assert_eq!(nightly["runtime"], "gha");
+    assert_eq!(nightly["zone"], "America/New_York");
+    assert_eq!(nightly["zone_source"], "timezone");
+    let backup = schedules
+        .iter()
+        .find(|row| row["file"] == "ops/cron/etc/cron.d/backup")
+        .expect("cron.d row");
+    assert_eq!(backup["kind"], "cron-d");
+    assert_eq!(backup["zone"], "America/New_York");
+    assert_eq!(backup["zone_source"], "CRON_TZ");
+    let cleanup = schedules
+        .iter()
+        .find(|row| row["file"] == "deploy/k8s/cleanup-cronjob.yaml")
+        .expect("cleanup row");
+    assert!(cleanup["zone"].is_null());
+    assert_eq!(cleanup["zone_source"], "assumed");
+    let prefixed = schedules
+        .iter()
+        .find(|row| row["file"] == "deploy/k8s/tz-in-schedule.yaml")
+        .expect("prefix row");
+    assert_eq!(prefixed["zone"], "UTC");
+    assert_eq!(prefixed["zone_source"], "CRON_TZ");
+}
+
+/// A path component with a space is percent-encoded identically in SARIF and JSON on
+/// every OS, while the text report keeps the readable name.
+#[test]
+fn sarif_and_json_percent_encode_workflow_paths() {
+    let tree = TempTree::new("space-path");
+    tree.write(".github/workflows/night shift.yml", workflow("x"));
+    let report = scan_temp(&tree);
+    let finding = report.findings().next().expect("SC008");
+    assert_eq!(finding.file, ".github/workflows/night%20shift.yml");
+    let sarif = sarif_value(&report);
+    let uri = sarif["runs"][0]["results"][0]["locations"][0]["physicalLocation"]
+        ["artifactLocation"]["uri"]
+        .as_str()
+        .expect("uri");
+    assert_eq!(uri, ".github/workflows/night%20shift.yml");
+    let json: serde_json::Value = serde_json::from_str(&render_json(&report)).expect("JSON");
+    assert_eq!(
+        json["findings"][0]["file"],
+        ".github/workflows/night%20shift.yml"
+    );
+    assert!(render_text(&report).contains(".github/workflows/night shift.yml:"));
+}
+
+/// A cross-parse mismatch aborts the scan with exit 7 even after earlier findings.
+#[test]
+fn mismatch_has_precedence_over_collected_findings() {
+    let tree = TempTree::new("mismatch-precedence");
+    tree.write(".github/workflows/bad.yml", workflow("x"));
+    tree.write(".github/workflows/good.yml", workflow("5 4 * * *"));
+    let recheck = TestRecheck {
+        fail: true,
+        calls: AtomicUsize::new(0),
+    };
+    let error = scan(&tree.root, &ScanOptions::default(), Some(&recheck))
+        .expect_err("mismatch must win over the SC008 finding");
+    assert!(matches!(error, ScanError::Mismatch(_)));
+    assert_eq!(error.exit_code(), 7);
 }
 
 fn make_symlink_file(target: &Path, link: &Path) -> std::io::Result<()> {

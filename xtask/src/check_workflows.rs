@@ -1,0 +1,838 @@
+//! `cargo xtask check-workflows`: action pins, permissions, deploy gates and checksum order.
+
+use anyhow::{Context, Result};
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+const FULL_SHA: usize = 40;
+const WORKFLOW_DIR: &str = ".github/workflows";
+const REQUIRED_NEEDS: [&str; 5] = ["test", "lint", "xtask", "selftest", "site"];
+const WRITE_PERMISSIONS: [&str; 3] = ["contents", "id-token", "attestations"];
+const RELEASE_LEGS: [&str; 4] = [
+    "x86_64-pc-windows-msvc",
+    "x86_64-unknown-linux-musl",
+    "aarch64-apple-darwin",
+    "x86_64-apple-darwin",
+];
+
+fn repo_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .map_or_else(|| PathBuf::from("."), Path::to_path_buf)
+}
+
+fn indentation(line: &str) -> usize {
+    line.chars()
+        .take_while(|character| *character == ' ')
+        .count()
+}
+
+fn is_pinned_sha(value: &str) -> bool {
+    value.len() == FULL_SHA && value.chars().all(|character| character.is_ascii_hexdigit())
+}
+
+#[derive(Debug, Default, Clone)]
+enum Perms {
+    #[default]
+    Absent,
+    Scalar,
+    Map(BTreeMap<String, String>),
+}
+
+#[derive(Debug, Default, Clone)]
+struct Step {
+    uses: Vec<String>,
+    run: String,
+}
+
+#[derive(Debug, Default, Clone)]
+struct Job {
+    name: String,
+    if_expr: String,
+    needs: Vec<String>,
+    permissions: Perms,
+    uses: Option<String>,
+    steps: Vec<Step>,
+}
+
+#[derive(Debug, Default, Clone)]
+struct Workflow {
+    permissions: Perms,
+    jobs: Vec<Job>,
+}
+
+fn flow_map(inner: &str) -> BTreeMap<String, String> {
+    inner
+        .split(',')
+        .filter_map(|pair| {
+            let (key, value) = pair.split_once(':')?;
+            Some((
+                key.trim().to_string(),
+                value
+                    .trim()
+                    .trim_matches(|character| character == '\'' || character == '"')
+                    .to_string(),
+            ))
+        })
+        .collect()
+}
+
+fn read_perms(lines: &[&str], index: usize) -> Perms {
+    let Some((_, rest)) = lines[index].split_once(':') else {
+        return Perms::Absent;
+    };
+    let inline = rest.trim();
+    if inline.starts_with('{') {
+        let inner = inline.trim_start_matches('{').trim_end_matches('}');
+        return Perms::Map(flow_map(inner));
+    }
+    if !inline.is_empty() && !inline.starts_with('#') {
+        return Perms::Scalar;
+    }
+    let base = indentation(lines[index]);
+    let mut map = BTreeMap::new();
+    for line in &lines[index + 1..] {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        if indentation(line) <= base {
+            break;
+        }
+        if let Some((key, value)) = trimmed.split_once(':') {
+            map.insert(key.trim().to_string(), value.trim().to_string());
+        }
+    }
+    Perms::Map(map)
+}
+
+fn read_property(lines: &[&str], base: usize, key: &str) -> Option<String> {
+    let prefix = format!("{key}:");
+    let start = lines
+        .iter()
+        .position(|line| indentation(line) == base && line.trim_start().starts_with(&prefix))?;
+    let first = lines[start]
+        .split_once(':')
+        .map_or("", |(_, value)| value.trim())
+        .to_string();
+    let mut parts = vec![first];
+    for line in &lines[start + 1..] {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if indentation(line) <= base {
+            break;
+        }
+        parts.push(trimmed.to_string());
+    }
+    let joined = parts.join(" ");
+    let cleaned = joined
+        .trim()
+        .trim_start_matches(['>', '|', '-'])
+        .trim()
+        .to_string();
+    Some(cleaned)
+}
+
+fn read_needs(lines: &[&str]) -> Vec<String> {
+    let Some(start) = lines
+        .iter()
+        .position(|line| indentation(line) == 4 && line.trim_start().starts_with("needs:"))
+    else {
+        return Vec::new();
+    };
+    let inline = lines[start]
+        .split_once(':')
+        .map_or("", |(_, value)| value.trim());
+    if let Some(inner) = inline.strip_prefix('[') {
+        return inner
+            .trim_end_matches(']')
+            .split(',')
+            .map(|item| item.trim().to_string())
+            .filter(|item| !item.is_empty())
+            .collect();
+    }
+    let mut needs = Vec::new();
+    for line in &lines[start + 1..] {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if indentation(line) <= 4 {
+            break;
+        }
+        if let Some(item) = trimmed.strip_prefix('-') {
+            needs.push(item.trim().to_string());
+        }
+    }
+    needs
+}
+
+fn dedent(lines: &[String]) -> String {
+    let minimum = lines
+        .iter()
+        .filter(|line| !line.trim().is_empty())
+        .map(|line| indentation(line))
+        .min()
+        .unwrap_or(0);
+    lines
+        .iter()
+        .map(|line| {
+            if line.trim().is_empty() {
+                String::new()
+            } else {
+                line.chars()
+                    .skip(minimum)
+                    .collect::<String>()
+                    .trim_end()
+                    .to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn parse_step(lines: &[&str]) -> Step {
+    let mut step = Step::default();
+    let mut run_lines: Vec<String> = Vec::new();
+    let mut in_run = false;
+    let mut key_indent = 8;
+    for (index, line) in lines.iter().enumerate() {
+        let (content, indent) = if index == 0 {
+            let offset = line.find("- ").map_or(0, |position| position + 2);
+            (line[offset..].to_string(), indentation(line) + 2)
+        } else {
+            (line.trim_start().to_string(), indentation(line))
+        };
+        if index == 0 {
+            key_indent = indent;
+        }
+        if in_run {
+            if line.trim().is_empty() || indent > key_indent {
+                run_lines.push(line.to_string());
+                continue;
+            }
+            in_run = false;
+        }
+        if indent != key_indent {
+            continue;
+        }
+        if let Some(rest) = content.strip_prefix("uses:") {
+            step.uses.push(rest.trim().to_string());
+        } else if let Some(rest) = content.strip_prefix("run:") {
+            let value = rest.trim();
+            if value.is_empty() || value.starts_with('|') || value.starts_with('>') {
+                in_run = true;
+            } else {
+                step.run = value.to_string();
+            }
+        }
+    }
+    if !run_lines.is_empty() {
+        step.run = dedent(&run_lines);
+    }
+    step
+}
+
+fn read_steps(job_lines: &[&str]) -> Vec<Step> {
+    let mut steps = Vec::new();
+    let mut current: Option<Vec<&str>> = None;
+    for line in job_lines {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            if let Some(block) = current.as_mut() {
+                block.push(line);
+            }
+            continue;
+        }
+        if indentation(line) == 6 && trimmed.starts_with("- ") {
+            if let Some(block) = current.take() {
+                steps.push(parse_step(&block));
+            }
+            current = Some(vec![line]);
+        } else if let Some(block) = current.as_mut() {
+            block.push(line);
+        }
+    }
+    if let Some(block) = current {
+        steps.push(parse_step(&block));
+    }
+    steps
+}
+
+fn read_job(name: String, block: &[&str]) -> Job {
+    let if_expr = read_property(block, 4, "if").unwrap_or_default();
+    let needs = read_needs(block);
+    let permissions = block
+        .iter()
+        .position(|line| indentation(line) == 4 && line.trim_start().starts_with("permissions:"))
+        .map_or(Perms::Absent, |index| read_perms(block, index));
+    let uses = read_property(block, 4, "uses");
+    let steps = read_steps(block);
+    Job {
+        name,
+        if_expr,
+        needs,
+        permissions,
+        uses,
+        steps,
+    }
+}
+
+fn read_jobs(lines: &[&str]) -> Vec<Job> {
+    let Some(start) = lines
+        .iter()
+        .position(|line| indentation(line) == 0 && line.trim() == "jobs:")
+    else {
+        return Vec::new();
+    };
+    let mut jobs = Vec::new();
+    let mut index = start + 1;
+    while index < lines.len() {
+        let line = lines[index];
+        let trimmed = line.trim();
+        if indentation(line) == 0 && !trimmed.is_empty() && !trimmed.starts_with('#') {
+            break;
+        }
+        if indentation(line) == 2 && trimmed.ends_with(':') && !trimmed.starts_with('#') {
+            let name = trimmed.trim_end_matches(':').trim().to_string();
+            let start_of_block = index + 1;
+            let mut end = start_of_block;
+            while end < lines.len() {
+                let candidate = lines[end];
+                let candidate_trimmed = candidate.trim();
+                if !candidate_trimmed.is_empty()
+                    && !candidate_trimmed.starts_with('#')
+                    && indentation(candidate) <= 2
+                {
+                    break;
+                }
+                end += 1;
+            }
+            jobs.push(read_job(name, &lines[start_of_block..end]));
+            index = end;
+            continue;
+        }
+        index += 1;
+    }
+    jobs
+}
+
+fn parse_workflow(text: &str) -> Workflow {
+    let lines: Vec<&str> = text.lines().collect();
+    let permissions = lines
+        .iter()
+        .position(|line| indentation(line) == 0 && line.trim_start().starts_with("permissions:"))
+        .map_or(Perms::Absent, |index| read_perms(&lines, index));
+    Workflow {
+        permissions,
+        jobs: read_jobs(&lines),
+    }
+}
+
+fn workflow_permission_problems(file: &str, workflow: &Workflow) -> Vec<String> {
+    match &workflow.permissions {
+        Perms::Map(map)
+            if map.len() == 1 && map.get("contents").is_some_and(|value| value == "read") =>
+        {
+            Vec::new()
+        }
+        _ => vec![format!(
+            "{file}: workflow-level permissions must be exactly {{ contents: read }}"
+        )],
+    }
+}
+
+fn validate_uses(file: &str, owner: &str, raw: &str) -> Vec<String> {
+    let (value, comment) = raw
+        .split_once('#')
+        .map_or((raw, ""), |(value, comment)| (value, comment));
+    let value = value.trim();
+    if value.starts_with("./") {
+        return Vec::new();
+    }
+    match value.split_once('@') {
+        Some((_, reference)) if is_pinned_sha(reference) => {
+            if comment.trim().is_empty() {
+                vec![format!(
+                    "{file} {owner}: `uses: {raw}` lacks the tag comment after the SHA"
+                )]
+            } else {
+                Vec::new()
+            }
+        }
+        _ => vec![format!(
+            "{file} {owner}: `uses: {raw}` is not pinned to a full 40-hex commit SHA"
+        )],
+    }
+}
+
+fn pin_problems(file: &str, workflow: &Workflow) -> Vec<String> {
+    let mut problems = Vec::new();
+    for job in &workflow.jobs {
+        if let Some(uses) = &job.uses {
+            problems.extend(validate_uses(file, &format!("job {}", job.name), uses));
+        }
+        for (index, step) in job.steps.iter().enumerate() {
+            for uses in &step.uses {
+                problems.extend(validate_uses(
+                    file,
+                    &format!("job {} step {}", job.name, index + 1),
+                    uses,
+                ));
+            }
+        }
+    }
+    problems
+}
+
+fn is_extraction(line: &str) -> bool {
+    let trimmed = line.trim();
+    if trimmed.starts_with('#') {
+        return false;
+    }
+    if trimmed == "unzip" || trimmed.starts_with("unzip ") {
+        return true;
+    }
+    let Some(rest) = trimmed.strip_prefix("tar ") else {
+        return false;
+    };
+    let old_style = rest
+        .split_whitespace()
+        .next()
+        .is_some_and(|word| !word.starts_with('-') && word.contains('x'));
+    old_style
+        || rest.split_whitespace().any(|word| {
+            word == "--extract"
+                || (!word.starts_with("--") && word.starts_with('-') && word.contains('x'))
+        })
+}
+
+fn run_problems(file: &str, workflow: &Workflow) -> Vec<String> {
+    let mut problems = Vec::new();
+    for job in &workflow.jobs {
+        for (index, step) in job.steps.iter().enumerate() {
+            if step.run.contains("${{ inputs.") {
+                problems.push(format!(
+                    "{file} job {} step {}: inputs.* is expanded inside run:; pass it through env:",
+                    job.name,
+                    index + 1
+                ));
+            }
+            let lines: Vec<&str> = step.run.lines().collect();
+            for (line_index, line) in lines.iter().enumerate() {
+                if !is_extraction(line) {
+                    continue;
+                }
+                let verified = lines[..line_index].iter().any(|earlier| {
+                    earlier.contains("sha256sum -c") || earlier.contains("shasum -a 256 -c")
+                });
+                if !verified {
+                    problems.push(format!(
+                        "{file} job {} step {}: archive extracted before sha256sum -c",
+                        job.name,
+                        index + 1
+                    ));
+                }
+            }
+        }
+    }
+    problems
+}
+
+fn quoted_refs(expression: &str) -> Vec<String> {
+    expression
+        .split("github.ref ==")
+        .skip(1)
+        .filter_map(|part| {
+            let rest = part.trim_start().strip_prefix('\'')?;
+            let end = rest.find('\'')?;
+            Some(rest[..end].to_string())
+        })
+        .collect()
+}
+
+fn pages_problems(file: &str, workflow: &Workflow) -> Vec<String> {
+    let mut problems = Vec::new();
+    let has_release = workflow.jobs.iter().any(|job| job.name == "release");
+    for job in workflow.jobs.iter().filter(|job| job.name == "pages") {
+        let mut required: Vec<String> = REQUIRED_NEEDS
+            .iter()
+            .map(|name| (*name).to_string())
+            .collect();
+        if has_release {
+            required.push("release".to_string());
+        }
+        for need in &required {
+            if !job.needs.iter().any(|candidate| candidate == need) {
+                problems.push(format!("{file} pages: needs gate lacks `{need}`"));
+            }
+            let success = format!("needs.{need}.result == 'success'");
+            if need == "release" {
+                let skipped = "needs.release.result == 'skipped'";
+                if !job.if_expr.contains(&success) || !job.if_expr.contains(skipped) {
+                    problems.push(format!(
+                        "{file} pages: if must accept release success or skipped"
+                    ));
+                }
+            } else if !job.if_expr.contains(&success) {
+                problems.push(format!("{file} pages: if lacks `{success}`"));
+            }
+        }
+        if !job.if_expr.contains("github.event_name == 'push'") {
+            problems.push(format!("{file} pages: if lacks the push event gate"));
+        }
+        if !job
+            .if_expr
+            .contains("startsWith(github.ref, 'refs/tags/v')")
+        {
+            problems.push(format!("{file} pages: if lacks the version-tag condition"));
+        }
+        for reference in quoted_refs(&job.if_expr) {
+            if reference != "refs/heads/main" && !reference.starts_with("refs/tags/") {
+                problems.push(format!(
+                    "{file} pages: deploys from unsupported ref `{reference}`"
+                ));
+            }
+        }
+    }
+    problems
+}
+
+fn has_write_permissions(perms: &Perms) -> bool {
+    let Perms::Map(map) = perms else {
+        return false;
+    };
+    map.len() == WRITE_PERMISSIONS.len()
+        && WRITE_PERMISSIONS
+            .iter()
+            .all(|key| map.get(*key).is_some_and(|value| value == "write"))
+}
+
+fn release_caller_problems(file: &str, workflow: &Workflow) -> Vec<String> {
+    let mut problems = Vec::new();
+    for job in &workflow.jobs {
+        if job.uses.as_deref() != Some("./.github/workflows/release.yml") {
+            continue;
+        }
+        if !job.if_expr.contains("github.event_name == 'push'")
+            || !job
+                .if_expr
+                .contains("startsWith(github.ref, 'refs/tags/v')")
+        {
+            problems.push(format!("{file} release: must run on version tags only"));
+        }
+        for need in REQUIRED_NEEDS {
+            if !job.needs.iter().any(|candidate| candidate == need) {
+                problems.push(format!("{file} release: needs gate lacks `{need}`"));
+            }
+        }
+        if !has_write_permissions(&job.permissions) {
+            problems.push(format!(
+                "{file} release: permissions must be contents, id-token and attestations write"
+            ));
+        }
+    }
+    problems
+}
+
+fn publish_problems(file: &str, workflow: &Workflow) -> Vec<String> {
+    let mut problems = Vec::new();
+    for job in workflow.jobs.iter().filter(|job| job.name == "build") {
+        if let Perms::Map(map) = &job.permissions
+            && map.values().any(|value| value != "read")
+        {
+            problems.push(format!("{file} build: must not widen permissions"));
+        }
+    }
+    for job in workflow.jobs.iter().filter(|job| job.name == "publish") {
+        let attests = job.steps.iter().any(|step| {
+            step.uses.iter().any(|uses| {
+                uses.split_once('#')
+                    .map_or(uses.as_str(), |(value, _)| value)
+                    .trim()
+                    .starts_with("actions/attest-build-provenance@")
+            })
+        });
+        if !attests {
+            problems.push(format!(
+                "{file} publish: missing the build-provenance attestation step"
+            ));
+        }
+        if !has_write_permissions(&job.permissions) {
+            problems.push(format!(
+                "{file} publish: permissions must be exactly contents, id-token and attestations write"
+            ));
+        }
+    }
+    problems
+}
+
+fn release_leg_problems(file: &str, text: &str) -> Vec<String> {
+    if !file.ends_with("release.yml") {
+        return Vec::new();
+    }
+    RELEASE_LEGS
+        .iter()
+        .filter(|target| !text.contains(**target))
+        .map(|target| format!("{file}: release build matrix lacks `{target}`"))
+        .collect()
+}
+
+fn problems_for(file: &str, text: &str) -> Vec<String> {
+    let workflow = parse_workflow(text);
+    let mut problems = workflow_permission_problems(file, &workflow);
+    problems.extend(pin_problems(file, &workflow));
+    problems.extend(run_problems(file, &workflow));
+    problems.extend(pages_problems(file, &workflow));
+    problems.extend(release_caller_problems(file, &workflow));
+    problems.extend(publish_problems(file, &workflow));
+    problems.extend(release_leg_problems(file, text));
+    problems
+}
+
+/// Runs the workflow checks and returns exit code 0 or 1.
+pub fn run() -> Result<ExitCode> {
+    let root = repo_root();
+    let directory = root.join(WORKFLOW_DIR);
+    let mut files: Vec<PathBuf> = std::fs::read_dir(&directory)
+        .with_context(|| format!("read {}", directory.display()))?
+        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+        .filter(|path| {
+            path.extension()
+                .is_some_and(|extension| extension == "yml" || extension == "yaml")
+        })
+        .collect();
+    files.sort();
+    if files.is_empty() {
+        println!("problem: no workflow files under {WORKFLOW_DIR}");
+        println!("xtask check-workflows: FAILED (1 problems)");
+        return Ok(ExitCode::from(1));
+    }
+    let mut problems = Vec::new();
+    for path in &files {
+        let name = path
+            .file_name()
+            .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
+        let text =
+            std::fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
+        problems.extend(problems_for(&name, &text));
+    }
+    for problem in &problems {
+        println!("problem: {problem}");
+    }
+    if problems.is_empty() {
+        println!("xtask check-workflows: OK");
+        Ok(ExitCode::SUCCESS)
+    } else {
+        println!(
+            "xtask check-workflows: FAILED ({} problems)",
+            problems.len()
+        );
+        Ok(ExitCode::from(1))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::problems_for;
+
+    const PINNED: &str = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1";
+
+    fn one_step(uses: &str) -> String {
+        format!(
+            "name: ci\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: {uses}\n"
+        )
+    }
+
+    fn one_run(lines: &[&str]) -> String {
+        let mut text = String::from(
+            "name: ci\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - name: smoke\n        run: |\n",
+        );
+        for line in lines {
+            text.push_str("          ");
+            text.push_str(line);
+            text.push('\n');
+        }
+        text
+    }
+
+    /// An unpinned action must fail the check, because a tag can move under a green build.
+    #[test]
+    fn t_20_018_unpinned_action_fails_the_workflow_check() {
+        assert!(problems_for("ci.yml", &one_step(PINNED)).is_empty());
+        let tag = problems_for("ci.yml", &one_step("actions/checkout@v7.0.1 # v7.0.1"));
+        assert!(
+            tag.iter()
+                .any(|problem| problem.contains("40-hex commit SHA"))
+        );
+        let no_comment = problems_for(
+            "ci.yml",
+            &one_step("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"),
+        );
+        assert!(
+            no_comment
+                .iter()
+                .any(|problem| problem.contains("lacks the tag comment"))
+        );
+    }
+
+    /// The pages job must wait for every green job and deploy only from main or a version tag.
+    #[test]
+    fn t_20_019_pages_needs_gate_and_version_tags_are_enforced() {
+        let valid = pages_workflow();
+        assert!(
+            problems_for("ci.yml", valid).is_empty(),
+            "{:?}",
+            problems_for("ci.yml", valid)
+        );
+        let missing_need = valid.replace(
+            "needs: [test, lint, xtask, selftest, site, release]",
+            "needs: [test, lint, selftest, site, release]",
+        );
+        let problems = problems_for("ci.yml", &missing_need);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("lacks `xtask`"))
+        );
+        let missing_gate = valid.replace(" && needs.lint.result == 'success'", "");
+        let problems = problems_for("ci.yml", &missing_gate);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("if lacks `needs.lint.result == 'success'`"))
+        );
+        let no_tag = valid.replace("startsWith(github.ref, 'refs/tags/v')", "false");
+        let problems = problems_for("ci.yml", &no_tag);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("version-tag condition"))
+        );
+        let dev = valid.replace(
+            "github.ref == 'refs/heads/main'",
+            "github.ref == 'refs/heads/dev'",
+        );
+        let problems = problems_for("ci.yml", &dev);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("unsupported ref"))
+        );
+    }
+
+    /// A downloaded release archive must be checksum-verified before it is unpacked.
+    #[test]
+    fn t_20_020_extraction_requires_sha256sum_first() {
+        let good = one_run(&[
+            "gh release download v1.0.0",
+            "sha256sum -c SHA256SUMS",
+            "tar -xzf site-v1.0.0.tar.gz",
+        ]);
+        assert!(problems_for("ci.yml", &good).is_empty());
+        let bad = one_run(&[
+            "gh release download v1.0.0",
+            "tar -xzf site-v1.0.0.tar.gz",
+            "sha256sum -c SHA256SUMS",
+        ]);
+        let problems = problems_for("ci.yml", &bad);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("before sha256sum -c"))
+        );
+    }
+
+    /// The publish job must attest its assets with the three write permissions and nothing more.
+    #[test]
+    fn t_20_021_publish_job_attests_with_minimal_permissions() {
+        let good = release_workflow(
+            true,
+            "contents: write, id-token: write, attestations: write",
+        );
+        assert!(
+            problems_for("release.yml", &good).is_empty(),
+            "{:?}",
+            problems_for("release.yml", &good)
+        );
+        let no_attestation = release_workflow(
+            false,
+            "contents: write, id-token: write, attestations: write",
+        );
+        let problems = problems_for("release.yml", &no_attestation);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("attestation step"))
+        );
+        let wide = release_workflow(
+            true,
+            "contents: write, id-token: write, attestations: write, packages: write",
+        );
+        let problems = problems_for("release.yml", &wide);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("permissions must be exactly"))
+        );
+    }
+
+    fn pages_workflow() -> &'static str {
+        "name: ci
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo test
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo lint
+  xtask:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo xtask
+  selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo selftest
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo site
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [test, lint, xtask, selftest, site]
+    permissions: { contents: write, id-token: write, attestations: write }
+    uses: ./.github/workflows/release.yml
+  pages:
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push'
+          && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+          && needs.test.result == 'success' && needs.lint.result == 'success'
+          && needs.xtask.result == 'success' && needs.selftest.result == 'success'
+          && needs.site.result == 'success'
+          && (needs.release.result == 'success' || needs.release.result == 'skipped') }}
+    needs: [test, lint, xtask, selftest, site, release]
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo deploy
+"
+    }
+
+    fn release_workflow(attest: bool, permissions: &str) -> String {
+        let step = if attest {
+            "      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2\n"
+        } else {
+            ""
+        };
+        format!(
+            "name: release\npermissions: {{ contents: read }}\njobs:\n  build:\n    strategy:\n      matrix:\n        include:\n          - {{ os: windows-latest, target: x86_64-pc-windows-msvc }}\n          - {{ os: ubuntu-latest, target: x86_64-unknown-linux-musl }}\n          - {{ os: macos-latest, target: aarch64-apple-darwin }}\n          - {{ os: macos-latest, target: x86_64-apple-darwin }}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo build\n  publish:\n    needs: [build]\n    runs-on: ubuntu-latest\n    permissions: {{ {permissions} }}\n    steps:\n{step}"
+        )
+    }
+}

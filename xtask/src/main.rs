@@ -3,6 +3,8 @@
 #![forbid(unsafe_code)]
 
 mod check_deps;
+mod check_fixture_flips;
+mod check_workflows;
 mod gen_queries;
 mod rng;
 mod smells;
@@ -10,12 +12,14 @@ mod zones;
 
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: cargo xtask <command>\ncommands: check-deps, gen-queries, smells";
+const USAGE: &str = "usage: cargo xtask <command>\ncommands: check-deps, check-fixture-flips, check-workflows, gen-queries, smells";
 
 fn main() -> anyhow::Result<ExitCode> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         Some("check-deps") => check_deps::run(),
+        Some("check-fixture-flips") => check_fixture_flips::run(&args[1..]),
+        Some("check-workflows") => check_workflows::run(),
         Some("gen-queries") => gen_queries::run(&args[1..]),
         Some("smells") => Ok(smells::run()),
         _ => {

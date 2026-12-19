@@ -88,6 +88,8 @@ fn recover_failure(
 }
 
 fn push_template(extraction: &mut Extraction, line: u32, col: u32) {
+    // WHY: a file that fails to parse and contains {{ is a template; rendering it is
+    // the user's job, so it is a note, not an error (EC-SCAN-026).
     extraction.findings.push(FindingDraft::at(
         "SC012",
         line,
@@ -461,5 +463,57 @@ mod tests {
             Some("Forbid")
         );
         assert_eq!(extracted[0].expr, "50 5 * * *");
+    }
+
+    #[test]
+    /// The template note points at the first `{{` in the file, not at the document start.
+    fn template_position_is_the_first_braces_in_the_file() {
+        let yaml = "apiVersion: batch/v1\nkind: CronJob\nmetadata:\n  name: {{ include \"app.fullname\" . }}-cron\nspec:\n  schedule: \"5 5 * * *\"\n";
+        let extraction = extract_k8s_with_budget(
+            yaml,
+            "charts/app/templates/cronjob.yaml",
+            &YamlBudget::default(),
+        );
+        assert!(extraction.schedules.is_empty());
+        assert_eq!(extraction.findings.len(), 1);
+        assert_eq!(extraction.findings[0].rule, "SC012");
+        assert_eq!(extraction.findings[0].line, 4);
+        assert_eq!(extraction.findings[0].col, 9);
+    }
+
+    #[test]
+    /// Four thousand ninety-six documents parse, and one more is SC005, never a crash.
+    fn document_cap_is_4096_and_4097_is_sc005() {
+        let mut at_cap = String::new();
+        for _ in 0..4_095 {
+            at_cap.push_str("apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: cm\n---\n");
+        }
+        at_cap.push_str("apiVersion: batch/v1\nkind: CronJob\nmetadata:\n  name: last\nspec:\n  schedule: \"5 5 * * *\"\n  timeZone: Etc/UTC\n");
+        let ok = extract_k8s_with_budget(&at_cap, "cap.yaml", &YamlBudget::default());
+        assert_eq!(ok.schedules.len(), 1);
+        assert_eq!(ok.schedules[0].name.as_deref(), Some("last"));
+        assert!(ok.findings.is_empty());
+        let mut over = at_cap;
+        over.push_str("---\napiVersion: v1\nkind: ConfigMap\n");
+        let extraction = extract_k8s_with_budget(&over, "over.yaml", &YamlBudget::default());
+        assert!(extraction.schedules.is_empty());
+        assert_eq!(extraction.findings.len(), 1);
+        assert_eq!(extraction.findings[0].rule, "SC005");
+    }
+
+    #[test]
+    /// A top-level `spec.concurrencyPolicy` is kept as written; absence stays None.
+    fn top_level_concurrency_policy_is_read_into_meta() {
+        let allow = "apiVersion: batch/v1\nkind: CronJob\nmetadata:\n  name: allow\nspec:\n  schedule: \"5 5 * * *\"\n  timeZone: Etc/UTC\n  concurrencyPolicy: Allow\n";
+        let extracted = extract_k8s(allow, "allow.yaml");
+        assert_eq!(extracted.len(), 1);
+        assert_eq!(
+            extracted[0].meta.k8s_concurrency_policy.as_deref(),
+            Some("Allow")
+        );
+        let absent = "apiVersion: batch/v1\nkind: CronJob\nmetadata:\n  name: absent\nspec:\n  schedule: \"5 5 * * *\"\n  timeZone: Etc/UTC\n";
+        let extracted = extract_k8s(absent, "absent.yaml");
+        assert_eq!(extracted.len(), 1);
+        assert!(extracted[0].meta.k8s_concurrency_policy.is_none());
     }
 }

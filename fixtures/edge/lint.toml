@@ -770,3 +770,16 @@ derivation = "R-02 K21: concurrencyPolicy Forbid prevents a second copy, so CP02
 source = "spec"
 evidence = "spec"
 cites = ["R-02 K21"]
+
+[[case]]
+id = "EC-LINT-035"
+op = "lint"
+expr = "0 * * * *"
+dialect = "gha"
+runtime = "gha"
+disable = ["CP008"]
+expect = { rules = [] }
+derivation = "R-02 and the CLI rule: the gha top-of-hour rule CP008 is disabled for this row, so the expected finding set is empty and the exit is 0."
+source = "spec"
+evidence = "spec"
+cites = ["R-02"]

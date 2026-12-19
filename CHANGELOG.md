@@ -166,7 +166,7 @@ notes arrive at P-045a/P-033+.
   records in `docs/GATES.md`; the approved uppercase-`WED` vixie fix; merged at `7c949bd`.
 - **P-034:** `cargo xtask check-history`, `cargo xtask docs-check [--verify]` with the
   oracle and evidence markers (current evidence profile
-  <!--V:evidence_profile-->hand=203, oracle=0, foreign=8, iana=2, spec=32, property=0<!--/V-->), and the `.github` dogfood scan in the CI xtask job.
+  <!--V:evidence_profile-->hand=212, oracle=0, foreign=8, iana=2, spec=126, property=0<!--/V-->), and the `.github` dogfood scan in the CI xtask job.
 - **P-041b:** P1 lint rules CP013, CP017, CP018, CP020, CP022, CP023, CP024, CP026,
   CP027 and CP029; `ScheduleRef` peers and certified CP013 collisions; cronie `~`
   random-range parsing; `tz/engine_bugs.rs` with `engine_bug`, `weekday_forward_bug`,
@@ -289,3 +289,11 @@ release was created.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — the file map and invariants.
 - [docs/ERROR_CODES.md](docs/ERROR_CODES.md) — the generated code registry.
 - [NOTES-FOR-HUMAN.md](NOTES-FOR-HUMAN.md) — the requested rulings.
+
+## P-033 (lane 30): test arsenal and claims ledger
+
+- **Driver and meta-test:** `crates/chronotary-core/tests/common/mod.rs` (library API driver, exact A-41 failure block, `judges.toml` exemption, `CHRONOTARY_CASE`), `meta_edge_catalogue.rs`, `hostile.rs`, `props.rs`, `support_matrix.rs`, `claims.rs`, `readme_claims.rs`, `determinism.rs`, `json_shape.rs`.
+- **Ledgers:** `tests/claims.toml` (C-01..C-47 with tier/shipped and exact fn names), `tests/tiers.toml` (tiers, areas, id exceptions, doc-link areas), `docs/EDGE_CASES.md` (377 shipped ids, 54 appendix, 527 deferred), `docs/SUPPORT_MATRIX.md`.
+- **README:** G-1 three-command block, sampling disclosure under it, C-01..C-47 claims section with docs-check markers (C-24 ec_count/ec_fixture_rows; C-32 evidence_profile; C-40/C-42 markers as shipped).
+- **CLI:** `selftest --hostile` runs all 90 hostile fixture rows and prints per-class summary lines; `selftest --checks 5` remains 265 checks.
+- **Verification:** full workspace debug suite, fmt, clippy, rustdoc, check-deps, check-workflows, check-fixture-flips and smells run in the lane; see docs/GATES.md for the exact outputs and timings.

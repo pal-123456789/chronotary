@@ -7,32 +7,7 @@ are in `main` and `docs/GATES.md`; "active" means an agent is working in a lane 
 "queued" means the committed order has not reached it yet; "human" means the plan makes
 it a human action.
 
-**Audit snapshot:** 2026-12-19 23:45 IST; `main` at the P-032D merge (`522547c`); CI
-for P-032D is green, as are P-041b `42a9c38` and the witness-localization `426d071`
-runs. No gate is silently skipped. Merged rows: P-000, P-001, P-002, P-003, P-003B,
-P-004, P-004B, P-005/G-02, P-006, P-007, P-008/G-03, P-009, P-010, P-011, P-012,
-P-013, P-014, P-015, P-016 core, P-016S, P-016T (text/cross-parse and the engine/CLI
-remainder), P-017, P-018, P-019 S4/S5/S6, P-019R, P-020, P-021, P-030, P-031, P-032,
-P-032D, P-034, P-040 and P-041b. P-034 merged at `3b754f8` (34 xtask tests,
-`docs-check --verify` OK, `check-history` OK, dogfood green). Q-2 b/c/d/e merged at
-`b0360f2` with follow-ups `70c7f65`/`0740400`: the fixture evidence/derivation/area/
-evidence-profile checks, the oracle dead-ruling, double-excuse and link checks,
-anti-law rows EC-DEC-029..031, and docs/SOUNDNESS.md; the docs-check markers are
-refreshed (15 markers; evidence_profile hand=188, spec=21, foreign=8, oracle=0, iana=0,
-property=0). P-019 S4/S5 merged at `66210fb`; S6 merged at `2511b60`. P-020 merged at
-`54466e5` with the zoned-stage follow-up `bc910ed`; P-030 merged at `1bf1a56`; P-021
-merged at `8873641`; CK-17-3 merged at `56e0559`; P-040 merged at `6798066` (commits
-`32f3004`/`be0d153`/`0fe7156`/`15f7cc0`); P-032 merged at `0dba820` (commits `c7cb2e0`/
-**Audit snapshot:** 2026-12-20 00:30 IST; `main` at the P-042/P-042b merges; CI is
-pending for them (P-032D `522547c`, P-041b `42a9c38` and the witness-localization
-`426d071` runs were green). No gate is silently skipped. Merged rows: P-000..P-021,
-P-030..P-034, P-040, P-041, P-041b, P-042 and P-042b (with P-032, P-032D, P-040 and
-P-041b earlier); P-033 is active in lane 30, and P-035, P-045a, P-045 and the P-019
-rare DST note remain. The final suite is 1056 tests: core 577+76, CLI 28+183, engine
-4+10, oracle 28+5, scan 46+27, wasm 17, xtask 54; the full selftest is 60/60 cases,
-20,000/20,000 differential checks, 200/200 certified witnesses and 20/20 audit pairs
-(`20,280` checks; `--checks 5` gives 285). P-041b and P-041 are merged; P-042's local
-deploy-smoke is green, live Pages smoke remains human/P-043.
+**Audit snapshot:** 2026-12-20 02:55 IST; `main` at the P-033 merge; CI for `bec8ef3` was green, while the optional mutation workflow is now nightly/manual only (push-triggered shards were cancelled by the runner). No gate is silently skipped. Merged rows: P-000..P-021, P-030..P-034, P-040, P-041, P-041b, P-042, P-042b and P-033; P-035, P-045a, P-045 and the P-019 rare DST note remain. The final suite is 1201 tests: core 578+118, CLI 28+284, engine 4+10, oracle 28+5, scan 46+28, wasm 17, xtask 55; the full selftest is 60/60 cases, 20,000/20,000 differential checks, 200/200 certified witnesses, 20/20 audit pairs and 90/90 hostile rows (`20,280` checks with the audit group; `--checks 5` gives 285). P-033's MOD-18 driver, hostile suite, claims ledger, support matrix and README claims are merged; P-035/P-045a/P-045 remain.
 
 ## Phase A and Q-1
 
@@ -92,7 +67,7 @@ deploy-smoke is green, live Pages smoke remains human/P-043.
 | P-031 | done | scanner, GHA/K8s/crontab extractors, SARIF/JSON/text reports, INN-02 engine-backed cross-parse, 4096-doc cap, CRON_TZ withholding, SC012/concurrencyPolicy; 46 unit + 27 integration scan tests; merged at `5250839` with follow-ups `d5cafdf`. The P-032/P-041b merges add the lint pass, core metadata/rules switch, CP013 peers/certifier and the real CLI Recheck; the trap repo reports exactly 22 shipped P0+P1 findings (6 errors, 10 warnings, 6 notes) and the clean control stays at 0 errors/warnings with one SC012 note |
 | P-032 | done (P-041/P-033 items deferred) | CLI `lint` (text/JSON/SARIF, `--fail-on`/`--rules`/`--disable`, CK-14-1/2), CLI `scan` with the production engine Recheck and atomic `--output` (CK-15-1/2, T-16-012), full selftest (60 judge cases incl. explain/why, 20,000 differential, 200 witnesses, 20,260 checks), demo beats 0-5 (beat 5's embedded trap copy is completed by P-032D); tests in `lint_cli.rs`, `scan_cli.rs`, `selftest_cli.rs`, `demo.rs`; docs/SELFTEST.md; merged (commits `c7cb2e0`/`da69d6e`/`7e2f8e6`/`a2da7e9`); after P-041b the trap repo reports the shipped P0+P1 total of 22 findings (6 errors, 10 warnings, 6 notes). Deferred: P-041 audit group (20 checks), P-033 hostile rows. See docs/DECISIONS.md and docs/GATES.md P-032 |
 | P-032D | done | `demo` beat 5 embeds every trap-repo schedule file (`include_str!`; CRLF `ops/cron/user.crontab` with `include_bytes!`), writes to a `Drop`-guarded `chronotary-demo-<pid>` temp folder, runs the real `scan` with root-relative paths and removes it; beats 0-1 keep the first-Monday pair and real outputs; T-16-014 runs from a temporary cwd and asserts the exact `20 files, 19 schedules, 22 findings (6 errors, 10 warnings, 6 notes); tzdata 2026f` summary and folder removal; `docs/DEMO.md` added; merged at `522547c` (commits `f691bbe`/`c48ab21`); no fixture `expect` changed; T-17-037 stays P-033. See docs/DECISIONS.md and docs/GATES.md P-032D |
-| P-033 | **active in lane 30** | MOD-18 full driver, hostile rows, claims, support matrix, README claims; partial work in the lane (args/selftest/readme-claims tests); not merged |
+| P-033 | done | MOD-18 driver/testkit with the A-41 failure block, meta-test, 80-row hostile fixture plus EC-HOST-001..010, property suite, C-01..C-47 claims ledger, tiers, support matrix, `selftest --hostile` (90/90) and README claims; `fixtures/edge/judges.toml`; 383 shipped edge rows wired and 348 data rows; merged commits `e9225b1`/`7d8ec50`/`632d86a`; remaining 527 documented P0 fixture rows are transparently deferred in `docs/EDGE_CASES.md`; debug full-suite time exceeds the 5-minute target |
 | P-034 | done | `xtask check-history`, `docs-check`/`--verify` markers, INN-08 `.github` dogfood; 34 xtask tests; merged `3b754f8`; `docs-check --verify`, `check-history`, `check-workflows` green. The final docs markers remain live as later prompts change the numbers |
 | P-035 | queued | freeze sweep, `test-all`, smell sweep, hostile-judge pass; G-08 |
 

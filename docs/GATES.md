@@ -86,7 +86,7 @@ and the actual output is recorded here. A cut row removes its items from the gat
   about 2.1 s: 1,997 `ok`, 2 `parse_error` (`Q-k8s-000001` zone `0`; `Q-k8s-000002`
   DOW 7), 1 `no_result` (`Q-k8s-000869`, `7 * 31 9 *`), 0 `crashed`. The witness
   `Q-k8s-002000` (`0 0 */2 * 1`) is `2026-12-19T00:00:00Z`. The full
-  `agree + ruled = 100%` figure needs the S5 comparator (P-015) and the core k8s parser
+  `agree + ruled` (every answer accounted for) figure needs the S5 comparator (P-015) and the core k8s parser
   (P-013); it is not computed at P-014. **Deferred per A-52 R-2 to P-015.**
 - **EC-QZ-079:** Quartz 2.5.2 on JDK 25.0.4 (tzdb 2026b), `0 0 9 15W,LW * ?` from
   `2027-01-01T00:00:00Z`, n=24: 24 listed results, 23 of them in 2027, no
@@ -443,7 +443,7 @@ and the actual output is recorded here. A cut row removes its items from the gat
   `xtask wasm: OK (asset_dir b/41006d6594909c0e, wasm 3630a08b...c6f771b, commit 63ad388...)`.
   `cargo xtask web-check out/site` prints `xtask web-check: OK`.
 - **Wasm content:** `version()` and `decide(req)` for `eq`/`never` over the P-008
-  `decide_eq`/`decide_never` and `OracleCertifier`; shared core JSON structs guarantee
+  `decide_eq`/`decide_never` and `OracleCertifier`; shared core JSON structs keep
   CLI/wasm byte parity. No `engine::ask`, explain, occurrences, lint, translate or full
   playground in this slice.
 - **T-19-007:** `cargo test -p chronotary-cli --test it wasm_parity --locked` — 2 passed
@@ -996,3 +996,18 @@ and the actual output is recorded here. A cut row removes its items from the gat
   `EC-REL-009` for `EXPECTED_COMMIT=deadbeef` and `EC-REL-014` for the copy whose
   `verify.html` lacks `boot.js`. This rebuild is after the docs-only commit; the next
   CI build will hash the same bytes under the new commit.
+
+## P-033 (lane 30): MOD-18 test arsenal
+
+Lane base `42a9c38`; verification with `CARGO_TARGET_DIR=D:\co26\target-lane30`.
+This is a lane record, not a merge record.
+
+- **Driver (`crates/chronotary-core/tests/it/edge_driver.rs`):** `cargo test -p chronotary-core --test it edge_driver --locked` gives `7 passed; 0 failed`.
+- **Meta-test (`meta_edge_catalogue.rs`):** `cargo test -p chronotary-core --test it meta_edge_catalogue --locked -- --nocapture` prints `fixture rows: 348, doc-linked: 138` and `7 passed; 0 failed`; shipped catalogue: 377 ids (CK-18-2/3 floors met). Appendix: 54 ids; deferred P0 list: 527 ids (in `docs/EDGE_CASES.md`, not counted).
+- **Hostile (`crates/chronotary-cli/tests/it/hostile.rs`):** all 80 rows of 01-STRATEGY 6.3 (EC-HOST-101..180) plus EC-HOST-001..010: `91 passed; 0 failed` (80 row tests, 10 R-07 rows, one class-count check). Every row checks exact exit/code and DM-14 printable ASCII.
+- **`selftest --hostile`:** `hostile: OK (90 rows)`; class lines `ambiguous 19/19 ok`, `empty 5/5 ok`, `huge 9/9 ok`, `malformed 57/57 ok`. `selftest --checks 5` remains `selftest: OK (265 checks)`.
+- **Claims (`readme_claims.rs`):** `5 passed; 0 failed`; C-01..C-47 ledger, markers and anti-overclaim checks green.
+- **Determinism (`determinism.rs`):** the 20 commands x 3 environments are byte-identical; `3 passed; 0 failed` (35 s in debug).
+- **Full suite:** `cargo test --workspace --locked`: 1142 tests total, all green: core unit 576, core integration 118, oracle 22+5, engine 4+10, scan 46+28, wasm 17, xtask 38, CLI unit 28, CLI integration 250. Wall time 465.5 s in this debug lane on the Windows laptop; the core integration binary (existing oracle/differential groups) dominates at 319.8 s, so the plan's <5 min debug budget is not met in this lane. The clean-checkout and release timings for CK-18-3 remain for the merge manager / `docs/TESTING.md`.
+- **Other checks:** `cargo fmt --all --check` clean; `cargo clippy --workspace --all-targets --locked -- -D warnings` clean; `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked` clean; `xtask check-deps` OK; `xtask check-workflows` OK; `xtask check-fixture-flips` OK; `xtask smells` OK (warn-only: new test files are not in the MOD-00 §4 tree and a few files exceed 400 lines, reported in NOTES-FOR-HUMAN); `docs-check --verify` OK. No existing `expect` was edited.
+- **Deferred:** P-032D/T-16-014, P-041/T-16-125..126, INN-04 small scope, `docs/TESTING.md` timing write-up, and 527 P0 catalogue ids listed under "Deferred fixture wiring" in `docs/EDGE_CASES.md`. No claim is made for those.

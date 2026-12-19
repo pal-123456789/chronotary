@@ -1,0 +1,224 @@
+//! Extra claim-bound tests: the lint fixture matrix, the Vixie DOM/DOW
+//! differential, the robfig-vs-cronsim disagreement and the printed witnesses.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+
+use chronotary_core::{Dialect, EvalCtx, Limits, ParseOptions, Runtime, next, parse, rules};
+use jiff::Timestamp;
+
+use crate::common::repo_root;
+
+fn parse_expr(expr: &str, dialect: Dialect, runtime: Runtime) -> chronotary_core::Schedule {
+    parse(
+        expr,
+        &ParseOptions {
+            dialect,
+            runtime: Some(runtime),
+            zone: None,
+            limits: Limits::default(),
+        },
+    )
+    .expect("expression parses")
+}
+
+fn first_next(expr: &str, dialect: Dialect, runtime: Runtime) -> String {
+    let schedule = parse_expr(expr, dialect, runtime);
+    let ctx = EvalCtx::for_schedule(&schedule, None, None, Limits::default()).expect("ctx");
+    next(
+        &schedule,
+        "2026-12-18T18:00:00Z".parse::<Timestamp>().expect("now"),
+        &ctx,
+    )
+    .expect("next")
+    .expect("an occurrence")
+    .instant
+    .to_string()
+}
+
+/// T-14-030: every registered rule has a firing fixture and a silence fixture.
+#[test]
+fn t_14_030_every_registered_rule_has_a_firing_fixture_and_silence_matrix() {
+    let text = fs::read_to_string(repo_root().join("fixtures/edge/lint.toml")).expect("lint.toml");
+    let value: toml::Value = toml::from_str(&text).expect("lint.toml parses");
+    let cases = value
+        .get("case")
+        .and_then(toml::Value::as_array)
+        .expect("lint rows");
+    let mut firing: BTreeMap<String, usize> = BTreeMap::new();
+    let mut silent: BTreeMap<String, usize> = BTreeMap::new();
+    let mut row_sets: Vec<BTreeSet<String>> = Vec::new();
+    for case in cases {
+        let set: BTreeSet<String> = case
+            .get("expect")
+            .and_then(|e| e.get("rules"))
+            .and_then(toml::Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(toml::Value::as_str)
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default();
+        for rule in &set {
+            *firing.entry(rule.clone()).or_default() += 1;
+        }
+        row_sets.push(set);
+    }
+    for meta in rules() {
+        let id = meta.id.to_owned();
+        assert!(
+            firing.get(&id).copied().unwrap_or(0) > 0,
+            "rule {id} has no firing fixture"
+        );
+        let silent_rows = row_sets.iter().filter(|set| !set.contains(&id)).count();
+        assert!(silent_rows > 0, "rule {id} has no silence fixture");
+        *silent.entry(id).or_default() += silent_rows;
+    }
+}
+
+fn answer_first(path: &str, qid: &str) -> Option<String> {
+    let text = fs::read_to_string(repo_root().join(path)).expect("answer file");
+    for line in text.lines() {
+        if !line.contains(&format!("\"qid\":\"{qid}\"")) {
+            continue;
+        }
+        let value: serde_json::Value = serde_json::from_str(line).expect("answer json");
+        let result = value.get("result").and_then(serde_json::Value::as_array)?;
+        return result
+            .first()
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_owned);
+    }
+    None
+}
+
+/// T-03-062: the Vixie DOM/DOW meaning matches the committed cronsim/robfig answers.
+#[test]
+fn t_03_062_vixie_dom_dow_matches_cronsim_and_croniter() {
+    let vixie = first_next("0 0 */2 * 1", Dialect::Vixie, Runtime::Cronie);
+    let k8s = first_next("0 0 */2 * 1", Dialect::K8s, Runtime::K8s);
+    assert_eq!(vixie, "2026-12-21T00:00:00Z");
+    assert_eq!(k8s, "2026-12-19T00:00:00Z");
+    assert_eq!(
+        answer_first(
+            "fixtures/oracle/answers/cronsim-2.9.jsonl",
+            "Q-vixie-002999"
+        )
+        .as_deref(),
+        Some("2026-12-21T00:00:00Z")
+    );
+    assert_eq!(
+        answer_first(
+            "fixtures/oracle/answers/robfig-v3.0.1.jsonl",
+            "Q-k8s-002000"
+        )
+        .as_deref(),
+        Some("2026-12-19T00:00:00Z")
+    );
+    assert!(
+        parse_expr("0 0 */2 * 1", Dialect::Vixie, Runtime::Cronie)
+            .source
+            .contains("*/2")
+    );
+}
+
+/// T-17-001: robfig and cronsim disagree on `0 0 */2 * 1`; core matches each.
+#[test]
+fn t_17_001_robfig_and_cronsim_disagree_on_star_step_monday() {
+    let robfig = answer_first(
+        "fixtures/oracle/answers/robfig-v3.0.1.jsonl",
+        "Q-k8s-002000",
+    )
+    .expect("robfig witness");
+    let cronsim = answer_first(
+        "fixtures/oracle/answers/cronsim-2.9.jsonl",
+        "Q-vixie-002999",
+    )
+    .expect("cronsim witness");
+    assert_ne!(robfig, cronsim);
+    assert_eq!(
+        first_next("0 0 */2 * 1", Dialect::K8s, Runtime::K8s),
+        robfig
+    );
+    assert_eq!(
+        first_next("0 0 */2 * 1", Dialect::Vixie, Runtime::Cronie),
+        cronsim
+    );
+}
+
+fn witness_queries() -> Vec<(String, Vec<String>)> {
+    let root = repo_root();
+    let mut out = Vec::new();
+    for name in ["k8s", "vixie", "dst"] {
+        let path = root.join(format!("fixtures/oracle/queries/{name}.jsonl"));
+        let text = fs::read_to_string(&path).expect("query file");
+        for line in text.lines() {
+            if !line.contains("witness:") {
+                continue;
+            }
+            let value: serde_json::Value = serde_json::from_str(line).expect("query json");
+            let qid = value
+                .get("qid")
+                .and_then(serde_json::Value::as_str)
+                .expect("qid")
+                .to_owned();
+            let tags: Vec<String> = value
+                .get("tags")
+                .and_then(serde_json::Value::as_array)
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(serde_json::Value::as_str)
+                        .map(str::to_owned)
+                        .collect()
+                })
+                .unwrap_or_default();
+            out.push((qid, tags));
+        }
+    }
+    out
+}
+
+/// T-17-037: the printed witnesses equal the committed foreign answers.
+#[test]
+fn t_17_037_printed_witnesses_equal_committed_foreign_answers() {
+    let queries = witness_queries();
+    assert_eq!(queries.len(), 7, "the seven witness queries of MOD-17 3.1");
+    let mut checked = 0usize;
+    for (qid, tags) in &queries {
+        if qid.starts_with("Q-dst-") {
+            println!("{qid}: cronie-sim is unshipped (P1); witness rows skipped");
+            continue;
+        }
+        let (path, expected) = if qid.starts_with("Q-k8s-") {
+            (
+                "fixtures/oracle/answers/robfig-v3.0.1.jsonl",
+                "2026-12-19T00:00:00Z",
+            )
+        } else if tags.iter().any(|tag| tag == "witness:vixie-first-monday") {
+            (
+                "fixtures/oracle/answers/cronsim-2.9.jsonl",
+                "2027-01-04T09:00:00Z",
+            )
+        } else {
+            (
+                "fixtures/oracle/answers/cronsim-2.9.jsonl",
+                "2026-12-21T00:00:00Z",
+            )
+        };
+        let answer = answer_first(path, qid).unwrap_or_else(|| panic!("{qid} answer"));
+        assert_eq!(answer, expected, "{qid}");
+        checked += 1;
+    }
+    assert_eq!(checked, 3, "three P0 witness queries must be checked");
+    assert_eq!(
+        first_next("0 0 */2 * 1", Dialect::K8s, Runtime::K8s),
+        "2026-12-19T00:00:00Z"
+    );
+    assert_eq!(
+        first_next("0 0 */2 * 1", Dialect::Vixie, Runtime::Cronie),
+        "2026-12-21T00:00:00Z"
+    );
+}

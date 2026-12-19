@@ -411,6 +411,9 @@ pub(crate) struct SelftestArgs {
     /// Differential seed.
     #[arg(long, value_name = "N")]
     pub(crate) seed: Option<u64>,
+    /// Also run the 80 hostile rows of the plan.
+    #[arg(long)]
+    pub(crate) hostile: bool,
 }
 
 /// Arguments of the `policies` command.

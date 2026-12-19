@@ -282,4 +282,23 @@ mod tests {
             assert_eq!(is_leap(year), date.in_leap_year());
         }
     }
+
+    /// T-18-114: Hinnant civil round-trip for sampled days in [-1e6, 1e6].
+    #[test]
+    fn t_18_114_hinnant_civil_round_trip_for_sampled_days() {
+        let mut day = -1_000_000i64;
+        while day <= 1_000_000 {
+            let (year, month, date) = civil_from_days(day);
+            assert_eq!(
+                days_from_civil(year, month, date),
+                day,
+                "civil_from_days({day}) = ({year}, {month}, {date})"
+            );
+            day += 997;
+        }
+        let (year, month, date) = civil_from_days(1_000_000);
+        assert_eq!(days_from_civil(year, month, date), 1_000_000);
+        let (year, month, date) = civil_from_days(-1_000_000);
+        assert_eq!(days_from_civil(year, month, date), -1_000_000);
+    }
 }

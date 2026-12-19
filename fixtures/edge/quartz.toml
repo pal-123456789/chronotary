@@ -618,3 +618,30 @@ derivation = "R-03 5.3: Spring ANDs DOM and DOW, so 0 0 0 13 * FRI is Friday the
 source = "MOD-05 EC-QS-010"
 evidence = "hand"
 
+[[case]]
+id = "EC-QZ-047"
+op = "next"
+expr = "0 0 0 1W * ?"
+dialect = "quartz"
+runtime = "quartz"
+now = "2025-01-15T00:00:00Z"
+expect = { instants = ["2025-02-03T00:00:00Z"] }
+derivation = "R-03 and R-05: 1W in February 2025 is Saturday the 1st, so the nearest weekday is Monday 2025-02-03; the next run after 2025-01-15 is therefore 2025-02-03T00:00:00Z."
+source = "R-03"
+evidence = "spec"
+cites = ["R-03"]
+
+[[case]]
+id = "EC-QZ-079"
+op = "count"
+expr = "0 0 9 15W,LW * ?"
+dialect = "quartz"
+runtime = "quartz"
+from = "2027-01-01T00:00:00Z"
+to = "2028-01-01T00:00:00Z"
+expect = { count = 24 }
+derivation = "R-03: 15W and LW give two runs in each of the 12 months of 2027 (one on the nearest weekday to the 15th, one on the last weekday), which is 12 + 12 = 24 starts."
+source = "R-03"
+evidence = "spec"
+cites = ["R-03"]
+

@@ -1,0 +1,920 @@
+# The hostile suite: 80 rows of 01-STRATEGY 6.3 (EC-HOST-101..180) plus
+# EC-HOST-001..010 from R-07 3.3. Every row has a class, args, the exact
+# exit/code, a derivation and a source. The same rows run in hostile.rs and
+# in `selftest --hostile`.
+
+[[case]]
+id = "EC-HOST-101"
+class = "empty"
+args = ["parse", ""]
+expect = { exit = 2, code = "E001" }
+derivation = "01-STRATEGY 6.3 row 1: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-102"
+class = "empty"
+args = ["parse", "   "]
+expect = { exit = 2, code = "E001" }
+derivation = "01-STRATEGY 6.3 row 2: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-103"
+class = "empty"
+args = ["parse", "* * * *"]
+expect = { exit = 2, code = "E005" }
+derivation = "01-STRATEGY 6.3 row 3: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-104"
+class = "empty"
+args = ["parse", "* * * * * *"]
+expect = { exit = 2, code = "E005" }
+derivation = "01-STRATEGY 6.3 row 4: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-105"
+class = "malformed"
+args = ["parse", "60 * * * *", "--format", "json"]
+expect = { exit = 2, code = "E010", caret_col = 1 }
+derivation = "01-STRATEGY 6.3 row 5: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-106"
+class = "malformed"
+args = ["parse", "0 * * * *\u009b31m"]
+expect = { exit = 2, code = "E004" }
+derivation = "01-STRATEGY 6.3 row 6: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-107"
+class = "malformed"
+args = ["parse", "* * 0 * *"]
+expect = { exit = 2, code = "E010" }
+derivation = "01-STRATEGY 6.3 row 7: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-108"
+class = "malformed"
+args = ["parse", "* * 32 * *"]
+expect = { exit = 2, code = "E010" }
+derivation = "01-STRATEGY 6.3 row 8: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-109"
+class = "malformed"
+args = ["parse", "0\u200e * * * *"]
+expect = { exit = 2, code = "E004" }
+derivation = "01-STRATEGY 6.3 row 9: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-110"
+class = "malformed"
+args = ["parse", "* * * * 8"]
+expect = { exit = 2, code = "E010" }
+derivation = "01-STRATEGY 6.3 row 10: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-111"
+class = "malformed"
+args = ["parse", "*/0 * * * *"]
+expect = { exit = 2, code = "E012" }
+derivation = "01-STRATEGY 6.3 row 11: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-112"
+class = "malformed"
+args = ["parse", "*/4294967296 * * * *"]
+expect = { exit = 2, code = "E008" }
+derivation = "01-STRATEGY 6.3 row 12: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-113"
+class = "malformed"
+args = ["parse", "99999999999 * * * *"]
+expect = { exit = 2, code = "E008" }
+derivation = "01-STRATEGY 6.3 row 13: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-114"
+class = "malformed"
+args = ["parse", "--", "-1 * * * *"]
+expect = { exit = 2, code = "E014" }
+derivation = "01-STRATEGY 6.3 row 14: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-115"
+class = "malformed"
+args = ["parse", "5/15 * * * *"]
+expect = { exit = 2, code = "E013" }
+derivation = "01-STRATEGY 6.3 row 15: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-116"
+class = "malformed"
+args = ["parse", "10-5 * * * *", "--runtime", "cronie"]
+expect = { exit = 2, code = "E011" }
+derivation = "01-STRATEGY 6.3 row 16: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-117"
+class = "malformed"
+args = ["parse", "1,,2 * * * *"]
+expect = { exit = 2, code = "E007" }
+derivation = "01-STRATEGY 6.3 row 17: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-118"
+class = "huge"
+args = ["count", "* * * * * ?", "--dialect", "quartz", "--from", "2026-01-01T00:00:00Z", "--to", "2126-01-01T00:00:00Z", "--format", "json"]
+expect = { exit = 0, contains = ["3155673600"] }
+derivation = "01-STRATEGY 6.3 row 18: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-119"
+class = "malformed"
+args = ["parse", "*x * * * *"]
+expect = { exit = 2, code = "E006" }
+derivation = "01-STRATEGY 6.3 row 19: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-120"
+class = "malformed"
+args = ["parse", "5:30 * * * *"]
+expect = { exit = 2, code = "E006" }
+derivation = "01-STRATEGY 6.3 row 20: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-121"
+class = "malformed"
+args = ["parse", "3O * * * *"]
+expect = { exit = 2, code = "E006" }
+derivation = "01-STRATEGY 6.3 row 21: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-122"
+class = "malformed"
+args = ["parse", "\u0665 * * * *"]
+expect = { exit = 2, code = "E004" }
+derivation = "01-STRATEGY 6.3 row 22: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-123"
+class = "malformed"
+args = ["parse", "\uff10 * * * *"]
+expect = { exit = 2, code = "E004" }
+derivation = "01-STRATEGY 6.3 row 23: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-124"
+class = "malformed"
+args = ["parse", "0\u00a0* * * *"]
+expect = { exit = 2, code = "E004" }
+derivation = "01-STRATEGY 6.3 row 24: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-125"
+class = "malformed"
+args = ["parse", "0 * * * *\u202e"]
+expect = { exit = 2, code = "E004" }
+derivation = "01-STRATEGY 6.3 row 25: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-126"
+class = "malformed"
+args = ["parse", "\u001b[31m0 * * * *"]
+expect = { exit = 2, code = "E003" }
+derivation = "01-STRATEGY 6.3 row 26: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-127"
+class = "malformed"
+args = ["<LIBRARY_NUL>"]
+library = true
+expect = { exit = 2, code = "E003" }
+derivation = "01-STRATEGY 6.3 row 27: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-128"
+class = "huge"
+args = ["parse", "<STARS_10KB>"]
+setup = "stars_10kb"
+expect = { exit = 6, code = "E002" }
+derivation = "01-STRATEGY 6.3 row 28: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-129"
+class = "huge"
+args = ["parse", "<LIST_300>"]
+setup = "list_300"
+expect = { exit = 6, code = "E009" }
+derivation = "01-STRATEGY 6.3 row 29: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-130"
+class = "malformed"
+args = ["parse", "@Daily"]
+expect = { exit = 2, code = "E022" }
+derivation = "01-STRATEGY 6.3 row 30: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-131"
+class = "malformed"
+args = ["parse", "@every 5m"]
+expect = { exit = 2, code = "E020" }
+derivation = "01-STRATEGY 6.3 row 31: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-132"
+class = "ambiguous"
+args = ["next", "@reboot"]
+expect = { exit = 8, code = "E201" }
+derivation = "01-STRATEGY 6.3 row 32: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-133"
+class = "malformed"
+args = ["parse", "0 0 L * *"]
+expect = { exit = 2, code = "E020" }
+derivation = "01-STRATEGY 6.3 row 33: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-134"
+class = "malformed"
+args = ["parse", "0 0 ? * MON"]
+expect = { exit = 2, code = "E020" }
+derivation = "01-STRATEGY 6.3 row 34: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-135"
+class = "malformed"
+args = ["parse", "H H * * *"]
+expect = { exit = 2, code = "E040" }
+derivation = "01-STRATEGY 6.3 row 35: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-136"
+class = "malformed"
+args = ["parse", "0 0 1 january *"]
+expect = { exit = 2, code = "E015" }
+derivation = "01-STRATEGY 6.3 row 36: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-137"
+class = "malformed"
+args = ["parse", "*/mon * * * *"]
+expect = { exit = 2, code = "E016" }
+derivation = "01-STRATEGY 6.3 row 37: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-138"
+class = "empty"
+args = ["never", "0 0 30 2 *"]
+expect = { exit = 3 }
+derivation = "01-STRATEGY 6.3 row 38: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-139"
+class = "huge"
+args = ["count", "* * * * * ?", "--dialect", "quartz", "--tz", "America/New_York", "--from", "2026-01-01T00:00:00Z", "--to", "2126-01-01T00:00:00Z", "--format", "json"]
+expect = { exit = 0, contains = ["3155313600"] }
+derivation = "01-STRATEGY 6.3 row 39: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-140"
+class = "ambiguous"
+args = ["rare", "0 0 29 2 1"]
+expect = { exit = 0 }
+derivation = "01-STRATEGY 6.3 row 40: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-141"
+class = "ambiguous"
+args = ["rare", "0 0 29 2 */7", "--runtime", "cronie"]
+expect = { exit = 0 }
+derivation = "01-STRATEGY 6.3 row 41: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-142"
+class = "malformed"
+args = ["next", "0 * * * *", "--tz", "Asia/Kolkatta", "--now", "2026-12-18T18:00:00Z"]
+expect = { exit = 4, code = "E100" }
+derivation = "01-STRATEGY 6.3 row 42: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-143"
+class = "malformed"
+args = ["next", "0 * * * *", "--tz", "EST5EDT,M3.2.0,M11.1.0", "--now", "2026-12-18T18:00:00Z"]
+expect = { exit = 4, code = "E101" }
+derivation = "01-STRATEGY 6.3 row 43: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-144"
+class = "malformed"
+args = ["next", "0 * * * *", "--tz", "Eastern Standard Time", "--now", "2026-12-18T18:00:00Z"]
+expect = { exit = 4, code = "E101" }
+derivation = "01-STRATEGY 6.3 row 44: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-145"
+class = "malformed"
+args = ["next", "0 * * * *", "--tz", "Local", "--now", "2026-12-18T18:00:00Z"]
+expect = { exit = 4, code = "E101" }
+derivation = "01-STRATEGY 6.3 row 45: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-146"
+class = "malformed"
+args = ["why", "0 * * * *", "--tz", "UTC", "--at", "2027-02-30T00:00Z"]
+expect = { exit = 5, code = "E110" }
+derivation = "01-STRATEGY 6.3 row 46: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-147"
+class = "malformed"
+args = ["why", "0 * * * *", "--tz", "America/New_York", "--at", "2027-11-07T01:30"]
+expect = { exit = 5, code = "E112" }
+derivation = "01-STRATEGY 6.3 row 47: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-148"
+class = "malformed"
+args = ["why", "0 * * * *", "--tz", "UTC", "--at", "10000-01-01T00:00Z"]
+expect = { exit = 5, code = "E111" }
+derivation = "01-STRATEGY 6.3 row 48: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-149"
+class = "huge"
+args = ["next", "* * * * *", "--now", "2026-12-18T18:00:00Z", "--count", "10000000"]
+expect = { exit = 6, code = "E120" }
+derivation = "01-STRATEGY 6.3 row 49: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-150"
+class = "malformed"
+args = ["parse", "TZ=0 * * * * *", "--dialect", "k8s"]
+expect = { exit = 4, code = "E100" }
+derivation = "01-STRATEGY 6.3 row 50: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-151"
+class = "ambiguous"
+args = ["parse", "CRON_TZ= * * * * *", "--dialect", "k8s"]
+expect = { exit = 0 }
+derivation = "01-STRATEGY 6.3 row 51: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-152"
+class = "malformed"
+args = ["parse", "TZ=Asia/Tokyo", "--dialect", "k8s"]
+expect = { exit = 2, code = "E033" }
+derivation = "01-STRATEGY 6.3 row 52: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-153"
+class = "ambiguous"
+args = ["parse", "*-5 * * * *", "--dialect", "k8s"]
+expect = { exit = 0 }
+derivation = "01-STRATEGY 6.3 row 53: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-154"
+class = "malformed"
+args = ["parse", "* * * * 7", "--dialect", "k8s"]
+expect = { exit = 2, code = "E010" }
+derivation = "01-STRATEGY 6.3 row 54: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-155"
+class = "ambiguous"
+args = ["eq", "@every 1h", "@every 1h", "--dialect", "k8s"]
+expect = { exit = 8, code = "E202" }
+derivation = "01-STRATEGY 6.3 row 55: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-156"
+class = "huge"
+args = ["list", "* * * * * ?", "--dialect", "quartz", "--from", "2026-01-01T00:00:00Z", "--to", "2126-01-01T00:00:00Z"]
+expect = { exit = 6, code = "E120" }
+derivation = "01-STRATEGY 6.3 row 56: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-157"
+class = "malformed"
+args = ["parse", "@daily", "--dialect", "gha"]
+expect = { exit = 2, code = "E023" }
+derivation = "01-STRATEGY 6.3 row 57: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-158"
+class = "ambiguous"
+args = ["lint", "*/1 * * * *", "--dialect", "gha"]
+expect = { exit = 1, code = "CP007" }
+derivation = "01-STRATEGY 6.3 row 58: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-159"
+class = "malformed"
+args = ["parse", "0 0 12 * * MON", "--dialect", "quartz"]
+expect = { exit = 2, code = "E025" }
+derivation = "01-STRATEGY 6.3 row 59: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-160"
+class = "malformed"
+args = ["parse", "0 0 12 ? * 0", "--dialect", "quartz"]
+expect = { exit = 2, code = "E027" }
+derivation = "01-STRATEGY 6.3 row 60: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-161"
+class = "malformed"
+args = ["parse", "0 0 12 ? * MON#6", "--dialect", "quartz"]
+expect = { exit = 2, code = "E029" }
+derivation = "01-STRATEGY 6.3 row 61: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-162"
+class = "malformed"
+args = ["parse", "0 0 12 L-31 * ?", "--dialect", "quartz"]
+expect = { exit = 2, code = "E030" }
+derivation = "01-STRATEGY 6.3 row 62: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-163"
+class = "malformed"
+args = ["parse", "0 0 12 ? * 2#1,3", "--dialect", "quartz"]
+expect = { exit = 2, code = "E028" }
+derivation = "01-STRATEGY 6.3 row 63: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-164"
+class = "malformed"
+args = ["parse", "0 0 12 * * ? 2200", "--dialect", "quartz"]
+expect = { exit = 2, code = "E032" }
+derivation = "01-STRATEGY 6.3 row 64: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-165"
+class = "ambiguous"
+args = ["count", "0 * * * *", "--from", "2027-01-01T00:00:00Z", "--to", "2026-01-01T00:00:00Z"]
+expect = { exit = 5, code = "E113" }
+derivation = "01-STRATEGY 6.3 row 65: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-166"
+class = "huge"
+args = ["scan", "<TMP>"]
+setup = "scan_billion"
+expect = { exit = 1, code = "SC005" }
+derivation = "01-STRATEGY 6.3 row 66: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-167"
+class = "ambiguous"
+args = ["scan", "<TMP>"]
+setup = "scan_symlink_system"
+expect = { exit = 0, code = "SC006" }
+derivation = "01-STRATEGY 6.3 row 67: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-168"
+class = "ambiguous"
+args = ["scan", "<TMP>"]
+setup = "scan_symlink_loop"
+expect = { exit = 0, code = "SC006" }
+derivation = "01-STRATEGY 6.3 row 68: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-169"
+class = "huge"
+args = ["scan", "<TMP>"]
+setup = "scan_100mb"
+expect = { exit = 0, code = "SC002" }
+derivation = "01-STRATEGY 6.3 row 69: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-170"
+class = "ambiguous"
+args = ["scan", "<TMP>"]
+setup = "scan_binary_yml"
+expect = { exit = 0, code = "SC007" }
+derivation = "01-STRATEGY 6.3 row 70: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-171"
+class = "ambiguous"
+args = ["scan", "<TMP>"]
+setup = "scan_unquoted"
+expect = { exit = 1, code = "SC004" }
+derivation = "01-STRATEGY 6.3 row 71: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-172"
+class = "ambiguous"
+args = ["scan", "<TMP>"]
+setup = "scan_on_true"
+expect = { exit = 0 }
+derivation = "01-STRATEGY 6.3 row 72: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-173"
+class = "ambiguous"
+args = ["scan", "<TMP>"]
+setup = "scan_bom_crlf"
+expect = { exit = 1, code = "CP022" }
+derivation = "01-STRATEGY 6.3 row 73: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-174"
+class = "ambiguous"
+args = ["scan", "<TMP>/does-not-exist"]
+setup = "scan_missing"
+expect = { exit = 66, code = "E300" }
+derivation = "01-STRATEGY 6.3 row 74: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-175"
+class = "huge"
+args = ["scan", "<TMP>"]
+setup = "scan_20000"
+expect = { exit = 1, code = "SC003" }
+derivation = "01-STRATEGY 6.3 row 75: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-176"
+class = "ambiguous"
+args = ["scan", "<TMP>", "--format", "sarif"]
+setup = "scan_sarif_ansi"
+expect = { exit = 1, contains = ["\\u{1b}"] }
+derivation = "01-STRATEGY 6.3 row 76: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-177"
+class = "ambiguous"
+args = ["translate", "--from", "quartz", "--to", "k8s", "0 0 12 ? * 2#1", "--now", "2026-12-18T18:00:00Z"]
+expect = { exit = 1, contains = ["cannot translate", "2027-01-04", "2027-02-04", "2026-12-21"] }
+derivation = "01-STRATEGY 6.3 row 77: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-178"
+class = "ambiguous"
+args = ["eq", "<LIST256> * * * *", "<LIST256> * * * *", "--now", "2026-12-18T18:00:00Z"]
+setup = "eq_256"
+expect = { exit = 0 }
+derivation = "01-STRATEGY 6.3 row 78: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-179"
+class = "ambiguous"
+args = ["explain", "0 0 1-7 * 1"]
+expect = { exit = 0, contains = ["OR"] }
+derivation = "01-STRATEGY 6.3 row 79: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-180"
+class = "malformed"
+args = ["--definitely-not-a-flag"]
+expect = { exit = 64 }
+derivation = "01-STRATEGY 6.3 row 80: this input is refused with the listed named code and exit status, or answered as stated."
+source = "01-STRATEGY 6.3"
+evidence = "spec"
+cites = ["01-STRATEGY 6.3"]
+
+[[case]]
+id = "EC-HOST-001"
+class = "malformed"
+args = ["parse", "\u0665 * * * *"]
+expect = { exit = 2, code = "E004" }
+derivation = "R-07 3.3 case 1: the hostile input is refused with the named code and exit status, or escaped in every report."
+source = "R-07 3.3"
+evidence = "spec"
+cites = ["R-07 3.3"]
+
+[[case]]
+id = "EC-HOST-002"
+class = "malformed"
+args = ["parse", "0\u00a0* * * *"]
+expect = { exit = 2, code = "E004" }
+derivation = "R-07 3.3 case 2: the hostile input is refused with the named code and exit status, or escaped in every report."
+source = "R-07 3.3"
+evidence = "spec"
+cites = ["R-07 3.3"]
+
+[[case]]
+id = "EC-HOST-003"
+class = "malformed"
+args = ["parse", "0\u001c* * * *"]
+expect = { exit = 2, code = "E003" }
+derivation = "R-07 3.3 case 3: the hostile input is refused with the named code and exit status, or escaped in every report."
+source = "R-07 3.3"
+evidence = "spec"
+cites = ["R-07 3.3"]
+
+[[case]]
+id = "EC-HOST-004"
+class = "malformed"
+args = ["parse", "0 0 0 0 * ?", "--dialect", "quartz"]
+expect = { exit = 2, code = "E010" }
+derivation = "R-07 3.3 case 4: the hostile input is refused with the named code and exit status, or escaped in every report."
+source = "R-07 3.3"
+evidence = "spec"
+cites = ["R-07 3.3"]
+
+[[case]]
+id = "EC-HOST-005"
+class = "malformed"
+args = ["parse", "TZ=0", "--dialect", "k8s"]
+expect = { exit = 2, code = "E033" }
+derivation = "R-07 3.3 case 5: the hostile input is refused with the named code and exit status, or escaped in every report."
+source = "R-07 3.3"
+evidence = "spec"
+cites = ["R-07 3.3"]
+
+[[case]]
+id = "EC-HOST-006"
+class = "malformed"
+args = ["parse", "0 0 12 ? * 2-6L", "--dialect", "quartz"]
+expect = { exit = 2, code = "E044" }
+derivation = "R-07 3.3 case 6: the hostile input is refused with the named code and exit status, or escaped in every report."
+source = "R-07 3.3"
+evidence = "spec"
+cites = ["R-07 3.3"]
+
+[[case]]
+id = "EC-HOST-007"
+class = "malformed"
+args = ["parse", "1* * * * *"]
+expect = { exit = 2, code = "E006" }
+derivation = "R-07 3.3 case 7: the hostile input is refused with the named code and exit status, or escaped in every report."
+source = "R-07 3.3"
+evidence = "spec"
+cites = ["R-07 3.3"]
+
+[[case]]
+id = "EC-HOST-008"
+class = "malformed"
+args = ["parse", "H H * * *"]
+expect = { exit = 2, code = "E040" }
+derivation = "R-07 3.3 case 8: the hostile input is refused with the named code and exit status, or escaped in every report."
+source = "R-07 3.3"
+evidence = "spec"
+cites = ["R-07 3.3"]
+
+[[case]]
+id = "EC-HOST-009"
+class = "malformed"
+args = ["never", "0 0 31 4,6,9,11 *"]
+expect = { exit = 3 }
+derivation = "R-07 3.3 case 9: the hostile input is refused with the named code and exit status, or escaped in every report."
+source = "R-07 3.3"
+evidence = "spec"
+cites = ["R-07 3.3"]
+
+[[case]]
+id = "EC-HOST-010"
+class = "malformed"
+args = ["scan", "<TMP>", "--format", "json"]
+setup = "scan_yaml_ansi"
+expect = { exit = 1 }
+derivation = "R-07 3.3 case 10: the hostile input is refused with the named code and exit status, or escaped in every report."
+source = "R-07 3.3"
+evidence = "spec"
+cites = ["R-07 3.3"]

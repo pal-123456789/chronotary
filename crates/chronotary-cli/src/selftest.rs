@@ -2,6 +2,7 @@
 //! oracle differential, 200 certified equality witnesses and the audit group.
 
 use std::collections::BTreeSet;
+use std::fmt::Write as _;
 use std::io::Write;
 
 use chronotary_core::{
@@ -125,6 +126,7 @@ struct ParseCase {
 
 #[derive(Deserialize)]
 struct ParseExpect {
+    #[serde(default)]
     ok: bool,
     #[serde(default)]
     code: Option<String>,
@@ -320,7 +322,12 @@ pub(crate) fn run(args: &SelftestArgs, common: &CommonOpts, out: &mut dyn Write)
         }
         Format::Text => write_text(out, seed, checks, &report),
     }
-    if report.ok {
+    let hostile_ok = if args.hostile && matches!(common.format, Format::Text) {
+        run_hostile(out)
+    } else {
+        true
+    };
+    if report.ok && hostile_ok {
         Outcome::ok()
     } else {
         Outcome::of(chronotary_core::ExitClass::InternalMismatch)
@@ -1375,4 +1382,305 @@ fn splitmix(state: &mut u64) -> u64 {
     value = (value ^ (value >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
     value = (value ^ (value >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
     value ^ (value >> 31)
+}
+
+// --- selftest --hostile: run the committed hostile fixture rows in-process ---
+
+#[derive(Deserialize)]
+struct HostileFile {
+    #[serde(default)]
+    case: Vec<HostileRow>,
+}
+
+#[derive(Deserialize)]
+struct HostileRow {
+    id: String,
+    class: String,
+    args: Vec<String>,
+    #[serde(default)]
+    setup: Option<String>,
+    #[serde(default)]
+    library: bool,
+    expect: HostileExpect,
+}
+
+#[derive(Deserialize)]
+struct HostileExpect {
+    exit: i64,
+    #[serde(default)]
+    code: Option<String>,
+    #[serde(default)]
+    caret_col: Option<u32>,
+    #[serde(default)]
+    contains: Vec<String>,
+}
+
+const HOSTILE_FIXTURES: &str = include_str!("../../../fixtures/edge/hostile.toml");
+
+fn hostile_printable(bytes: &[u8]) -> bool {
+    bytes
+        .iter()
+        .all(|b| *b == b'\n' || (0x20..=0x7e).contains(b))
+}
+
+fn hostile_write_tree(dir: &std::path::Path, files: &[(&str, &[u8])]) {
+    for (name, content) in files {
+        let path = dir.join(name);
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let _ = std::fs::write(&path, content);
+    }
+}
+
+fn hostile_dir_link(target: &std::path::Path, link: &std::path::Path) -> bool {
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(target, link).is_ok()
+    }
+    #[cfg(windows)]
+    {
+        if std::os::windows::fs::symlink_dir(target, link).is_ok() {
+            return true;
+        }
+        std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(link)
+            .arg(target)
+            .output()
+            .is_ok_and(|out| out.status.success())
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        let _ = (target, link);
+        false
+    }
+}
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "INVARIANT: the selftest setup mirrors the committed hostile fixture rows used by hostile.rs"
+)]
+fn hostile_setup(name: &str, dir: &std::path::Path, row_id: &str) -> Vec<(String, String)> {
+    let mut replacements = Vec::new();
+    match name {
+        "stars_10kb" => replacements.push(("*".repeat(10_240), "<STARS_10KB>".to_owned())),
+        "list_300" => replacements.push((vec!["0"; 300].join(","), "<LIST_300>".to_owned())),
+        "eq_256" => replacements.push((vec!["0"; 256].join(","), "<LIST256>".to_owned())),
+        "scan_billion" => {
+            let mut yaml = String::from("a0: &a0 [x, x, x, x, x, x, x, x, x]\n");
+            for level in 1..=9 {
+                let _ = writeln!(
+                    yaml,
+                    "a{level}: &a{level} [*a{}, *a{}, *a{}, *a{}, *a{}, *a{}, *a{}, *a{}, *a{}]",
+                    level - 1,
+                    level - 1,
+                    level - 1,
+                    level - 1,
+                    level - 1,
+                    level - 1,
+                    level - 1,
+                    level - 1,
+                    level - 1
+                );
+            }
+            yaml.push_str("on: *a9\n");
+            hostile_write_tree(dir, &[(".github/workflows/bomb.yml", yaml.as_bytes())]);
+        }
+        "scan_symlink_system" => {
+            let target = if cfg!(windows) {
+                std::path::Path::new("C:\\Windows")
+            } else {
+                std::path::Path::new("/etc")
+            };
+            let _ = hostile_dir_link(target, &dir.join("system-link"));
+        }
+        "scan_symlink_loop" => {
+            let _ = std::fs::create_dir_all(dir.join("a"));
+            let _ = hostile_dir_link(&dir.join("a"), &dir.join("a/loop"));
+        }
+        "scan_100mb" => {
+            if let Ok(file) = std::fs::File::create(dir.join("big.yml")) {
+                let _ = file.set_len(100 * 1024 * 1024);
+            }
+        }
+        "scan_binary_yml" => {
+            hostile_write_tree(
+                dir,
+                &[("binary.yml", &[0u8, 1, 2, 3, 0x1b, 0xff, 0xfe, 0, 9])],
+            );
+        }
+        "scan_unquoted" => hostile_write_tree(
+            dir,
+            &[(
+                ".github/workflows/unquoted.yml",
+                b"on:\n  schedule:\n    - cron: * * * * *\n",
+            )],
+        ),
+        "scan_on_true" => hostile_write_tree(
+            dir,
+            &[(
+                ".github/workflows/on.yml",
+                b"true:\n  schedule:\n    - cron: '7 5 * * *'\n",
+            )],
+        ),
+        "scan_bom_crlf" => {
+            hostile_write_tree(
+                dir,
+                &[("user.crontab", b"\xef\xbb\xbf0 7 * * * /bin/job\r\n")],
+            );
+        }
+        "scan_missing" => {}
+        "scan_20000" => {
+            let _ = std::fs::create_dir_all(dir);
+            for index in 0..10_001 {
+                let _ = std::fs::write(dir.join(format!("f{index:05}.txt")), b"x");
+            }
+        }
+        "scan_sarif_ansi" | "scan_yaml_ansi" => hostile_write_tree(
+            dir,
+            &[(
+                ".github/workflows/ansi.yml",
+                b"on:\n  schedule:\n    - cron: \"\x1b[31m0 9 * * *\"\n",
+            )],
+        ),
+        other => panic!("unknown hostile setup {other} in {row_id}"),
+    }
+    replacements
+}
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "INVARIANT: selftest --hostile checks the same row fields as the hostile integration test"
+)]
+fn hostile_run(row: &HostileRow) -> Result<(), String> {
+    if row.library || row.args.iter().any(|arg| arg == "<LIBRARY_NUL>") {
+        let result = chronotary_core::parse(
+            "0\0 * * * *",
+            &chronotary_core::ParseOptions {
+                dialect: chronotary_core::Dialect::Vixie,
+                runtime: Some(chronotary_core::Runtime::Cronie),
+                zone: None,
+                limits: chronotary_core::Limits::default(),
+            },
+        );
+        let code = result
+            .err()
+            .and_then(|diagnostics| diagnostics.0.first().map(|d| d.code.as_str().to_owned()));
+        return if code.as_deref() == row.expect.code.as_deref() {
+            Ok(())
+        } else {
+            Err(format!("expected {:?}, got {code:?}", row.expect.code))
+        };
+    }
+    let temp = std::env::temp_dir().join(format!(
+        "chronotary-selftest-hostile-{}-{}",
+        std::process::id(),
+        row.id
+    ));
+    let _ = std::fs::remove_dir_all(&temp);
+    let _ = std::fs::create_dir_all(&temp);
+    let mut replacements = Vec::new();
+    if let Some(setup) = &row.setup {
+        replacements = hostile_setup(setup, &temp, &row.id);
+    }
+    let args: Vec<String> = row
+        .args
+        .iter()
+        .map(|arg| {
+            let mut value = arg.replace("<TMP>", &temp.to_string_lossy());
+            for (replacement, marker) in &replacements {
+                value = value.replace(marker, replacement);
+            }
+            value
+        })
+        .collect();
+    if args.is_empty() {
+        return Err("no args".to_owned());
+    }
+    let exe = std::env::current_exe().map_err(|error| error.to_string())?;
+    let output = std::process::Command::new(exe)
+        .args(&args)
+        .env_remove("CHRONOTARY_NOW")
+        .env_remove("NO_COLOR")
+        .output()
+        .map_err(|error| error.to_string())?;
+    let _ = std::fs::remove_dir_all(&temp);
+    let status = output.status.code().map(i64::from);
+    if status != Some(row.expect.exit) {
+        return Err(format!("expected exit {}, got {status:?}", row.expect.exit));
+    }
+    if !hostile_printable(&output.stdout) || !hostile_printable(&output.stderr) {
+        return Err("non-ASCII output byte".to_owned());
+    }
+    let combined = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    if let Some(code) = &row.expect.code
+        && !combined.contains(code)
+    {
+        return Err(format!("expected code {code}"));
+    }
+    for needle in &row.expect.contains {
+        if !combined.contains(needle) {
+            return Err(format!("output lacks {needle:?}"));
+        }
+    }
+    if let Some(expected) = row.expect.caret_col {
+        let doc: serde_json::Value =
+            serde_json::from_slice(&output.stdout).map_err(|error| error.to_string())?;
+        let actual = doc
+            .get("error")
+            .and_then(|e| e.get("span"))
+            .and_then(|s| s.get("col_char"))
+            .and_then(serde_json::Value::as_u64);
+        if actual != Some(u64::from(expected)) {
+            return Err(format!("expected caret_col {expected}, got {actual:?}"));
+        }
+    }
+    Ok(())
+}
+
+fn run_hostile(out: &mut dyn Write) -> bool {
+    let rows: HostileFile = toml::from_str(HOSTILE_FIXTURES).expect("hostile fixture parses");
+    let mut by_class: std::collections::BTreeMap<String, (usize, usize)> =
+        std::collections::BTreeMap::new();
+    let mut failures = 0usize;
+    let mut ran = 0usize;
+    for row in &rows.case {
+        let result = hostile_run(row);
+        let entry = by_class.entry(row.class.clone()).or_default();
+        entry.0 += 1;
+        if result.is_ok() {
+            entry.1 += 1;
+        } else {
+            failures += 1;
+        }
+        ran += 1;
+        let _ = writeln!(
+            out,
+            "hostile {} {} expected {}/{} {}",
+            row.id,
+            row.class,
+            row.expect.code.as_deref().unwrap_or("-"),
+            row.expect.exit,
+            if result.is_ok() { "ok" } else { "FAIL" }
+        );
+        if let Err(error) = result {
+            let _ = writeln!(out, "  {error}");
+        }
+    }
+    for (class, (total, ok)) in &by_class {
+        let _ = writeln!(out, "{class} {ok}/{total} ok");
+    }
+    let ok = failures == 0;
+    let _ = writeln!(
+        out,
+        "hostile: {} ({} rows)",
+        if ok { "OK" } else { "FAILED" },
+        ran
+    );
+    ok
 }

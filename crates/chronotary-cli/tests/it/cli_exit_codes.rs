@@ -50,6 +50,7 @@ fn is_printable_ascii(bytes: &[u8]) -> bool {
 /// EC-CLI-041
 #[test]
 fn t_16_001_bare_invocation_and_help_use_the_required_streams() {
+    // Expected: bare invocation exit 64, help exit 0.
     let bare = run(&[]);
     assert_eq!(status(&bare), Some(64));
     assert!(
@@ -79,6 +80,7 @@ fn t_16_001_bare_invocation_and_help_use_the_required_streams() {
 /// EC-CLI-008
 #[test]
 fn t_16_015_version_flag_and_command_agree() {
+    // Expected: version flag and command exit 0.
     let flag = run(&["--version"]);
     assert_eq!(status(&flag), Some(0));
     assert!(flag.stderr.is_empty(), "version must not use stderr");
@@ -122,6 +124,7 @@ fn t_16_015_version_flag_and_command_agree() {
 /// EC-CLI-043
 #[test]
 fn t_16_002_invalid_unicode_argument_exits_64_without_panicking() {
+    // Expected: exit 64.
     let bad = bad_unicode_argument();
     let output = Command::new(binary())
         .arg("parse")
@@ -547,6 +550,7 @@ fn t_16_122_stdin_strips_exactly_one_line_break() {
 #[cfg(target_os = "linux")]
 #[test]
 fn t_16_122_terminal_stdin_is_refused_with_exit_64() {
+    // exit 64 and the pipe hint
     let quoted = binary().replace('\'', "'\\''");
     let command = format!("'{quoted}' parse -");
     let output = Command::new("script")

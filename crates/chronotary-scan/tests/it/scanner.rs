@@ -854,3 +854,24 @@ fn validate_sarif(report: &ScanReport) {
         .collect::<Vec<_>>();
     assert!(errors.is_empty(), "SARIF schema errors: {errors:#?}");
 }
+
+/// T-18-116: the scanner never panics on arbitrary YAML-like text.
+#[test]
+fn t_18_116_scanner_never_panics_on_random_yaml_like_text() {
+    let tree = TempTree::new("random-yaml");
+    let alphabet = b"[]{}:,-&*!|>'\"#? abcxyz0123456789\n\t";
+    let mut state = 0x1234_5678_9abc_def0u64;
+    for index in 0..40usize {
+        let length = 20 + (index * 37) % 400;
+        let mut text = String::with_capacity(length);
+        for _ in 0..length {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            let byte = alphabet[usize::try_from(state >> 33).expect("fits") % alphabet.len()];
+            text.push(char::from(byte));
+        }
+        tree.write(".github/workflows/random.yml", text);
+        let _ = scan(&tree.root, &ScanOptions::default(), None);
+    }
+}

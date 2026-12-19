@@ -10,10 +10,11 @@ use std::process::{Command, ExitCode};
 const USAGE: &str = "usage: cargo xtask docs-check [--verify] [--mutants FILE]";
 const MARKER_OPEN: &str = "<!--V:";
 const MARKER_CLOSE: &str = "<!--/V-->";
-const MARKER_NAMES: [&str; 10] = [
+const MARKER_NAMES: [&str; 11] = [
     "agree_unruled",
     "div_count",
     "ec_count",
+    "ec_fixture_rows",
     "evidence_profile",
     "oracle_agree",
     "oracle_count",
@@ -410,6 +411,9 @@ fn evidence_profile(root: &Path) -> Result<String, String> {
     let mut missing = 0usize;
     let mut unknown = 0usize;
     for path in files {
+        if path.file_name().and_then(|name| name.to_str()) == Some("judges.toml") {
+            continue;
+        }
         let text = std::fs::read_to_string(&path)
             .map_err(|error| format!("{}: {error}", path.display()))?;
         let value: toml::Value =
@@ -450,7 +454,24 @@ fn evidence_profile(root: &Path) -> Result<String, String> {
     Ok(text)
 }
 
-fn edge_case_count(root: &Path) -> Result<String, String> {
+fn edge_catalogue_count(root: &Path) -> Result<String, String> {
+    let path = root.join("docs/EDGE_CASES.md");
+    let text =
+        std::fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+    let mut count = 0usize;
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("## Planned, not shipped") {
+            break;
+        }
+        if trimmed.starts_with("| EC-") {
+            count += 1;
+        }
+    }
+    Ok(count.to_string())
+}
+
+fn fixture_row_count(root: &Path) -> Result<String, String> {
     let directory = root.join("fixtures/edge");
     let entries = std::fs::read_dir(&directory)
         .map_err(|error| format!("{}: {error}", directory.display()))?;
@@ -462,17 +483,20 @@ fn edge_case_count(root: &Path) -> Result<String, String> {
         })
         .collect();
     files.sort();
-    let mut total = 0usize;
+    let mut count = 0usize;
     for path in files {
+        if path.file_name().and_then(|name| name.to_str()) == Some("judges.toml") {
+            continue;
+        }
         let text = std::fs::read_to_string(&path)
             .map_err(|error| format!("{}: {error}", path.display()))?;
         let value: toml::Value =
             toml::from_str(&text).map_err(|error| format!("{}: {error}", path.display()))?;
         if let Some(cases) = value.get("case").and_then(toml::Value::as_array) {
-            total = total.saturating_add(cases.len());
+            count += cases.len();
         }
     }
-    Ok(total.to_string())
+    Ok(count.to_string())
 }
 
 fn test_count(root: &Path) -> Result<String, String> {
@@ -517,7 +541,8 @@ pub(crate) fn collect_all(root: &Path) -> Result<Collected, Vec<String>> {
     for (name, result) in [
         ("div_count", divergence_count(root)),
         ("evidence_profile", evidence_profile(root)),
-        ("ec_count", edge_case_count(root)),
+        ("ec_count", edge_catalogue_count(root)),
+        ("ec_fixture_rows", fixture_row_count(root)),
         ("test_count", test_count(root)),
     ] {
         match result {
@@ -786,8 +811,8 @@ pub fn run(args: &[String]) -> Result<ExitCode> {
 #[cfg(test)]
 mod tests {
     use super::{
-        count_test_lines, divergence_count, edge_case_count, evidence_profile, marker_files,
-        oracle_values, parse_summary, rewrite_markers, unified_diff,
+        count_test_lines, divergence_count, evidence_profile, marker_files, oracle_values,
+        parse_summary, rewrite_markers, unified_diff,
     };
     use std::collections::BTreeMap;
     use std::fs;
@@ -1053,22 +1078,37 @@ summary cronsim-2.9 cronsim vixie: agree=1 ruled=1 mismatch=1 not-computable=1 d
         assert_eq!(count_test_lines(""), 0);
     }
 
-    /// Edge-case rows come from every fixture file, not from a typed number.
+    /// T-20-009: agreement markers are computed from committed answers, not typed.
     #[test]
-    fn edge_case_count_counts_every_case_row() {
-        let root = temp_root("edge-count");
-        fs::create_dir_all(root.join("fixtures/edge")).unwrap();
-        fs::write(
-            root.join("fixtures/edge/a.toml"),
-            "[[case]]\nid = \"EC-A-001\"\n[[case]]\nid = \"EC-A-002\"\n",
-        )
-        .unwrap();
-        fs::write(
-            root.join("fixtures/edge/b.toml"),
-            "[[case]]\nid = \"EC-B-001\"\n",
-        )
-        .unwrap();
-        assert_eq!(edge_case_count(&root).unwrap(), "3");
-        let _ = fs::remove_dir_all(&root);
+    fn t_20_009_agreement_markers_are_computed_from_committed_answers() {
+        let root = super::repo_root();
+        let manifest = super::load_manifest(&root).expect("manifest");
+        let (total, _) = super::count_answer_lines(&root, &manifest).expect("answer lines");
+        let committed = manifest
+            .oracles
+            .iter()
+            .filter(|entry| entry.answer_lines > 0 && root.join(&entry.answer_file).is_file())
+            .count();
+        let readme = fs::read_to_string(root.join("README.md")).expect("README");
+        let markers = markers_in(&readme);
+        let committed_text = committed.to_string();
+        let total_text = total.to_string();
+        let div_text = super::divergence_count(&root).expect("divergences");
+        assert_eq!(
+            markers.get("oracle_count").map(String::as_str),
+            Some(committed_text.as_str())
+        );
+        assert_eq!(
+            markers.get("oracle_lines").map(String::as_str),
+            Some(total_text.as_str())
+        );
+        assert_eq!(markers.get("agree_unruled").map(String::as_str), Some("0"));
+        assert_eq!(
+            markers.get("div_count").map(String::as_str),
+            Some(div_text.as_str())
+        );
+        let names = markers.get("oracle_names").expect("oracle_names marker");
+        assert!(names.contains("cronsim"), "{names}");
+        assert!(names.contains("robfig"), "{names}");
     }
 }

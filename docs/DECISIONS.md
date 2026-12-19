@@ -647,7 +647,7 @@ repository README measures its own via docs-check, R-6).
   `not-computable` (`out_of_scope`), never agreement.
 - **Measured result.** 44,436 answer rows: agree 18,551, ruled 2,991, mismatch 0,
   not-computable 22,894 (out-of-scope 22,690; crashed 6; skipped_tzdata 198). Core exit
-  classes: 0 = 27,838, 2 = 16,591, 4 = 7. CK-17-2 robfig k8s: 2,000/2,000 agree (100%) on
+  classes: 0 = 27,838, 2 = 16,591, 4 = 7. CK-17-2 robfig k8s: 2,000/2,000 agree in full on
   acceptance + UTC membership; 1,998 rows carry a deferred list comparison for P-018.
 - **Quartz.** The 17 quartz membership failures are `prev` answers for W schedules
   (Quartz getTimeBefore binary search with the QZ-Q16/QZ-Q17 W bugs), ruled DIV-QZ-16.
@@ -1463,3 +1463,11 @@ tag or release was created.
   fail with `EC-REL-009`, `EC-REL-014` or `playground did not initialise` as expected.
   The CI `ubuntu-latest` Chrome availability (U-D6) and the live Pages smoke remain
   deferred to the next `main` push / the human deployment.
+
+## P-033 (lane 30): MOD-18 test arsenal
+
+- The meta-test reads `docs/EDGE_CASES.md`, `tests/tiers.toml`, `fixtures/edge/*.toml` and the `/// EC-...` doc comments of integration test sources under `crates/*/tests/`. Unit-test doc comments in `src` are not catalogue links; they remain module documentation. Driver-op ids in the shipped catalogue are fixture rows; the catalogue's allowed doc-link areas are CAL, EXP, ORA, ORX, WASM (plus TST/CLI/REL/DOC). WHY is also listed for the CLI `--at`/fold trace tests, which include E112 input parsing and are checked by the CLI suite.
+- **Support matrix corrections (module wins).** The generated matrix corrects the ledger cells where the shipped parser returns another named code: k8s L/L-n/LW E015, k8s `#` E014, k8s `~` E014, gha H/R E020, k8s/quartz H/R E015, vixie/posix TZ prefix E005, quartz TZ prefix E015, k8s/quartz `$` E014/E006, posix DOW 7 E021, and `rate()`/`at()` E005 for shipped dialects. These follow the ledger's precedence rule ("if a cell conflicts with a module table, the module wins").
+- **Hostile rows.** Row 42-45 run `next` with `--tz` (the `parse` command accepts a zone without looking it up); row 70 is a note (exit 0); row 78 runs two full expressions with a 256-item minute list. All 80 strategy rows and EC-HOST-001..010 are in `fixtures/edge/hostile.toml`; every test also asserts DM-14 printable ASCII.
+- **Deferred P0 wiring.** 527 documented P0 ids are not yet fixture rows or integration doc links in this lane; they are listed under "Deferred fixture wiring" in `docs/EDGE_CASES.md` and not counted in `ec_count`. The shipped catalogue has 377 ids and 349 fixture rows (meta-test output), above the CK-18-2/3 floors.
+- **Dependencies kept explicit.** P-032D (T-16-014 embedded trap repo), P-041 (audit group, T-16-125/126) and P-035 are not implemented or claimed. T-17-037 prints the note for the unshipped cronie-sim witness rows. `tests/claims.toml` marks P1/P2/STRETCH/OVERDRIVE claims without shipped tests as `shipped = false` (C-15, C-16, C-28, C-29, C-31, C-34, C-35, C-37, C-38, C-39, C-42, C-43).

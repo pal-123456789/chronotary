@@ -1,0 +1,15 @@
+# judges.toml: add your own case and run `cargo test`.
+# A row needs only id (area JDG), op, the op's input keys and expect.
+# derivation, source and evidence are optional here (A-41, DM-12).
+# Rows in this file are exempt from the meta-test in both directions.
+# JDG rows never count in the published number of cases.
+# Example: id = "EC-JDG-900", op = "parse", expr = "* * * * *", dialect = "vixie".
+# If we disagree with you, the test prints the exact failure block below.
+# Think we are wrong? Add your case here and run `cargo test`.
+
+[[case]]
+id = "EC-JDG-001"
+op = "parse"
+expr = "* * * * *"
+dialect = "vixie"
+expect = { ok = true }

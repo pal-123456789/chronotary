@@ -405,4 +405,40 @@ mod tests {
         assert!(allowed_dev("chronotary-scan", "chronotary-oracle"));
         assert!(!allowed_dev("chronotary-scan", "chronotary-cli"));
     }
+
+    /// T-11-031: the oracle crate depends on no core code and no timezone library.
+    #[test]
+    fn t_11_031_oracle_depends_on_no_core_or_timezone_library() {
+        let root = super::repo_root();
+        let manifest = std::fs::read_to_string(root.join("crates/chronotary-oracle/Cargo.toml"))
+            .expect("oracle manifest");
+        for banned in [
+            "chronotary-core",
+            "jiff",
+            "chrono",
+            "chrono-tz",
+            "chronotary-engine",
+        ] {
+            assert!(
+                !manifest.contains(&format!("{banned} =")),
+                "oracle must not depend on {banned}"
+            );
+        }
+        let src = root.join("crates/chronotary-oracle/src");
+        let mut files = Vec::new();
+        walkdir::WalkDir::new(&src)
+            .into_iter()
+            .filter_map(Result::ok)
+            .filter(|entry| entry.path().extension().and_then(|e| e.to_str()) == Some("rs"))
+            .for_each(|entry| files.push(entry.path().to_path_buf()));
+        assert!(!files.is_empty());
+        for file in files {
+            let text = std::fs::read_to_string(&file).expect("oracle source");
+            assert!(
+                !text.contains("chronotary_core"),
+                "oracle source {} mentions core",
+                file.display()
+            );
+        }
+    }
 }

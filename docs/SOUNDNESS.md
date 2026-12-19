@@ -209,9 +209,8 @@ The audit still trusts, and this file must not overstate:
   allowed even when the oracle's count criterion alone would say `not_rare`; the
   `relation_oracle` label for `rare` is the count criterion. `T-11-041` and the
   selftest audit pairs check the counts 1,697 and 97.
-- **Not "formally verified".** The audit is an independent executable recomputation
-  and a comparison, not a machine-checked proof. The claim is limited to the scope
-  above, as C-29 words it.
+- **Not a machine-checked proof.** The audit is an independent executable recomputation
+  and a comparison; the claim is limited to the scope above, as C-29 words it.
 
 If the audit disagrees, the engine returns `E903` with both relation labels, both
 counts and the first differing day, and exits 7; it never prints the disagreeing

@@ -339,3 +339,19 @@ No tag, release or Pages deploy was created.
    MOD-00 §4 tree; the existing unlisted-test-file list is unchanged. `next.rs` and the
    other touched CLI files remain over the 400-line warn-only threshold where they
    already were.
+
+## P-033 (lane 30): MOD-18 driver, hostile suite, claims ledger
+
+P-033 is implemented in lane 30 against main `42a9c38`; it is not merged in this
+lane. Added the MOD-18 testkit/driver with the exact A-41 failure block,
+`fixtures/edge/judges.toml`, the meta-test, the 80-row hostile suite plus
+EC-HOST-001..010, the T-18 property tests, the support matrix, the claims ledger
+(C-01..C-47), `tests/tiers.toml`, `docs/EDGE_CASES.md`, `docs/SUPPORT_MATRIX.md`,
+the README G-1 block/sampling/claims and `selftest --hostile`.
+
+Deferred and not claimed: P-032D (embedded trap repo/T-16-014), P-041 (audit
+group/T-16-125/126), INN-04 small scope, P-035 freeze sweep, and the 527 P0
+catalogue ids listed under "Deferred fixture wiring" in `docs/EDGE_CASES.md`.
+The 20-command determinism suite and the hostile scan setups are measured in
+debug on this lane (see docs/GATES.md); CK-18-3's clean-checkout release timing
+and docs/TESTING.md write-up remain for the merge manager.

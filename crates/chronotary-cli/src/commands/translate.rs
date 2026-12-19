@@ -422,6 +422,12 @@ fn write_text(
                     }
                 }
             }
+            if setup.to == Dialect::Gha {
+                let _ = writeln!(
+                    out,
+                    "hint: GitHub Actions runs cron in UTC; set `timezone:` in the workflow or pass `--to-tz`."
+                );
+            }
             if let RefusalReason::NoLine(no_line) = reason {
                 match no_line {
                     NoLine::Days { parts } => {

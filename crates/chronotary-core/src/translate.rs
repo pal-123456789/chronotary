@@ -14,7 +14,7 @@ use crate::ir::{
 };
 use crate::occur::{SodSet, TimeSet};
 use crate::synth::{NoLine, find_line};
-use crate::tz::ZoneSpec;
+use crate::tz::{ZoneSpec, lookup};
 
 /// Why a translation was refused.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -120,6 +120,17 @@ fn target_zone(schedule: &Schedule, to: Dialect, to_zone: Option<&ZoneSpec>) -> 
         Some(zone) => zone.clone(),
         None if to == Dialect::Gha => ZoneSpec::Utc,
         None => source_zone(schedule),
+    }
+}
+
+/// The GitHub Actions note that names the workflow `timezone:` for a non-UTC zone.
+fn gha_timezone_note(to: Dialect, to_zone: &ZoneSpec) -> Option<String> {
+    if to != Dialect::Gha {
+        return None;
+    }
+    match to_zone {
+        ZoneSpec::Iana(name) => Some(format!("timezone: {name}")),
+        _ => None,
     }
 }
 
@@ -235,11 +246,15 @@ fn can_synthesize(calendar: &CalendarSpec, to: Dialect) -> bool {
     calendar.seconds.count() == 1 && calendar.seconds.contains(0)
 }
 
-fn fixed_offset(zone: &ZoneSpec) -> Option<i32> {
+fn fixed_offset(zone: &ZoneSpec, at: i64) -> Option<i32> {
     match zone {
         ZoneSpec::Utc => Some(0),
         ZoneSpec::Fixed { offset_seconds } => Some(*offset_seconds),
-        ZoneSpec::Iana(_) => None,
+        ZoneSpec::Iana(name) => {
+            let (zone, _) = lookup(name).ok()?;
+            let instant = jiff::Timestamp::from_second(at).ok()?;
+            Some(zone.offset_at(instant))
+        }
     }
 }
 
@@ -419,9 +434,10 @@ pub(crate) fn candidates(
         Err(empty) => no_line = Some(empty),
     }
     let source_zone = source_zone(src);
-    if let (Some(source_offset), Some(target_offset)) =
-        (fixed_offset(&source_zone), fixed_offset(to_zone))
-        && source_offset != target_offset
+    if let (Some(source_offset), Some(target_offset)) = (
+        fixed_offset(&source_zone, from),
+        fixed_offset(to_zone, from),
+    ) && source_offset != target_offset
         && let Some(delta) = target_offset.checked_sub(source_offset)
     {
         match shifted_line(&days, &time_set, delta, to, from) {
@@ -536,15 +552,17 @@ fn lossy_rewrite_text(
     to: Dialect,
     to_rt: Runtime,
     to_zone: &ZoneSpec,
+    from: i64,
 ) -> Option<String> {
     let Trigger::Calendar(calendar) = &src.trigger else {
         return None;
     };
     let mut rewritten = lossy_calendar(calendar, to);
     let source_zone = source_zone(src);
-    if let (Some(source_offset), Some(target_offset)) =
-        (fixed_offset(&source_zone), fixed_offset(to_zone))
-        && source_offset != target_offset
+    if let (Some(source_offset), Some(target_offset)) = (
+        fixed_offset(&source_zone, from),
+        fixed_offset(to_zone, from),
+    ) && source_offset != target_offset
         && let Some(delta) = target_offset.checked_sub(source_offset)
         && let Some((times, months)) = shifted_lossy(calendar, delta)
     {
@@ -602,7 +620,7 @@ fn lossy_witness(
     to_zone: &ZoneSpec,
     q: &DecideCtx<'_>,
 ) -> Option<Witness> {
-    let text = lossy_rewrite_text(src, to, to_rt, to_zone)?;
+    let text = lossy_rewrite_text(src, to, to_rt, to_zone, q.from.as_second())?;
     let Ok(parsed) = parse(
         &text,
         &ParseOptions {
@@ -651,7 +669,7 @@ fn best_reason(tried: &[Tried]) -> RefusalReason {
 }
 
 fn first_witness(tried: &[Tried]) -> Option<Witness> {
-    tried.iter().find_map(|value| match value {
+    tried.iter().rev().find_map(|value| match value {
         Tried::NotEqual { witness, .. } => Some(witness.clone()),
         _ => None,
     })
@@ -708,7 +726,7 @@ pub fn translate(
         return Ok(TranslateOutcome::Translated {
             text,
             evidence: identity_evidence(s, q),
-            notes: Vec::new(),
+            notes: gha_timezone_note(to, &to_zone).into_iter().collect(),
         });
     }
     let (candidates, no_line) = candidates(s, to, &to_zone, q.from.as_second());
@@ -720,6 +738,10 @@ pub fn translate(
                 evidence,
                 notes,
             } => {
+                let mut notes = notes;
+                if let Some(note) = gha_timezone_note(to, &to_zone) {
+                    notes.push(note);
+                }
                 return Ok(TranslateOutcome::Translated {
                     text,
                     evidence,

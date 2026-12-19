@@ -17,12 +17,13 @@ b/c/d/e merged at `b0360f2` with follow-ups `70c7f65`/`0740400`: the fixture
 evidence/derivation/area/evidence-profile checks, the oracle dead-ruling,
 double-excuse and link checks, anti-law rows EC-DEC-029..031, and docs/SOUNDNESS.md;
 core 432+71 and CLI 27+68 tests; the docs-check markers are refreshed (15 markers;
-evidence_profile hand=158, spec=12, foreign=8, oracle=0, iana=0, property=0). `281fbc5`
+evidence_profile hand=188, spec=21, foreign=8, oracle=0, iana=0, property=0). `281fbc5`
 adds the O(1) alias-count precheck that keeps the EC-SCAN-005 alias-bomb test fast and
 stable, and the Q-2 follow-ups fix the stable-clippy lints. P-019 is active in lane 20:
 S4 zoned decisions (commit `aebaa9c`) is committed on the lane and S5 finite spans are
-in progress, unmerged; P-020 is active in lane 21. P-016T's wasm wiring and P-018's
-CK-17-3 remain recorded follow-ups.
+in progress, unmerged; P-020 is active in lane 21. P-030 is active in lane 22: the P0
+lint engine, rules and silence matrix are committed there (`cd96e8e`, `30604c6`) but
+not merged. P-016T's wasm wiring and P-018's CK-17-3 remain recorded follow-ups.
 
 ## Phase A and Q-1
 
@@ -78,7 +79,7 @@ CK-17-3 remain recorded follow-ups.
 
 | Row | Status | Evidence / open item |
 |---|---|---|
-| P-030 | queued | P0 lints + silence matrix; CP009 help; registry |
+| P-030 | **active in lane 22** | P0 lint engine and rules (CP001..CP012, CP016, CP021, CP028), CP009 UX-11 help, RuleSpec/`rules()` registry and the silence matrix committed at `cd96e8e`/`30604c6`; CK-14-3 green; CK-14-1/2 CLI deferred to P-032; not merged |
 | P-031 | done | scanner, GHA/K8s/crontab extractors, SARIF/JSON/text reports, INN-02 engine-backed cross-parse, 4096-doc cap, CRON_TZ withholding, SC012/concurrencyPolicy; 46 unit + 27 integration scan tests; merged at `5250839` with follow-ups `d5cafdf`; exact trap count still waits for P-030 |
 | P-032 | queued | CLI lint/scan/real Recheck, full selftest, demo |
 | P-032D | queued | demo beat 5 trap repo from temp folder; T-16-014; beats 0-1 |

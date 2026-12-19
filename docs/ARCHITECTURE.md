@@ -278,6 +278,20 @@ a `kind = "manifest"` record carrying the script, requirements and query digests
 - `xtask/Cargo.toml` gains the workspace crates `chronotary-core` and `chronotary-scan`
   for the dogfood helper.
 
+## P-030 file map additions
+
+- `crates/chronotary-core/src/lint/{mod,registry,transition_days}.rs` — the lint
+  engine (`lint`, `LintCtx`, `SourceMeta`, `SourceKind`, `LineEnding`, `Confidence`,
+  `LintFinding`), the `RuleSpec`/`RULES` table with the public `rules()` metadata
+  accessor, and the shared transition-day scan used by CP001/CP002/CP021.
+- `crates/chronotary-core/src/lint/rules/mod.rs` — the module list for the one-file-per-
+  rule modules `cp001_dst_gap.rs` through `cp028_either_day_trap.rs` (MOD-00 §4 allows
+  the directory; this file is the Rust module root).
+- `crates/chronotary-core/tests/it/lint.rs` — R-5 integration tests for the EC-LINT
+  fixture rows, the silence matrix, the registry metadata and the no-panic property
+  (T-14-030/031/033 and the core T-14 rule tests).
+- `fixtures/edge/lint.toml` — the EC-LINT fixture rows (MOD-00 §4).
+
 ## Explain every part (R7)
 
 This section grows with each merged module. For every module, the human can explain:

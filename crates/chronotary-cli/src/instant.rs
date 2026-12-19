@@ -201,6 +201,46 @@ pub(crate) fn parse_instant(
     ))
 }
 
+/// Parse an instant that must carry `Z` or an offset, as `why --at` requires.
+pub(crate) fn parse_offset_instant(text: &str) -> Result<Timestamp, Diagnostics> {
+    let text = text.trim();
+    if text == "now" {
+        return clock_timestamp();
+    }
+    if has_seconds_60(text) {
+        return Err(bad_instant(
+            "seconds must be 00-59",
+            Some("use RFC 3339, e.g. `2027-03-14T02:30:00-04:00`"),
+        ));
+    }
+    if date_out_of_range(text) {
+        return Err(instant_out_of_range());
+    }
+    if has_offset(text)
+        && let Ok(timestamp) = text.parse::<Timestamp>()
+    {
+        return validate_range(timestamp);
+    }
+    if text.parse::<jiff::civil::DateTime>().is_ok() || text.parse::<jiff::civil::Date>().is_ok() {
+        return Err(ambiguous_local(
+            &format!("local instant without an offset: {text}"),
+            Some("add Z or an offset, e.g. 2027-11-07T01:30:00-05:00"),
+        ));
+    }
+    Err(bad_instant(
+        "invalid instant",
+        Some("use RFC 3339, e.g. `2027-03-14T02:30:00-04:00`"),
+    ))
+}
+
+fn has_offset(text: &str) -> bool {
+    let Some((_, time)) = text.split_once('T').or_else(|| text.split_once(' ')) else {
+        return false;
+    };
+    time.bytes()
+        .any(|byte| matches!(byte, b'Z' | b'z' | b'+' | b'-'))
+}
+
 fn environment_error(message: &str) -> Diagnostics {
     bad_instant(
         &format!("CHRONOTARY_NOW: {message}"),

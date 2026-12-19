@@ -130,6 +130,8 @@ fn dispatch(cli: &Cli, color: bool, out: &mut dyn Write, err: &mut dyn Write) ->
         Command::List(list) => commands::list::run(list, &cli.common, color, out, err),
         Command::Count(count) => commands::count::run(count, &cli.common, color, out, err),
         Command::Version => commands::version::run(cli.common.format, out),
+        Command::Explain(explain) => commands::explain::run(explain, &cli.common, color, out, err),
+        Command::Why(why) => commands::why::run(why, &cli.common, color, out, err),
     }
 }
 

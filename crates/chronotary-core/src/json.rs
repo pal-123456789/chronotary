@@ -7,9 +7,12 @@ use serde::Serialize;
 use crate::decide::{Certification, EqVerdict, Evidence, NeverVerdict, Witness};
 use crate::dialect::{Dialect, Runtime};
 use crate::error::{Diagnostic, Diagnostics, Severity};
+use crate::explain::Explanation;
 use crate::ir::Schedule;
+use crate::lint::LintFinding;
+use crate::occur::Occurrence;
 use crate::span::{char_col, utf16_col};
-use crate::tz::{ZoneSpec, tzdata_version};
+use crate::tz::{DstNote, ZoneSpec, tzdata_version};
 
 /// The side object of a two-schedule document.
 #[derive(Serialize)]
@@ -326,6 +329,171 @@ impl<'a> ErrorDocument<'a> {
         diagnostics.0.first().map(|diagnostic| Self {
             error: DiagnosticOut::from_diagnostic(diagnostic),
         })
+    }
+}
+
+/// The DST note of one occurrence in JSON.
+#[derive(Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum DstNoteOut {
+    /// A gap firing moved by the new offset.
+    ShiftedFromGap {
+        /// The original wall time.
+        wall: String,
+        /// The policy row that moved it.
+        row: &'static str,
+    },
+    /// The first occurrence of a repeated wall time.
+    FoldFirst {
+        /// The policy row that chose it.
+        row: &'static str,
+    },
+    /// The second occurrence of a repeated wall time.
+    FoldSecond {
+        /// The policy row that chose it.
+        row: &'static str,
+    },
+    /// A gap firing placed at the transition instant.
+    AtTransition {
+        /// The policy row that placed it.
+        row: &'static str,
+    },
+    /// The policy row does not cite this cell.
+    RuntimeDependent {
+        /// Why the answer is not documented.
+        reason: String,
+    },
+}
+
+impl DstNoteOut {
+    /// Convert one DST note into its JSON object.
+    pub fn from_note(note: &DstNote) -> Self {
+        match note {
+            DstNote::ShiftedFromGap { wall, row } => Self::ShiftedFromGap {
+                wall: wall.to_string(),
+                row,
+            },
+            DstNote::FoldFirst { row } => Self::FoldFirst { row },
+            DstNote::FoldSecond { row } => Self::FoldSecond { row },
+            DstNote::AtTransition { row } => Self::AtTransition { row },
+            DstNote::RuntimeDependent { reason } => Self::RuntimeDependent {
+                reason: reason.clone(),
+            },
+        }
+    }
+}
+
+/// One occurrence in JSON.
+#[derive(Serialize)]
+pub struct OccurrenceOut {
+    /// The firing instant in UTC.
+    pub utc: String,
+    /// The local time with its offset.
+    pub local: String,
+    /// The UTC offset east of UTC in seconds.
+    pub offset: i32,
+    /// Why a policy moved or duplicated this firing.
+    pub dst_note: Option<DstNoteOut>,
+}
+
+impl OccurrenceOut {
+    /// Convert one occurrence into its JSON object.
+    pub fn from_occurrence(occurrence: &Occurrence) -> Self {
+        Self {
+            utc: occurrence.instant.to_string(),
+            local: format!(
+                "{}{}",
+                occurrence.local,
+                format_offset(occurrence.offset_seconds)
+            ),
+            offset: occurrence.offset_seconds,
+            dst_note: occurrence.dst_note.as_ref().map(DstNoteOut::from_note),
+        }
+    }
+}
+
+/// The span of one trap in JSON.
+#[derive(Serialize)]
+pub struct TrapSpanOut {
+    /// Byte start.
+    pub start: u32,
+    /// Byte end.
+    pub end: u32,
+}
+
+/// One explain trap in JSON.
+#[derive(Serialize)]
+pub struct TrapOut {
+    /// The rule id, such as `CP003`.
+    pub rule: String,
+    /// The default severity.
+    pub severity: &'static str,
+    /// The default confidence.
+    pub confidence: &'static str,
+    /// The escaped message.
+    pub message: String,
+    /// The escaped help text, when present.
+    pub help: Option<String>,
+    /// The source span, when known.
+    pub span: Option<TrapSpanOut>,
+}
+
+impl TrapOut {
+    /// Convert one lint finding into its JSON object.
+    pub fn from_finding(finding: &LintFinding) -> Self {
+        Self {
+            rule: finding.rule.to_string(),
+            severity: severity_name(finding.severity),
+            confidence: finding.confidence.as_str(),
+            message: finding.message.clone(),
+            help: finding.help.clone(),
+            span: finding.span.map(|span| TrapSpanOut {
+                start: span.start,
+                end: span.end,
+            }),
+        }
+    }
+}
+
+/// The `chronotary/explain/v1` document.
+#[derive(Serialize)]
+pub struct ExplainOut {
+    /// The schema id.
+    pub schema: &'static str,
+    /// The build version.
+    pub chronotary: String,
+    /// The tzdata release.
+    pub tzdata: &'static str,
+    /// The deterministic English sentence.
+    pub text: String,
+    /// Notes about DST class, horizons and suggestions.
+    pub notes: Vec<String>,
+    /// The next N firings.
+    pub next: Vec<OccurrenceOut>,
+    /// The first lints the explainer prints.
+    pub traps: Vec<TrapOut>,
+}
+
+impl ExplainOut {
+    /// Build the explain/v1 document from a core explanation.
+    pub fn from_explanation(explanation: &Explanation, chronotary: &str) -> Self {
+        Self {
+            schema: "chronotary/explain/v1",
+            chronotary: chronotary.to_string(),
+            tzdata: tzdata_version(),
+            text: explanation.sentence.clone(),
+            notes: explanation.notes.clone(),
+            next: explanation
+                .next
+                .iter()
+                .map(OccurrenceOut::from_occurrence)
+                .collect(),
+            traps: explanation
+                .traps
+                .iter()
+                .map(TrapOut::from_finding)
+                .collect(),
+        }
     }
 }
 

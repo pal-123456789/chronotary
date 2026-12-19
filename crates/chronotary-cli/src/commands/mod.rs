@@ -2,11 +2,13 @@
 
 pub(crate) mod count;
 pub(crate) mod eq;
+pub(crate) mod explain;
 pub(crate) mod list;
 pub(crate) mod never;
 pub(crate) mod next;
 pub(crate) mod parse;
 pub(crate) mod version;
+pub(crate) mod why;
 
 use std::io::Write;
 

@@ -25,6 +25,7 @@ mod dialect_gha;
 mod dialect_k8s;
 mod dialect_quartz;
 mod dialect_vixie;
+mod english;
 
 #[cfg_attr(
     not(test),
@@ -41,15 +42,18 @@ pub mod decide;
 pub mod dialect;
 pub mod error;
 pub mod escape;
+mod explain;
 pub(crate) mod hint;
 pub mod ir;
 #[cfg(feature = "serde")]
 pub mod json;
 pub mod limits;
+pub mod lint;
 pub mod occur;
 pub mod precheck;
 pub mod span;
 pub mod tz;
+mod why;
 
 pub(crate) mod cursor;
 pub(crate) mod field;
@@ -64,12 +68,14 @@ pub use error::{
     Code, CodeInfo, Diagnostic, Diagnostics, ErrorCode, ExitClass, Severity, Side, WarningCode,
 };
 pub use escape::escape_for_display;
+pub use explain::{Explanation, explain, rare_narrative};
 pub use ir::{
     Bits7, Bits12, Bits24, Bits31, Bits60, CalendarSpec, CanonicalKey, DayCombine, DayRule,
     DomItem, DowItem, DstClass, FieldOrigin, LintId, NearestWeekdayBase, ParseNote, RenderError,
     Resolution, Schedule, SyntaxFlags, Trigger, Weekday, YearSpec, to_dialect_text,
 };
 pub use limits::Limits;
+pub use lint::{Confidence, LintCtx, LintFinding, RuleKind, SourceKind, SourceMeta, lint};
 pub use occur::{
     EvalCtx, NoNextReason, Occurrence, OccurrenceIter, SodSet, TimeSet, contains, count, iter,
     next, next_with_reason, prev,
@@ -81,3 +87,4 @@ pub use tz::{
     TransitionCache, WallClass, ZoneRef, ZoneSource, ZoneSpec, classify, default_row, lookup,
     policy_table, resolve, row, tzdata_version,
 };
+pub use why::{Field, WhyStep, WhyTrace, why};

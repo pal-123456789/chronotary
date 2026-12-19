@@ -179,13 +179,6 @@ pub(crate) fn parse_quartz(input: &str, opts: &ParseOptions) -> Result<Schedule,
 ///
 /// Real Quartz stops at its JVM load year + 100, which core cannot read; the
 /// caller supplies the load year so the warning stays a pure function.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "INVARIANT: explain and lint pass the load year (P-021/P-030)"
-    )
-)]
 pub(crate) fn year_horizon_warning(schedule: &Schedule, load_year: u16) -> Option<Diagnostic> {
     let Trigger::Calendar(calendar) = &schedule.trigger else {
         return None;

@@ -642,6 +642,24 @@ fn decide_inner(
     })
 }
 
+/// Explain one schedule in English, with its first traps and next N firings.
+///
+/// The expression is parsed exactly as the decision commands parse it, and the
+/// core explainer runs with the runtime's default DST row.
+pub fn explain(
+    req: &SideReq,
+    now: Timestamp,
+    n: usize,
+) -> Result<chronotary_core::json::ExplainOut, Diagnostics> {
+    let schedule = parse_side(req, Side::Left)?;
+    let ctx = chronotary_core::EvalCtx::for_schedule(&schedule, None, None, Limits::default())?;
+    let explanation = chronotary_core::explain(&schedule, &ctx, now, n)?;
+    Ok(chronotary_core::json::ExplainOut::from_explanation(
+        &explanation,
+        env!("CARGO_PKG_VERSION"),
+    ))
+}
+
 fn shift_left_schedule(schedule: &mut Schedule) {
     if let Trigger::Calendar(calendar) = &mut schedule.trigger {
         calendar.day.combine = DayCombine::DowOnly;

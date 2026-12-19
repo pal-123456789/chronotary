@@ -8,9 +8,10 @@ tag yet and no release assets are published. Dates are the 72-hour build window
 
 This checkpoint is current through the P-008/G-03 merge (`802774d`), the P-016S/P-017
 merges (`47ec79d`, `db1c4d5`), the P-019R merge (`5fce821`), the P-009 wasm/site merge
-(`8558fa7`), the P-031 scanner merge (`5250839`), the P-011/P-012/P-013/P-014/P-016/
-P-016T merges and the P-016 core TZ/DST merge (`3f89141`). The final judge path,
-screenshots and release notes arrive at P-045a/P-033+.
+(`8558fa7`), the P-031 scanner merge (`5250839`), the P-015 comparator merge (`7c949bd`),
+the P-016T engine-ask merge (`f1c466d`), the P-011/P-012/P-013/P-014/P-016/P-016T merges
+and the P-016 core TZ/DST merge (`3f89141`). The final judge path, screenshots and release
+notes arrive at P-045a/P-033+.
 
 ### Added
 
@@ -85,6 +86,10 @@ screenshots and release notes arrive at P-045a/P-033+.
   transitions plus four control zones) and 45 policy-cell cases covering the six shipped
   rows; core integration tests 4 (`bb0ef4d`, merged at `db1c4d5`). The selftest now
   handles the IANA `tz` fixture rows: 117/117 cases and `selftest: OK (129 checks)`.
+- **P-016T remainder:** the engine `ask` path, CLI `eq`/`never` wired through it,
+  `--certify-trace`, `certified_from` (`text`/`ir`), W010/E902 and the T-11-036/037 CLI
+  assertions; engine 4+7 and CLI 27+42 tests; merged at `f1c466d`. The wasm slice still
+  calls the decider directly (follow-up); `ask::explain` waits for P-021.
 - **P-016T:** the clean-room oracle text parser, `CrossParse` and the T-11-033..039
   tests; the hand table carries DIV-GHA-01, K8s accepts Unicode White_Space and the
   T-11-034 generated suite now includes GHA/K8s/Quartz (`bb2c08a`, `c99d198`, `2f46cc0`,
@@ -128,9 +133,9 @@ screenshots and release notes arrive at P-045a/P-033+.
 - **MOD-03 T-03-072:** the plan expects a lower-case `mon` hint; the shared cursor and
   T-01-071 emit `MON`. Production code is unchanged; the conflict is recorded in
   `docs/DECISIONS.md`.
-- **Not merged at this checkpoint:** the P-016T `engine::ask`/CLI remainder, P-015,
-  P-018, P-019, P-020, P-021, P-030, P-032, P-033+ and later P0/P1 steps. G-03 is
-  reached; P-008, P-016S, P-017, P-019R, P-009 and P-031 are merged.
+- **Not merged at this checkpoint:** P-018, P-019, P-020, P-021, P-030, P-032, P-033+ and
+  later P0/P1 steps. G-03 is reached; P-008, P-009, P-015, P-016S, P-016T, P-017, P-019R
+  and P-031 are merged.
 - **Not shipped (STRETCH):** Debian/Vixie4 quirks, AWS EventBridge Tier B, Spring,
   systemd Tier C, LSP, macOS release legs, Node oracle harnesses and the playground
   heatmap/timeline. The shipped surfaces refuse loudly (E034/E204); no STRETCH claim

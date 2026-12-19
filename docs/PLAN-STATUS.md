@@ -7,18 +7,16 @@ are in `main` and `docs/GATES.md`; "active" means an agent is working in a lane 
 "queued" means the committed order has not reached it yet; "human" means the plan makes
 it a human action.
 
-**Audit snapshot:** 2026-12-19 14:47 IST; `main` at `d5cafdf`; CI run `50469599488` is
-green on all legs (ubuntu 1.98/stable, windows 1.98/stable, macos stable, lint, xtask,
-selftest, site, pages). No gate is silently skipped. Merged rows: P-000, P-001, P-002,
-P-003, P-003B, P-004, P-004B, P-005/G-02, P-006, P-007, P-008/G-03, P-009, P-010, P-011,
-P-012, P-013, P-014, P-015, P-016 core, P-016S, P-016T text/cross-parse only, P-017,
-P-019R, P-031. P-016T's engine/CLI remainder is **not** complete (its agents failed
-before a commit; lane 16 is the worktree). P-018 is **partial**: lane 12 has committed
-S1-S3 (field-jumping, DST-correct zoned occurrences, never-again horizon) plus uncommitted
-count/zoned work, but the next/prev/list/count CLI, oracle next, comparator next half and
-selftest occurrence checks are not complete. P-015 is done (`7c949bd`) and P-031 is done
-(`5250839` plus follow-ups `d5cafdf`: 46 scan unit + 27 integration, engine-backed
-cross-parse, 4096-doc cap, crontab CRON_TZ withholding).
+**Audit snapshot:** 2026-12-19 15:05 IST; `main` at `f1c466d`; the last full CI run on
+`d5cafdf` was green on all legs (ubuntu 1.98/stable, windows 1.98/stable, macos stable,
+lint, xtask, selftest, site, pages). No gate is silently skipped. Merged rows: P-000,
+P-001, P-002, P-003, P-003B, P-004, P-004B, P-005/G-02, P-006, P-007, P-008/G-03, P-009,
+P-010, P-011, P-012, P-013, P-014, P-015, P-016 core, P-016S, P-016T (text/cross-parse and
+the engine/CLI remainder), P-017, P-019R, P-031. P-018's lane-12 branch is complete
+(occurrence engine, next/prev/list/count, tests) and is being merged into main by lane 17;
+the CLI integration with P-008/P-016T is the active merge task. P-015 is done (`7c949bd`),
+P-031 is done (`5250839` + `d5cafdf`), and P-016T's engine/CLI work is done (`f1c466d`);
+the wasm slice still calls the decider directly (follow-up).
 
 ## Phase A and Q-1
 
@@ -54,9 +52,9 @@ cross-parse, 4096-doc cap, crontab CRON_TZ withholding).
 | P-015 | done | comparator over 44,436 answers: agree 18,551, ruled 2,991, mismatch 0, not-computable 22,894; CK-17-2 robfig/k8s 2000/2000; Quartz 2,285 agree + 17 DIV-QZ-16; approved uppercase-WED vixie fix; 9 core integration tests; merged `7c949bd`. Next-list/DIV-QZ-32 comparison waits for P-018; the Apia finding is in NOTES-FOR-HUMAN |
 | P-016 | done | bundled zones, transitions, classify, six shipped policy rows |
 | P-016S | done | GHA `timezone:` hook, K8s lookup, `@every`; merged `47ec79d` |
-| P-016T | **partial** | text oracle + CrossParse merged; **missing** `engine::ask`, CLI eq/never wiring, `--certify-trace`, `certified_from` in JSON, W010/E902, T-11-036/037 CLI, T-19-007 ask path; lane 16 agents failed before a commit |
+| P-016T | done (wasm follow-up open) | text oracle + CrossParse + engine `ask`, CLI eq/never wiring, `--certify-trace`, `certified_from`, W010/E902, T-11-036/037 CLI; engine 4+7 and CLI 27+42; merged `f1c466d`. The wasm slice still uses the P-008 decider directly; `ask::explain` waits for P-021 |
 | P-017 | done | 163 transition rows, four control zones, 45 policy-cell cases; merged `db1c4d5` |
-| P-018 | **partial, continuation needed** lane 12 | S1-S3 committed (field-jumping, DST-correct zoned occurrences, never-again horizon); next/prev/list/count CLI, oracle next, comparator next half and selftest checks not complete; the agent failed mid-lane |
+| P-018 | **lane 12 complete; merge active in lane 17** | occurrence engine S1-S5, next/prev/list/count CLI, count/anchored, core oracle differential and T-05-100 tests; 39/39 MOD-09 ids; CK-09-1/2/3 and CK-08-3 measured. The remaining task is merging the P-018 CLI with the P-008/P-016T/P-009 CLI on main; CK-17-3 next-list comparison with the P-015 comparator is still to run after the merge |
 | P-019 | queued | starts after P-018; zoned decider, EC-DEC-005/016, overlap/subset/rare, EvalCtx/LintCtx |
 | P-019R | done | release.yml, macOS legs, checks, check-workflows/fixture-flips; merged `5fce821`; end-to-end release/SBOM deferred/not green |
 | P-019T | **human** | `v0.1.0-rc1` dry-run tag/push; must wait for the release workflow to be usable |

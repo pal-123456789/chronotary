@@ -101,6 +101,15 @@ EC-POSIX-001..005). Every row carries `evidence` and a checkable `derivation`.
 - `crates/chronotary-engine/src/textcheck.rs` — `CrossParse` and `cross_parse` (MOD-00 §5.7).
 - `crates/chronotary-engine/tests/it/{main.rs,textcheck.rs}` — R-5 test files: T-11-034..038
   bridge-versus-text checks and the T-11-038 rejection-agreement report.
+## P-011 file map additions
+
+- `crates/chronotary-core/src/dialect_quartz.rs` — the Quartz 2.5.2 parser (MOD-00 §4,
+  MOD-05 S1-S4). `dialect.rs` dispatches `Dialect::Quartz` to `parse_quartz`.
+- `fixtures/edge/quartz.toml` — R-5 fixture file with the P-011 Quartz parse rows
+  (EC-QZ-001..046, 055, 056, 061..077, the Quartz side of EC-QS-002/005/010, and
+  EC-IR-006). Every row carries `evidence` and a checkable `derivation`. Next-date and
+  count rows stay for MOD-09.
+- `docs/DIVERGENCES.md` gains the `DIV-QZ` rows for the strict-grammar refusals.
 
 ## Explain every part (R7)
 

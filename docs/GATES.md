@@ -97,3 +97,18 @@ and the actual output is recorded here. A cut row removes its items from the gat
   oracles/java/QuartzOracle.java < fixtures/oracle/queries/quartz.jsonl` wrote 2,500
   answers plus the manifest in about 2.6 s: 2,392 `ok`, 108 `no_result`, 0
   `parse_error`, 0 `crashed`.
+## P-011 — Quartz parser (lane 3)
+
+- **CK-05-2 (G-04, runnable now):** `chronotary parse --dialect quartz '0 99 * * * ?'`
+  prints `error[E010]: minute 99 is out of range 0-59` with the caret on column 3 and
+  exits 2.
+- **CK-05-1 (G-05):** deferred per A-52 R-2 to P-018, where `next` is built.
+- **CK-05-3 (G-06):** deferred per A-52 R-2 to P-032, where `lint` is built.
+- **Spring:** `chronotary parse --dialect spring '0 0 0 * * *'` still prints
+  `error[E034]: this dialect is not shipped in this build` and exits 2 (ST-6 is unshipped).
+- **Fixtures:** `fixtures/edge/quartz.toml` has the P-011 parse rows; the CLI edge driver
+  loads all `fixtures/edge/*.toml` rows and passes them (`cargo test -p chronotary-cli
+  --test it edge --locked`). Next-date/count EC-QZ rows stay for MOD-09.
+- **Deferred detail:** the explicit-year W003 warning needs a load year (core has no
+  clock); the parser notes the unbounded case and `year_horizon_warning` takes the load
+  year. See `NOTES-FOR-HUMAN.md`.

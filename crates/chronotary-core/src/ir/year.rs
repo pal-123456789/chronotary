@@ -14,7 +14,6 @@ pub enum YearSpec {
 
 impl YearSpec {
     /// Build a validated, sorted and deduplicated year set.
-    #[expect(dead_code, reason = "used by the year-field parsers in P-005/P-011")]
     pub(crate) fn new_set(values: impl IntoIterator<Item = u16>) -> Result<Self, CoreError> {
         let mut values: Vec<u16> = values.into_iter().collect();
         values.sort_unstable();

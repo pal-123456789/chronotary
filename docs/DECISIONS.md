@@ -981,3 +981,24 @@ repository README measures its own via docs-check, R-6).
   for P-033's driver/meta-test and are left for that prompt. Adding hand `why`/`rare`
   rows now would make the current INN-05 triangulation fail loudly (it has no
   triangulation for those ops) and would change the evidence-profile markers.
+
+## P-021/P-030 merge reconciliation (2026-12-19)
+
+- **One lint engine.** The P-030 lint engine and registry are canonical after the merge;
+  P-021's duplicate isolated `lint/` directory and four-rule registry were discarded.
+  P-021's `explain` calls the P-030 `lint`/`LintCtx`, so there is one registry and one
+  set of spans/help for both `lint` and `explain`.
+- **Two published wordings.** MOD-14 §18.2's CP011 message is
+  `skips {months}: day {d} does not exist there.` and the CP012 message starts with the
+  lowercase `dialect_text`. MOD-13's EC-EXP-006 states the CP011 explain sentence
+  `skips months with fewer than 31 days (Feb, Apr, Jun, Sep, Nov)`, and the P-021
+  explain test expects the capitalized dialect in the CP012 sentence. `explain::traps`
+  therefore rewrites CP011 to the MOD-13 sentence and capitalizes the first character of
+  CP012, while `lint` keeps the MOD-14 wording. This keeps both published surfaces and
+  their tests exact; no message was changed in the P-030 rules.
+- **CK-13-2.** The literal MOD-13 command omits `--dialect k8s`; under MOD-00's runtime
+  validation it exits 2/E204. The CLI test and the recorded Y1 trace use
+  `--dialect k8s --runtime k8s`; this is the documented deviation, not a silent skip.
+- **CQ-5 closure.** P-030's `LintCtx::for_schedule` is the constructor the P-019 CQ-5
+  item called for; P-021's explain now uses it. The P-019 row records the closure and
+  keeps the remaining CK-10-4/witness/rare/T-10-014/EC-DEC follow-ups open.

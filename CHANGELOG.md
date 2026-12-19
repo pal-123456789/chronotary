@@ -107,7 +107,7 @@ P-045a/P-033+.
   records in `docs/GATES.md`; the approved uppercase-`WED` vixie fix; merged at `7c949bd`.
 - **P-034:** `cargo xtask check-history`, `cargo xtask docs-check [--verify]` with the
   oracle and evidence markers (current evidence profile
-  <!--V:evidence_profile-->hand=158, oracle=0, foreign=8, iana=0, spec=12, property=0<!--/V-->), and the `.github` dogfood scan in the CI xtask job.
+  <!--V:evidence_profile-->hand=188, oracle=0, foreign=8, iana=0, spec=21, property=0<!--/V-->), and the `.github` dogfood scan in the CI xtask job.
 - **Documentation:** `docs/ERROR_CODES.md` generated from `codes!` and checked by
   T-01-064 (`6961735`), `docs/GATES.md` G-01/G-02/P-006/P-007 records, the P-006/P-007
   `docs/ARCHITECTURE.md` file maps, `docs/DECISIONS.md` through P-010/P-006/P-007,

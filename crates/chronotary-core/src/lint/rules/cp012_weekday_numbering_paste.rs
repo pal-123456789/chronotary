@@ -1,0 +1,151 @@
+//! CP012: Quartz/AWS numeric weekdays or month syntax that a Vixie reader misreads.
+
+use crate::dialect::Dialect;
+use crate::error::Diagnostics;
+use crate::ir::{LintId, ParseNote, Schedule};
+use crate::lint::{LintCtx, LintFinding, dialect_text, field_text, span_text};
+
+/// Check CP012 for one schedule.
+pub(crate) fn check(
+    schedule: &Schedule,
+    _cx: &mut LintCtx<'_>,
+) -> Result<Vec<LintFinding>, Diagnostics> {
+    let notes: Vec<&ParseNote> = schedule
+        .flags
+        .notes
+        .iter()
+        .filter(|note| note.lint == LintId::CP012)
+        .collect();
+    if !notes.is_empty() {
+        let findings = notes
+            .into_iter()
+            .map(|note| {
+                finding_for(
+                    schedule,
+                    note.span,
+                    span_text(schedule, note.span),
+                    Some(&note.fact),
+                )
+            })
+            .collect();
+        return Ok(findings);
+    }
+    if !matches!(schedule.dialect, Dialect::Quartz | Dialect::Aws) {
+        return Ok(Vec::new());
+    }
+    let text = field_text(schedule, &schedule.flags.dow);
+    if weekday_meanings(text).is_none() {
+        return Ok(Vec::new());
+    }
+    Ok(vec![finding_for(
+        schedule,
+        schedule.flags.dow.text,
+        text,
+        None,
+    )])
+}
+
+fn finding_for(
+    schedule: &Schedule,
+    span: crate::span::Span,
+    text: &str,
+    fact: Option<&str>,
+) -> LintFinding {
+    let dialect = dialect_text(schedule.dialect);
+    let message = match weekday_meanings(text) {
+        Some((quartz, vixie)) => {
+            format!("{dialect} numbers weekdays SUN=1: \"{text}\" is {quartz}, not {vixie}.")
+        }
+        None => format!(
+            "{dialect} weekday field \"{text}\": {}.",
+            fact.unwrap_or("check the weekday numbering")
+        ),
+    };
+    LintFinding {
+        rule: LintId::CP012,
+        severity: crate::error::Severity::Warning,
+        confidence: crate::lint::Confidence::Medium,
+        span: Some(span),
+        message,
+        help: None,
+        evidence: None,
+    }
+}
+
+fn weekday_meanings(text: &str) -> Option<(String, String)> {
+    let pair = match text {
+        "1-5" => ("Sunday to Thursday", "Monday to Friday"),
+        "2-6" => ("Monday to Friday", "Tuesday to Saturday"),
+        "1-7" => ("Sunday to Saturday", "Monday to Sunday"),
+        "5L" => ("the last Thursday", "the last Friday"),
+        "6L" => ("the last Friday", "the last Saturday"),
+        "*/2" => (
+            "every other weekday from Sunday (SUN, TUE, THU, SAT)",
+            "MON, WED, FRI, SUN",
+        ),
+        _ => return weekday_specials(text),
+    };
+    Some((pair.0.to_string(), pair.1.to_string()))
+}
+
+fn weekday_specials(text: &str) -> Option<(String, String)> {
+    let (day, nth) = text.split_once('#')?;
+    let nth = nth.parse::<u8>().ok()?;
+    let (quartz_day, vixie_day) = match day {
+        "5" => ("Thursday", "Friday"),
+        "6" => ("Friday", "Saturday"),
+        _ => return None,
+    };
+    Some((
+        format!("the {} {quartz_day}", ordinal(nth)),
+        format!("the {} {vixie_day}", ordinal(nth)),
+    ))
+}
+
+fn ordinal(number: u8) -> String {
+    let tens = number.checked_rem(100).unwrap_or(number);
+    let ones = number.checked_rem(10).unwrap_or(number);
+    let suffix = match ones {
+        1 if tens != 11 => "st",
+        2 if tens != 12 => "nd",
+        3 if tens != 13 => "rd",
+        _ => "th",
+    };
+    format!("{number}{suffix}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::super::test_support::{lint_once, rules_of, schedule};
+    use crate::dialect::{Dialect, Runtime};
+
+    /// T-14-012: quartz 1-5 is SUN-THU, while the names MON-FRI are silent.
+    #[test]
+    fn t_14_012_cp012_fires_on_quartz_numeric_weekdays_and_is_silent_on_names() {
+        let firing = schedule("0 0 9 ? * 1-5", Dialect::Quartz, Runtime::Quartz, None);
+        let found = lint_once(&firing);
+        assert_eq!(rules_of(&found), vec!["CP012"]);
+        assert!(found[0].message.contains(
+            "quartz numbers weekdays SUN=1: \"1-5\" is Sunday to Thursday, not Monday to Friday"
+        ));
+        let silent = schedule("0 0 9 ? * MON-FRI", Dialect::Quartz, Runtime::Quartz, None);
+        assert!(lint_once(&silent).is_empty());
+    }
+
+    /// Quartz 6#3 is the third Friday, unlike the Vixie/Spring third Saturday.
+    #[test]
+    fn cp012_reports_the_third_friday_for_quartz_six_hash_three() {
+        let schedule = schedule("0 0 9 ? * 6#3", Dialect::Quartz, Runtime::Quartz, None);
+        let found = lint_once(&schedule);
+        assert_eq!(rules_of(&found), vec!["CP012"]);
+        let cp012 = found
+            .iter()
+            .find(|finding| finding.rule == crate::ir::LintId::CP012)
+            .expect("CP012 finding");
+        assert!(
+            cp012
+                .message
+                .contains("the 3rd Friday, not the 3rd Saturday")
+        );
+    }
+}

@@ -1,0 +1,17 @@
+//! One module per shipped lint rule.
+
+pub(crate) mod cp001_dst_gap;
+pub(crate) mod cp002_dst_fold;
+pub(crate) mod cp003_dom_dow_or_trap;
+pub(crate) mod cp004_star_step_quirk;
+pub(crate) mod cp005_never_fires;
+pub(crate) mod cp006_rare_fires;
+pub(crate) mod cp007_gha_min_interval;
+pub(crate) mod cp008_gha_top_of_hour;
+pub(crate) mod cp009_k8s_no_timezone;
+pub(crate) mod cp010_k8s_tz_in_schedule;
+pub(crate) mod cp011_month_end_skip;
+pub(crate) mod cp012_weekday_numbering_paste;
+pub(crate) mod cp016_robfig_quirk_accepted;
+pub(crate) mod cp021_dst_runtime_dependent;
+pub(crate) mod cp028_either_day_trap;

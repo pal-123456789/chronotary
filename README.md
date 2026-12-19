@@ -6,10 +6,11 @@ Chronotary is being built as a notary for cron: an answer about when a schedule 
 should come with a proof, a certified counterexample, or an honest "I cannot decide".
 
 > **Current checkpoint, not the final submission README.** This file is current through
-> G-02, the P-006/P-007/P-010 merges and the P-012 S1 query-generator merge (`ff056b1`),
-> with P-008/P-011/P-012 S2/P-013/P-014/P-016/P-016T in progress. The final judge path,
-> screenshots, claim table and final measured counts are added at P-045a. The
-> equality/`never`/`selftest` commands are **not shipped yet** (P-008 is next, in lane 5).
+> the P-011/P-012/P-013/P-014/P-016/P-016T merges and the P-016 core TZ/DST merge
+> (`3f89141`), with P-008, the P-016 parser hooks/`@every` and P-018 onward still open.
+> The final judge path, screenshots, claim table and final measured counts are added at
+> P-045a. The equality/`never`/`selftest` commands are **not shipped yet** (P-008 is next,
+> in lane 5).
 
 ## Run the tests
 
@@ -35,11 +36,12 @@ The seeded oracle-query set is regenerated with:
 cargo run --locked -p xtask -- gen-queries
 ```
 
-At the `d545d46` checkpoint the test run was: 184 core, 22 oracle, 2 engine, 3 xtask,
-20 CLI unit and 20 CLI integration tests; the CLI driver runs 46 parse fixture rows.
-The generated registry has 72 error codes and 12 warning codes. P-012 S1 added the
-13,312 generated query rows described below and no new Rust tests. Commands and gate
-records are in [docs/GATES.md](docs/GATES.md).
+At the current checkpoint the measured test run is: 350 core, 22 + 5 oracle, 2 + 5 engine,
+4 xtask, 20 CLI unit and 20 CLI integration tests; the CLI driver runs 156 parse fixture
+rows (95 in `parse.toml` and 61 in `quartz.toml`). The generated registry has 72 error
+codes and 12 warning codes. The P-012 query set adds 13,312 generated rows; its SplitMix64
+vector is one of the four xtask tests. Commands and gate records are in
+[docs/GATES.md](docs/GATES.md).
 
 ## Current checkpoint
 
@@ -52,12 +54,25 @@ records are in [docs/GATES.md](docs/GATES.md).
   `docs/CONTRIBUTING.md` block.
 - **P-007 merged:** the Hinnant civil-date math, the 400-year cycle, day-rule masks, the
   146,097-bit DaySet, finite-span lists and 45 calendar tests.
-- **P-012 S1 merged:** seeded oracle query generation (`xtask gen-queries`) with 13,312
-  query rows under `fixtures/oracle/queries/` — accept 1,500, dst 4,112, k8s 2,000,
-  quartz 2,500 (including EC-QZ-079), rare 200 and vixie 3,000 (`ff056b1`). The Python
-  harness, its answers and CK-17-1 are P-012 S2 and are still in progress.
+- **P-011 merged:** the Quartz 2.5.2 strict parser, E045 name-step hints, 71 Quartz tests
+  and 61 `quartz.toml` parse rows (`c224396`..`7ef5dd4`, merged at `5250277`).
+- **P-013 merged:** GitHub Actions and robfig/Kubernetes parsers, the 18 GHA and 40 K8s
+  tests, 95 `parse.toml` rows and the K8s NBSP row; E100 zone lookup is deferred to the
+  P-016 hook (`16b4b30`, `5bbf573`, `1789f01`, merged at `f4ed067` and `72403c4`).
+- **P-012 complete:** seeded query generation (`xtask gen-queries`, 13,312 rows) plus the
+  Python harness, 13,312 cronsim answers, 26,624 croniter answers, the aggregate manifest
+  and CK-17-1 (`ff056b1`, `e617817`, `7819f25`, merged at `5c6c211`).
+- **P-014 complete:** the Go robfig v3.0.1 and Java Quartz 2.5.2 harnesses with their
+  committed answers (2,000 k8s, 2,500 quartz) and the EC-QZ-079 measurement
+  (`dd8660d`, `1ab0a5b`, merged at `7d3237d`).
+- **P-016T merged:** the clean-room text oracle, `CrossParse` and the T-11-033..039 tests;
+  the GHA combine follows DIV-GHA-01 and K8s follows DIV-ROBFIG-01
+  (`bb2c08a`..`2f46cc0`, merged at `dc8a410`; alignment fixes at `637bfc6`/`4652b0d`).
+- **P-016 core merged:** bundled-zone lookup, transition cache, gap/fold classification,
+  the six shipped DST policy rows and 53 TZ tests (`66600b8`..`60fee3a`, merged at
+  `3f89141`). The GHA/K8s parser hooks and `@every` remain.
 - **P-008 is next and not merged:** the decider, `eq`/`never`, and the `selftest` skeleton
-  (lane 5). G-03 has not been reached.
+  (lane 5). G-03 has not been reached; the lane is writing the slice now.
 - The CI/Pages history and the G-02 CI caveat (the macOS-stable leg was runner-cancelled;
   the Linux/Windows and lint legs were green) are recorded in [docs/GATES.md](docs/GATES.md).
 
@@ -65,13 +80,14 @@ records are in [docs/GATES.md](docs/GATES.md).
 
 | Surface | State at this checkpoint |
 |---|---|
-| Parser | vixie/cronie and strict POSIX; macros; the 46 parse rows |
+| Parser | vixie/cronie, strict POSIX, GHA, robfig/K8s and Quartz; 156 parse rows |
 | IR | parse/v1 JSON `ir` object, canonical keys and `to_dialect_text` |
 | Calendar | `cal/civil`, `cycle`, `dayrule`, `dayset`, finite-span lists |
-| Oracle | UTC-stepping oracle, its own policy rows, gaps/folds and trace |
-| Engine | `OracleCertifier` bridge between the core and the oracle |
+| Core TZ | bundled-zone lookup, transition cache, gap/fold classes, six shipped policy rows |
+| Oracle | UTC-stepping oracle, its policy rows, gaps/folds/trace and the clean-room text parser |
+| Engine | `OracleCertifier` bridge and the cross-parse `CrossParse` |
 | CLI | `parse`, `--version`, stable exit codes, JSON and caret rendering |
-| xtask | `check-deps`, the warn-only `smells` sweep and the seeded `gen-queries` generator |
+| xtask | `check-deps`, warn-only `smells`, seeded `gen-queries` and the oracle harnesses |
 | Registry | 72 errors + 12 warnings, generated in [docs/ERROR_CODES.md](docs/ERROR_CODES.md) |
 
 Try the parser:
@@ -91,12 +107,12 @@ Debian is ST-4 and is not shipped.
 ## Not merged yet
 
 `eq`, `never` and `selftest` (P-008); zoned and finite-span decisions (P-018/P-019);
-the Quartz, GHA and K8s parsers (P-011/P-013); the P-012 S2 Python harness, its answers
-and CK-17-1; the Go/Java oracle harnesses and comparator (P-014/P-015); the scanner and
-reporters (P-031); lints (P-030); translate (P-020); wasm and the judge page
-(P-009/P-040); the LSP (P-067/ST-8); the full selftest (P-032); release assets (P-033+).
-The AWS, Spring and systemd parsers are STRETCH and are not shipped. No claim is made
-for any of these until they are merged and tested.
+the P-016 parser hooks (`gha-tz`, E100 K8s zone lookup) and `@every`; the P-016T
+`engine::ask`/CLI remainder and `--certify-trace`; the P-015 comparator; the P-017 DST
+truth table; the scanner and reporters (P-031); lints (P-030); translate (P-020); wasm
+and the judge page (P-009/P-040); the LSP (P-067/ST-8); the full selftest (P-032); release
+assets (P-033+). The AWS, Spring and systemd parsers are STRETCH and are not shipped.
+No claim is made for any of these until they are merged and tested.
 
 The P0 Quartz/GHA/K8s parser tests arrive with P-011/P-013; the dispatch currently
 refuses `quartz`, `gha`, `k8s`, `aws`, `spring` and `systemd` with E034. Debian and

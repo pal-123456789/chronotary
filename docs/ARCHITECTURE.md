@@ -1,4 +1,4 @@
-﻿# Chronotary architecture
+# Chronotary architecture
 
 Chronotary is a notary for cron: it answers exact questions about when schedules fire,
 with a proof or a certified counterexample. It is a pure function from

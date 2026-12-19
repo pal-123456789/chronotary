@@ -6,9 +6,9 @@ tag yet and no release assets are published. Dates are the 72-hour build window
 
 ## [0.1.0] — 2026-12-19 (checkpoint; not tagged)
 
-This checkpoint is current through G-02, the P-006/P-007/P-010 merges and the P-012 S1
-query-generator merge (`ff056b1`). The final judge path, screenshots and release notes
-arrive at P-045a/P-033+.
+This checkpoint is current through the P-011/P-012/P-013/P-014/P-016/P-016T merges and
+the P-016 core TZ/DST merge (`3f89141`). The final judge path, screenshots and release
+notes arrive at P-045a/P-033+.
 
 ### Added
 
@@ -36,11 +36,32 @@ arrive at P-045a/P-033+.
 - **P-007:** Hinnant civil-day arithmetic, the 400-year cycle, day-rule masks, the
   146,097-bit DaySet, finite-span lists and the crate-internal canonical day key;
   45 calendar tests (merged at `0687b8f`; the calendar docs are in `ee7509d`).
-- **P-012 S1:** seeded oracle query generation with `xtask gen-queries`; 13,312 query
-  rows under `fixtures/oracle/queries/` — accept 1,500, dst 4,112, k8s 2,000, quartz
-  2,500 (including the EC-QZ-079 row), rare 200 and vixie 3,000. The Python harness,
-  its answers and CK-17-1 are P-012 S2 and are still in progress (`ff056b1`). P-012 S1
-  adds no new Rust tests; the rows are generated and evidenced, not snapped.
+- **P-011:** the Quartz 2.5.2 strict parser with wrap ranges, L/W/# constructs, the
+  1970-2199 year field, E045 name-step hints, 71 Quartz tests and 61 `quartz.toml`
+  parse rows; `Dialect::Quartz` dispatches (`c224396`, `7391dec`, `abda26d`, `0ece6da`,
+  `7ef5dd4`, merged at `5250277`).
+- **P-012:** seeded oracle query generation (`xtask gen-queries`, 13,312 rows under
+  `fixtures/oracle/queries/` — accept 1,500, dst 4,112, k8s 2,000, quartz 2,500 with
+  EC-QZ-079, rare 200, vixie 3,000), the Python harness (`oracles/python/run.py`), 13,312
+  cronsim answers and 26,624 croniter answers, the aggregate manifest and CK-17-1
+  (`ff056b1`, `e617817`, `7819f25`, merged at `5c6c211`). The dst grid is 4,104 rows,
+  not 4,056, because tzdata 2026f has three `Pacific/Apia` transitions in 2011.
+- **P-013:** the GitHub Actions and robfig v3.0.1 Kubernetes parsers; 18 GHA and 40 K8s
+  tests; `parse.toml` grows to 95 rows (31 VIX, 5 MAC, 6 LEX, 5 POSIX, 15 GHA, 33 K8S)
+  including the K8s NBSP row (`16b4b30`, `5bbf573`, `1789f01`, merged at `f4ed067` and
+  `72403c4`). E100 zone lookup is deferred to the P-016 hook.
+- **P-014:** the Go robfig v3.0.1 and Java Quartz 2.5.2 harnesses; 2,000 committed
+  robfig answers and 2,500 committed Quartz answers; the EC-QZ-079 measurement shows 23
+  firings in 2027 and no 2027-05-31; Go used a 2026f `ZONEINFO` zip, the JDK tzdb is
+  2026b (`dd8660d`, `1ab0a5b`, merged at `7d3237d`).
+- **P-016 core:** bundled-zone lookup, offset-delta transition cache, gap/fold
+  classification, the six shipped runtime policy rows and 53 TZ tests; STRETCH rows are
+  absent (`66600b8`, `94757fd`, `d917430`, `665f250`, `60fee3a`, merged at `3f89141`).
+  The GHA/K8s parser hooks and `@every` remain.
+- **P-016T:** the clean-room oracle text parser, `CrossParse` and the T-11-033..039
+  tests; the hand table carries DIV-GHA-01, K8s accepts Unicode White_Space and the
+  T-11-034 generated suite now includes GHA/K8s/Quartz (`bb2c08a`, `c99d198`, `2f46cc0`,
+  merged at `dc8a410`; follow-up alignment at `637bfc6`/`4652b0d`).
 - **Documentation:** `docs/ERROR_CODES.md` generated from `codes!` and checked by
   T-01-064 (`6961735`), `docs/GATES.md` G-01/G-02/P-006/P-007 records, the P-006/P-007
   `docs/ARCHITECTURE.md` file maps, `docs/DECISIONS.md` through P-010/P-006/P-007,
@@ -81,9 +102,9 @@ arrive at P-045a/P-033+.
   T-01-071 emit `MON`. Production code is unchanged; the conflict is recorded in
   `docs/DECISIONS.md`.
 - **Not merged at this checkpoint:** P-008 (decider, `eq`/`never`, `selftest` skeleton),
-  P-009, P-011, P-012 S2 (Python harness/answers/CK-17-1), P-013, P-014, P-015, P-016,
-  P-016T, P-017, P-018, P-019, P-030 and later P0/P1 steps. G-03 has not been reached.
-  P-008 is next (lane 5).
+  the P-016 parser hooks/`@every`, the P-016T `engine::ask`/CLI remainder, P-009, P-015,
+  P-017, P-018, P-019, P-019R, P-020, P-021, P-030, P-031, P-032, P-033+ and later
+  P0/P1 steps. G-03 has not been reached. P-008 is next (lane 5).
 - **Not shipped (STRETCH):** Debian/Vixie4 quirks, AWS EventBridge Tier B, Spring,
   systemd Tier C, LSP, macOS release legs, Node oracle harnesses and the playground
   heatmap/timeline. The shipped surfaces refuse loudly (E034/E204); no STRETCH claim

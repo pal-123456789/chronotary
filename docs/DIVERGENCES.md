@@ -1,4 +1,4 @@
-﻿# Divergences
+# Divergences
 
 This file records every deliberate difference between Chronotary and a runtime or
 library, with a citation. Rows are added as modules merge; every `DIV-` id in code

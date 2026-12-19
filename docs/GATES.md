@@ -1,4 +1,4 @@
-﻿# Gates
+# Gates
 
 Every gate is a deadline, not a start time. Commands are run by the human or the agent
 and the actual output is recorded here. A cut row removes its items from the gate list

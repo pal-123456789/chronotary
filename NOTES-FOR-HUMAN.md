@@ -1,4 +1,4 @@
-﻿# Notes for the human
+# Notes for the human
 
 ## P-007 (lane 4): MOD-07 Â§18.4 W5 `year_off`
 

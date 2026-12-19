@@ -507,3 +507,114 @@ derivation = "R-03 2.6 and MOD-02 EC-IR-006: a YearSpec value of 1969 is outside
 source = "MOD-02 EC-IR-006"
 evidence = "hand"
 
+[[case]]
+id = "EC-QZ-069"
+op = "parse"
+expr = "0 0 0 ? * 6#3"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 5.3: Quartz 6#3 is the third Friday (ISO Fri, Nth 3) with the CP012 note; Spring's 6#3 is the third Saturday and is ST-6."
+source = "MOD-05 EC-QZ-069"
+evidence = "spec"
+cites = ["R-03 5.3", "MOD-05 18.5"]
+
+[[case]]
+id = "EC-QZ-071"
+op = "parse"
+expr = "0 0 9 ? * MON-FRI/2"
+dialect = "quartz"
+expect = { ok = false, code = "E045" }
+derivation = "R-03 3 and A-41: measured on Quartz 2.5.2, MON-FRI/2 runs all five weekdays because the step is dropped; Chronotary refuses it as E045 and hints the numeric form 2-6/2."
+source = "MOD-05 EC-QZ-071"
+evidence = "foreign:quartz-2.5.2"
+
+[[case]]
+id = "EC-QZ-072"
+op = "parse"
+expr = "0 0 9 ? * MON/2"
+dialect = "quartz"
+expect = { ok = false, code = "E045" }
+derivation = "R-03 3 and A-41: Quartz 2.5.2 reads MON/2 as every MON (the /2 is dropped); Chronotary refuses it as E045 with the numeric form 2/2 as the hint."
+source = "MOD-05 EC-QZ-072"
+evidence = "foreign:quartz-2.5.2"
+
+[[case]]
+id = "EC-QZ-073"
+op = "parse"
+expr = "0 0 9 1 JAN/3 ?"
+dialect = "quartz"
+expect = { ok = false, code = "E045" }
+derivation = "R-03 3 and A-41: Quartz 2.5.2 reads JAN/3 as January only (the step is dropped); Chronotary refuses it as E045 and hints 1/3."
+source = "MOD-05 EC-QZ-073"
+evidence = "foreign:quartz-2.5.2"
+
+[[case]]
+id = "EC-QZ-074"
+op = "parse"
+expr = "0 0 9 ? * 2-FRI"
+dialect = "quartz"
+expect = { ok = false, code = "E045" }
+derivation = "R-03 3 and A-41: Quartz 2.5.2 rejects a range that mixes a number and a name; Chronotary refuses it as E045 and hints the numeric range 2-6."
+source = "MOD-05 EC-QZ-074"
+evidence = "foreign:quartz-2.5.2"
+
+[[case]]
+id = "EC-QZ-075"
+op = "parse"
+expr = "0 0 9 ? * 2-6/2"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 3 and A-41: Quartz weekdays are 1-7 SUN=1, so numeric 2-6/2 steps q=2,4,6 = Mon,Wed,Fri (ISO 1,3,5); confirmed on Quartz 2.5.2."
+source = "MOD-05 EC-QZ-075"
+evidence = "foreign:quartz-2.5.2"
+
+[[case]]
+id = "EC-QZ-076"
+op = "parse"
+expr = "0 0 9 ? * MON,WED-FRI"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 3 and A-41: a pure name list with a name range is legal in Quartz; MON=q2, WED-FRI=q4..6 give ISO Mon,Wed,Thu,Fri."
+source = "MOD-05 EC-QZ-076"
+evidence = "foreign:quartz-2.5.2"
+
+[[case]]
+id = "EC-QZ-077"
+op = "parse"
+expr = "0 0 9 1 1 ? 2190"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 2.6 and A-41: 2190 is inside Chronotary's 1970-2199 year range and is a YearSpec::Set({2190}); W003 notes that Quartz stops at its load year + 100."
+source = "MOD-05 EC-QZ-077"
+evidence = "foreign:quartz-2.5.2"
+
+[[case]]
+id = "EC-QS-002"
+op = "parse"
+expr = "0 0 9 ? * 1-5"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 5.3: Quartz 1-5 is SUN-THU (ISO {Sun,Mon,Tue,Wed,Thu}) and gets the CP012 note that Vixie/Spring would read MON-FRI."
+source = "MOD-05 EC-QS-002"
+evidence = "hand"
+
+[[case]]
+id = "EC-QS-005"
+op = "parse"
+expr = "0 0 9 ? * 6#3"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 5.3: Quartz 6#3 is the third Friday, DowItem::Nth(Fri, 3), with the CP012 note that Spring would read the third Saturday."
+source = "MOD-05 EC-QS-005"
+evidence = "hand"
+
+[[case]]
+id = "EC-QS-010"
+op = "parse"
+expr = "0 0 0 13 * FRI"
+dialect = "quartz"
+expect = { ok = false, code = "E025" }
+derivation = "R-03 5.3: Spring ANDs DOM and DOW, so 0 0 0 13 * FRI is Friday the 13th there; Quartz refuses both day fields with E025 and a --dialect spring hint."
+source = "MOD-05 EC-QS-010"
+evidence = "hand"
+

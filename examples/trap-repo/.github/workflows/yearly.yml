@@ -1,0 +1,4 @@
+name: Yearly
+on:
+  schedule:
+    - cron: '15 4 30 2 *'

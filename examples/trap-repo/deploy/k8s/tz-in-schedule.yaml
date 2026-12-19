@@ -1,0 +1,7 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: rotate
+spec:
+  schedule: "TZ=UTC 15 2 * * *"
+  timeZone: Etc/UTC

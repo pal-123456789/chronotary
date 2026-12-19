@@ -1,0 +1,4 @@
+name: Poll
+on:
+  schedule:
+    - cron: '*/3 * * * *'

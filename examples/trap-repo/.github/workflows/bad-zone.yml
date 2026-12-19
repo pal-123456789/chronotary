@@ -1,0 +1,5 @@
+name: Bad zone
+on:
+  schedule:
+    - cron: '25 3 * * *'
+      timezone: Local

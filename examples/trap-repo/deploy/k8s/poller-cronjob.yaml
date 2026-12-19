@@ -1,0 +1,7 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: poller
+spec:
+  schedule: "*/10 * * * *"
+  timeZone: Etc/UTC

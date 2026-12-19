@@ -1,0 +1,2 @@
+CRON_TZ=Europe/Berlin
+10 12 * * * /bin/report

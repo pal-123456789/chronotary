@@ -1,0 +1,16 @@
+{{- if .Values.cron.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "app.fullname" . }}-cron
+spec:
+  schedule: {{ .Values.cron.schedule | quote }}
+  timeZone: Etc/UTC
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: cron
+              image: {{ .Values.image }}
+{{- end }}

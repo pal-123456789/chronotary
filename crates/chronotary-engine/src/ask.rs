@@ -5,9 +5,10 @@
 //! two readings agree; a mismatch is E902, and an unmodelled text is W010.
 
 use chronotary_core::{
-    Certification, DecideCtx, Diagnostic, Diagnostics, Dialect, ErrorCode, Evidence, Limits,
-    ParseOptions, Runtime, Schedule, Side, WarningCode, Witness, ZoneSpec, decide_eq, decide_never,
-    decide_overlap, decide_subset, escape_for_display, parse, tz::lookup,
+    Certification, DayCombine, DecideCtx, Diagnostic, Diagnostics, Dialect, DowItem, ErrorCode,
+    Evidence, Limits, ParseOptions, Runtime, Schedule, Side, Trigger, WarningCode, Weekday,
+    Witness, ZoneSpec, decide_eq, decide_never, decide_overlap, decide_subset, escape_for_display,
+    parse, tz::lookup,
 };
 use chronotary_oracle::text::ODialect;
 use chronotary_oracle::{ODom, ODow, OracleSchedule};
@@ -488,8 +489,11 @@ fn validate_question(q: &PairQuestion) -> Result<(), Diagnostics> {
 
 type ParsedSides = (Schedule, Option<Schedule>, SideCheck, Option<SideCheck>);
 
-fn parse_sides(q: &PairQuestion) -> Result<ParsedSides, Diagnostics> {
-    let left_schedule = parse_side(&q.left, Side::Left)?;
+fn parse_sides(q: &PairQuestion, shift_left: bool) -> Result<ParsedSides, Diagnostics> {
+    let mut left_schedule = parse_side(&q.left, Side::Left)?;
+    if shift_left {
+        shift_left_schedule(&mut left_schedule);
+    }
     let left_runtime = q
         .left
         .runtime
@@ -571,8 +575,29 @@ fn evaluate(
 /// `now` is the domain start (the CLI passes `--since` when present, else
 /// `--now`). With `certify` false the witness is left uncertified.
 pub fn decide(q: &PairQuestion, now: Timestamp, certify: bool) -> Result<DecideOut, Diagnostics> {
+    decide_inner(q, now, certify, false)
+}
+
+/// Test hook: like [`decide`], but shifts the left bridge day rule before the
+/// cross-parse so the deliberate mismatch reaches the E902 path.
+#[cfg(debug_assertions)]
+#[doc(hidden)]
+pub fn decide_with_shifted_bridge(
+    q: &PairQuestion,
+    now: Timestamp,
+    certify: bool,
+) -> Result<DecideOut, Diagnostics> {
+    decide_inner(q, now, certify, true)
+}
+
+fn decide_inner(
+    q: &PairQuestion,
+    now: Timestamp,
+    certify: bool,
+    shift_left: bool,
+) -> Result<DecideOut, Diagnostics> {
     validate_question(q)?;
-    let (left_schedule, right_schedule, left_check, right_check) = parse_sides(q)?;
+    let (left_schedule, right_schedule, left_check, right_check) = parse_sides(q, shift_left)?;
     let mut warnings = left_check.warnings;
     let mut trace = vec![left_check.trace];
     let mut all_text = left_check.source == Source::Text;
@@ -611,6 +636,14 @@ pub fn decide(q: &PairQuestion, now: Timestamp, certify: bool) -> Result<DecideO
         warnings,
         trace,
     })
+}
+
+fn shift_left_schedule(schedule: &mut Schedule) {
+    if let Trigger::Calendar(calendar) = &mut schedule.trigger {
+        calendar.day.combine = DayCombine::DowOnly;
+        calendar.day.dom = Vec::new();
+        calendar.day.dow = vec![DowItem::Last(Weekday::Tue)];
+    }
 }
 
 #[cfg(test)]

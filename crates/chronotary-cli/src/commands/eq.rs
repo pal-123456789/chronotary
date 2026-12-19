@@ -1,13 +1,13 @@
 //! The `eq` command: exact equality of two schedules with a certified witness.
 
 use chronotary_core::{Diagnostics, Evidence};
-use chronotary_engine::ask::{DecideOut, PairQuestion, Question, WitnessOut, decide};
+use chronotary_engine::ask::{DecideOut, PairQuestion, Question, WitnessOut};
 use serde::Serialize;
 use std::io::Write;
 
 use crate::args::{CommonOpts, EqArgs, Format};
 use crate::commands::{
-    EvidenceJson, SideJson, WitnessJson, common_zone, decided_outcome, dialect_label,
+    EvidenceJson, SideJson, WitnessJson, ask_decide, common_zone, decided_outcome, dialect_label,
     format_instant, report_diagnostics, resolve_now, runtime_label, side_request, write_trace,
     write_warnings, zone_label,
 };
@@ -40,7 +40,7 @@ pub(crate) fn run(
             return report_diagnostics(&diagnostics, common.format, color, out, err);
         }
     };
-    let outcome = match decide(&question, from, !common.no_certify) {
+    let outcome = match ask_decide(&question, from, !common.no_certify) {
         Ok(outcome) => outcome,
         Err(diagnostics) => {
             return report_diagnostics(&diagnostics, common.format, color, out, err);

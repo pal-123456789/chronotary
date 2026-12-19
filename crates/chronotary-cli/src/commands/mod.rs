@@ -92,6 +92,19 @@ pub(crate) fn side_request(
     }
 }
 
+/// Ask the engine; the debug-only trigger shifts the bridge for the E902 test.
+pub(crate) fn ask_decide(
+    question: &chronotary_engine::ask::PairQuestion,
+    now: Timestamp,
+    certify: bool,
+) -> Result<chronotary_engine::ask::DecideOut, Diagnostics> {
+    #[cfg(debug_assertions)]
+    if std::env::var_os("CHRONOTARY_TEST_BRIDGE_SHIFT").is_some() {
+        return chronotary_engine::ask::decide_with_shifted_bridge(question, now, certify);
+    }
+    chronotary_engine::ask::decide(question, now, certify)
+}
+
 /// Parse one expression of a single-schedule question.
 pub(crate) fn parse_subject(
     expr: &str,

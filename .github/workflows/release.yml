@@ -1,0 +1,112 @@
+name: release
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl }
+          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: macos-latest, target: x86_64-apple-darwin }
+    runs-on: ${{ matrix.os }}
+    env:
+      CHRONOTARY_COMMIT: '${{ github.sha }}'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: stable
+          targets: '${{ matrix.target }}'
+      - name: build and selftest the linux-musl binary
+        if: matrix.target == 'x86_64-unknown-linux-musl'
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y musl-tools
+          if cargo tree -e normal --target x86_64-unknown-linux-musl -i cc >/dev/null 2>&1; then
+            echo "cc in normal deps"
+            exit 1
+          fi
+          cargo build --release --locked --target x86_64-unknown-linux-musl -p chronotary-cli
+          ./target/x86_64-unknown-linux-musl/release/chronotary --version | grep -F "${GITHUB_SHA:0:12}"
+          ./target/x86_64-unknown-linux-musl/release/chronotary selftest --checks 2000
+          tar -czf "chronotary-${{ matrix.target }}.tar.gz" -C target/x86_64-unknown-linux-musl/release chronotary
+      - name: build and selftest the windows-msvc binary
+        if: matrix.target == 'x86_64-pc-windows-msvc'
+        shell: pwsh
+        env:
+          RUSTFLAGS: '-Ctarget-feature=+crt-static'
+        run: |
+          cargo build --release --locked --target x86_64-pc-windows-msvc -p chronotary-cli
+          if (-not ((./target/x86_64-pc-windows-msvc/release/chronotary.exe --version) -match $env:GITHUB_SHA.Substring(0,12))) { exit 1 }
+          ./target/x86_64-pc-windows-msvc/release/chronotary.exe selftest --checks 2000
+          Compress-Archive -Path ./target/x86_64-pc-windows-msvc/release/chronotary.exe -DestinationPath "chronotary-${{ matrix.target }}.zip"
+      - name: build and selftest the macOS binary
+        if: matrix.os == 'macos-latest'
+        run: |
+          set -euo pipefail
+          cargo build --release --locked --target "${{ matrix.target }}" -p chronotary-cli
+          ./target/${{ matrix.target }}/release/chronotary --version | grep -F "${GITHUB_SHA:0:12}"
+          ./target/${{ matrix.target }}/release/chronotary selftest --checks 2000
+          tar -czf "chronotary-${{ matrix.target }}.tar.gz" -C "target/${{ matrix.target }}/release" chronotary
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: 'bin-${{ matrix.target }}'
+          path: 'chronotary-${{ matrix.target }}.*'
+          if-no-files-found: error
+
+  publish:
+    needs: [build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      TAG: '${{ inputs.tag }}'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: 'bin-*'
+          merge-multiple: true
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: site
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: notes
+          path: notes
+      - name: site tarball and checksums
+        run: |
+          set -euo pipefail
+          tar --sort=name --mtime="@$(git log -1 --format=%ct)" --owner=0 --group=0 --numeric-owner \
+              -cf - -C site . | gzip -n -9 > "dist/site-$TAG.tar.gz"
+          cd dist
+          sha256sum chronotary-* "site-$TAG.tar.gz" > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: 'dist/*'
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          tag_name: '${{ inputs.tag }}'
+          files: dist/*
+          body_path: notes/notes.md
+          prerelease: ${{ contains(inputs.tag, '-rc') }}
+          fail_on_unmatched_files: true

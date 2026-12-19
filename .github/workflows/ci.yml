@@ -50,6 +50,20 @@ jobs:
         env:
           RUSTDOCFLAGS: '-D warnings'
 
+  xtask:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: '1.98.0'
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo xtask check-deps
+      - run: cargo xtask check-workflows
+      - run: cargo xtask check-fixture-flips
+
   selftest:
     runs-on: ubuntu-latest
     steps:
@@ -81,13 +95,26 @@ jobs:
           path: out/site
           if-no-files-found: error
 
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [test, lint, xtask, selftest, site]
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: '${{ github.ref_name }}'
+
   pages:
     if: >-
       ${{ !cancelled() && github.event_name == 'push'
           && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
           && needs.test.result == 'success' && needs.lint.result == 'success'
-          && needs.site.result == 'success' }}
-    needs: [test, lint, site]
+          && needs.xtask.result == 'success' && needs.selftest.result == 'success'
+          && needs.site.result == 'success'
+          && (needs.release.result == 'success' || needs.release.result == 'skipped') }}
+    needs: [test, lint, xtask, selftest, site, release]
     runs-on: ubuntu-latest
     permissions:
       contents: read

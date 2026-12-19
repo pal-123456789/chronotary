@@ -1,0 +1,69 @@
+name: redeploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'release tag whose site bundle becomes the live site'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  redeploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: '${{ steps.deploy.outputs.page_url }}'
+    env:
+      GH_TOKEN: '${{ github.token }}'
+      REPO: '${{ github.repository }}'
+      TAG: '${{ inputs.tag }}'
+      ATTESTED: 'true'
+    steps:
+      - name: fetch, verify, unpack
+        run: |
+          set -euo pipefail
+          case "$TAG" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "bad tag"; exit 1;; esac
+          gh release download "$TAG" -R "$REPO" -p "site-$TAG.tar.gz" -p SHA256SUMS -D rel
+          grep -q " site-$TAG.tar.gz\$" rel/SHA256SUMS
+          (cd rel && sha256sum -c --ignore-missing --strict SHA256SUMS)
+          if [ "$ATTESTED" = true ]; then gh attestation verify "rel/site-$TAG.tar.gz" -R "$REPO"; fi
+          mkdir -p out/site && tar -xzf "rel/site-$TAG.tar.gz" -C out/site --no-same-owner
+          for t in v0.9.0 v1.0.0; do
+            gh release view "$t" -R "$REPO" >/dev/null 2>&1 || continue
+            mkdir -p "snap/$t" "out/site/$t"
+            gh release download "$t" -R "$REPO" -p "site-$t.tar.gz" -p SHA256SUMS -D "snap/$t"
+            grep -q " site-$t.tar.gz\$" "snap/$t/SHA256SUMS"
+            (cd "snap/$t" && sha256sum -c --ignore-missing --strict SHA256SUMS)
+            tar -xzf "snap/$t/site-$t.tar.gz" -C "out/site/$t" --no-same-owner
+          done
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: out/site
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: smoke
+        run: |
+          want=$(gh api "repos/$REPO/commits/$TAG" --jq .sha)
+          got=""
+          for i in $(seq 1 20); do
+            got=$(curl -fsS "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/chronotary/build.json?cb=$GITHUB_RUN_ID-$i" | jq -r .commit) || got=""
+            if [ "$got" = "$want" ]; then
+              echo "redeploy: OK ($TAG serves $want)"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "redeploy: served $got, want $want"
+          exit 1

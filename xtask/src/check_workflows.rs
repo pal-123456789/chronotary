@@ -453,6 +453,9 @@ fn quoted_refs(expression: &str) -> Vec<String> {
 }
 
 fn pages_problems(file: &str, workflow: &Workflow) -> Vec<String> {
+    if file != "ci.yml" {
+        return Vec::new();
+    }
     let mut problems = Vec::new();
     let has_release = workflow.jobs.iter().any(|job| job.name == "release");
     for job in workflow.jobs.iter().filter(|job| job.name == "pages") {
@@ -579,6 +582,123 @@ fn release_leg_problems(file: &str, text: &str) -> Vec<String> {
         .collect()
 }
 
+fn has_pages_permissions(perms: &Perms) -> bool {
+    let Perms::Map(map) = perms else {
+        return false;
+    };
+    map.len() == 3
+        && map.get("contents").is_some_and(|value| value == "read")
+        && map.get("pages").is_some_and(|value| value == "write")
+        && map.get("id-token").is_some_and(|value| value == "write")
+}
+
+fn liveness_problems(file: &str, workflow: &Workflow, text: &str) -> Vec<String> {
+    let mut problems = Vec::new();
+    if !text.contains("cron: '41 */6 * * *'") && !text.contains("cron: \"41 */6 * * *\"") {
+        problems.push(format!(
+            "{file}: schedule must be `41 */6 * * *` for the six-hour watch"
+        ));
+    }
+    if !text.contains("workflow_dispatch:") || !text.contains("tag:") {
+        problems.push(format!("{file}: needs the workflow_dispatch tag input"));
+    }
+    for name in ["pages", "release", "binary"] {
+        if !workflow.jobs.iter().any(|job| job.name == name) {
+            problems.push(format!("{file}: liveness lacks the `{name}` job"));
+        }
+    }
+    for banned in ["rust-toolchain", "cargo build", "git push", "git tag"] {
+        if text.contains(banned) {
+            problems.push(format!(
+                "{file}: scheduled liveness must not use `{banned}`"
+            ));
+        }
+    }
+    if !text.contains("ATTESTED") {
+        problems.push(format!("{file}: liveness lacks the ATTESTED toggle"));
+    }
+    for job in &workflow.jobs {
+        if job.steps.iter().any(|step| step.run.contains("--hostile"))
+            && !job
+                .steps
+                .iter()
+                .any(|step| step.run.contains("selftest --checks 2000"))
+        {
+            problems.push(format!(
+                "{file} {}: hostile selftest must follow the plain selftest",
+                job.name
+            ));
+        }
+    }
+    problems
+}
+
+fn redeploy_problems(file: &str, workflow: &Workflow, text: &str) -> Vec<String> {
+    let mut problems = Vec::new();
+    if !text.contains("workflow_dispatch:") {
+        problems.push(format!("{file}: redeploy must be workflow_dispatch only"));
+    }
+    if !text.contains("tag:") {
+        problems.push(format!("{file}: redeploy needs a tag input"));
+    }
+    if !text.contains("sha256sum -c") {
+        problems.push(format!("{file}: redeploy must verify SHA256SUMS"));
+    }
+    if !text.contains("ATTESTED") {
+        problems.push(format!("{file}: redeploy lacks the ATTESTED toggle"));
+    }
+    for job in workflow.jobs.iter().filter(|job| job.name == "redeploy") {
+        if !has_pages_permissions(&job.permissions) {
+            problems.push(format!(
+                "{file} redeploy: permissions must be contents read, pages write and id-token write"
+            ));
+        }
+    }
+    problems
+}
+
+fn deploy_smoke_problems(file: &str, workflow: &Workflow) -> Vec<String> {
+    if file != "ci.yml" || !workflow.jobs.iter().any(|job| job.name == "pages") {
+        return Vec::new();
+    }
+    let mut problems = Vec::new();
+    let Some(smoke) = workflow.jobs.iter().find(|job| job.name == "deploy-smoke") else {
+        problems.push(format!("{file}: missing the deploy-smoke job after pages"));
+        return problems;
+    };
+    if !smoke.needs.iter().any(|need| need == "pages") {
+        problems.push(format!("{file} deploy-smoke: needs must include pages"));
+    }
+    if !smoke.if_expr.contains("needs.pages.result == 'success'") {
+        problems.push(format!(
+            "{file} deploy-smoke: if must accept a successful pages job"
+        ));
+    }
+    if !smoke
+        .steps
+        .iter()
+        .any(|step| step.run.contains("deploy-smoke.sh"))
+    {
+        problems.push(format!(
+            "{file} deploy-smoke: must run .github/scripts/deploy-smoke.sh"
+        ));
+    }
+    if let Some(site) = workflow.jobs.iter().find(|job| job.name == "site") {
+        let runs = site
+            .steps
+            .iter()
+            .map(|step| step.run.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+        for needle in ["xtask facts", "xtask web-check"] {
+            if !runs.contains(needle) {
+                problems.push(format!("{file} site: must run `{needle}`"));
+            }
+        }
+    }
+    problems
+}
+
 fn problems_for(file: &str, text: &str) -> Vec<String> {
     let workflow = parse_workflow(text);
     let mut problems = workflow_permission_problems(file, &workflow);
@@ -588,6 +708,13 @@ fn problems_for(file: &str, text: &str) -> Vec<String> {
     problems.extend(release_caller_problems(file, &workflow));
     problems.extend(publish_problems(file, &workflow));
     problems.extend(release_leg_problems(file, text));
+    problems.extend(deploy_smoke_problems(file, &workflow));
+    if file.ends_with("liveness.yml") {
+        problems.extend(liveness_problems(file, &workflow, text));
+    }
+    if file.ends_with("redeploy.yml") {
+        problems.extend(redeploy_problems(file, &workflow, text));
+    }
     problems
 }
 
@@ -804,7 +931,7 @@ jobs:
   site:
     runs-on: ubuntu-latest
     steps:
-      - run: echo site
+      - run: cargo xtask facts --site out/site && cargo xtask web-check out/site
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: [test, lint, xtask, selftest, site]
@@ -822,6 +949,161 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: echo deploy
+  deploy-smoke:
+    needs: [pages]
+    if: ${{ !cancelled() && needs.pages.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: bash .github/scripts/deploy-smoke.sh
+"
+    }
+
+    /// EC-REL-009: deploy-smoke must be gated on pages and run the real script.
+    #[test]
+    fn t_20_014_deploy_smoke_job_is_gated_on_pages_and_runs_the_script() {
+        let valid = pages_workflow();
+        assert!(
+            problems_for("ci.yml", valid).is_empty(),
+            "{:?}",
+            problems_for("ci.yml", valid)
+        );
+        let no_script = valid.replace("bash .github/scripts/deploy-smoke.sh", "echo all good");
+        let problems = problems_for("ci.yml", &no_script);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("deploy-smoke.sh"))
+        );
+        let missing_gate = valid.replace("needs: [pages]", "needs: [site]");
+        let problems = problems_for("ci.yml", &missing_gate);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("needs must include pages"))
+        );
+        let no_facts = valid.replace(
+            "cargo xtask facts --site out/site && cargo xtask web-check out/site",
+            "echo site",
+        );
+        let problems = problems_for("ci.yml", &no_facts);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("xtask facts"))
+        );
+    }
+
+    /// EC-REL-010, EC-REL-014: liveness stays read-only, six-hourly and tag-scoped.
+    #[test]
+    fn t_20_017_liveness_is_a_read_only_six_hourly_watch() {
+        let valid = liveness_workflow();
+        assert!(
+            problems_for("liveness.yml", valid).is_empty(),
+            "{:?}",
+            problems_for("liveness.yml", valid)
+        );
+        let missing_job = valid.replace(
+            "  binary:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo binary\n",
+            "",
+        );
+        let problems = problems_for("liveness.yml", &missing_job);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("lacks the `binary` job"))
+        );
+        let writes = valid.replace("echo pages", "git push origin main");
+        let problems = problems_for("liveness.yml", &writes);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("must not use `git push`"))
+        );
+        let wrong_cron = valid.replace("41 */6 * * *", "0 0 * * *");
+        let problems = problems_for("liveness.yml", &wrong_cron);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("41 */6 * * *"))
+        );
+    }
+
+    /// A rollback deploy must verify the release checksum and keep only pages write power.
+    #[test]
+    fn t_20_020_redeploy_verifies_the_release_before_deploying() {
+        let valid = redeploy_workflow();
+        assert!(
+            problems_for("redeploy.yml", valid).is_empty(),
+            "{:?}",
+            problems_for("redeploy.yml", valid)
+        );
+        let no_checksum = valid.replace("sha256sum -c SHA256SUMS", "echo skip");
+        let problems = problems_for("redeploy.yml", &no_checksum);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("SHA256SUMS"))
+        );
+        let wide = valid.replace(
+            "permissions: { contents: read, pages: write, id-token: write }",
+            "permissions: { contents: write, pages: write, id-token: write }",
+        );
+        let problems = problems_for("redeploy.yml", &wide);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("contents read, pages write"))
+        );
+    }
+
+    fn liveness_workflow() -> &'static str {
+        "name: liveness
+on:
+  schedule:
+    - cron: '41 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        required: false
+        default: ''
+permissions: { contents: read }
+env:
+  ATTESTED: 'true'
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo pages
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo release
+  binary:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo binary
+"
+    }
+
+    fn redeploy_workflow() -> &'static str {
+        "name: redeploy
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        required: true
+permissions: { contents: read }
+env:
+  ATTESTED: 'true'
+jobs:
+  redeploy:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, pages: write, id-token: write }
+    steps:
+      - run: |
+          gh release download v1.0.0
+          sha256sum -c SHA256SUMS
+          tar -xzf site-v1.0.0.tar.gz
 "
     }
 

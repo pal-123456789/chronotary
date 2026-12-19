@@ -62,7 +62,10 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo xtask check-deps
       - run: cargo xtask check-workflows
+      - run: cargo xtask check-history
+      - run: cargo xtask docs-check --verify
       - run: cargo xtask check-fixture-flips
+      - run: cargo xtask dogfood
 
   selftest:
     runs-on: ubuntu-latest

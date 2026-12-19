@@ -1,10 +1,7 @@
-//! CLI tests for the guided `demo` tour.
-//!
-//! T-16-014 (a temp-directory run with the embedded trap repository) belongs
-//! to P-032D; these tests cover the P-032 beats and the partial-demo rule.
+//! CLI tests for the guided `demo` tour, including T-16-014.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::{Child, Command, Output, Stdio};
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -13,13 +10,25 @@ fn repo_root() -> PathBuf {
         .expect("repo root")
 }
 
-fn run_in(dir: &Path) -> Output {
+fn spawn_in(dir: &Path) -> Child {
     Command::new(env!("CARGO_BIN_EXE_chronotary"))
         .arg("demo")
         .current_dir(dir)
         .env_remove("CHRONOTARY_NOW")
-        .output()
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
         .expect("the chronotary binary must start")
+}
+
+fn run_in(dir: &Path) -> Output {
+    spawn_in(dir)
+        .wait_with_output()
+        .expect("the chronotary binary must finish")
+}
+
+fn demo_folder(pid: u32) -> PathBuf {
+    std::env::temp_dir().join(format!("chronotary-demo-{pid}"))
 }
 
 /// The demo beats are the real command outputs, not canned text.
@@ -38,31 +47,54 @@ fn demo_from_the_repo_root_prints_the_real_beats() {
         "NOT EQUAL",
         "certified",
         "2026-12-19T00:00:00Z",
-        "22 findings (6 errors, 10 warnings, 6 notes); tzdata 2026f",
+        "20 files, 19 schedules, 22 findings (6 errors, 10 warnings, 6 notes); tzdata 2026f",
     ] {
         assert!(
             text.contains(needle),
             "demo output lacks {needle:?}:\n{text}"
         );
     }
+    assert!(
+        !text.contains("(skipped:"),
+        "every beat must run in this build:\n{text}"
+    );
 }
 
-/// A partial demo skips the P-032D embedded-trap beat and still exits 0.
+/// EC-CLI-014: the embedded trap repository makes beat 5 work outside the checkout.
 #[test]
-fn demo_from_a_temp_dir_skips_the_p032d_beat() {
+fn t_16_014_demo_from_a_temp_dir_scans_the_embedded_trap_repo() {
     let dir = std::env::temp_dir().join(format!("chronotary-cli-demo-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("temp dir");
-    let output = run_in(&dir);
+    let child = spawn_in(&dir);
+    let pid = child.id();
+    let output = child
+        .wait_with_output()
+        .expect("the chronotary binary must finish");
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     let text = String::from_utf8_lossy(&output.stdout);
+    for needle in [
+        "certified",
+        "cannot translate",
+        "20 files, 19 schedules, 22 findings (6 errors, 10 warnings, 6 notes); tzdata 2026f",
+        ".github/workflows/poll.yml:4:14",
+        "ops/cron/user.crontab:1:1",
+    ] {
+        assert!(
+            text.contains(needle),
+            "demo output lacks {needle:?}:\n{text}"
+        );
+    }
     assert!(
-        text.contains("(skipped: the embedded trap repository is P-032D"),
-        "demo output lacks the P-032D skip note:\n{text}"
+        !text.contains("(skipped:"),
+        "beat 5 must run from a temporary current directory:\n{text}"
     );
-    assert!(text.contains("CP028"), "the earlier beats must still run");
     assert!(
-        text.contains("certified"),
-        "the earlier beats must still run"
+        !text.contains(&format!("chronotary-demo-{pid}")),
+        "the temporary folder path must not leak into the report:\n{text}"
+    );
+    assert!(
+        !demo_folder(pid).exists(),
+        "the temporary demo folder must be removed after the scan"
     );
 }

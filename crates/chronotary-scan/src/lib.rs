@@ -713,20 +713,8 @@ fn process_schedules(
     }
     for index in 0..parsed.len() {
         let (extracted, schedule) = &parsed[index];
-        let peers: Vec<ScheduleRef<'_>> = if collision_skipped {
-            Vec::new()
-        } else {
-            parsed[..index]
-                .iter()
-                .map(|(earlier, earlier_schedule)| ScheduleRef {
-                    schedule: earlier_schedule,
-                    name: earlier.name.as_deref(),
-                    line: Some(earlier.line),
-                    policy: None,
-                })
-                .collect()
-        };
-        let certifier = recheck.map(|recheck| recheck.certifier());
+        let peers = earlier_peers(&parsed, index, collision_skipped);
+        let certifier = recheck.map(Recheck::certifier);
         for finding in lint_schedule(schedule, extracted, &peers, certifier, opts.now)? {
             parts.drafts.push(lint_draft(extracted, &finding));
         }
@@ -739,6 +727,25 @@ fn process_schedules(
         }
     }
     Ok(())
+}
+
+fn earlier_peers<'a>(
+    parsed: &'a [(Extracted, Schedule)],
+    index: usize,
+    collision_skipped: bool,
+) -> Vec<ScheduleRef<'a>> {
+    if collision_skipped {
+        return Vec::new();
+    }
+    parsed[..index]
+        .iter()
+        .map(|(earlier, schedule)| ScheduleRef {
+            schedule,
+            name: earlier.name.as_deref(),
+            line: Some(earlier.line),
+            policy: None,
+        })
+        .collect()
 }
 
 fn apply_options(extracted: &mut Extracted, opts: &ScanOptions, kind: SourceKind) {

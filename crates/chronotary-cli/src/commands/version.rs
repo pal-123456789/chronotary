@@ -2,35 +2,22 @@
 
 use std::io::Write;
 
+use chronotary_core::json::VersionOut;
 use chronotary_core::{Diagnostic, Diagnostics, ErrorCode};
-use serde::Serialize;
 
 use crate::args::Format;
 use crate::exit::Outcome;
 use crate::render;
 use crate::{JIFF_VERSION, TZ_RS_VERSION, build_commit, version_line};
 
-#[derive(Serialize)]
-struct VersionDocument {
-    schema: &'static str,
-    chronotary: &'static str,
-    tzdata: &'static str,
-    jiff: &'static str,
-    tz_rs: &'static str,
-    tzdb_data: &'static str,
-    commit: &'static str,
-}
-
 fn version_json() -> Result<String, serde_json::Error> {
-    let document = VersionDocument {
-        schema: "chronotary/version/v1",
-        chronotary: env!("CARGO_PKG_VERSION"),
-        tzdata: jiff_tzdb::VERSION,
-        jiff: JIFF_VERSION,
-        tz_rs: TZ_RS_VERSION,
-        tzdb_data: tzdb_data::VERSION,
-        commit: build_commit(),
-    };
+    let document = VersionOut::new(
+        env!("CARGO_PKG_VERSION"),
+        JIFF_VERSION,
+        TZ_RS_VERSION,
+        tzdb_data::VERSION,
+        build_commit(),
+    );
     serde_json::to_string(&document)
 }
 

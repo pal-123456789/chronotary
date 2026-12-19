@@ -533,3 +533,46 @@ repository README measures its own via docs-check, R-6).
   pinned `toml` features do not enable `Display`.
 - The workflow and fixture checks are CI steps in the new `xtask` job; `check-fixture-flips`
   compares against the previous commit on push and the merge base on a pull request.
+
+### P-009 / INN-07 — wasm slice, hashed site layout, boot.js and web-check
+
+- `crates/chronotary-wasm` is the P1 wasm slice: `version()` and `decide(req)` for
+  `op = "eq"` and `op = "never"`. The boundary is JSON strings (16 KiB cap → E002;
+  malformed JSON, unknown keys or a missing right side → E302; negative `now_ms` → E111),
+  schedules parse through core, and `eq`/`never` call the P-008 `decide_eq`/`decide_never`
+  with the engine `OracleCertifier`. `engine::ask`, `explain`, `lint`, `translate`,
+  `occurrences` and the full page are not part of this slice (P-016T/P-040).
+- The decide, never, version and error documents moved to `core/src/json.rs` behind the
+  `serde` feature, and the CLI eq/never/version/error paths serialize the same structs.
+  The A-43 dev-dependency `chronotary-cli → chronotary-wasm` is added for T-19-007 in
+  `crates/chronotary-cli/tests/it/wasm_parity.rs`: the test compares
+  `chronotary eq ... --format json` (without the final newline) with
+  `chronotary_wasm::decide(REQ)` byte for byte; the never form is checked the same way.
+- `cargo xtask wasm --site out/site` checks the `wasm-bindgen` CLI version against
+  `Cargo.lock` (EC-WASM-001), builds `chronotary-wasm` with
+  `--target wasm32-unknown-unknown --profile wasm`, runs `wasm-bindgen --target web
+  --no-typescript`, and writes `b/<asset_hash>/` (first 16 hex chars of SHA-256 over the
+  sorted `<sha256>  <path>\n` lines), `build.json` (`chronotary/build/v1`), the stable
+  `index.html`, `boot.js` and `_headers`. `web-check` refuses a missing referenced path,
+  an external URL in a script/link/img, a CSP/referrer mismatch, the banned DOM sinks in
+  any shipped JS, a missing boot guard or unsupported-browser message, and the wasm/site
+  size budgets. The `ci.yml` `site` job replaces the G-01 placeholder; until P-042 it
+  runs no `facts` and writes the fixed one-line `out/notes.md`.
+- **U-D6:** Chrome on `ubuntu-latest` is not verifiable from this Windows lane; the first
+  CI deploy-smoke remains the check. **U-D7:** verified locally with Chrome 159 headless
+  (`--headless=new --no-proxy-server --virtual-time-budget=15000 --dump-dom` on a local
+  server over `out/site`): the DOM contained `<body ... data-ready="1">` and the footer
+  filled from `build.json`; the ubuntu-latest run remains the final confirmation.
+  **U-D8:** verified by `cargo xtask web-check out/site` on the first build: the
+  wasm-bindgen 0.2.130 `--target web` glue contains none of `innerHTML`, `outerHTML`,
+  `insertAdjacentHTML`, `document.write`, `eval(`, `new Function`.
+- Local deploy-smoke rows 1-4 (a static server over `out/site`) passed: the served
+  `build.json` commit equalled local `HEAD`, the served `build.json` equalled the artifact,
+  the wasm Content-Type was `application/wasm`, and the served wasm SHA-256 equalled
+  `build.json` `wasm_sha256`; every listed artifact asset also matched its recorded hash.
+  No push or Pages deploy is done from this lane (NN-19).
+- Workspace verification: `cargo test --workspace --locked` passed 509 tests (core 397,
+  CLI 27 unit + 38 integration, oracle 22 + 5, engine 2 + 5, wasm 8, xtask 5); clippy,
+  `fmt --check`, the doc gate and `xtask check-deps` are green. The wasm build prints a
+  non-fatal `wasm-bindgen` warning that the `target_features` section is missing because
+  the workspace release profile strips symbols; the size budget and `web-check` pass.

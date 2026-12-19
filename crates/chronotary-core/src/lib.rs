@@ -43,6 +43,8 @@ pub mod error;
 pub mod escape;
 pub(crate) mod hint;
 pub mod ir;
+#[cfg(feature = "serde")]
+pub mod json;
 pub mod limits;
 pub mod precheck;
 pub mod span;

@@ -1,27 +1,14 @@
 //! The `never` command: does a schedule fire at or after now?
 
 use chronotary_core::{DecideCtx, Evidence, ExitClass, Limits, decide_never};
-use serde::Serialize;
 use std::io::Write;
 
 use crate::args::{CommonOpts, Format, NeverArgs};
 use crate::commands::{
-    EvidenceJson, SideJson, common_zone, dialect_label, format_instant, parse_subject,
-    report_diagnostics, resolve_now, runtime_label, schedule_zone, zone_label,
+    NeverOut, common_zone, format_instant, parse_subject, report_diagnostics, resolve_now,
+    schedule_zone,
 };
 use crate::exit::Outcome;
-
-#[derive(Serialize)]
-struct NeverDocument<'a> {
-    schema: &'static str,
-    chronotary: &'static str,
-    tzdata: &'static str,
-    question: &'a str,
-    subject: SideJson<'a>,
-    result: bool,
-    evidence: EvidenceJson,
-    first: Option<String>,
-}
 
 /// Run the `never` command and return its outcome.
 pub(crate) fn run(
@@ -79,22 +66,7 @@ fn write_json(
     subject: &chronotary_core::Schedule,
     out: &mut dyn Write,
 ) {
-    let subject_zone = zone_label(&schedule_zone(subject));
-    let document = NeverDocument {
-        schema: "chronotary/decide/v1",
-        chronotary: env!("CARGO_PKG_VERSION"),
-        tzdata: jiff_tzdb::VERSION,
-        question: "never",
-        subject: SideJson {
-            expr: &subject.source,
-            dialect: dialect_label(subject.dialect),
-            runtime: runtime_label(subject.runtime),
-            zone: &subject_zone,
-        },
-        result: verdict.never,
-        evidence: EvidenceJson::from_evidence(&verdict.evidence),
-        first: verdict.first.map(|instant| instant.to_string()),
-    };
+    let document = NeverOut::from_verdict(subject, verdict, env!("CARGO_PKG_VERSION"));
     if let Ok(text) = serde_json::to_string(&document) {
         let _ = writeln!(out, "{text}");
     }

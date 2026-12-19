@@ -8,11 +8,13 @@ mod check_workflows;
 mod gen_queries;
 mod rng;
 mod smells;
+mod wasm;
+mod web_check;
 mod zones;
 
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: cargo xtask <command>\ncommands: check-deps, check-fixture-flips, check-workflows, gen-queries, smells";
+const USAGE: &str = "usage: cargo xtask <command>\ncommands: check-deps, check-fixture-flips, check-workflows, gen-queries, smells, wasm, web-check";
 
 fn main() -> anyhow::Result<ExitCode> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -22,6 +24,8 @@ fn main() -> anyhow::Result<ExitCode> {
         Some("check-workflows") => check_workflows::run(),
         Some("gen-queries") => gen_queries::run(&args[1..]),
         Some("smells") => Ok(smells::run()),
+        Some("wasm") => Ok(wasm::run(&args[1..])),
+        Some("web-check") => Ok(web_check::run(&args[1..])),
         _ => {
             eprintln!("{USAGE}");
             Ok(ExitCode::from(64))

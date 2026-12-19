@@ -1,0 +1,45 @@
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+  padding: 2rem;
+  font-family: Georgia, "Times New Roman", serif;
+  line-height: 1.5;
+  background: #f7f5f0;
+  color: #1f2328;
+}
+
+main {
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: 2rem;
+}
+
+#status {
+  min-height: 1.5rem;
+}
+
+footer {
+  max-width: 48rem;
+  margin: 3rem auto 0;
+  font-family: system-ui, sans-serif;
+  font-size: 0.875rem;
+  opacity: 0.75;
+}
+
+a {
+  color: inherit;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #16181c;
+    color: #e6e1d6;
+  }
+}

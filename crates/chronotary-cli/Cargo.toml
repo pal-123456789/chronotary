@@ -28,6 +28,7 @@ toml              = { workspace = true }
 anyhow            = { workspace = true }
 
 [dev-dependencies]
+chronotary-wasm = { path = "../chronotary-wasm" }
 proptest = { workspace = true }
 
 [lints]

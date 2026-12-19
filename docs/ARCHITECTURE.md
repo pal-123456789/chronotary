@@ -1,4 +1,4 @@
-# Chronotary architecture
+﻿# Chronotary architecture
 
 Chronotary is a notary for cron: it answers exact questions about when schedules fire,
 with a proof or a certified counterexample. It is a pure function from
@@ -11,6 +11,7 @@ with a proof or a certified counterexample. It is a pure function from
 | `chronotary-core` | parsers, IR, calendar, zones/DST, occurrences, decider, translate, explain, lint | none |
 | `chronotary-oracle` | independent naive oracle; no core, jiff, chrono or chrono-tz | none |
 | `chronotary-engine` | the one place that joins core and oracle | none |
+| `chronotary-wasm` | JSON-in/JSON-out wasm exports (`version`, `decide`) over core and the engine certifier | none |
 | `chronotary-scan` | repository walk, extraction and text/JSON/SARIF reporters | yes |
 | `chronotary-cli` | `chronotary` binary; arguments, rendering, exits, selftest, demo | yes |
 | `xtask` | repository automation | yes |
@@ -167,6 +168,27 @@ a `kind = "manifest"` record carrying the script, requirements and query digests
 - `xtask/src/check_workflows.rs` where the workflow checks and the T-20-018..021 unit
   tests live; `xtask/src/check_fixture_flips.rs` is the A-48 DM-6 fixture-flip check with
   its unit tests. Both files are in the MOD-00 §4 tree; no new `.rs` file is unlisted.
+## P-009 file map additions
+
+- `crates/chronotary-core/src/json.rs` — the shared output structs of MOD-00 §8
+  (`EqOut`, `NeverOut`, `VersionOut`, `ErrorDocument` and their helpers), behind the
+  `serde` feature. The CLI, the engine boundary and the wasm crate serialize the same
+  types so the CLI and wasm JSON cannot drift.
+- `crates/chronotary-wasm/src/{lib.rs,req.rs}` — the P-009 wasm slice (`version` and
+  `decide` for `eq`/`never`) and its serde request structs (MOD-00 §4, MOD-19). The
+  `engine::ask` path, `explain`, `occurrences` and the remaining exports stay P-016T/P-040.
+- `crates/chronotary-cli/tests/it/wasm_parity.rs` — the R-5 test file for T-19-007
+  (`chronotary eq --format json` versus `chronotary_wasm::decide`) and the never parity
+  check. `crates/chronotary-cli/Cargo.toml` gains the allowed A-43 dev-dependency.
+- `xtask/src/{wasm.rs,web_check.rs}` — `cargo xtask wasm [--site <dir>]` (lockstep check,
+  wasm build, bindgen, hashed layout, `build.json`, `boot.js`) and
+  `cargo xtask web-check <site dir>`.
+- `web/{boot.js,app.js,style.css}` — the stable loader and the minimal P-009 page; the
+  full playground page is P-040. `web/index.html` moved from the G-01 placeholder to a
+  shell that loads only `./boot.js`.
+- `.github/workflows/ci.yml` — the placeholder `site` job is replaced by the wasm build,
+  `web-check`, notes artifact and site artifact; `facts` and the full deploy-smoke job
+  remain P-042.
 
 ## Explain every part (R7)
 

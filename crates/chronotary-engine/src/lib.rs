@@ -2,8 +2,12 @@
 
 #![forbid(unsafe_code)]
 
+pub mod ask;
 pub mod bridge;
 pub mod textcheck;
 
+pub use ask::{
+    CertifiedFrom, DecideOut, PairQuestion, Question, SideOut, SideReq, WitnessOut, decide,
+};
 pub use bridge::{OracleCertifier, to_oracle};
 pub use textcheck::{CrossParse, cross_parse};

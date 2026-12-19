@@ -39,13 +39,6 @@ fn weekday_numbering(dialect: Dialect) -> Option<WeekdayNumbering> {
 }
 
 /// Convert a weekday number in `dialect` to the canonical ISO weekday.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "used by the field parsers in P-005 and by the T-02-033 table test"
-    )
-)]
 pub(crate) fn weekday_from_dialect(dialect: Dialect, value: u8) -> Option<Weekday> {
     match weekday_numbering(dialect)? {
         WeekdayNumbering::Vixie => match value {

@@ -133,7 +133,7 @@ struct ItemRange {
     step: u32,
 }
 
-fn whole_span(input: &str) -> Span {
+pub(crate) fn whole_span(input: &str) -> Span {
     Span {
         start: 0,
         end: u32::try_from(input.len()).unwrap_or(u32::MAX),
@@ -315,7 +315,7 @@ fn parse_five(
     Ok((calendar, flags))
 }
 
-fn bits60(values: &[u8]) -> Result<Bits60, Diagnostic> {
+pub(crate) fn bits60(values: &[u8]) -> Result<Bits60, Diagnostic> {
     let mut bits = Bits60::empty();
     for value in values {
         bits.insert(*value)?;
@@ -323,7 +323,7 @@ fn bits60(values: &[u8]) -> Result<Bits60, Diagnostic> {
     Ok(bits)
 }
 
-fn bits24(values: &[u8]) -> Result<Bits24, Diagnostic> {
+pub(crate) fn bits24(values: &[u8]) -> Result<Bits24, Diagnostic> {
     let mut bits = Bits24::empty();
     for value in values {
         bits.insert(*value)?;
@@ -331,7 +331,7 @@ fn bits24(values: &[u8]) -> Result<Bits24, Diagnostic> {
     Ok(bits)
 }
 
-fn bits31(values: &[u8]) -> Result<Bits31, Diagnostic> {
+pub(crate) fn bits31(values: &[u8]) -> Result<Bits31, Diagnostic> {
     let mut bits = Bits31::empty();
     for value in values {
         bits.insert(*value)?;
@@ -339,7 +339,7 @@ fn bits31(values: &[u8]) -> Result<Bits31, Diagnostic> {
     Ok(bits)
 }
 
-fn bits12(values: &[u8]) -> Result<Bits12, Diagnostic> {
+pub(crate) fn bits12(values: &[u8]) -> Result<Bits12, Diagnostic> {
     let mut bits = Bits12::empty();
     for value in values {
         bits.insert(*value)?;
@@ -347,7 +347,7 @@ fn bits12(values: &[u8]) -> Result<Bits12, Diagnostic> {
     Ok(bits)
 }
 
-fn bits7(values: &[u8]) -> Result<Bits7, Diagnostic> {
+pub(crate) fn bits7(values: &[u8]) -> Result<Bits7, Diagnostic> {
     let mut bits = Bits7::empty();
     for value in values {
         bits.insert(*value)?;

@@ -21,6 +21,7 @@
     )
 )]
 
+mod dialect_quartz;
 mod dialect_vixie;
 
 #[cfg_attr(

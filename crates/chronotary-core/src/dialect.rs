@@ -169,13 +169,9 @@ pub fn parse(input: &str, opts: &ParseOptions) -> Result<Schedule, Diagnostics> 
     match opts.dialect {
         Dialect::Vixie => crate::dialect_vixie::parse_vixie(input, opts),
         Dialect::Posix => crate::dialect_vixie::parse_posix(input, opts),
-        Dialect::Gha
-        | Dialect::K8s
-        | Dialect::Quartz
-        | Dialect::Aws
-        | Dialect::Spring
-        | Dialect::Systemd => Err(Diagnostics::one(Diagnostic::new(
-            ErrorCode::DialectNotEnabled,
-        ))),
+        Dialect::Quartz => crate::dialect_quartz::parse_quartz(input, opts),
+        Dialect::Gha | Dialect::K8s | Dialect::Aws | Dialect::Spring | Dialect::Systemd => Err(
+            Diagnostics::one(Diagnostic::new(ErrorCode::DialectNotEnabled)),
+        ),
     }
 }

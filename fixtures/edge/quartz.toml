@@ -1,0 +1,269 @@
+# Quartz parse fixtures: the EC-QZ rows owned by P-011 (MOD-05 S1-S4 and the
+# E045 name-form rows EC-QZ-071..077), plus the Quartz side of EC-QS-002/005/010
+# and EC-IR-006. Every row carries evidence and a checkable derivation.
+# Next-date and count rows (EC-QZ-047..054, 058..060, 078, 079) belong to later
+# prompts and are not duplicated here.
+
+[[case]]
+id = "EC-QZ-001"
+op = "parse"
+expr = "0 99 * * * ?"
+dialect = "quartz"
+expect = { ok = false, code = "E010", caret_col = 3 }
+derivation = "R-03 2.2 and 2.5: 99 is Quartz's ALL_SPEC sentinel for *, not a minute; Chronotary refuses a literal 99 as out of range 0-59."
+source = "MOD-05 EC-QZ-001"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-002"
+op = "parse"
+expr = "0 0 0 98 * MON"
+dialect = "quartz"
+expect = { ok = false, code = "E010" }
+derivation = "R-03 2.2: 98 is Quartz's NO_SPEC sentinel for ?; a literal 98 in day-of-month is out of range 1-31."
+source = "MOD-05 EC-QZ-002"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-003"
+op = "parse"
+expr = "0 99-5 * * * ?"
+dialect = "quartz"
+expect = { ok = false, code = "E010" }
+derivation = "R-03 2.5: Quartz would read the left end 99 as the * sentinel; Chronotary range-checks every literal and refuses 99 in minutes."
+source = "MOD-05 EC-QZ-003"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-004"
+op = "parse"
+expr = "0 */0 * * * ?"
+dialect = "quartz"
+expect = { ok = false, code = "E012" }
+derivation = "R-03 3 QZ-Q02: Quartz treats step 0 as *, which Chronotary refuses as E012."
+source = "MOD-05 EC-QZ-004"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-005"
+op = "parse"
+expr = "0 5/0 * * * ?"
+dialect = "quartz"
+expect = { ok = false, code = "E012" }
+derivation = "R-03 3 QZ-Q02: Quartz turns 5/0 into the single value 5; Chronotary refuses a zero step as E012."
+source = "MOD-05 EC-QZ-005"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-006"
+op = "parse"
+expr = "0 1-5/0 * * * ?"
+dialect = "quartz"
+expect = { ok = false, code = "E012" }
+derivation = "R-03 3 QZ-Q02: Quartz turns 1-5/0 into 1; Chronotary refuses a zero step as E012."
+source = "MOD-05 EC-QZ-006"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-007"
+op = "parse"
+expr = "0 0-59/120 * * * ?"
+dialect = "quartz"
+expect = { ok = false, code = "E042" }
+derivation = "R-03 3 QZ-Q03 and MOD-05 18.1: the minute step limit is 59 in every form, so 120 is refused as E042."
+source = "MOD-05 EC-QZ-007"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-008"
+op = "parse"
+expr = "0 5X * * * ?"
+dialect = "quartz"
+expect = { ok = false, code = "E006" }
+derivation = "R-03 3 QZ-Q04: Quartz silently parses 5X as 5; Chronotary refuses the trailing X as E006 at the junk column."
+source = "MOD-05 EC-QZ-008"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-009"
+op = "parse"
+expr = "0 *X * * * ?"
+dialect = "quartz"
+expect = { ok = false, code = "E006" }
+derivation = "R-03 3 QZ-Q04: Quartz silently parses *X as *; Chronotary refuses the trailing X as E006 at the junk column."
+source = "MOD-05 EC-QZ-009"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-010"
+op = "parse"
+expr = "0 0 0 ?X * MON"
+dialect = "quartz"
+expect = { ok = false, code = "E006" }
+derivation = "R-03 3 QZ-Q04: Quartz tolerates one trailing char after ?; Chronotary refuses the X after ? as E006 at the junk column."
+source = "MOD-05 EC-QZ-010"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-011"
+op = "parse"
+expr = "0 0/5X * * * ?"
+dialect = "quartz"
+expect = { ok = false, code = "E006" }
+derivation = "R-03 3 QZ-Q04 and QZ-Q21: Quartz's step reader consumes 0/5X differently from 0/15X; Chronotary refuses any trailing X after a step as E006."
+source = "MOD-05 EC-QZ-011"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-012"
+op = "parse"
+expr = "0 0 0 ? * MONDAY"
+dialect = "quartz"
+expect = { ok = false, code = "E015" }
+derivation = "R-03 3 QZ-Q05: Quartz matches names by their first three letters, so MONDAY means MON; Chronotary refuses the full name with the MON hint."
+source = "MOD-05 EC-QZ-012"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-013"
+op = "parse"
+expr = "0 0 0 1 JANUARY ?"
+dialect = "quartz"
+expect = { ok = false, code = "E015" }
+derivation = "R-03 3 QZ-Q05: Quartz matches JANUARY by its first three letters; Chronotary refuses the full month name with the JAN hint."
+source = "MOD-05 EC-QZ-013"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-023"
+op = "parse"
+expr = "0 0 0 5-0 * ?"
+dialect = "quartz"
+expect = { ok = false, code = "E010" }
+derivation = "R-03 3 QZ-Q14: Quartz lets a reverse DOM range end in 0; Chronotary refuses the literal 0 in day-of-month as E010."
+source = "MOD-05 EC-QZ-023"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-033"
+op = "parse"
+expr = "0 0 0 1 */12 ?"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 3 QZ-Q22 and MOD-05 18.1: month step 12 starts at 1 and yields {1}; the equal-limit step gets the fires-once CP014 note."
+source = "MOD-05 EC-QZ-033"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-041"
+op = "parse"
+expr = "0 0 0 28-3 * ?"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 3 QZ-Q29 and MOD-05 18.3: DOM wrap uses modulus 31, so 28-3 yields {28,29,30,31,1,2,3}."
+source = "MOD-05 EC-QZ-041"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-042"
+op = "parse"
+expr = "0 0 0 1 7/6 ?"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 3 QZ-Q30: month a/s starts at a and steps to the max, so 7/6 yields {7} and a fires-once CP014 note."
+source = "MOD-05 EC-QZ-042"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-043"
+op = "parse"
+expr = "0 * * * *"
+dialect = "quartz"
+expect = { ok = false, code = "E005" }
+derivation = "R-03 3 QZ-Q31: five fields are a Vixie expression; Quartz needs six fields with seconds and one ?, so E005 with the Vixie hint."
+source = "MOD-05 EC-QZ-043"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-055"
+op = "parse"
+expr = "0 0 22-2 ? * *"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 and MOD-05 18.3: hour wrap 22-2 modulo 24 steps 22,23,0,1,2 -> hours {22,23,0,1,2}."
+source = "MOD-05 EC-QZ-055"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-056"
+op = "parse"
+expr = "0 0 0 ? NOV-FEB MON"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 and MOD-05 18.3: month wrap NOV-FEB modulo 12 steps 11,12,1,2 -> months {11,12,1,2}."
+source = "MOD-05 EC-QZ-056"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-061"
+op = "parse"
+expr = "0 */60 * * * ?"
+dialect = "quartz"
+expect = { ok = false, code = "E042" }
+derivation = "R-03 and MOD-05 18.1: the minute step limit is 59; */60 is refused as E042 for every form, including star."
+source = "MOD-05 EC-QZ-061"
+evidence = "spec"
+cites = ["R-03 2.5", "MOD-05 18.1"]
+
+[[case]]
+id = "EC-QZ-062"
+op = "parse"
+expr = "0 0 0 ? * */7"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 and MOD-05 18.1: the DOW step limit is 7; */7 fills q=1 only (SUN, ISO 7) and gets the fires-once-a-week CP014 note."
+source = "MOD-05 EC-QZ-062"
+evidence = "spec"
+cites = ["R-03 2.5", "MOD-05 18.3"]
+
+[[case]]
+id = "EC-QZ-063"
+op = "parse"
+expr = "0 0 0 ? * FRI-MON"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 and MOD-05 18.3: DOW wrap FRI-MON steps 6,7,1,2 -> Quartz {6,7,1,2} = ISO {Fri,Sat,Sun,Mon}."
+source = "MOD-05 EC-QZ-063"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-070"
+op = "parse"
+expr = "0 0 0 l * ?"
+dialect = "quartz"
+expect = { ok = true }
+derivation = "R-03 2.1 D-QZ-01: Quartz upper-cases with Locale.US first, so lower-case l is L, DomItem::Last{0}."
+source = "MOD-05 EC-QZ-070"
+evidence = "spec"
+cites = ["R-03 2.1 D-QZ-01"]
+
+[[case]]
+id = "EC-QZ-034"
+op = "parse"
+expr = "@daily"
+dialect = "quartz"
+expect = { ok = false, code = "E023" }
+derivation = "R-03 3 QZ-Q23: Quartz has no macros; Chronotary refuses @daily with E023 and the 0 0 0 * * ? hint."
+source = "MOD-05 EC-QZ-034"
+evidence = "hand"
+
+[[case]]
+id = "EC-QZ-035"
+op = "parse"
+expr = "0 0 0 5C * ?"
+dialect = "quartz"
+expect = { ok = false, code = "E020" }
+derivation = "R-03 3 QZ-Q24: the commented-out C calendar construct is refused as an unsupported construct (E020)."
+source = "MOD-05 EC-QZ-035"
+evidence = "hand"
+

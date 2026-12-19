@@ -147,7 +147,7 @@ four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md
   W011 and W012 for `next`/`count`/`list`/`eq` and the EC-DEC-051 case. CK-14-3 is
   green; CK-14-1/2 still await P-032's `lint` command. The scanner extracts the
   CP029 policy and crontab command and converts its metadata to the core type; P-032
-  still calls `lint` and the CP013 peers there. Smoke tests: core 574+75, CLI 28+118,
+  still calls `lint` and the CP013 peers there. Smoke tests: core 575+75, CLI 28+118,
   engine 4+10, scan 47+27, oracle 22+5, wasm 8, xtask 34.
 - **P-021 merged:** `english.rs`, `explain.rs`, `why.rs`, rare narrative, E900 trace
   integration, `engine::ask::explain` and `explain`/`why` CLI text+JSON; merged at

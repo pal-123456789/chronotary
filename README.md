@@ -7,9 +7,10 @@ should come with a proof, a certified counterexample, or an honest "I cannot dec
 
 > **Current checkpoint, not the final submission README.** This file is current through
 > the P-008/G-03 merge (`802774d`), the P-016S/P-017 merges (`47ec79d`, `db1c4d5`), the
-> P-011/P-012/P-013/P-014/P-016/P-016T merges and the P-016 core TZ/DST merge
-> (`3f89141`), with P-018 onward and the P-016T remainder still open. The final judge path,
-> screenshots, claim table and final measured counts are added at P-045a.
+> P-019R release-workflow merge (`5fce821`), the P-011/P-012/P-013/P-014/P-016/P-016T
+> merges and the P-016 core TZ/DST merge (`3f89141`), with P-018 onward and the P-016T
+> remainder still open. The final judge path, screenshots, claim table and final measured
+> counts are added at P-045a.
 
 ## Run the tests
 
@@ -36,7 +37,7 @@ cargo run --locked -p xtask -- gen-queries
 ```
 
 At the current checkpoint the measured test run is: 419 core, 4 core integration, 22 + 5
-oracle, 2 + 5 engine, 4 xtask, 27 CLI unit and 36 CLI integration tests; the CLI driver
+oracle, 2 + 5 engine, 13 xtask, 27 CLI unit and 36 CLI integration tests; the CLI driver
 runs 167 parse fixture rows (106 in `parse.toml` and 61 in `quartz.toml`) and the P-008
 slice adds 8 decide rows (47 core decide tests and 16 CLI decide tests). The selftest is
 117/117 cases with 129 checks. The generated registry has 72 error codes and 12 warning
@@ -70,7 +71,7 @@ four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md
   (`bb2c08a`..`2f46cc0`, merged at `dc8a410`; alignment fixes at `637bfc6`/`4652b0d`).
 - **P-016 core merged:** bundled-zone lookup, transition cache, gap/fold classification,
   the six shipped DST policy rows and 53 TZ tests (`66600b8`..`60fee3a`, merged at
-  `3f89141`). The GHA/K8s parser hooks and `@every` remain.
+  `3f89141`); the GHA/K8s hooks and `@every` follow in P-016S.
 - **P-008 merged; G-03 reached** at 13:13 IST on 2026-12-19 (1 h 43 late against the
   11:30 target, inside the two-hour slip window): the certified UTC/fixed decider, `eq`
   and `never` with a certified witness, the `selftest` skeleton, 47 core decide tests,
@@ -86,6 +87,12 @@ four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md
 - **P-017 merged:** the DST truth table (163 transition rows for the 14 zones with
   2024-2030 transitions, four control zones) and 45 policy-cell cases covering all six
   shipped rows; core integration tests 4 (`bb0ef4d`, merged at `db1c4d5`).
+- **P-019R merged:** the reusable `release.yml` (Windows MSVC, Linux musl, macOS aarch64
+  native and x86_64 cross; site tarball, SHA256SUMS, build-provenance attestation,
+  tag-only publish), the `ci.yml` xtask/release jobs and the `check-workflows` /
+  `check-fixture-flips` commands; xtask tests 13 (`451460e`..`c331118`, merged at
+  `5fce821`). End-to-end release, SBOM (OVERDRIVE OD-09) and the macOS x86_64 Rosetta
+  run remain deferred; no tag or release was created.
 - The CI/Pages history and the G-02 CI caveat (the macOS-stable leg was runner-cancelled;
   the Linux/Windows and lint legs were green) are recorded in [docs/GATES.md](docs/GATES.md).
 
@@ -93,14 +100,14 @@ four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md
 
 | Surface | State at this checkpoint |
 |---|---|
-| Parser | vixie/cronie, strict POSIX, GHA, robfig/K8s and Quartz; 156 parse rows |
+| Parser | vixie/cronie, strict POSIX, GHA, robfig/K8s and Quartz; 167 parse rows |
 | IR | parse/v1 JSON `ir` object, canonical keys and `to_dialect_text` |
 | Calendar | `cal/civil`, `cycle`, `dayrule`, `dayset`, finite-span lists |
 | Core TZ | bundled-zone lookup, transition cache, gap/fold classes, six shipped policy rows |
 | Oracle | UTC-stepping oracle, its policy rows, gaps/folds/trace and the clean-room text parser |
 | Engine | `OracleCertifier` bridge and the cross-parse `CrossParse` |
 | CLI | `parse`, `eq`, `never`, `selftest`, `--version`, stable exit codes, JSON/caret |
-| xtask | `check-deps`, warn-only `smells`, seeded `gen-queries` and the oracle harnesses |
+| xtask | `check-deps`, `smells`, `gen-queries`, `check-workflows`, `check-fixture-flips` |
 | Registry | 72 errors + 12 warnings, generated in [docs/ERROR_CODES.md](docs/ERROR_CODES.md) |
 
 Try the parser:

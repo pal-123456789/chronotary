@@ -61,4 +61,4 @@ pub use ir::{
 pub use limits::Limits;
 pub use precheck::precheck;
 pub use span::{Span, char_col, utf16_col};
-pub use tz::ZoneSpec;
+pub use tz::{ZoneRef, ZoneSource, ZoneSpec, lookup, tzdata_version};

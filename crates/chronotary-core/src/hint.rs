@@ -1,10 +1,5 @@
 //! Bounded typo, lookalike and dialect hints.
 
-#![expect(
-    dead_code,
-    reason = "used by the dialect parsers in P-005 and the zone lookup in P-016"
-)]
-
 const MONTH_CANDIDATES: &[(&str, &str)] = &[
     ("jan", "jan"),
     ("january", "jan"),
@@ -216,6 +211,7 @@ pub(crate) fn dialect_guess(input: &str) -> Option<&'static str> {
 }
 
 /// Whether a token is a Jenkins `H` hash marker.
+#[cfg(test)]
 pub(crate) fn is_jenkins_h(token: &str) -> bool {
     token.eq_ignore_ascii_case("H")
 }

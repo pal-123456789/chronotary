@@ -220,27 +220,38 @@ fn run_jobs(jobs: &[toml::Value], meta: &SourceMeta, now: Timestamp) -> Vec<Lint
 fn run_row(row: &FixtureRow) -> Vec<LintFinding> {
     let meta = meta_of(row);
     let now = now_of(row);
-    if let Some(jobs) = row.value.get("jobs").and_then(toml::Value::as_array) {
-        return run_jobs(jobs, &meta, now);
-    }
-    let schedule = parse_job(
-        row.value
-            .get("expr")
-            .and_then(toml::Value::as_str)
-            .expect("expr"),
-        row.value
-            .get("dialect")
-            .and_then(toml::Value::as_str)
-            .expect("dialect"),
-        row.value
-            .get("runtime")
-            .and_then(toml::Value::as_str)
-            .expect("runtime"),
-        row.value.get("tz").and_then(toml::Value::as_str),
-    );
-    let mut ctx = chronotary_core::LintCtx::for_schedule(&schedule, None, now, &meta)
-        .expect("lint context builds");
-    lint(&schedule, &mut ctx).expect("lint succeeds")
+    let findings = if let Some(jobs) = row.value.get("jobs").and_then(toml::Value::as_array) {
+        run_jobs(jobs, &meta, now)
+    } else {
+        let schedule = parse_job(
+            row.value
+                .get("expr")
+                .and_then(toml::Value::as_str)
+                .expect("expr"),
+            row.value
+                .get("dialect")
+                .and_then(toml::Value::as_str)
+                .expect("dialect"),
+            row.value
+                .get("runtime")
+                .and_then(toml::Value::as_str)
+                .expect("runtime"),
+            row.value.get("tz").and_then(toml::Value::as_str),
+        );
+        let mut ctx = chronotary_core::LintCtx::for_schedule(&schedule, None, now, &meta)
+            .expect("lint context builds");
+        lint(&schedule, &mut ctx).expect("lint succeeds")
+    };
+    let disabled: BTreeSet<&str> = row
+        .value
+        .get("disable")
+        .and_then(toml::Value::as_array)
+        .map(|items| items.iter().filter_map(toml::Value::as_str).collect())
+        .unwrap_or_default();
+    findings
+        .into_iter()
+        .filter(|finding| !disabled.contains(finding.rule.to_string().as_str()))
+        .collect()
 }
 
 fn own_rule(row: &FixtureRow) -> Option<String> {

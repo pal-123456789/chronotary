@@ -14,11 +14,17 @@
     )
 )]
 
+#[path = "../common/mod.rs"]
+mod common;
+
+mod claims;
 mod count;
 mod differential;
 mod dst_truth;
+mod edge_driver;
 mod fixture_evidence;
 mod lint;
+mod meta_edge_catalogue;
 mod occur;
 mod oracle_differential_parse;
 mod oracle_fixtures;
@@ -27,5 +33,7 @@ mod oracle_rulings;
 mod policy_cells;
 mod policy_rows;
 mod properties;
+mod props;
 mod quartz_next;
+mod support_matrix;
 mod zoned;

@@ -26,3 +26,149 @@ expect = { ok = false, refusal = "no_line", witness = "2026-12-21T09:00:00Z" }
 derivation = "Lemma E over the first-Monday day set: the first uncovered run day at or after 2026-12-18 is Mon 2027-01-04; the only Kubernetes atoms reaching it are 'day 4' and 'Monday'. Day 4 also fires on Thu 2027-02-04 (not a first Monday), and Monday also fires on Mon 2026-12-21 (not a first Monday), so no union line exists."
 source = "MOD-12 §18.5 EC-TR-028"
 evidence = "hand"
+
+[[case]]
+id = "EC-TR-010"
+op = "translate"
+expr = "0 9 * * *"
+dialect = "vixie"
+runtime = "cronie"
+tz = "America/New_York"
+to = "gha"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = false, witness = "2027-03-14T13:00:00Z" }
+derivation = "R-05 2.4: New York 09:00 is 13:00Z in winter and 14:00Z in summer, so the UTC candidate differs at the next DST change; the first difference is 2027-03-14T13:00:00Z."
+source = "R-05 2.4"
+evidence = "spec"
+cites = ["R-05 2.4"]
+
+[[case]]
+id = "EC-TR-011"
+op = "translate"
+expr = "0 9 * * *"
+dialect = "vixie"
+runtime = "cronie"
+tz = "America/New_York"
+to = "gha"
+to_tz = "America/New_York"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = true, text = "0 9 * * *" }
+derivation = "R-05 2.4: 09:00 is never inside a gap or fold in America/New_York, so the same line with the workflow timezone is proved equal."
+source = "R-05 2.4"
+evidence = "hand"
+
+[[case]]
+id = "EC-TR-012"
+op = "translate"
+expr = "30 2 * * *"
+dialect = "vixie"
+runtime = "cronie"
+tz = "America/New_York"
+to = "k8s"
+to_tz = "America/New_York"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = false, witness = "2027-03-14T07:00:00Z" }
+derivation = "CIT-CRONIE-03 and CIT-ROBFIG-06: cronie runs 02:30 at the transition instant 2027-03-14T07:00:00Z while Kubernetes skips it, so the two rows differ at that instant."
+source = "CIT-CRONIE-03"
+evidence = "hand"
+
+[[case]]
+id = "EC-TR-013"
+op = "translate"
+expr = "0 9 * * *"
+dialect = "vixie"
+runtime = "cronie"
+tz = "America/New_York"
+to = "k8s"
+to_tz = "America/New_York"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = true, text = "0 9 * * *" }
+derivation = "R-05 2.4: 09:00 is outside every New York transition hour, so both runtime rows agree and the line is proved equal."
+source = "R-05 2.4"
+evidence = "hand"
+
+[[case]]
+id = "EC-TR-015"
+op = "translate"
+expr = "0 9 * * *"
+dialect = "vixie"
+runtime = "cronie"
+to = "systemd"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = false, code = "E203", exit = 8 }
+derivation = "R-03 and the tier table: systemd is STRETCH ST-7 and not shipped, so the target is refused with E203 exit 8."
+source = "R-03"
+evidence = "hand"
+
+[[case]]
+id = "EC-TR-031"
+op = "translate"
+expr = "0 3 * * 1-5"
+dialect = "vixie"
+runtime = "cronie"
+tz = "Asia/Kolkata"
+to = "gha"
+to_tz = "UTC"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = true, text = "30 21 * * 0-4" }
+derivation = "R-05: Asia/Kolkata is +05:30, so 03:00 local is 21:30Z on the previous UTC day; Monday-Friday becomes Sunday-Thursday 0-4."
+source = "R-05"
+evidence = "hand"
+
+[[case]]
+id = "EC-TR-032"
+op = "translate"
+expr = "0 3 1 * *"
+dialect = "vixie"
+runtime = "cronie"
+tz = "Asia/Kolkata"
+to = "quartz"
+to_tz = "UTC"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = true, text = "0 30 21 L * ?" }
+derivation = "R-05: 03:00 on day 1 in Kolkata is 21:30Z on the last day of the previous month, which Quartz writes as L with seconds 0."
+source = "R-05"
+evidence = "hand"
+
+[[case]]
+id = "EC-TR-033"
+op = "translate"
+expr = "0 3,9 * * 1-5"
+dialect = "vixie"
+runtime = "cronie"
+tz = "Asia/Kolkata"
+to = "k8s"
+to_tz = "UTC"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = false, refusal = "no_line" }
+derivation = "R-05: 03:00 and 09:00 in Kolkata map to 21:30Z on the previous day and 03:30Z on the same day, two times that split across the UTC date, so no single Kubernetes line expresses the set."
+source = "R-05"
+evidence = "hand"
+
+[[case]]
+id = "EC-TR-037"
+op = "translate"
+expr = "0 0 9 L-3W * ?"
+dialect = "quartz"
+runtime = "quartz"
+tz = "Asia/Kolkata"
+to = "quartz"
+to_tz = "UTC"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = true, text = "0 30 3 L-3W * ?" }
+derivation = "R-05: Kolkata is +05:30, so 09:00 local is 03:30Z on the same date; the last-minus-three-weekday day form stays unchanged."
+source = "R-05"
+evidence = "hand"
+
+[[case]]
+id = "EC-TR-040"
+op = "translate"
+expr = "0 0 1,15 * 5"
+dialect = "vixie"
+runtime = "cronie"
+to = "quartz"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = false, refusal = "no_line" }
+derivation = "R-03 and Lemma E: the OR of day 1, day 15 and Friday has no single Quartz line; the refusal carries one part per candidate day form."
+source = "R-03"
+evidence = "hand"

@@ -7,15 +7,18 @@ are in `main` and `docs/GATES.md`; "active" means an agent is working in a lane 
 "queued" means the committed order has not reached it yet; "human" means the plan makes
 it a human action.
 
-**Audit snapshot:** 2026-12-19 14:30 IST; `main` at `5250839` (P-031 merge, docs refresh
-pending); no gate is silently skipped. Merged rows: P-000, P-001, P-002, P-003, P-003B,
-P-004, P-004B, P-005/G-02, P-006, P-007, P-008/G-03, P-009, P-010, P-011, P-012, P-013,
-P-014, P-016 core, P-016S, P-016T text/cross-parse only, P-017, P-019R, P-031. The P-016T
-remainder is **not** complete; its first two agents failed before a commit (lane 16
-worktree). P-015 and P-018 agents also failed mid-lane: their work is preserved in the
-lane-10 and lane-12 worktrees (lane 12 has committed S1-S3), and both need a continuation.
-P-031 was salvaged from lane 13 after two agent failures: 42 scan unit + 24 scan
-integration tests, merged at `5250839`; its docs/checkpoint refresh is pending.
+**Audit snapshot:** 2026-12-19 14:47 IST; `main` at `d5cafdf`; CI run `50469599488` is
+green on all legs (ubuntu 1.98/stable, windows 1.98/stable, macos stable, lint, xtask,
+selftest, site, pages). No gate is silently skipped. Merged rows: P-000, P-001, P-002,
+P-003, P-003B, P-004, P-004B, P-005/G-02, P-006, P-007, P-008/G-03, P-009, P-010, P-011,
+P-012, P-013, P-014, P-015, P-016 core, P-016S, P-016T text/cross-parse only, P-017,
+P-019R, P-031. P-016T's engine/CLI remainder is **not** complete (its agents failed
+before a commit; lane 16 is the worktree). P-018 is **partial**: lane 12 has committed
+S1-S3 (field-jumping, DST-correct zoned occurrences, never-again horizon) plus uncommitted
+count/zoned work, but the next/prev/list/count CLI, oracle next, comparator next half and
+selftest occurrence checks are not complete. P-015 is done (`7c949bd`) and P-031 is done
+(`5250839` plus follow-ups `d5cafdf`: 46 scan unit + 27 integration, engine-backed
+cross-parse, 4096-doc cap, crontab CRON_TZ withholding).
 
 ## Phase A and Q-1
 
@@ -48,7 +51,7 @@ integration tests, merged at `5250839`; its docs/checkpoint refresh is pending.
 | P-012 | done | query generator, Python harness, 13,312 cronsim + 26,624 croniter answers |
 | P-013 | done | GHA/K8s parsers; E100 hook was P-016S |
 | P-014 | done | Go robfig / Java Quartz harnesses and answers; EC-QZ-079 |
-| P-015 | **partial, continuation needed** lane 10 | comparator down to 25 unruled rows, all one uppercase-`WED` vixie bug; authorized `fix(core/vixie)` plus regression is in the lane worktree but uncommitted; the agent failed before commit. Full CK-17-2/3 and next lists still to finish |
+| P-015 | done | comparator over 44,436 answers: agree 18,551, ruled 2,991, mismatch 0, not-computable 22,894; CK-17-2 robfig/k8s 2000/2000; Quartz 2,285 agree + 17 DIV-QZ-16; approved uppercase-WED vixie fix; 9 core integration tests; merged `7c949bd`. Next-list/DIV-QZ-32 comparison waits for P-018; the Apia finding is in NOTES-FOR-HUMAN |
 | P-016 | done | bundled zones, transitions, classify, six shipped policy rows |
 | P-016S | done | GHA `timezone:` hook, K8s lookup, `@every`; merged `47ec79d` |
 | P-016T | **partial** | text oracle + CrossParse merged; **missing** `engine::ask`, CLI eq/never wiring, `--certify-trace`, `certified_from` in JSON, W010/E902, T-11-036/037 CLI, T-19-007 ask path; lane 16 agents failed before a commit |
@@ -72,7 +75,7 @@ integration tests, merged at `5250839`; its docs/checkpoint refresh is pending.
 | Row | Status | Evidence / open item |
 |---|---|---|
 | P-030 | queued | P0 lints + silence matrix; CP009 help; registry |
-| P-031 | done | scanner, GHA/K8s/crontab extractors, SARIF/JSON/text reports, INN-02 cross-parse, SC012 templated YAML and concurrencyPolicy; 42 unit + 24 integration scan tests; merged at `5250839`; trap-repo count still waits for P-030 |
+| P-031 | done | scanner, GHA/K8s/crontab extractors, SARIF/JSON/text reports, INN-02 engine-backed cross-parse, 4096-doc cap, CRON_TZ withholding, SC012/concurrencyPolicy; 46 unit + 27 integration scan tests; merged at `5250839` with follow-ups `d5cafdf`; exact trap count still waits for P-030 |
 | P-032 | queued | CLI lint/scan/real Recheck, full selftest, demo |
 | P-032D | queued | demo beat 5 trap repo from temp folder; T-16-014; beats 0-1 |
 | P-033 | queued | MOD-18 full driver, hostile rows, claims, support matrix, README claims |
@@ -131,8 +134,8 @@ is present.
    scheduled into P-032..P-045a; a coverage check must be run at P-035 so nothing falls
    between the P rows. This is a real open audit item, not a green claim.
 3. **P-015 uppercase-WED parser fix:** the comparator exposed a core vixie bug (uppercase
-   `WED` rejected as Quartz syntax). Fix authorized; tracked in lane 10; no fixture
-   `expect` changed.
+   `WED` rejected as Quartz syntax). Fixed and merged in `7c949bd` with a regression test;
+   no fixture `expect` changed.
 4. **P-016T/engine::ask is the one path for CLI and wasm:** P-009 is merged and its wasm
    slice still calls the P-008 decider directly; P-016T lane 16 exposes `engine::ask`, and
    a follow-up must wire the wasm slice to it so there is truly one path. P-009's T-19-007

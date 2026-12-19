@@ -38,7 +38,7 @@ cargo run --locked -p xtask -- gen-queries
 ```
 
 At the current checkpoint the measured test run is: 420 core, 9 core integration, 22 + 5
-oracle, 2 + 5 engine, 8 wasm, 42 scan unit + 24 scan integration, 14 xtask, 27 CLI unit and 38 CLI integration tests; the CLI driver
+oracle, 2 + 5 engine, 8 wasm, 46 scan unit + 27 scan integration, 14 xtask, 27 CLI unit and 38 CLI integration tests; the CLI driver
 runs 167 parse fixture rows (106 in `parse.toml` and 61 in `quartz.toml`) and the P-008
 slice adds 8 decide rows (47 core decide tests and 16 CLI decide tests). The selftest is
 117/117 cases with 129 checks. The generated registry has 72 error codes and 12 warning
@@ -102,8 +102,9 @@ four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md
   ubuntu-latest) remains open for the first CI deploy-smoke; the full playground is P-040.
 - **P-031 merged:** the MOD-15 scanner (bounded walk, GHA/K8s/crontab extractors,
   SARIF 2.1.0/JSON/text reports, INN-02 cross-parse, SC012 templated YAML and
-  `concurrencyPolicy`); 42 scan unit + 24 scan integration tests; merged at `5250839`.
-  The trap-repo count still waits for P-030; the scan CLI is P-032.
+  `concurrencyPolicy`); 46 scan unit + 27 scan integration tests; merged at `5250839`
+  with follow-ups at `d5cafdf` (engine-backed cross-parse, 4096-document cap, unknown
+  CRON_TZ withholding). The trap-repo count still waits for P-030; the scan CLI is P-032.
 - **P-015 merged:** the foreign-oracle comparator over 44,436 committed answers
   (agree 18,551, ruled 2,991, mismatch 0, not-computable 22,894), CK-17-2 robfig/k8s
   2000/2000, Quartz 2,285 agree + 17 DIV-QZ-16, and the approved uppercase-`WED` vixie

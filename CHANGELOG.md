@@ -71,8 +71,10 @@ screenshots and release notes arrive at P-045a/P-033+.
   EC-K8S) with the optional `tz` fixture field (`3cff12c`, `685485f`, merged at `47ec79d`).
 - **P-031:** the MOD-15 scanner (bounded walk, GHA/K8s/crontab extractors, SARIF
   2.1.0/JSON/text reports, INN-02 cross-parse, SC012 templated YAML and
-  `concurrencyPolicy`); 42 scan unit + 24 scan integration tests (`41f7ee0`..`88f6345`,
-  merged at `5250839`). The trap-repo count still waits for P-030; the scan CLI is P-032.
+  `concurrencyPolicy`); 46 scan unit + 27 scan integration tests (`41f7ee0`..`88f6345`,
+  merged at `5250839` with follow-ups at `d5cafdf` for engine-backed cross-parse, the
+  4096-document cap and unknown CRON_TZ withholding). The trap-repo count still waits
+  for P-030; the scan CLI is P-032.
 - **P-009:** the wasm slice (`version` and `decide` for eq/never over the P-008 decider
   and `OracleCertifier`), shared core JSON structs, `cargo xtask wasm --site`,
   `cargo xtask web-check`, the hashed site, `boot.js`/`build.json`, the `ci.yml` site job

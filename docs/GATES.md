@@ -270,3 +270,35 @@ and the actual output is recorded here. A cut row removes its items from the gat
   K8s prefix path maps every non-`Local` lookup failure to E100 and keeps the suggestion
   hint. `TZ=Local` stays E101 and missing-space prefixes stay E033. Recorded in
   `docs/DECISIONS.md` and `NOTES-FOR-HUMAN.md`.
+## P-017 — DST truth table (lane 11)
+
+- **When:** 2026-12-19 07:56 UTC.
+- **Fixtures:** `fixtures/dst/VERSION` = `2026f`; `fixtures/dst/truth_table.jsonl`
+  has 163 rows (81 gap, 79 fold, 3 no-offset-change) transcribed from R-05 2.6.2 for
+  the 14 zones with 2024-2030 transitions; the four R-05 control zones are asserted
+  empty. `fixtures/dst/policy_cells.toml` has the six shipped `[[row]]` cells and
+  45 `[[case]]` resolutions covering `utc`, `cronie.sys`, `cronie.tz`, `k8s`,
+  `gha-tz` and `quartz`; `fixtures/dst/gen.md` records the provenance.
+- **Tests:** `cargo test -p chronotary-core --test it --locked` → 4 passed, 0 failed
+  (`dst_truth::t_08_051_truth_table_matches_core_transitions`,
+  `dst_truth::t_17_020_core_transition_cache_matches_the_dst_truth_table`,
+  `policy_cells::policy_rows_match_the_cell_truth_table`,
+  `policy_cells::policy_cases_resolve_to_the_tabulated_value`).
+  `cargo test -p chronotary-core tz --locked` → 126 passed, 0 failed; the new
+  `cronie_gap_threshold_is_179_minutes_inclusive` and
+  `cronie_fold_threshold_starts_at_182_minutes` pin the A-52 Q-09 boundaries.
+- **Workspace:** `cargo test --workspace --locked` green (core lib 352 + it 4,
+  oracle 22 + 5, engine 2 + 5, CLI 20 + 20, xtask 4);
+  `cargo clippy --workspace --all-targets --locked -- -D warnings` exit 0;
+  `cargo fmt --all --check` exit 0;
+  `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked` exit 0.
+- **P-017 ids:** T-08-051 and T-17-020 are present. `missing_tests.py 08` now reports
+  44 of 59; T-08-052 (generated `docs/DST_POLICY.md`) still waits for `xtask docs-check`
+  (P-034) and the remaining 14 rows are the P-018/P-019/P-020 tests.
+- **Smells:** `cargo run --locked -p xtask -- smells` exits 0; the three new R-5 test
+  files `crates/chronotary-core/tests/it/{main.rs,dst_truth.rs,policy_cells.rs}` are
+  listed as unlisted by the MOD-00 §4 tool and are recorded in `docs/ARCHITECTURE.md`.
+- **Findings recorded:** see `NOTES-FOR-HUMAN.md` P-017 (jiff-tzdb 2026f is
+  rearguard-form, so the cronie isdst guard at Africa/Casablanca 2026-09-20T01:00Z
+  sees a flip; and the `cronie.sys` `fold_large` cell has no reachable tzdata row
+  after the isdst guard, so it is pinned by `effective_fold` unit boundaries).

@@ -101,6 +101,16 @@ EC-POSIX-001..005). Every row carries `evidence` and a checkable `derivation`.
 - `crates/chronotary-engine/src/textcheck.rs` — `CrossParse` and `cross_parse` (MOD-00 §5.7).
 - `crates/chronotary-engine/tests/it/{main.rs,textcheck.rs}` — R-5 test files: T-11-034..038
   bridge-versus-text checks and the T-11-038 rejection-agreement report.
+## P-017 file map additions
+
+- `fixtures/dst/{VERSION,truth_table.jsonl,gen.md}` - R-5 fixture files: the
+  MOD-00 8.3 transition truth table (163 rows from R-05 2.6.2, tzdata 2026f), its
+  version marker and provenance note.
+- `fixtures/dst/policy_cells.toml` - R-5 fixture file: the six shipped policy rows
+  and 45 resolve() cases covering every non-None DST cell.
+- `crates/chronotary-core/tests/it/{main.rs,dst_truth.rs,policy_cells.rs}` - R-5
+  test files: T-08-051, T-17-020 and the policy-cell truth-table tests.
+
 ## P-011 file map additions
 
 - `crates/chronotary-core/src/dialect_quartz.rs` — the Quartz 2.5.2 parser (MOD-00 §4,

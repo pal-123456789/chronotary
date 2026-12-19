@@ -702,6 +702,25 @@ mod tests {
         );
     }
 
+    #[test]
+    /// The cronie gap threshold is inclusive at 179 minutes and large at 180.
+    fn cronie_gap_threshold_is_179_minutes_inclusive() {
+        let policy = cronie_row();
+        assert_eq!(effective_gap(&policy, 179), Some(GapPolicy::AtTransition));
+        assert_eq!(effective_gap(&policy, 180), Some(GapPolicy::Skip));
+    }
+
+    #[test]
+    /// The cronie fold threshold makes 181 minutes small and 182 minutes large.
+    fn cronie_fold_threshold_starts_at_182_minutes() {
+        let policy = cronie_row();
+        assert_eq!(
+            effective_fold(&policy, 181),
+            Some(FoldPolicy::FirstFixedBothWildcard)
+        );
+        assert_eq!(effective_fold(&policy, 182), Some(FoldPolicy::Both));
+    }
+
     fn brute_force(zone: &ZoneRef, wall_secs: i64) -> Vec<i64> {
         let mut found = Vec::new();
         let low = wall_secs.saturating_sub(26 * 3_600);

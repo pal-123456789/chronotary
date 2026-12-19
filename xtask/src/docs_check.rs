@@ -1,7 +1,7 @@
 //! `cargo xtask docs-check [--verify]`: rewrite `<!--V:name-->value<!--/V-->` markers.
 
 use anyhow::{Context, Result};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -10,15 +10,17 @@ use std::process::{Command, ExitCode};
 const USAGE: &str = "usage: cargo xtask docs-check [--verify] [--mutants FILE]";
 const MARKER_OPEN: &str = "<!--V:";
 const MARKER_CLOSE: &str = "<!--/V-->";
-const MARKER_NAMES: [&str; 8] = [
+const MARKER_NAMES: [&str; 10] = [
     "agree_unruled",
     "div_count",
+    "ec_count",
     "evidence_profile",
     "oracle_agree",
     "oracle_count",
     "oracle_names",
     "oracle_lines",
     "oracle_table",
+    "test_count",
 ];
 
 /// One oracle entry of the aggregate fixture manifest.
@@ -55,6 +57,23 @@ struct OracleStats {
     ruled: usize,
     mismatch: usize,
     not_computable: usize,
+}
+
+/// One foreign oracle's measured totals, copied into `facts.json`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct OracleFact {
+    pub(crate) name: String,
+    pub(crate) version: String,
+    pub(crate) queries: usize,
+    pub(crate) agree: usize,
+    pub(crate) ruled: usize,
+}
+
+/// Marker values together with the per-oracle rows and unruled total for facts.
+pub(crate) struct Collected {
+    pub(crate) values: BTreeMap<String, String>,
+    pub(crate) oracles: Vec<OracleFact>,
+    pub(crate) unruled: usize,
 }
 
 fn repo_root() -> PathBuf {
@@ -213,6 +232,19 @@ fn tail(text: &str, limit: usize) -> &str {
     &text[start..]
 }
 
+fn oracle_fact(id: &str, stat: &OracleStats) -> OracleFact {
+    let version = id
+        .split_once('-')
+        .map_or(id.to_string(), |(_, version)| version.to_string());
+    OracleFact {
+        name: display_name(id),
+        version,
+        queries: stat.answers,
+        agree: stat.agree,
+        ruled: stat.ruled,
+    }
+}
+
 fn display_name(id: &str) -> String {
     match id {
         "robfig-v3.0.1" => "robfig/cron v3.0.1".to_string(),
@@ -242,6 +274,7 @@ struct OracleTable {
     table: String,
     counted: Vec<String>,
     totals: OracleStats,
+    facts: Vec<OracleFact>,
 }
 
 fn add_stats(totals: &mut OracleStats, stat: &OracleStats) {
@@ -264,6 +297,7 @@ fn build_oracle_table(
          |---|---:|---:|---:|---:|---:|\n",
     );
     let mut counted = Vec::new();
+    let mut facts = Vec::new();
     for entry in &manifest.oracles {
         let Some(stat) = stats.get(&entry.oracle) else {
             return Err(format!(
@@ -278,6 +312,7 @@ fn build_oracle_table(
                 entry.oracle, stat.answers, committed, entry.answer_lines
             ));
         }
+        facts.push(oracle_fact(&entry.oracle, stat));
         if stat.mismatch == 0 && committed > 0 {
             counted.push(display_name(&entry.oracle));
         }
@@ -308,10 +343,17 @@ fn build_oracle_table(
         table,
         counted,
         totals,
+        facts,
     })
 }
 
-fn oracle_values(root: &Path, comparator_stdout: &str) -> Result<BTreeMap<String, String>, String> {
+struct OracleResult {
+    values: BTreeMap<String, String>,
+    facts: Vec<OracleFact>,
+    unruled: usize,
+}
+
+fn oracle_result(root: &Path, comparator_stdout: &str) -> Result<OracleResult, String> {
     let manifest = load_manifest(root)?;
     let (answer_lines, answer_counts) = count_answer_lines(root, &manifest)?;
     let rows = parse_summary(comparator_stdout)?;
@@ -327,7 +369,16 @@ fn oracle_values(root: &Path, comparator_stdout: &str) -> Result<BTreeMap<String
         "agree_unruled".to_string(),
         built.totals.mismatch.to_string(),
     );
-    Ok(values)
+    Ok(OracleResult {
+        values,
+        facts: built.facts,
+        unruled: built.totals.mismatch,
+    })
+}
+
+#[cfg(test)]
+fn oracle_values(root: &Path, comparator_stdout: &str) -> Result<BTreeMap<String, String>, String> {
+    oracle_result(root, comparator_stdout).map(|result| result.values)
 }
 
 fn divergence_count(root: &Path) -> Result<String, String> {
@@ -399,33 +450,107 @@ fn evidence_profile(root: &Path) -> Result<String, String> {
     Ok(text)
 }
 
-fn collect_values(root: &Path) -> Result<BTreeMap<String, String>, Vec<String>> {
+fn edge_case_count(root: &Path) -> Result<String, String> {
+    let directory = root.join("fixtures/edge");
+    let entries = std::fs::read_dir(&directory)
+        .map_err(|error| format!("{}: {error}", directory.display()))?;
+    let mut files: Vec<PathBuf> = entries
+        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+        .filter(|path| {
+            path.extension()
+                .is_some_and(|extension| extension == "toml")
+        })
+        .collect();
+    files.sort();
+    let mut total = 0usize;
+    for path in files {
+        let text = std::fs::read_to_string(&path)
+            .map_err(|error| format!("{}: {error}", path.display()))?;
+        let value: toml::Value =
+            toml::from_str(&text).map_err(|error| format!("{}: {error}", path.display()))?;
+        if let Some(cases) = value.get("case").and_then(toml::Value::as_array) {
+            total = total.saturating_add(cases.len());
+        }
+    }
+    Ok(total.to_string())
+}
+
+fn test_count(root: &Path) -> Result<String, String> {
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
+    let output = Command::new(cargo)
+        .args([
+            "test",
+            "--workspace",
+            "--locked",
+            "--",
+            "--list",
+            "--format",
+            "terse",
+        ])
+        .current_dir(root)
+        .output()
+        .map_err(|error| format!("run cargo test --list: {error}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(format!(
+            "cargo test --list failed:\n{}",
+            tail(stderr.trim(), 2_000)
+        ));
+    }
+    let stdout = String::from_utf8(output.stdout)
+        .map_err(|error| format!("cargo test --list output is not UTF-8: {error}"))?;
+    Ok(count_test_lines(&stdout).to_string())
+}
+
+fn count_test_lines(text: &str) -> usize {
+    text.lines()
+        .filter(|line| line.trim_end().ends_with(": test"))
+        .count()
+}
+
+/// Collects every marker value and the oracle rows used by `facts.json`.
+pub(crate) fn collect_all(root: &Path) -> Result<Collected, Vec<String>> {
     let mut values = BTreeMap::new();
     let mut problems = Vec::new();
-    match divergence_count(root) {
-        Ok(value) => {
-            values.insert("div_count".to_string(), value);
+    let mut oracles = Vec::new();
+    let mut unruled = 0usize;
+    for (name, result) in [
+        ("div_count", divergence_count(root)),
+        ("evidence_profile", evidence_profile(root)),
+        ("ec_count", edge_case_count(root)),
+        ("test_count", test_count(root)),
+    ] {
+        match result {
+            Ok(value) => {
+                values.insert(name.to_string(), value);
+            }
+            Err(message) => problems.push(message),
         }
-        Err(message) => problems.push(message),
-    }
-    match evidence_profile(root) {
-        Ok(value) => {
-            values.insert("evidence_profile".to_string(), value);
-        }
-        Err(message) => problems.push(message),
     }
     match run_comparator(root) {
-        Ok(stdout) => match oracle_values(root, &stdout) {
-            Ok(oracle_values) => values.extend(oracle_values),
+        Ok(stdout) => match oracle_result(root, &stdout) {
+            Ok(result) => {
+                values.extend(result.values);
+                oracles = result.facts;
+                unruled = result.unruled;
+            }
             Err(message) => problems.push(message),
         },
         Err(message) => problems.push(message),
     }
     if problems.is_empty() {
-        Ok(values)
+        Ok(Collected {
+            values,
+            oracles,
+            unruled,
+        })
     } else {
         Err(problems)
     }
+}
+
+fn collect_values(root: &Path) -> Result<BTreeMap<String, String>, Vec<String>> {
+    collect_all(root).map(|collected| collected.values)
 }
 
 fn rewrite_markers(text: &str, values: &BTreeMap<String, String>) -> (String, Vec<String>, usize) {
@@ -661,8 +786,8 @@ pub fn run(args: &[String]) -> Result<ExitCode> {
 #[cfg(test)]
 mod tests {
     use super::{
-        divergence_count, evidence_profile, marker_files, oracle_values, parse_summary,
-        rewrite_markers, unified_diff,
+        count_test_lines, divergence_count, edge_case_count, evidence_profile, marker_files,
+        oracle_values, parse_summary, rewrite_markers, unified_diff,
     };
     use std::collections::BTreeMap;
     use std::fs;
@@ -917,5 +1042,33 @@ summary cronsim-2.9 cronsim vixie: agree=1 ruled=1 mismatch=1 not-computable=1 d
         assert!(files.iter().any(|path| path.ends_with("README.md")));
         assert!(files.iter().any(|path| path.ends_with("CHANGELOG.md")));
         assert!(files.iter().any(|path| path.ends_with("docs/GATES.md")));
+    }
+
+    /// Only lines ending in `: test` count as tests; summaries and noise do not.
+    #[test]
+    fn test_count_counts_only_test_list_lines() {
+        let text =
+            "alpha::one: test\nalpha::two: test\n\n3 tests, 0 benchmarks\nbeta::bench: benchmark\n";
+        assert_eq!(count_test_lines(text), 2);
+        assert_eq!(count_test_lines(""), 0);
+    }
+
+    /// Edge-case rows come from every fixture file, not from a typed number.
+    #[test]
+    fn edge_case_count_counts_every_case_row() {
+        let root = temp_root("edge-count");
+        fs::create_dir_all(root.join("fixtures/edge")).unwrap();
+        fs::write(
+            root.join("fixtures/edge/a.toml"),
+            "[[case]]\nid = \"EC-A-001\"\n[[case]]\nid = \"EC-A-002\"\n",
+        )
+        .unwrap();
+        fs::write(
+            root.join("fixtures/edge/b.toml"),
+            "[[case]]\nid = \"EC-B-001\"\n",
+        )
+        .unwrap();
+        assert_eq!(edge_case_count(&root).unwrap(), "3");
+        let _ = fs::remove_dir_all(&root);
     }
 }

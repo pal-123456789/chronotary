@@ -131,18 +131,17 @@ notes arrive at P-045a/P-033+.
   on an empty hash and the six demo-clock example links. CK-19-1, M-19-6 and M-19-7
   headless evidence is in `docs/GATES.md`; wasm 17, CLI 28+112, xtask 36 (924 total).
   The ST-5 heatmap/timeline are not built; no deploy-smoke, Pages deploy, tag or push.
-- **P-032 (lane 24, awaiting merge):** `lint` (text/JSON/SARIF, `--fail-on`,
+- **P-032 (merged):** `lint` (text/JSON/SARIF, `--fail-on`,
   `--rules`/`--disable`, W007 for bare k8s, CK-14-1/2), `scan` (production engine
   Recheck over `OracleCertifier` and `cross_parse`, text/JSON/SARIF, atomic `--output`,
   E300/E204/E303 paths, CK-15-1/2), the scanner lint pass and core metadata/rules
-  switch (trap repo exactly 22 shipped P0+P1 findings: 6 errors, 7 warnings, 3 notes; clean
+  switch (trap repo exactly 22 shipped P0+P1 findings: 6 errors, 10 warnings, 6 notes; clean
   control 0 errors/warnings with one SC012 note), the full selftest (60 judge cases
   including in-code explain/why rows, 20,000 differential checks, 200 certified
   witnesses, `selftest: OK (20260 checks)`; `--checks 5` gives 265) and the six-beat
-  demo. P-032D owns the embedded trap repository and T-16-014; the P-041 audit group
-  and P-033 hostile rows are absent. New CLI tests are in `lint_cli.rs`, `scan_cli.rs`,
-  `selftest_cli.rs` and `demo.rs`; the lane runs CLI 28+128, core 542+75, scan 46+27,
-  engine 4+10, oracle 22+5, wasm 8 and xtask 34 tests.
+  demo. P-032D is merged and embeds the trap repository with T-16-014; the P-041 audit
+  group and P-033 hostile rows are absent. New CLI tests are in `lint_cli.rs`,
+  `scan_cli.rs`, `selftest_cli.rs` and `demo.rs`.
 - **P-016T remainder:** the engine `ask` path, CLI `eq`/`never` wired through it,
   `--certify-trace`, `certified_from` (`text`/`ir`), W010/E902 and the T-11-036/037 CLI
   assertions; engine 4+7 and CLI 27+42 tests; merged at `f1c466d`. The wasm wiring
@@ -166,7 +165,7 @@ notes arrive at P-045a/P-033+.
   for the P-032 lint wiring. The two stale CP004 fixture rows gain the plan-allowed
   CP027 companion (`revised` reason and `docs/EXPECT_CHANGES.md`); CK-14-3 is green
   and CK-14-1/2 remain P-032's CLI checks.
-- **P-032D (lane 28):** `demo` beat 5 embeds every trap-repo schedule file in the
+- **P-032D (merged at `522547c`):** `demo` beat 5 embeds every trap-repo schedule file in the
   binary (`include_str!` for text; `include_bytes!` for the CRLF
   `ops/cron/user.crontab`), writes it to a `Drop`-guarded `chronotary-demo-<pid>`
   temporary folder, runs the real `scan` with root-relative output and removes the
@@ -215,7 +214,7 @@ notes arrive at P-045a/P-033+.
 - **MOD-03 T-03-072:** the plan expects a lower-case `mon` hint; the shared cursor and
   T-01-071 emit `MON`. Production code is unchanged; the conflict is recorded in
   `docs/DECISIONS.md`.
-- **Not merged at this checkpoint:** P-032D (implemented in lane 28 and awaiting merge
+- **Not merged at this checkpoint:** P-032D is merged (`522547c`)
   into main), P-033+, P-041 and later P0/P1 steps. G-03 is reached; P-008, P-009,
   P-015, P-016S, P-016T, P-017, P-018, P-019R, P-020, P-021, P-030, P-031, P-032,
   P-034, P-040 and P-041b are merged.

@@ -118,7 +118,7 @@ xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
   with follow-ups at `d5cafdf` (engine-backed cross-parse, 4096-document cap, unknown
   CRON_TZ withholding). The P-032 lane adds the lint pass, the core metadata/rules
   switch and the CLI scan command; the trap repo now reports 22 shipped P0+P1 findings.
-- **P-032 merged and P-032D (lane 28, awaiting merge):** `lint` (text/JSON/SARIF,
+- **P-032 merged and P-032D merged:** `lint` (text/JSON/SARIF,
   `--fail-on`, `--rules`/`--disable`, CK-14-1/2), `scan` (production engine Recheck,
   text/JSON/SARIF, atomic `--output`, CK-15-1/2, E300/E204/E303 exits), the full
   selftest (60 judge cases including explain/why, 20,000 differential checks, 200
@@ -251,12 +251,11 @@ Debian is ST-4 and is not shipped.
 
 ## Not merged yet
 
-The P-032 CLI lint/scan, full selftest and demo are merged; the P-040 playground and
-P-041b P1 lints are merged; P-032D (embedded temporary-folder trap repository and
-T-16-014) is implemented in lane 28 and awaits merge. The P-041 audit group, P-033's
-driver/hostile rows/claims and release assets (P-033+) are not merged. The P-019
-witness/rare follow-ups remain. The AWS, Spring and systemd parsers are STRETCH and are
-not shipped. No claim is made for any of these until they are merged and tested.
+The P-032 CLI lint/scan, full selftest and demo are merged; the P-040 playground,
+P-041b P1 lints and P-032D embedded trap-repo demo are merged. The P-041 audit group,
+P-033's driver/hostile rows/claims and release assets (P-033+) are not merged. The
+P-019 witness/rare follow-ups remain. The AWS, Spring and systemd parsers are STRETCH
+and are not shipped. No claim is made for any of these until they are merged and tested.
 
 Debian and Vixie4 are refused with E204 until ST-4, and the AWS, Spring and systemd
 dialects are refused with E034 until their STRETCH items ship.

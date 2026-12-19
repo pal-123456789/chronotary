@@ -1,7 +1,7 @@
 //! The `selftest` command: version line, embedded EC rows and a small oracle differential.
 
 use chronotary_core::{
-    DecideCtx, ErrorCode, Limits, ParseOptions, decide_eq, decide_never, to_dialect_text,
+    DecideCtx, ErrorCode, Limits, Pair, ParseOptions, decide_eq, decide_never, to_dialect_text,
     tz::ZoneSpec,
 };
 use clap::ValueEnum;
@@ -378,6 +378,10 @@ fn check_eq_case(
         from,
         certifier: Some(&oracle),
         limits: Limits::default(),
+        policies: Pair {
+            left: None,
+            right: None,
+        },
         anchor: None,
     };
     let verdict = decide_eq(&left_schedule, &right_schedule, &ctx)
@@ -419,6 +423,10 @@ fn check_never_case(
         from,
         certifier: None,
         limits: Limits::default(),
+        policies: Pair {
+            left: None,
+            right: None,
+        },
         anchor: None,
     };
     let verdict =
@@ -447,6 +455,10 @@ fn check_refused_case(
         from,
         certifier: None,
         limits: Limits::default(),
+        policies: Pair {
+            left: None,
+            right: None,
+        },
         anchor: None,
     };
     match decide_eq(&left_schedule, &right_schedule, &ctx) {
@@ -516,6 +528,10 @@ fn differential_check(expression: &str, from: i64) -> Result<(), String> {
         from: timestamp,
         certifier: None,
         limits: Limits::default(),
+        policies: Pair {
+            left: None,
+            right: None,
+        },
         anchor: None,
     };
     let core_first = decide_never(&schedule, &ctx)

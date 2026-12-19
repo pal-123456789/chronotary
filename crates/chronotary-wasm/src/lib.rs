@@ -7,8 +7,8 @@ mod req;
 
 use chronotary_core::json::{EqOut, ErrorDocument, NeverOut, VersionOut};
 use chronotary_core::{
-    DecideCtx, Diagnostic, Diagnostics, ErrorCode, Limits, ParseOptions, Schedule, Side, decide_eq,
-    decide_never, escape_for_display, parse, tz::lookup,
+    DecideCtx, Diagnostic, Diagnostics, ErrorCode, Limits, Pair, ParseOptions, Schedule, Side,
+    decide_eq, decide_never, escape_for_display, parse, tz::lookup,
 };
 use chronotary_engine::OracleCertifier;
 use jiff::Timestamp;
@@ -96,6 +96,10 @@ fn decide_request(request: &DecideReq) -> Result<DecideOutput, Diagnostics> {
                 from,
                 certifier: Some(&certifier),
                 limits: Limits::default(),
+                policies: Pair {
+                    left: None,
+                    right: None,
+                },
                 anchor: None,
             };
             let verdict = decide_eq(&left, &right, &ctx)?;
@@ -112,6 +116,10 @@ fn decide_request(request: &DecideReq) -> Result<DecideOutput, Diagnostics> {
                 from,
                 certifier: Some(&certifier),
                 limits: Limits::default(),
+                policies: Pair {
+                    left: None,
+                    right: None,
+                },
                 anchor: None,
             };
             let verdict = decide_never(&subject, &ctx)?;

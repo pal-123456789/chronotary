@@ -1,9 +1,15 @@
 //! Firing sources for the decider: the time-of-day bitset and UTC-day signatures.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use crate::cal::{DaySet, DaySetCache, cycle_day, floor_div};
-use crate::ir::{Bits24, Bits60, CalendarSpec};
+use jiff::Timestamp;
+
+use crate::cal::{DaySet, DaySetCache, cycle_day, days_in_span, floor_div};
+use crate::error::CoreError;
+use crate::ir::{Bits24, Bits60, CalendarSpec, DstClass, YearSpec};
+use crate::occur::{EvalCtx, TimeSet};
+use crate::tz::{Resolved, TransitionCache, ZoneRef, resolve};
 
 /// Seconds in one UTC day.
 const DAY_SECONDS: i64 = 86_400;
@@ -279,27 +285,639 @@ impl FixedSource {
 
     /// The signature index of UTC day `unix_day`, from its two neighbouring day bits.
     pub(crate) fn signature_index(&self, unix_day: i64) -> usize {
-        let mut index = 0usize;
-        for shift in -SHIFT_LIMIT..=SHIFT_LIMIT {
-            if self
-                .days
-                .contains(cycle_day(unix_day.saturating_sub(shift)))
-            {
-                let bit = usize::try_from(shift.saturating_add(SHIFT_LIMIT))
-                    .ok()
-                    .and_then(|slot| u32::try_from(slot).ok())
-                    .and_then(|slot| 1usize.checked_shl(slot))
-                    .unwrap_or(0);
-                index |= bit;
-            }
-        }
-        index
+        signature_index_for(&self.days, unix_day)
     }
 
     /// The time set of one signature index.
     pub(crate) fn signature(&self, index: usize) -> Option<&SodSet> {
         self.signatures.get(index)
     }
+}
+
+/// The signature index of UTC day `unix_day`: one bit per neighbouring day.
+fn signature_index_for(days: &DaySet, unix_day: i64) -> usize {
+    let mut index = 0usize;
+    for shift in -SHIFT_LIMIT..=SHIFT_LIMIT {
+        if days.contains(cycle_day(unix_day.saturating_sub(shift))) {
+            let bit = usize::try_from(shift.saturating_add(SHIFT_LIMIT))
+                .ok()
+                .and_then(|slot| u32::try_from(slot).ok())
+                .and_then(|slot| 1usize.checked_shl(slot))
+                .unwrap_or(0);
+            index |= bit;
+        }
+    }
+    index
+}
+
+/// Whether UTC-day firings are tracked at minute or second resolution.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Resolution {
+    /// One bit per minute of the day.
+    Minutes,
+    /// One bit per second of the day.
+    Seconds,
+}
+
+impl Resolution {
+    /// The number of 64-bit words this resolution needs for one UTC day.
+    pub(crate) fn words(self) -> usize {
+        match self {
+            Self::Minutes => 23,
+            Self::Seconds => SOD_WORDS,
+        }
+    }
+
+    /// Seconds in one bit of this resolution.
+    pub(crate) fn unit(self) -> i64 {
+        match self {
+            Self::Minutes => 60,
+            Self::Seconds => 1,
+        }
+    }
+}
+
+/// A set of firing bits inside one UTC day, at the scan's resolution.
+#[derive(Clone)]
+pub(crate) struct DayBits {
+    words: Arc<[u64]>,
+}
+
+impl DayBits {
+    /// An empty day at `resolution`.
+    pub(crate) fn empty(resolution: Resolution) -> Self {
+        Self {
+            words: Arc::from(vec![0u64; resolution.words()].into_boxed_slice()),
+        }
+    }
+
+    /// The day bits of a seconds-of-day set at `resolution`.
+    pub(crate) fn from_sod_set(set: &SodSet, resolution: Resolution) -> Self {
+        let mut bits = Self::empty(resolution);
+        for (word_index, slot) in set.words.iter().enumerate() {
+            let mut value = *slot;
+            while value != 0 {
+                let offset = value.trailing_zeros();
+                if let Some(sod) = u32::try_from(word_index)
+                    .ok()
+                    .and_then(|index| index.checked_mul(64))
+                    .and_then(|base| base.checked_add(offset))
+                {
+                    bits.insert_sod(sod, resolution);
+                }
+                value &= value.saturating_sub(1);
+            }
+        }
+        bits
+    }
+
+    /// Insert second-of-day `sod` at `resolution`; values outside the day are ignored.
+    pub(crate) fn insert_sod(&mut self, sod: u32, resolution: Resolution) {
+        if sod >= 86_400 {
+            return;
+        }
+        let bit = match resolution {
+            Resolution::Minutes => sod.checked_div(60).unwrap_or(0),
+            Resolution::Seconds => sod,
+        };
+        self.insert_bit(bit);
+    }
+
+    fn insert_bit(&mut self, bit: u32) {
+        let word = bit
+            .checked_div(64)
+            .and_then(|value| usize::try_from(value).ok());
+        let offset = bit.checked_rem(64);
+        if let (Some(word), Some(offset)) = (word, offset) {
+            let words = Arc::make_mut(&mut self.words);
+            if let Some(slot) = words.get_mut(word) {
+                *slot |= 1u64.checked_shl(offset).unwrap_or(0);
+            }
+        }
+    }
+
+    fn contains(&self, bit: u32) -> bool {
+        bit.checked_div(64)
+            .and_then(|word| usize::try_from(word).ok())
+            .and_then(|word| {
+                self.words.get(word).map(|slot| {
+                    bit.checked_rem(64)
+                        .is_some_and(|offset| slot.checked_shr(offset).unwrap_or(0) & 1 == 1)
+                })
+            })
+            .unwrap_or(false)
+    }
+
+    /// Whether no bit is set.
+    pub(crate) fn is_empty(&self) -> bool {
+        self.words.iter().all(|word| *word == 0)
+    }
+
+    /// The first bit at or after `low` that settles `relation`.
+    ///
+    /// Returns the bit and whether the left and right schedules fire there.
+    pub(crate) fn first_for(
+        &self,
+        other: &DayBits,
+        relation: Relation,
+        low: u32,
+    ) -> Option<(u32, bool, bool)> {
+        if self.words.len() != other.words.len() {
+            return None;
+        }
+        let word = low
+            .checked_div(64)
+            .and_then(|value| usize::try_from(value).ok())?;
+        let bit = low.checked_rem(64)?;
+        let mask = u64::MAX.checked_shl(bit).unwrap_or(0);
+        for (index, (left, right)) in self
+            .words
+            .iter()
+            .zip(other.words.iter())
+            .enumerate()
+            .skip(word)
+        {
+            let mut value = match relation {
+                Relation::Eq => left ^ right,
+                Relation::Subset => left & !right,
+                Relation::Overlap => left & right,
+            };
+            if index == word {
+                value &= mask;
+            }
+            if value != 0 {
+                let found = u32::try_from(index)
+                    .ok()?
+                    .checked_mul(64)?
+                    .checked_add(value.trailing_zeros())?;
+                let (left_fires, right_fires) = match relation {
+                    Relation::Eq => (self.contains(found), other.contains(found)),
+                    Relation::Subset => (true, false),
+                    Relation::Overlap => (true, true),
+                };
+                return Some((found, left_fires, right_fires));
+            }
+        }
+        None
+    }
+
+    /// The smallest set bit at or after `low`.
+    pub(crate) fn first_at_or_after(&self, low: u32) -> Option<u32> {
+        self.first_for(self, Relation::Overlap, low)
+            .map(|(bit, _, _)| bit)
+    }
+}
+
+/// The firing bits of one UTC day for one schedule.
+#[derive(Clone)]
+pub(crate) struct DayFirings {
+    /// A policy cell on this day is uncited; the day cannot decide the question.
+    pub(crate) unknown: bool,
+    /// The firing bits of the day.
+    pub(crate) bits: DayBits,
+}
+
+/// The first uncited policy cell met by a scan.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct RdCell {
+    /// Why the cell is uncited.
+    pub(crate) reason: String,
+    /// The policy row that leaves the cell open.
+    pub(crate) row: &'static str,
+}
+
+/// One side of a day-by-day decision scan.
+pub(crate) trait DaySource {
+    /// The resolution of this source's day bits.
+    fn resolution(&self) -> Resolution;
+
+    /// The firings of UTC day `unix_day`, already deduplicated.
+    fn day(&mut self, unix_day: i64) -> Result<DayFirings, CoreError>;
+
+    /// The first uncited policy cell this source met.
+    fn rd_cell(&self) -> Option<RdCell>;
+}
+
+/// A zoned schedule as a day source: cached signatures on cold days, `resolve` on hot days.
+pub(crate) struct ZonedSource<'a, 'r> {
+    days: Arc<DaySet>,
+    tods: Vec<u32>,
+    ctx: &'a EvalCtx<'r>,
+    class: DstClass,
+    cache: TransitionCache,
+    resolution: Resolution,
+    fixed: BTreeMap<i32, Box<[DayBits; SIGNATURES]>>,
+    rd: Option<RdCell>,
+}
+
+impl<'a, 'r> ZonedSource<'a, 'r> {
+    /// Build the zoned source over UTC days `[u0, u_end)` with a three-day margin.
+    pub(crate) fn new(
+        calendar: &CalendarSpec,
+        ctx: &'a EvalCtx<'r>,
+        class: DstClass,
+        from: i64,
+        u_end: i64,
+        force_seconds: bool,
+        state: &mut crate::decide::DecideState,
+    ) -> Result<Self, CoreError> {
+        let days = state
+            .dayset_cache
+            .get_or_build(&calendar.day, calendar.months);
+        let times = TimeSet {
+            hours: calendar.hours,
+            minutes: calendar.minutes,
+            seconds: calendar.seconds,
+        };
+        let tods: Vec<u32> = times.tods().collect();
+        let zone = ctx.zone();
+        let u0 = floor_div(from, DAY_SECONDS);
+        let mut cache = TransitionCache::new(zone);
+        cache
+            .ensure(
+                zone,
+                u0.saturating_mul(DAY_SECONDS)
+                    .saturating_sub(3 * DAY_SECONDS),
+                u_end
+                    .saturating_mul(DAY_SECONDS)
+                    .saturating_add(3 * DAY_SECONDS),
+            )
+            .map_err(|_| CoreError::Invariant("zoned transition range"))?;
+        let offsets = collect_offsets(zone, u0, u_end, &cache)?;
+        let whole_minutes = offsets
+            .iter()
+            .all(|offset| offset.checked_rem(60) == Some(0));
+        let resolution = if is_seconds_zero(calendar) && whole_minutes && !force_seconds {
+            Resolution::Minutes
+        } else {
+            Resolution::Seconds
+        };
+        let fixed = fixed_table(calendar, &offsets, resolution, state)?;
+        Ok(Self {
+            days,
+            tods,
+            ctx,
+            class,
+            cache,
+            resolution,
+            fixed,
+            rd: None,
+        })
+    }
+
+    fn hot(&self, unix_day: i64) -> bool {
+        let start = unix_day.saturating_mul(DAY_SECONDS);
+        !self
+            .cache
+            .in_range(
+                start.saturating_sub(3 * DAY_SECONDS),
+                start.saturating_add(4 * DAY_SECONDS),
+            )
+            .is_empty()
+    }
+
+    fn cold_day(&self, unix_day: i64) -> Result<DayFirings, CoreError> {
+        let offset = offset_at_noon(self.ctx.zone(), unix_day)?;
+        let index = signature_index_for(&self.days, unix_day);
+        let bits = self
+            .fixed
+            .get(&offset)
+            .and_then(|signatures| signatures.get(index))
+            .cloned()
+            .ok_or(CoreError::Invariant("cold day has no cached signature"))?;
+        Ok(DayFirings {
+            unknown: false,
+            bits,
+        })
+    }
+
+    fn hot_day(&mut self, unix_day: i64) -> DayFirings {
+        let day_start = unix_day.saturating_mul(DAY_SECONDS);
+        let mut bits = DayBits::empty(self.resolution);
+        let mut unknown = false;
+        for local_day in unix_day.saturating_sub(2)..=unix_day.saturating_add(2) {
+            if !self.days.contains(cycle_day(local_day)) {
+                continue;
+            }
+            let base = local_day.saturating_mul(DAY_SECONDS);
+            for tod in self.tods.clone() {
+                let wall = base.saturating_add(i64::from(tod));
+                match resolve(
+                    wall,
+                    self.ctx.zone(),
+                    self.ctx.row(),
+                    self.class,
+                    &mut self.cache,
+                ) {
+                    Resolved::None => {}
+                    Resolved::One(instant, _) => {
+                        insert_day_instant(&mut bits, instant, day_start, self.resolution);
+                    }
+                    Resolved::Two(first, second) => {
+                        insert_day_instant(&mut bits, first, day_start, self.resolution);
+                        insert_day_instant(&mut bits, second, day_start, self.resolution);
+                    }
+                    Resolved::RuntimeDependent(reason) => {
+                        unknown = true;
+                        if self.rd.is_none() {
+                            self.rd = Some(RdCell {
+                                reason,
+                                row: self.ctx.row().id,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+        DayFirings { unknown, bits }
+    }
+}
+
+impl DaySource for ZonedSource<'_, '_> {
+    fn resolution(&self) -> Resolution {
+        self.resolution
+    }
+
+    fn day(&mut self, unix_day: i64) -> Result<DayFirings, CoreError> {
+        if self.hot(unix_day) {
+            Ok(self.hot_day(unix_day))
+        } else {
+            self.cold_day(unix_day)
+        }
+    }
+
+    fn rd_cell(&self) -> Option<RdCell> {
+        self.rd.clone()
+    }
+}
+
+enum DayFilter {
+    Cyclic(Arc<DaySet>),
+    Span(Vec<i64>),
+}
+
+impl DayFilter {
+    fn matches(&self, unix_day: i64) -> bool {
+        match self {
+            Self::Cyclic(set) => set.contains(cycle_day(unix_day)),
+            Self::Span(days) => days.binary_search(&unix_day).is_ok(),
+        }
+    }
+}
+
+/// A finite-span schedule as a day source over `[u0, u_end)`.
+pub(crate) struct SpanSource<'a, 'r> {
+    days: DayFilter,
+    tods: Vec<u32>,
+    ctx: &'a EvalCtx<'r>,
+    class: DstClass,
+    cache: TransitionCache,
+    resolution: Resolution,
+    rd: Option<RdCell>,
+}
+
+impl<'a, 'r> SpanSource<'a, 'r> {
+    /// Build the span source over UTC days `[u0, u_end)` with a three-day margin.
+    pub(crate) fn new(
+        calendar: &CalendarSpec,
+        ctx: &'a EvalCtx<'r>,
+        class: DstClass,
+        from: i64,
+        u_end: i64,
+        force_seconds: bool,
+        state: &mut crate::decide::DecideState,
+    ) -> Result<Self, CoreError> {
+        let days = match &calendar.years {
+            YearSpec::Any => DayFilter::Cyclic(
+                state
+                    .dayset_cache
+                    .get_or_build(&calendar.day, calendar.months),
+            ),
+            YearSpec::Set(years) => {
+                DayFilter::Span(days_in_span(&calendar.day, calendar.months, years))
+            }
+        };
+        let times = TimeSet {
+            hours: calendar.hours,
+            minutes: calendar.minutes,
+            seconds: calendar.seconds,
+        };
+        let tods: Vec<u32> = times.tods().collect();
+        let zone = ctx.zone();
+        let u0 = floor_div(from, DAY_SECONDS);
+        let mut cache = TransitionCache::new(zone);
+        cache
+            .ensure(
+                zone,
+                u0.saturating_mul(DAY_SECONDS)
+                    .saturating_sub(3 * DAY_SECONDS),
+                u_end
+                    .saturating_mul(DAY_SECONDS)
+                    .saturating_add(3 * DAY_SECONDS),
+            )
+            .map_err(|_| CoreError::Invariant("span transition range"))?;
+        let offsets = collect_offsets(zone, u0, u_end, &cache)?;
+        let whole_minutes = offsets
+            .iter()
+            .all(|offset| offset.checked_rem(60) == Some(0));
+        let resolution = if is_seconds_zero(calendar) && whole_minutes && !force_seconds {
+            Resolution::Minutes
+        } else {
+            Resolution::Seconds
+        };
+        Ok(Self {
+            days,
+            tods,
+            ctx,
+            class,
+            cache,
+            resolution,
+            rd: None,
+        })
+    }
+
+    fn hot(&self, unix_day: i64) -> bool {
+        let start = unix_day.saturating_mul(DAY_SECONDS);
+        !self
+            .cache
+            .in_range(
+                start.saturating_sub(3 * DAY_SECONDS),
+                start.saturating_add(4 * DAY_SECONDS),
+            )
+            .is_empty()
+    }
+
+    fn insert_local_days(&self, bits: &mut DayBits, unix_day: i64, offset: i32) {
+        let day_start = unix_day.saturating_mul(DAY_SECONDS);
+        for local_day in unix_day.saturating_sub(2)..=unix_day.saturating_add(2) {
+            if !self.days.matches(local_day) {
+                continue;
+            }
+            let base = local_day.saturating_mul(DAY_SECONDS);
+            for tod in &self.tods {
+                let instant = base
+                    .saturating_add(i64::from(*tod))
+                    .saturating_sub(i64::from(offset));
+                insert_day_instant(bits, instant, day_start, self.resolution);
+            }
+        }
+    }
+
+    fn hot_day(&mut self, unix_day: i64) -> DayFirings {
+        let day_start = unix_day.saturating_mul(DAY_SECONDS);
+        let mut bits = DayBits::empty(self.resolution);
+        let mut unknown = false;
+        for local_day in unix_day.saturating_sub(2)..=unix_day.saturating_add(2) {
+            if !self.days.matches(local_day) {
+                continue;
+            }
+            let base = local_day.saturating_mul(DAY_SECONDS);
+            for tod in self.tods.clone() {
+                let wall = base.saturating_add(i64::from(tod));
+                match resolve(
+                    wall,
+                    self.ctx.zone(),
+                    self.ctx.row(),
+                    self.class,
+                    &mut self.cache,
+                ) {
+                    Resolved::None => {}
+                    Resolved::One(instant, _) => {
+                        insert_day_instant(&mut bits, instant, day_start, self.resolution);
+                    }
+                    Resolved::Two(first, second) => {
+                        insert_day_instant(&mut bits, first, day_start, self.resolution);
+                        insert_day_instant(&mut bits, second, day_start, self.resolution);
+                    }
+                    Resolved::RuntimeDependent(reason) => {
+                        unknown = true;
+                        if self.rd.is_none() {
+                            self.rd = Some(RdCell {
+                                reason,
+                                row: self.ctx.row().id,
+                            });
+                        }
+                    }
+                }
+            }
+        }
+        DayFirings { unknown, bits }
+    }
+}
+
+impl DaySource for SpanSource<'_, '_> {
+    fn resolution(&self) -> Resolution {
+        self.resolution
+    }
+
+    fn day(&mut self, unix_day: i64) -> Result<DayFirings, CoreError> {
+        if self.hot(unix_day) {
+            Ok(self.hot_day(unix_day))
+        } else {
+            let offset = offset_at_noon(self.ctx.zone(), unix_day)?;
+            let mut bits = DayBits::empty(self.resolution);
+            self.insert_local_days(&mut bits, unix_day, offset);
+            Ok(DayFirings {
+                unknown: false,
+                bits,
+            })
+        }
+    }
+
+    fn rd_cell(&self) -> Option<RdCell> {
+        self.rd.clone()
+    }
+}
+
+/// Whether this side needs second resolution inside `[from, u_end)`.
+pub(crate) fn requires_seconds(
+    calendar: &CalendarSpec,
+    ctx: &EvalCtx<'_>,
+    from: i64,
+    u_end: i64,
+) -> Result<bool, CoreError> {
+    if !is_seconds_zero(calendar) {
+        return Ok(true);
+    }
+    let zone = ctx.zone();
+    let u0 = floor_div(from, DAY_SECONDS);
+    let mut cache = TransitionCache::new(zone);
+    cache
+        .ensure(
+            zone,
+            u0.saturating_mul(DAY_SECONDS)
+                .saturating_sub(3 * DAY_SECONDS),
+            u_end
+                .saturating_mul(DAY_SECONDS)
+                .saturating_add(3 * DAY_SECONDS),
+        )
+        .map_err(|_| CoreError::Invariant("zoned transition range"))?;
+    let offsets = collect_offsets(zone, u0, u_end, &cache)?;
+    Ok(offsets
+        .iter()
+        .any(|offset| offset.checked_rem(60) != Some(0)))
+}
+
+fn collect_offsets(
+    zone: &ZoneRef,
+    u0: i64,
+    u_end: i64,
+    cache: &TransitionCache,
+) -> Result<BTreeSet<i32>, CoreError> {
+    let mut offsets = BTreeSet::new();
+    offsets.insert(offset_at_noon(zone, u0)?);
+    offsets.insert(offset_at_noon(zone, u_end.saturating_sub(1))?);
+    for transition in cache.transitions() {
+        offsets.insert(transition.before);
+        offsets.insert(transition.after);
+    }
+    Ok(offsets)
+}
+
+fn fixed_table(
+    calendar: &CalendarSpec,
+    offsets: &BTreeSet<i32>,
+    resolution: Resolution,
+    state: &mut crate::decide::DecideState,
+) -> Result<BTreeMap<i32, Box<[DayBits; SIGNATURES]>>, CoreError> {
+    let mut fixed = BTreeMap::new();
+    for offset in offsets {
+        let source = FixedSource::new(calendar, *offset, &mut state.dayset_cache);
+        let mut bits = Vec::with_capacity(SIGNATURES);
+        for index in 0..SIGNATURES {
+            let set = source
+                .signature(index)
+                .ok_or(CoreError::Invariant("signature index outside the table"))?;
+            bits.push(DayBits::from_sod_set(set, resolution));
+        }
+        let boxed: Box<[DayBits; SIGNATURES]> = bits
+            .into_boxed_slice()
+            .try_into()
+            .map_err(|_| CoreError::Invariant("signature table has the wrong size"))?;
+        fixed.insert(*offset, boxed);
+    }
+    Ok(fixed)
+}
+
+fn insert_day_instant(bits: &mut DayBits, instant: i64, day_start: i64, resolution: Resolution) {
+    let difference = instant.saturating_sub(day_start);
+    if let Ok(sod) = u32::try_from(difference)
+        && sod < 86_400
+    {
+        bits.insert_sod(sod, resolution);
+    }
+}
+
+fn offset_at_noon(zone: &ZoneRef, unix_day: i64) -> Result<i32, CoreError> {
+    let noon = unix_day.saturating_mul(DAY_SECONDS).saturating_add(43_200);
+    let instant =
+        Timestamp::from_second(noon).map_err(|_| CoreError::Invariant("noon out of range"))?;
+    Ok(zone.offset_at(instant))
+}
+
+fn is_seconds_zero(calendar: &CalendarSpec) -> bool {
+    let mut values = calendar.seconds.iter();
+    values.next() == Some(0) && values.next().is_none()
 }
 
 fn insert_shifted(shifted: &mut [SodSet; 5], local: u32, offset: i32) {

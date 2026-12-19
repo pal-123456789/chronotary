@@ -51,7 +51,7 @@ pub(crate) fn run(
         right: None,
         anchor: None,
         audit: false,
-        strict: false,
+        strict: common.strict,
     };
     let outcome = match ask_decide(&question, now, !common.no_certify) {
         Ok(outcome) => outcome,

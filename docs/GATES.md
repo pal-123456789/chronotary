@@ -762,3 +762,36 @@ and the actual output is recorded here. A cut row removes its items from the gat
   the per-schedule `lint` call, the CP013 peer loop with `recheck.certifier()`, the
   `collision_limit` skip note and mapping core findings to scanner findings. Column
   and rule metadata stay untouched for that lane.
+
+## P-032D — embedded trap repository and T-16-014 (lane 28)
+
+- **Base:** lane 28 at `42a9c38` (main with P-032, P-040 and P-041b merged); P-032D
+  work only, no push or merge.
+- **Embedding and guard:** `demo.rs` embeds the 19 schedule files of TRAP-REPO-SPEC
+  section 2 (plus `TRAPS.md` for the 20-file summary) and writes them to
+  `chronotary-demo-<pid>` under the system temp folder. `include_str!` is used for
+  text files and `include_bytes!` for the CRLF `ops/cron/user.crontab`; a `Drop`
+  guard removes the folder on every path. Beat 5 prints
+  `$ chronotary scan examples/trap-repo --now 2026-12-18T18:00:00Z`, scans the
+  embedded copy and prints root-relative finding paths.
+- **Demo from a temporary current directory:** `demo` exits 0 and includes
+  `certified`, `cannot translate` and the exact summary line
+  `20 files, 19 schedules, 22 findings (6 errors, 10 warnings, 6 notes); tzdata 2026f`.
+  The temporary folder is removed after the process exits. Beats 0-1 are the
+  first-Monday pair `lint "0 9 1-7 * 1"` and the two quartz
+  `translate "0 0 9 ? * MON#1"` commands with their real outputs; the W-2 fallback
+  is not triggered because both commands are present. Partial-demo skipping for a
+  usage-error beat is unchanged; only a beat exit 7 fails the demo.
+- **T-16-014:** `cargo test -p chronotary-cli --test it demo --locked` — 2 passed, 0
+  failed. The new test
+  `demo::t_16_014_demo_from_a_temp_dir_scans_the_embedded_trap_repo` asserts the
+  summary, root-relative paths, absence of a skip note or temp-path leak, and folder
+  removal; the repo-root test asserts the real beats and the same summary.
+- **Quality gates:** `cargo test --workspace --locked` green (CLI 28 unit + 150
+  integration, core 575 + 76, engine 4 + 10, oracle 22 + 5, scan 46 + 27, wasm 17,
+  xtask 36); `cargo fmt --all --check`, `cargo clippy --workspace --all-targets
+  --locked -- -D warnings`, `RUSTDOCFLAGS="-D warnings" cargo doc --workspace
+  --no-deps --locked`, `cargo xtask check-deps`, `docs-check --verify`,
+  `check-workflows`, `check-fixture-flips` and warn-only `smells` are green. No
+  fixture `expect`, plan file, tag, secret or deploy was touched; T-17-037 stays
+  P-033 scope.

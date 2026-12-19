@@ -13,8 +13,9 @@ should come with a proof, a certified counterexample, or an honest "I cannot dec
 > (`3f89141`), the P-019 S4/S5/S6 merge (`2511b60`), the P-020 translator merge
 > (`54466e5`, with the zoned-stage follow-up `bc910ed`), the P-030 lint merge
 > (`1bf1a56`), the P-021 explain/why merge (`8873641`), the CK-17-3 next-list
-> comparator (P-018/P-015), the P-040 wasm playground (`6798066`) and the P-032 CLI
-> lint/scan, selftest and demo, with the P-019 witness/rare follow-ups still open.
+> comparator (P-018/P-015), the P-040 wasm playground (`6798066`), the P-032 CLI
+> lint/scan, selftest and demo and the P-032D embedded demo trap repository (lane 28),
+> with the P-019 witness/rare follow-ups still open.
 > The P-016T wasm follow-up is closed by P-040. The P-034 oracle/evidence markers are
 > live; other checkpoint counts remain historical gate records until the final judge
 > path, screenshots, claim table and measured counts are added at P-045a.
@@ -47,7 +48,7 @@ cargo run --locked -p xtask -- gen-queries
 ```
 
 At the current checkpoint the measured test run is: 575 core, 76 core integration, 22 + 5
-oracle, 4 + 10 engine, 17 wasm, 47 scan unit + 27 scan integration, 36 xtask, 28 CLI unit and 150 CLI integration tests (997 total); the CLI driver
+oracle, 4 + 10 engine, 17 wasm, 46 scan unit + 27 scan integration, 36 xtask, 28 CLI unit and 150 CLI integration tests (996 total); the CLI driver
 runs 167 parse fixture rows (106 in `parse.toml` and 61 in `quartz.toml`) and the P-008
 slice adds 8 decide rows plus the lint/translate fixture rows. The selftest is 60/60 cases,
 20,000/20,000 differential checks and 200/200 certified witnesses:
@@ -117,14 +118,18 @@ xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
   with follow-ups at `d5cafdf` (engine-backed cross-parse, 4096-document cap, unknown
   CRON_TZ withholding). The P-032 lane adds the lint pass, the core metadata/rules
   switch and the CLI scan command; the trap repo now reports 22 shipped P0+P1 findings.
-- **P-032 in lane 24 (awaiting merge):** `lint` (text/JSON/SARIF, `--fail-on`,
-  `--rules`/`--disable`, CK-14-1/2), `scan` (production engine Recheck, text/JSON/SARIF,
-  atomic `--output`, CK-15-1/2, E300/E204/E303 exits), the full selftest (60 judge cases
-  including explain/why, 20,000 differential checks, 200 certified witnesses,
-  `selftest: OK (20260 checks)`) and the six-beat demo. The trap repo is exactly 16
-  findings (6 errors, 7 warnings, 3 notes) and the clean control stays at 0
-  errors/warnings with one SC012 note. P-032D owns the embedded temporary-folder trap
-  repository and T-16-014; the P-041 audit group and P-033 hostile rows are absent.
+- **P-032 merged and P-032D (lane 28, awaiting merge):** `lint` (text/JSON/SARIF,
+  `--fail-on`, `--rules`/`--disable`, CK-14-1/2), `scan` (production engine Recheck,
+  text/JSON/SARIF, atomic `--output`, CK-15-1/2, E300/E204/E303 exits), the full
+  selftest (60 judge cases including explain/why, 20,000 differential checks, 200
+  certified witnesses, `selftest: OK (20260 checks)`) and the six-beat demo. The trap
+  repo reports 22 findings after P-041b and the clean control stays at 0
+  errors/warnings with one SC012 note. P-032D embeds every trap-repo schedule file
+  (the CRLF `ops/cron/user.crontab` with `include_bytes!`), writes it to a
+  `Drop`-guarded temporary folder, runs the real `scan` with root-relative output and
+  removes the folder again, so `demo` works from any current directory; T-16-014 checks
+  the exact summary and folder removal. Beats 0-1 keep the first-Monday pair. The
+  P-041 audit group and P-033 hostile rows are absent.
 - **P-018 merged:** the occurrence engine (field-jumping, UTC/fixed, DST-correct zoned,
   never-again horizon, count/anchored) and `next`/`prev`/`list`/`count` CLI; core 432+57
   and CLI 27+65 tests; 39/39 MOD-09 ids; CK-09-1/2/3 and CK-08-3 measured; merged at
@@ -245,12 +250,12 @@ Debian is ST-4 and is not shipped.
 
 ## Not merged yet
 
-The P-032 CLI lint/scan, full selftest and demo are merged; the P-040 playground is
-merged; P-032D owns the embedded temporary-folder trap repository and T-16-014. The
-P-041 audit group, the P-041b P1 lints, P-033's driver/hostile rows/claims and release
-assets (P-033+) are not merged. The P-019 witness/rare follow-ups remain. The AWS,
-Spring and systemd parsers are STRETCH and are not shipped. No claim is made for any
-of these until they are merged and tested.
+The P-032 CLI lint/scan, full selftest and demo are merged; the P-040 playground and
+P-041b P1 lints are merged; P-032D (embedded temporary-folder trap repository and
+T-16-014) is implemented in lane 28 and awaits merge. The P-041 audit group, P-033's
+driver/hostile rows/claims and release assets (P-033+) are not merged. The P-019
+witness/rare follow-ups remain. The AWS, Spring and systemd parsers are STRETCH and are
+not shipped. No claim is made for any of these until they are merged and tested.
 
 Debian and Vixie4 are refused with E204 until ST-4, and the AWS, Spring and systemd
 dialects are refused with E034 until their STRETCH items ship.
@@ -296,9 +301,8 @@ dialects are refused with E034 until their STRETCH items ship.
 - The unshipped dialects (`aws`, `spring`, `systemd`) are refused by the E034 branch in
   `crates/chronotary-core/src/dialect.rs`; they are STRETCH and are not shipped. The P0
   Quartz/GHA/K8s parsers and their tests are merged.
-- The P-041 audit group (`--audit`, `--timing`, the selftest audit line), the P-041b P1
-  lints, the P-032D embedded demo trap repository and P-033's hostile rows/claims are
-  not shipped at this checkpoint; no claim is made for them.
+- The P-041 audit group (`--audit`, `--timing`, the selftest audit line) and P-033's
+  hostile rows/claims are not shipped at this checkpoint; no claim is made for them.
 - The final judge path and the 8 tests to read first (`tests/README.md`) arrive with
   P-045a; the committed fixture rows and the module tests are the current evidence.
 

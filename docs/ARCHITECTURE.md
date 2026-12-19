@@ -380,8 +380,10 @@ it refuses, and which test proves each claim.
   `OracleCertifier` plus clean-room `cross_parse`), text/JSON/SARIF rendering,
   atomic `--output`, `--fail-on` and the scan exit classes.
 - `crates/chronotary-cli/src/demo.rs` — the six fixed-clock beats; each calls the real
-  command in-process. Beat 5 scans `examples/trap-repo` from the checkout; the
-  embedded temporary-folder copy is P-032D.
+  command in-process. Beat 5 embeds every trap-repo schedule file (`include_str!`;
+  CRLF `ops/cron/user.crontab` with `include_bytes!`), writes it to a `Drop`-guarded
+  `chronotary-demo-<pid>` temporary folder, scans that folder with root-relative
+  paths and removes it again; the script is mirrored in `docs/DEMO.md`.
 - `crates/chronotary-cli/src/selftest.rs` — the 60-case judge set (50 committed fixture
   rows and 10 in-code explain/why cases), the batched core-vs-oracle differential and
   the 200 certified equality witnesses.

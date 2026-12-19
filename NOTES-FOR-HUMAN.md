@@ -292,9 +292,10 @@ Status: implemented in lane 24 on main `4c858d3`; not merged into main and not p
    `--checks 5` gives 265 checks. MOD-16 18.3's 20,280/285 totals include the P-041
    audit group (20 pairs), which is not merged. `--hostile` and the 80 hostile rows are
    P-033 and are absent (clap exit 64). No audit or hostile check is claimed green.
-3. **P-032D.** The embedded temporary-folder trap repository and T-16-014 are left for
-   P-032D. Beat 5 scans `examples/trap-repo` from the checkout; from a temporary
-   directory it prints a skip note and the demo still exits 0.
+3. **P-032D (resolved in lane 28).** Beat 5 now writes the embedded trap repository to
+   a guarded `chronotary-demo-<pid>` folder, runs the real scan and removes it on every
+   path; `demo` works from a temporary current directory. T-16-014 asserts the exact
+   trap summary line and folder removal. T-17-037 remains P-033 scope.
 4. **Scan dependency deviation.** `chronotary-scan` gains a direct `jiff` dependency
    to build the `Timestamp` for `LintCtx::for_schedule`; the plan's scan manifest listed
    core only. `check-deps` is green and the reason is in `docs/DECISIONS.md`.

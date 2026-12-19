@@ -2,8 +2,12 @@
 
 mod timeset;
 mod utc;
+mod zoned;
 
 pub use timeset::{SodSet, TimeSet};
+
+/// The first unix day after the exhaustive Theorem 2 horizon (2200-01-01 + 146,097 days).
+pub(crate) const HORIZON_UNIX_DAY: i64 = 84_006 + 146_097;
 
 use std::sync::Arc;
 
@@ -276,13 +280,13 @@ pub fn next_with_reason(
         minutes: calendar.minutes,
         seconds: calendar.seconds,
     };
-    let Some(offset) = utc::fixed_offset(ctx.zone()) else {
-        return Err(zoned_step_placeholder());
-    };
-    match utc::next(&days, &times, offset, after) {
-        Ok(instant) => Ok(Ok(occurrence_at(instant, ctx, None)?)),
-        Err(reason) => Ok(Err(reason)),
+    if let Some(offset) = utc::fixed_offset(ctx.zone()) {
+        return match utc::next(&days, &times, offset, after) {
+            Ok(instant) => Ok(Ok(occurrence_at(instant, ctx, None)?)),
+            Err(reason) => Ok(Err(reason)),
+        };
     }
+    zoned::next(&days, &times, ctx, schedule.flags.dst_class(), after)
 }
 
 fn next_non_calendar(
@@ -333,13 +337,13 @@ pub(crate) fn prev_with_reason(
         minutes: calendar.minutes,
         seconds: calendar.seconds,
     };
-    let Some(offset) = utc::fixed_offset(ctx.zone()) else {
-        return Err(zoned_step_placeholder());
-    };
-    match utc::prev(&days, &times, offset, before) {
-        Ok(instant) => Ok(Ok(occurrence_at(instant, ctx, None)?)),
-        Err(reason) => Ok(Err(reason)),
+    if let Some(offset) = utc::fixed_offset(ctx.zone()) {
+        return match utc::prev(&days, &times, offset, before) {
+            Ok(instant) => Ok(Ok(occurrence_at(instant, ctx, None)?)),
+            Err(reason) => Ok(Err(reason)),
+        };
     }
+    zoned::prev(&days, &times, ctx, schedule.flags.dst_class(), before)
 }
 
 fn prev_non_calendar(
@@ -455,10 +459,6 @@ fn instant_out_of_range() -> Diagnostics {
 
 fn internal(why: &'static str) -> Diagnostics {
     Diagnostics::one(Diagnostic::new(ErrorCode::InternalInvariant).arg("why", why))
-}
-
-fn zoned_step_placeholder() -> Diagnostics {
-    internal("zoned occurrences are not available in this step")
 }
 
 fn anchored_step_placeholder() -> Diagnostics {

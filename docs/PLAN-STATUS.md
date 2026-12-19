@@ -23,14 +23,16 @@ property=0). P-019 S4/S5 merged at `66210fb`; S6 merged at `2511b60`. P-020 merg
 `54466e5` with the zoned-stage follow-up `bc910ed`; P-030 merged at `1bf1a56`; P-021
 merged at `8873641`; CK-17-3 merged at `56e0559`; P-040 merged at `6798066` (commits
 `32f3004`/`be0d153`/`0fe7156`/`15f7cc0`); P-032 merged at `0dba820` (commits `c7cb2e0`/
-`da69d6e`/`7e2f8e6`/`a2da7e9`); P-041b merged at `42a9c38` (commits `41a70e4`/
-`54a49a3`/`86f48e6`/`eda8579`/`3de43d1`/`a450b43`); P-032D merged at `522547c`
-(commits `f691bbe`/`c48ab21`); the witness-localization fix is `426d071`. The full
-selftest is 60/60 cases, 20,000/20,000 differential checks and 200/200 certified
-witnesses (`20,260` checks; `--checks 5` gives 265; the plan's 285 includes the P-041
-audit group). The P-016T wasm follow-up is closed by P-040's engine::ask routing.
-P-041, P-033, P-042 and P-042b are active in lanes 29-32; P-035, P-045a, P-045 and the
-P-019 rare DST note remain. P-019's remaining items are recorded in its row.
+**Audit snapshot:** 2026-12-20 00:30 IST; `main` at the P-042/P-042b merges; CI is
+pending for them (P-032D `522547c`, P-041b `42a9c38` and the witness-localization
+`426d071` runs were green). No gate is silently skipped. Merged rows: P-000..P-021,
+P-030..P-034, P-040, P-041, P-041b, P-042 and P-042b (with P-032, P-032D, P-040 and
+P-041b earlier); P-033 is active in lane 30, and P-035, P-045a, P-045 and the P-019
+rare DST note remain. The final suite is 1055 tests: core 577+76, CLI 28+183, engine
+4+10, oracle 28+5, scan 46+27, wasm 17, xtask 54; the full selftest is 60/60 cases,
+20,000/20,000 differential checks, 200/200 certified witnesses and 20/20 audit pairs
+(`20,280` checks; `--checks 5` gives 285). P-041b and P-041 are merged; P-042's local
+deploy-smoke is green, live Pages smoke remains human/P-043.
 
 ## Phase A and Q-1
 
@@ -101,8 +103,14 @@ P-019 rare DST note remain. P-019's remaining items are recorded in its row.
 | P-040 | done | six wasm exports (`version`, `decide`, `explain`, `lint`, `translate`, `occurrences`), shared core JSON, and the offline playground with the guard, auto-run of example 1 on an empty hash and the six binding example links; 17 wasm tests, 10 CLI/wasm parity tests and 36 xtask tests; merged (commits `32f3004`/`be0d153`/`0fe7156`/`15f7cc0`); CK-19-1, M-19-6 and M-19-7 headless evidence is in GATES. No deploy-smoke, Pages deploy, tag or push from the lane; P-042 and the human deployment remain |
 | P-041 | **lane 29 implemented, not merged** | INN-03 full-cycle audit: `crates/chronotary-oracle/src/audit.rs` (`cycle_days`, `time_set`, `relate`, `AuditRelation`; T-11-040/041), engine audit comparison with W008/E903 and the witness-day check, CLI `--audit` on eq/subset/overlap/never/rare, global `--timing` on stderr only, additive `audit` in decide/v1 and selftest/v1, the 20-pair selftest audit group (`audit: 20/20 agree (146097 days each)`, 20,280 checks; 285 with `--checks 5`), and T-16-100..105/108/125/126. Commits `da7efae`/`d805b14`/`4f3fcd5`/`0a0ffdd`; base `42a9c38`. No fixture `expect`, plan, tag or secret changed. Awaiting merge; GATES records the exact outputs and checks. |
 | P-041b | done | P1 lints CP013/CP017/CP018/CP020/CP022/CP023/CP024/CP026/CP027/CP029 (25 shipped rules), CP013 `ScheduleRef` peers and certified collisions, CP029 firing/silence rows, cronie `~` random-range parsing, `tz/engine_bugs.rs` with `engine_bug`/`weekday_forward_bug`/`catchup_starts`, W011/W012 and EC-DEC-051, scanner metadata conversion for P-032; commits `41a70e4`/`54a49a3`/`86f48e6`/`eda8579`/`3de43d1`/`a450b43`; CK-14-3 green and CK-14-1/2 green through P-032's `lint`; the merge wires scanner CP013 peers/certifier and the P0+P1 trap count 22; final core 575+76, CLI 28+150, engine 4+10, scan 47+27; missing_tests 14 41/45, 08 55/59 |
-| P-042 | queued | verify.html, facts, web-check, deploy-smoke, redeploy/liveness |
-| P-042b | **active in lane 32** | composite `action.yml` + `scripts/action-*.sh`, `ci.yml` `action` and `deep` jobs, `mutants.yml`, `.cargo/mutants.toml`, `xtask mutants-summary`, `.chronotary.toml` config/`--no-config`, `policies`, `--policy` row-id/what-if through `engine::ask`, occurrence/lint/explain/why paths, bounded stdin, E110 `CHRONOTARY_NOW`, atomic `--output` verified; T-16-008/011/017/122/124, policy tests and the T-20-004/005/008/023 shell checks. Not merged; CK-20-3/4 are human/CI evidence and `small_scope` (P-033)/`audit_minute_sweep` (P-041) remain pending |
+| P-042 | done | verify page with browser SHA-256, `facts`, stronger `web-check`,
+local deploy-smoke (positive + three negative failures), `ci.yml` site/pages/deploy-smoke,
+`redeploy.yml` and `liveness.yml`; merged (commits `0a7cad6`/`a36e435`/`b6722df`/
+`7a09945`/`46eca63`); live Pages/liveness dispatch remains P-043/human |
+| P-042b | done | composite `action.yml` + scripts, `ci.yml` action/deep, `mutants.yml`,
+`mutants-summary`, `.chronotary.toml`/`--no-config`, `policies`, `--policy` what-if,
+bounded stdin, `CHRONOTARY_NOW` E110; merged (commits `56c828c`/`b2b972b`/`b3d900f`/
+`655fd05`/`719dd8e`); CK-20-3/4 remain human/P-043 |
 | P-043 | **human** | `v0.9.0` tag/push, liveness dispatch, G-09 time; requires human authorization |
 | P-044 | **human/queue** | queue lanes only after G-09; P2-0..P2-8, ST-1..ST-8, OD-01..OD-12 |
 | P-045a | queued | final README, docs, devcontainer, check-secrets, "Not shipped" |

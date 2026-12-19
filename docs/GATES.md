@@ -930,3 +930,69 @@ and the actual output is recorded here. A cut row removes its items from the gat
   `cargo test -p xtask --locked mutants_summary` is green (3 tests). No mutation run
   was executed, so no mutation score is recorded or claimed. `oracles.yml` is not added
   (its `cargo xtask oracles` command and Node harness are not on this base).
+
+## P-042 — verify page, facts, deploy-smoke, redeploy and liveness (lane 31)
+
+- **Base:** lane 31 at `42a9c38` (main with P-041b merged); the worktree is
+  `D:\co26\lane31`, target `D:\co26\target-lane31`. No push, merge, rebase, tag,
+  release or Pages setting was changed; no fixture `expect`, plan file or secret was
+  edited.
+- **Site build:** `cargo run --locked -p xtask -- wasm --site out/site` prints
+  `xtask wasm: OK (asset_dir b/9219e1db0b9466d3, wasm
+  08f39e96fd5e9dc948e8795ce635a2daef85e78be8f95d525a5f9fb7eaa5b519, commit
+  42a9c38689d0cf62f05749d0d2aa6b8091227a08)`. This local build uses the base commit;
+  the next CI build gets a new asset directory and hash for the same bytes.
+- **Facts:** `cargo run --locked -p xtask -- facts --site out/site` prints
+  `xtask facts: OK (tests 1011, edge cases 245, 4 oracles, unruled 0; out/site)` and
+  writes schema `chronotary/facts/v1` with `meta_test`, `small_scope` and
+  `audit_selftest` set to `unavailable` and `mutation` `{score:null,as_of:null}`
+  (P-033, INN-04 and P-041 are absent on this base).
+- **Web check:** `cargo run --locked -p xtask -- web-check out/site` prints
+  `xtask web-check: OK`. The site contains `verify.html`, `verify.js` (no DOM sinks,
+  `textContent` only), `facts.json`, `_headers` and the five hashed assets.
+- **Commands:** `cargo run --locked -p xtask -- check-workflows` prints
+  `xtask check-workflows: OK`. `cargo run --locked -p xtask -- docs-check` updated 14
+  markers in README.md; the `docs-check --verify` run is recorded with the final
+  verification below.
+- **Deploy-smoke positive (local, built site):** with `out/site` served by
+  `python -m http.server` and Windows Chrome driven through the local synchronous
+  adapter, the WSL command
+  `BASE_URL=http://172.30.144.1:8765 HEADLESS_BASE_URL=http://127.0.0.1:8765
+  SITE_DIR=/mnt/d/co26/lane31/out/site EXPECTED_COMMIT=42a9c38... RUN_ID=local
+  DEPLOY_SMOKE_LOCAL=1 POLL_ATTEMPTS=1 POLL_SECONDS=0 CHROME_BIN=<adapter>
+  bash .github/scripts/deploy-smoke.sh` printed the five `sha256sum -c` OK lines and
+  `deploy-smoke: OK (commit 42a9c38689d0cf62f05749d0d2aa6b8091227a08,
+  http://172.30.144.1:8765)`.
+- **Deploy-smoke negative (not canned):** the same run with `EXPECTED_COMMIT=deadbeef`
+  failed with `EC-REL-009: served build.json commit '42a9c38...' != deadbeef` (exit
+  1); a copy of the site with `verify.html` stripped of `boot.js` failed with
+  `EC-REL-014: verify.html hash check did not print match` (exit 1); the same copy
+  with `index.html` stripped of `boot.js` failed with
+  `deploy-smoke: playground did not initialise (data-ready=1 missing)` (exit 1).
+- **Deferred:** live GitHub Pages `deploy-smoke` (needs the next `main` push) and
+  `liveness.yml` dispatch against a real release (needs the P-043/P-045 human tag
+  steps). `liveness.yml` keeps `selftest --hostile` for the first release; that flag
+  is P-033 and is not present on this base. The `ubuntu-latest` Chrome assumption
+  (U-D6) is still unverified in CI.
+- **Tests:** the xtask suite grew from 36 to 51 tests (the new P-042 unit tests are
+  T-19-009, T-20-010..014, T-20-016, T-20-017 and the redeploy checksum test; the
+  docs-check collectors gained test/edge-count tests). Final
+  `cargo test --workspace --locked` is GREEN: 1011 tests (core 575 unit + 76
+  integration, CLI 28 unit + 150 integration, engine 4 + 10, oracle 22 + 5, scan
+  46 + 27, wasm 17, xtask 51), 0 failed. `cargo fmt --all --check`, `cargo clippy
+  --workspace --all-targets --locked -- -D warnings`,
+  `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked`, `cargo xtask
+  check-deps`, `cargo xtask docs-check --verify`, `cargo xtask check-workflows`,
+  `cargo xtask check-fixture-flips` and the warn-only `cargo xtask smells` are GREEN.
+  `smells` keeps the existing unlisted-.rs and over-400-line warnings; no new `.rs`
+  file outside the planned `xtask/src/facts.rs` was added.
+- **Final rebuild at `7a09945`:** `cargo run --locked -p xtask -- wasm --site
+  out/site` prints `asset_dir b/4c8b563cba93ee74`, wasm
+  `34cdc6f54fe8b234a9bdaa75385a416a6ddfbdb731bc631c4255ae758050b0aa`, commit
+  `7a09945fc8db076cfb2698e17f821f0a080b7819`; `facts --site out/site` prints
+  `tests 1011, edge cases 245, 4 oracles, unruled 0`; `web-check out/site` prints
+  `OK`. The local positive deploy-smoke at that commit prints `deploy-smoke: OK
+  (commit 7a09945..., http://172.30.144.1:8765)`; the negative runs still fail with
+  `EC-REL-009` for `EXPECTED_COMMIT=deadbeef` and `EC-REL-014` for the copy whose
+  `verify.html` lacks `boot.js`. This rebuild is after the docs-only commit; the next
+  CI build will hash the same bytes under the new commit.

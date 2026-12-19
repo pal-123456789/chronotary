@@ -231,6 +231,12 @@ xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
   EC-ORX-008 Apia finding is in NOTES-FOR-HUMAN.
 - **P-034 merged:** `cargo xtask check-history`, `cargo xtask docs-check [--verify]` with the
   oracle and evidence markers, and the `.github` dogfood step in the CI xtask job.
+- **P-042 (lane 31, awaiting merge):** `web/verify.html` and `web/verify.js` (browser WASM
+  hash, CI facts panel, textContent only), `cargo xtask facts --site out/site`,
+  the stronger `web-check` (verify page, facts schema, asset list, `_headers`), the full
+  `.github/scripts/deploy-smoke.sh` with headless checks, `ci.yml` site/pages/deploy-smoke
+  wiring, `redeploy.yml` and `liveness.yml`. Live Pages smoke and the `v0.9.0`/`v1.0.0`
+  snapshots are human deployment steps; no tag, push or release was created from the lane.
 - The CI/Pages history and the G-02 CI caveat (the macOS-stable leg was runner-cancelled;
   the Linux/Windows and lint legs were green) are recorded in [docs/GATES.md](docs/GATES.md).
 
@@ -248,6 +254,44 @@ rulings; the P-015 comparator test fails on any unruled mismatch.
 | **total** | 44436 | 18536 | 3006 | 0 | 22894 |
 <!--/V-->
 
+## Verify it yourself
+
+The deployment is built by the `site` job from a green CI run. The lane-31 verify page,
+[verify.html](https://pal-123456789.github.io/chronotary/verify.html), recomputes the
+served WASM SHA-256 in the browser and compares it with `build.json`; [facts.json](https://pal-123456789.github.io/chronotary/facts.json)
+records what the same CI run measured. The footer shows the version, tzdata, commit and
+WASM hash. The live page appears after the next green `main` deploy that includes this
+worktree.
+
+- `build.json` carries the version, tag, commit, CI run, tzdata, `wasm_sha256` and the
+  content-addressed asset directory.
+- `facts.json` carries <!--V:test_count-->1011<!--/V--> tests, <!--V:ec_count-->245<!--/V-->
+  named edge cases, evidence profile <!--V:evidence_profile-->hand=203, oracle=0, foreign=8, iana=2, spec=32, property=0<!--/V-->,
+  <!--V:oracle_count-->4<!--/V--> foreign oracles over <!--V:oracle_lines-->44436<!--/V-->
+  answers with <!--V:agree_unruled-->0<!--/V--> unruled mismatches. The values are
+  produced by the same collectors as `cargo xtask docs-check`.
+- Local checks: `cargo run --locked -p xtask -- facts --site out/site` and
+  `cargo run --locked -p xtask -- web-check out/site`.
+- The deploy-smoke script compares the served bytes with the CI artifact, checks the
+  CSP meta and runs headless checks on the playground and the verify page.
+
+The facts panel reports `meta_test`, `small_scope` and `audit_selftest` as `unavailable`
+at this checkpoint: P-033, INN-04 and P-041 are not merged, so no value is claimed for
+them.
+
+To check a release yourself:
+
+```text
+sha256sum -c --ignore-missing SHA256SUMS
+Get-FileHash .\chronotary-x86_64-pc-windows-msvc.zip -Algorithm SHA256
+gh attestation verify chronotary-x86_64-unknown-linux-musl.tar.gz -R pal-123456789/chronotary
+```
+
+A hash match shows that the served file equals the file CI built. A provenance
+attestation shows that CI built it from the named commit. Neither proves that the
+decider is correct: that is what [SOUNDNESS.md](docs/SOUNDNESS.md), the independent
+oracle and the tests are for.
+
 ## What works now
 
 | Surface | State at this checkpoint |
@@ -261,8 +305,8 @@ rulings; the P-015 comparator test fails on any unruled mismatch.
 | Scan | bounded scanner, GHA/K8s/crontab extraction, core lint findings, SARIF/JSON/text reports, CLI `scan` |
 | Lint | 25 shipped CP rules (P0 + P1), silence matrix, CLI `lint` with text/JSON/SARIF and filters |
 | Wasm | `version`, `decide` (eq/overlap/subset/never/rare), `explain`, `lint`, `translate` and `occurrences` over the certified engine and core; hashed site; offline playground |
-| CLI | `parse`, `next`/`prev`/`list`/`count`, `eq`/`overlap`/`subset`/`never`/`rare` (with `--audit`), `translate`, `explain`/`why`, `lint`, `scan`, `selftest`, `demo`, `version`; `--timing` on stderr only; stable exit codes, JSON/SARIF/caret |
-| xtask | `check-deps`, `check-history`, `docs-check`, `dogfood`, `smells`, `gen-queries`, `check-workflows`, `check-fixture-flips`, `wasm`, `web-check` |
+| CLI | `parse`, `next`/`prev`/`list`/`count`, `eq`/`overlap`/`subset`/`never`/`rare` (with `--audit`), `translate`, `explain`/`why`, `lint`, `scan`, `policies`, `selftest`, `demo`, `version`; `--timing` on stderr only; stable exit codes, JSON/SARIF/caret |
+| xtask | `check-deps`, `check-history`, `docs-check`, `dogfood`, `facts`, `smells`, `gen-queries`, `check-workflows`, `check-fixture-flips`, `mutants-summary`, `wasm`, `web-check` |
 | Registry | 72 errors + 12 warnings, generated in [docs/ERROR_CODES.md](docs/ERROR_CODES.md) |
 
 Try the parser:
@@ -322,10 +366,11 @@ hint: GitHub Actions runs cron in UTC; set `timezone:` in the workflow or pass `
 ## Not merged yet
 
 The P-032 CLI lint/scan, full selftest and demo are merged; the P-040 playground,
-P-041b P1 lints and P-032D embedded trap-repo demo are merged. The P-041 audit group,
-P-033's driver/hostile rows/claims and release assets (P-033+) are not merged. The
-P-019 witness/rare follow-ups remain. The AWS, Spring and systemd parsers are STRETCH
-and are not shipped. No claim is made for any of these until they are merged and tested.
+P-041b P1 lints, P-032D embedded trap-repo demo, P-041 audit/timing, P-042 verify page,
+facts/deploy-smoke and P-042b Action/config/policies are merged. P-033's driver/hostile
+rows/claims, P-035, P-045a/P-045 and the human gates remain. The AWS, Spring and systemd
+parsers are STRETCH and are not shipped. No claim is made for any of these until they
+are merged and tested.
 
 Debian and Vixie4 are refused with E204 until ST-4, and the AWS, Spring and systemd
 dialects are refused with E034 until their STRETCH items ship.

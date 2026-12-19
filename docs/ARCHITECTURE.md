@@ -510,3 +510,48 @@ it refuses, and which test proves each claim.
 - `crates/chronotary-cli/tests/it/{cli_exit_codes,decide_cli}.rs` — T-16-008 (policies
   JSON), T-16-011 (config E301/--no-config), T-16-017 (bad `CHRONOTARY_NOW`), T-16-122
   (stdin bounds/newline/terminal), policy grammar and what-if decision tests.
+
+## P-042 file map additions
+
+- `web/verify.html` and `web/verify.js` — the static verify page. It reads
+  `build.json` and `facts.json`, recomputes the served WASM SHA-256 with
+  `crypto.subtle`, prints `match`/`MISMATCH` in `#wasm-hash-status`, shows the CI
+  facts with `textContent` only, lists the release verification commands and says what
+  a hash match does and does not prove. The `crypto.subtle` fallback text is
+  `hash unavailable here; use sha256sum`; a missing `facts.json` renders `unavailable`.
+- `web/style.css` — the verify-panel, facts-grid and code-block styles.
+- `xtask/src/facts.rs` — `cargo xtask facts [--site <dir>]` writes
+  `chronotary/facts/v1` from the docs-check collectors and refuses to write when the
+  README markers (`test_count`, `ec_count`, `evidence_profile`, `oracle_count`,
+  `oracle_agree`, `oracle_lines`, `agree_unruled`) disagree with the collected values.
+  Unavailable slow values are explicit: `meta_test`, `small_scope` and
+  `audit_selftest` are `unavailable`, and `mutation` is `{score: null, as_of: null}`.
+- `xtask/src/docs_check.rs` — the shared collectors gained `test_count` (the
+  `cargo test --workspace --locked -- --list --format terse` count), `ec_count` (the
+  `[[case]]` row count under `fixtures/edge`) and the per-oracle rows copied into
+  `facts.json`.
+- `xtask/src/web_check.rs` — now requires `verify.html`, `facts.json` and `_headers`,
+  validates the facts schema and build identity, requires the five hashed assets,
+  checks the verify ids/commands/fallback strings, and keeps the CSP, external-URL,
+  DOM-sink, wasm-size and site-size refusals.
+- `xtask/src/wasm.rs` — `verify.html` and `verify.js` are required web inputs; the
+  build fails when either is absent instead of silently omitting the verify surface.
+- `.github/scripts/deploy-smoke.sh` — the full post-deploy check: commit equality,
+  served `build.json`/`facts.json` equality with the CI artifact, WASM content type,
+  every asset hash on the artifact and on the served bytes, CSP meta on both pages,
+  optional snapshot checks, and headless `data-ready="1"` / `wasm-hash-status=match`
+  checks. `DEPLOY_SMOKE_LOCAL=1` skips only the GitHub API and snapshot calls;
+  `HEADLESS_BASE_URL` lets a local run point the browser at `localhost` for a secure
+  context.
+- `.github/workflows/ci.yml` — the `site` job runs `wasm`, `facts` and `web-check`;
+  `pages` unpacks frozen snapshots only after `sha256sum -c`; the new `deploy-smoke`
+  job runs the script after a successful `pages` job.
+- `.github/workflows/redeploy.yml` — the byte-identical rollback from
+  `site-<tag>.tar.gz` after checksum and optional attestation verification.
+- `.github/workflows/liveness.yml` — the read-only six-hour watch with `pages`,
+  `release`, `binary`, warn-only `links` and `summary` jobs; it never commits, tags,
+  pushes or builds with a floating toolchain.
+- `xtask/src/check_workflows.rs` — validates the liveness schedule/permissions/jobs,
+  the redeploy checksum and page permissions, and the ci deploy-smoke gate and script.
+- `xtask/src/{main.rs,smells.rs}` — registers the `facts` command; the planned tree
+  already listed `facts.rs`.

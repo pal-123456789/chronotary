@@ -132,6 +132,15 @@ notes arrive at P-045a/P-033+.
   headless evidence is in `docs/GATES.md`; wasm 17, CLI 28+112, xtask 36 (924 total).
   The ST-5 heatmap/timeline are not built; no deploy-smoke, Pages deploy, tag or push.
 - **P-032 (merged):** `lint` (text/JSON/SARIF, `--fail-on`,
+- **P-042 (lane 31, awaiting merge):** `web/verify.html` and `web/verify.js` with a
+  browser-computed WASM SHA-256 and the CI facts panel, `cargo xtask facts --site out/site`
+  (schema `chronotary/facts/v1`, reusing the docs-check collectors), the stronger
+  `cargo xtask web-check` (verify page, facts schema, required assets, `_headers`),
+  the full `.github/scripts/deploy-smoke.sh` with headless checks, the `site`/`pages`/
+  `deploy-smoke` wiring in `ci.yml`, `redeploy.yml` and `liveness.yml`. The facts
+  panel reports P-033/P-041/INN-04 values as `unavailable` on this base. No tag, push,
+  release or live Pages change was made from the lane.
+- **P-032 (lane 24, awaiting merge):** `lint` (text/JSON/SARIF, `--fail-on`,
   `--rules`/`--disable`, W007 for bare k8s, CK-14-1/2), `scan` (production engine
   Recheck over `OracleCertifier` and `cross_parse`, text/JSON/SARIF, atomic `--output`,
   E300/E204/E303 paths, CK-15-1/2), the scanner lint pass and core metadata/rules
@@ -214,10 +223,10 @@ notes arrive at P-045a/P-033+.
 - **MOD-03 T-03-072:** the plan expects a lower-case `mon` hint; the shared cursor and
   T-01-071 emit `MON`. Production code is unchanged; the conflict is recorded in
   `docs/DECISIONS.md`.
-- **Not merged at this checkpoint:** P-032D is merged (`522547c`)
-  into main), P-033+, P-041 and later P0/P1 steps. G-03 is reached; P-008, P-009,
-  P-015, P-016S, P-016T, P-017, P-018, P-019R, P-020, P-021, P-030, P-031, P-032,
-  P-034, P-040 and P-041b are merged.
+- **Not merged at this checkpoint:** P-033's driver/hostile rows/claims, P-035,
+  P-045a/P-045 and the human gates. P-032, P-032D, P-040, P-041, P-041b, P-042 and
+  P-042b are merged; G-03 is reached; P-008, P-009, P-015, P-016S, P-016T, P-017,
+  P-018, P-019R, P-020, P-021, P-030, P-031, P-034, P-040 and P-041b are merged.
 - **Not shipped (STRETCH):** Debian/Vixie4 quirks, AWS EventBridge Tier B, Spring,
   systemd Tier C, LSP, macOS release legs, Node oracle harnesses and the playground
   heatmap/timeline. The shipped surfaces refuse loudly (E034/E204); no STRETCH claim

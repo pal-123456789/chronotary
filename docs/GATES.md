@@ -363,3 +363,17 @@ and the actual output is recorded here. A cut row removes its items from the gat
   integration, 27 CLI unit, 38 CLI integration, 8 wasm, 14 xtask, 22+5 oracle and 2+5
   engine tests; the selftest is 117/117 cases, 129 checks; clippy, fmt and doc gates are
   green; `xtask check-deps`, `check-workflows` and `check-fixture-flips` are OK.
+
+## P-031 — scanner, SARIF and cross-parse
+
+- **Scope:** MOD-15 S1-S6 scanner in `chronotary-scan`: bounded walk, GHA/K8s/crontab
+  extractors, SC012 templated-YAML handling, `concurrencyPolicy` extraction, SARIF
+  2.1.0/JSON/text reports and the INN-02 cross-parse with exit-7 precedence. The trap-repo
+  count still waits for P-030; the CLI scan command is P-032.
+- **Tests:** `cargo test -p chronotary-scan --locked` — 42 unit + 24 integration tests
+  pass; the workspace is green (419 core, 4 core integration, 42 scan unit + 24 scan
+  integration, 8 wasm, 14 xtask, 27 CLI unit + 38 CLI integration, 22+5 oracle, 2+5
+  engine). Merged at `5250839`.
+- **Provenance:** the work was salvaged from lane 13 after two agent failures; the
+  trap-repo fixtures and the SARIF schema are committed under `examples/` and
+  `fixtures/schema/`. Its own docs/PLAN-STATUS checkpoint refresh is the follow-up commit.

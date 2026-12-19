@@ -8,9 +8,10 @@ should come with a proof, a certified counterexample, or an honest "I cannot dec
 > **Current checkpoint, not the final submission README.** This file is current through
 > the P-008/G-03 merge (`802774d`), the P-016S/P-017 merges (`47ec79d`, `db1c4d5`), the
 > P-019R release-workflow merge (`5fce821`), the P-009 wasm/site merge (`8558fa7`), the
-> P-011/P-012/P-013/P-014/P-016/P-016T merges and the P-016 core TZ/DST merge
-> (`3f89141`), with P-018 onward and the P-016T remainder still open. The final judge path,
-> screenshots, claim table and final measured counts are added at P-045a.
+> P-031 scanner merge (`5250839`), the P-011/P-012/P-013/P-014/P-016/P-016T merges and
+> the P-016 core TZ/DST merge (`3f89141`), with P-018 onward and the P-016T remainder
+> still open. The final judge path, screenshots, claim table and final measured counts
+> are added at P-045a.
 
 ## Run the tests
 
@@ -37,7 +38,7 @@ cargo run --locked -p xtask -- gen-queries
 ```
 
 At the current checkpoint the measured test run is: 419 core, 4 core integration, 22 + 5
-oracle, 2 + 5 engine, 8 wasm, 14 xtask, 27 CLI unit and 38 CLI integration tests; the CLI driver
+oracle, 2 + 5 engine, 8 wasm, 42 scan unit + 24 scan integration, 14 xtask, 27 CLI unit and 38 CLI integration tests; the CLI driver
 runs 167 parse fixture rows (106 in `parse.toml` and 61 in `quartz.toml`) and the P-008
 slice adds 8 decide rows (47 core decide tests and 16 CLI decide tests). The selftest is
 117/117 cases with 129 checks. The generated registry has 72 error codes and 12 warning
@@ -99,6 +100,10 @@ four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md
   and T-19-007 parity; 8 wasm tests and 38 CLI integration tests (`4c36ffd`..`63ad388`,
   merged at `8558fa7`). Local deploy-smoke rows 1-4 are green; U-D6 (Chrome on
   ubuntu-latest) remains open for the first CI deploy-smoke; the full playground is P-040.
+- **P-031 merged:** the MOD-15 scanner (bounded walk, GHA/K8s/crontab extractors,
+  SARIF 2.1.0/JSON/text reports, INN-02 cross-parse, SC012 templated YAML and
+  `concurrencyPolicy`); 42 scan unit + 24 scan integration tests; merged at `5250839`.
+  The trap-repo count still waits for P-030; the scan CLI is P-032.
 - The CI/Pages history and the G-02 CI caveat (the macOS-stable leg was runner-cancelled;
   the Linux/Windows and lint legs were green) are recorded in [docs/GATES.md](docs/GATES.md).
 
@@ -112,6 +117,7 @@ four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md
 | Core TZ | bundled-zone lookup, transition cache, gap/fold classes, six shipped policy rows |
 | Oracle | UTC-stepping oracle, its policy rows, gaps/folds/trace and the clean-room text parser |
 | Engine | `OracleCertifier` bridge and the cross-parse `CrossParse` |
+| Scan | bounded scanner, GHA/K8s/crontab extraction, SARIF/JSON/text reports |
 | Wasm | `version` and `decide` (eq/never) over the certified decider; hashed site |
 | CLI | `parse`, `eq`, `never`, `selftest`, `--version`, stable exit codes, JSON/caret |
 | xtask | `check-deps`, `smells`, `gen-queries`, `check-workflows`, `check-fixture-flips`, `wasm`, `web-check` |
@@ -134,10 +140,10 @@ Debian is ST-4 and is not shipped.
 ## Not merged yet
 
 zoned and finite-span decisions (P-018/P-019); the P-016T `engine::ask`/CLI remainder and
-`--certify-trace`; the P-015 comparator; the scanner and reporters (P-031); lints (P-030);
-translate (P-020); wasm and the judge page (P-009/P-040); the LSP (P-067/ST-8); the full
-selftest (P-032); release assets (P-033+). The AWS, Spring and systemd parsers are STRETCH
-and are not shipped. No claim is made for any of these until they are merged and tested.
+`--certify-trace`; the P-015 comparator; lints (P-030); translate (P-020); the full
+playground (P-040); the LSP (P-067/ST-8); the full selftest (P-032); release assets
+(P-033+). The AWS, Spring and systemd parsers are STRETCH and are not shipped. No claim
+is made for any of these until they are merged and tested.
 
 The P0 Quartz/GHA/K8s parser tests arrive with P-011/P-013; the dispatch currently
 refuses `quartz`, `gha`, `k8s`, `aws`, `spring` and `systemd` with E034. Debian and

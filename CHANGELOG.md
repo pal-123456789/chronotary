@@ -8,9 +8,9 @@ tag yet and no release assets are published. Dates are the 72-hour build window
 
 This checkpoint is current through the P-008/G-03 merge (`802774d`), the P-016S/P-017
 merges (`47ec79d`, `db1c4d5`), the P-019R merge (`5fce821`), the P-009 wasm/site merge
-(`8558fa7`), the P-011/P-012/P-013/P-014/P-016/P-016T merges and the P-016 core TZ/DST
-merge (`3f89141`). The final judge path, screenshots and release notes arrive at
-P-045a/P-033+.
+(`8558fa7`), the P-031 scanner merge (`5250839`), the P-011/P-012/P-013/P-014/P-016/
+P-016T merges and the P-016 core TZ/DST merge (`3f89141`). The final judge path,
+screenshots and release notes arrive at P-045a/P-033+.
 
 ### Added
 
@@ -69,6 +69,10 @@ P-045a/P-033+.
 - **P-016S:** the GHA `timezone:` hook, K8s `TZ=`/`CRON_TZ=` zone lookup (E100/E033/E101)
   and `@every` as an anchored trigger; `parse.toml` grows to 106 rows (18 EC-GHA, 41
   EC-K8S) with the optional `tz` fixture field (`3cff12c`, `685485f`, merged at `47ec79d`).
+- **P-031:** the MOD-15 scanner (bounded walk, GHA/K8s/crontab extractors, SARIF
+  2.1.0/JSON/text reports, INN-02 cross-parse, SC012 templated YAML and
+  `concurrencyPolicy`); 42 scan unit + 24 scan integration tests (`41f7ee0`..`88f6345`,
+  merged at `5250839`). The trap-repo count still waits for P-030; the scan CLI is P-032.
 - **P-009:** the wasm slice (`version` and `decide` for eq/never over the P-008 decider
   and `OracleCertifier`), shared core JSON structs, `cargo xtask wasm --site`,
   `cargo xtask web-check`, the hashed site, `boot.js`/`build.json`, the `ci.yml` site job
@@ -123,8 +127,8 @@ P-045a/P-033+.
   T-01-071 emit `MON`. Production code is unchanged; the conflict is recorded in
   `docs/DECISIONS.md`.
 - **Not merged at this checkpoint:** the P-016T `engine::ask`/CLI remainder, P-015,
-  P-018, P-019, P-020, P-021, P-030, P-031, P-032, P-033+ and later P0/P1 steps. G-03 is
-  reached; P-008, P-016S, P-017, P-019R and P-009 are merged.
+  P-018, P-019, P-020, P-021, P-030, P-032, P-033+ and later P0/P1 steps. G-03 is
+  reached; P-008, P-016S, P-017, P-019R, P-009 and P-031 are merged.
 - **Not shipped (STRETCH):** Debian/Vixie4 quirks, AWS EventBridge Tier B, Spring,
   systemd Tier C, LSP, macOS release legs, Node oracle harnesses and the playground
   heatmap/timeline. The shipped surfaces refuse loudly (E034/E204); no STRETCH claim

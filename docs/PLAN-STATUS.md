@@ -7,14 +7,15 @@ are in `main` and `docs/GATES.md`; "active" means an agent is working in a lane 
 "queued" means the committed order has not reached it yet; "human" means the plan makes
 it a human action.
 
-**Audit snapshot:** 2026-12-19 14:10 IST; `main` at `8558fa7` (plus the pending docs
-commit); no gate is silently skipped. Merged rows: P-000, P-001, P-002, P-003, P-003B,
+**Audit snapshot:** 2026-12-19 14:30 IST; `main` at `5250839` (P-031 merge, docs refresh
+pending); no gate is silently skipped. Merged rows: P-000, P-001, P-002, P-003, P-003B,
 P-004, P-004B, P-005/G-02, P-006, P-007, P-008/G-03, P-009, P-010, P-011, P-012, P-013,
-P-014, P-016 core, P-016S, P-016T text/cross-parse only, P-017, P-019R. The P-016T
-remainder is **not** complete and is lane 16 (fresh retry after the first agent failed
-before producing a commit). Active lanes: P-015 (lane 10), P-018 (lane 12), P-031
-(lane 13, continuing partial uncommitted work after its first agent failed), P-016T
-remainder (lane 16).
+P-014, P-016 core, P-016S, P-016T text/cross-parse only, P-017, P-019R, P-031. The P-016T
+remainder is **not** complete; its first two agents failed before a commit (lane 16
+worktree). P-015 and P-018 agents also failed mid-lane: their work is preserved in the
+lane-10 and lane-12 worktrees (lane 12 has committed S1-S3), and both need a continuation.
+P-031 was salvaged from lane 13 after two agent failures: 42 scan unit + 24 scan
+integration tests, merged at `5250839`; its docs/checkpoint refresh is pending.
 
 ## Phase A and Q-1
 
@@ -47,12 +48,12 @@ remainder (lane 16).
 | P-012 | done | query generator, Python harness, 13,312 cronsim + 26,624 croniter answers |
 | P-013 | done | GHA/K8s parsers; E100 hook was P-016S |
 | P-014 | done | Go robfig / Java Quartz harnesses and answers; EC-QZ-079 |
-| P-015 | **active** lane 10 | comparator down to 25 unruled rows, all one uppercase-`WED` vixie bug; authorized `fix(core/vixie)` plus regression; full CK-17-2/3 and next lists to follow |
+| P-015 | **partial, continuation needed** lane 10 | comparator down to 25 unruled rows, all one uppercase-`WED` vixie bug; authorized `fix(core/vixie)` plus regression is in the lane worktree but uncommitted; the agent failed before commit. Full CK-17-2/3 and next lists still to finish |
 | P-016 | done | bundled zones, transitions, classify, six shipped policy rows |
 | P-016S | done | GHA `timezone:` hook, K8s lookup, `@every`; merged `47ec79d` |
-| P-016T | **partial** | text oracle + CrossParse merged; **missing** `engine::ask`, CLI eq/never wiring, `--certify-trace`, `certified_from` in JSON, W010/E902, T-11-036/037 CLI, T-19-007 ask path; now lane 16 |
+| P-016T | **partial** | text oracle + CrossParse merged; **missing** `engine::ask`, CLI eq/never wiring, `--certify-trace`, `certified_from` in JSON, W010/E902, T-11-036/037 CLI, T-19-007 ask path; lane 16 agents failed before a commit |
 | P-017 | done | 163 transition rows, four control zones, 45 policy-cell cases; merged `db1c4d5` |
-| P-018 | **active** lane 12 | occurrence engine, next/prev/list/count, oracle next, comparator next half, selftest occurrence checks |
+| P-018 | **partial, continuation needed** lane 12 | S1-S3 committed (field-jumping, DST-correct zoned occurrences, never-again horizon); next/prev/list/count CLI, oracle next, comparator next half and selftest checks not complete; the agent failed mid-lane |
 | P-019 | queued | starts after P-018; zoned decider, EC-DEC-005/016, overlap/subset/rare, EvalCtx/LintCtx |
 | P-019R | done | release.yml, macOS legs, checks, check-workflows/fixture-flips; merged `5fce821`; end-to-end release/SBOM deferred/not green |
 | P-019T | **human** | `v0.1.0-rc1` dry-run tag/push; must wait for the release workflow to be usable |
@@ -71,7 +72,7 @@ remainder (lane 16).
 | Row | Status | Evidence / open item |
 |---|---|---|
 | P-030 | queued | P0 lints + silence matrix; CP009 help; registry |
-| P-031 | **active** lane 13 | scanner/SARIF, cross-parse, SC012, concurrencyPolicy; trap count after P-030 |
+| P-031 | done | scanner, GHA/K8s/crontab extractors, SARIF/JSON/text reports, INN-02 cross-parse, SC012 templated YAML and concurrencyPolicy; 42 unit + 24 integration scan tests; merged at `5250839`; trap-repo count still waits for P-030 |
 | P-032 | queued | CLI lint/scan/real Recheck, full selftest, demo |
 | P-032D | queued | demo beat 5 trap repo from temp folder; T-16-014; beats 0-1 |
 | P-033 | queued | MOD-18 full driver, hostile rows, claims, support matrix, README claims |

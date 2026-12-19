@@ -238,11 +238,91 @@ pub(crate) fn yaml_options(budget: &crate::YamlBudget) -> serde_saphyr::Options 
     }
 }
 
+fn alias_budget_failure() -> YamlFailure {
+    YamlFailure {
+        kind: YamlFailureKind::Budget,
+        line: 1,
+        col: 1,
+        key: None,
+        message: "YAML exceeds alias/depth/node limits".to_string(),
+    }
+}
+
+fn is_comment_start(bytes: &[u8], index: usize) -> bool {
+    index
+        .checked_sub(1)
+        .is_none_or(|previous| matches!(bytes[previous], b' ' | b'\t' | b'\n' | b'\r'))
+}
+
+/// Cheap alias-count precheck before invoking the full YAML parser.
+///
+/// The parser enforces the same `max_aliases` budget; this guard exists so a
+/// small flow-style alias bomb (EC-SCAN-005) is rejected in microseconds
+/// instead of after the parser has replayed its alias stack. It deliberately
+/// counts only tokens in alias positions (after `:`, `[`, `,`, `{`, `?` or at
+/// line start) outside quotes and comments, so ordinary `*` characters in
+/// quoted cron strings or shell text are not aliases.
+fn alias_overflow(text: &str, budget: &crate::YamlBudget) -> Result<(), YamlFailure> {
+    let bytes = text.as_bytes();
+    let mut count = 0usize;
+    let mut i = 0usize;
+    let mut quote: Option<u8> = None;
+    let mut previous_non_space: Option<u8> = None;
+    while i < bytes.len() {
+        let byte = bytes[i];
+        if let Some(active) = quote {
+            if active == b'"' && byte == b'\\' {
+                i += 2;
+                continue;
+            }
+            if byte == active {
+                if active == b'\'' && bytes.get(i + 1) == Some(&b'\'') {
+                    i += 2;
+                    continue;
+                }
+                quote = None;
+            }
+            i += 1;
+            continue;
+        }
+        if byte == b'\'' || byte == b'"' {
+            quote = Some(byte);
+            previous_non_space = Some(byte);
+            i += 1;
+            continue;
+        }
+        if byte == b'#' && is_comment_start(bytes, i) {
+            while i < bytes.len() && bytes[i] != b'\n' {
+                i += 1;
+            }
+            continue;
+        }
+        if byte == b'*' && i + 1 < bytes.len() {
+            let next = bytes[i + 1];
+            let name_start = next.is_ascii_alphanumeric() || next == b'_' || next == b'-';
+            let context_ok = previous_non_space
+                .is_none_or(|previous| matches!(previous, b':' | b'[' | b',' | b'{' | b'?'));
+            if name_start && context_ok {
+                count += 1;
+                if count > budget.max_aliases {
+                    return Err(alias_budget_failure());
+                }
+            }
+        }
+        if !matches!(byte, b' ' | b'\t' | b'\n' | b'\r') {
+            previous_non_space = Some(byte);
+        }
+        i += 1;
+    }
+    Ok(())
+}
+
 /// Parse one YAML document.
 pub(crate) fn parse_one(
     text: &str,
     budget: &crate::YamlBudget,
 ) -> Result<Spanned<YamlNode>, YamlFailure> {
+    alias_overflow(text, budget)?;
     serde_saphyr::from_str_with_options::<Spanned<YamlNode>>(text, yaml_options(budget))
         .map_err(|error| classify_error(&error, text, 0))
 }
@@ -252,6 +332,7 @@ pub(crate) fn parse_many(
     text: &str,
     budget: &crate::YamlBudget,
 ) -> Result<Vec<Spanned<YamlNode>>, YamlFailure> {
+    alias_overflow(text, budget)?;
     serde_saphyr::from_str_multiple_with_options::<Spanned<YamlNode>, Vec<Spanned<YamlNode>>>(
         text,
         yaml_options(budget),

@@ -1,0 +1,26 @@
+Quartz oracle pin (MOD-17 S4)
+================================
+
+Artifact : org.quartz-scheduler:quartz:2.5.2
+Jar      : D:\co26\jars\quartz-2.5.2.jar (NOT committed; 626,705 bytes)
+URL      : https://repo1.maven.org/maven2/org/quartz-scheduler/quartz/2.5.2/quartz-2.5.2.jar
+SHA-256  : 452e418739c0da1bff255f7c1343dd3a92e1fdd3ceb126b185939edae9922091
+SHA-1    : 2c3a3d8dc34774607e73370352bb1c1beb82b71a
+MD5      : b8ed3623018a763841145b5afce13230
+Licence  : Apache-2.0 (upstream quartz-scheduler/quartz)
+Tag      : v2.5.2 = ed52d39452d156874afb2188c461ff0e7c90cae8 (source, not committed)
+Upstream : main = 741ccc3cff96a32e4ab07d69624eaaa534624245 has unreleased DST fixes;
+           this harness pins 2.5.2 (DIV-Q1), not main.
+
+Runtime  : Eclipse Temurin 25.0.4+7-LTS (javac/java 25.0.4)
+JDK tzdb : 2026b (ZoneRulesProvider.getVersions("UTC").lastKey())
+Classpath: quartz-2.5.2.jar only. slf4j is not needed to load CronExpression
+           (U-11 verified by running the jar alone).
+
+Run (PowerShell, from the repository root):
+  Get-Content -Raw fixtures\oracle\queries\quartz.jsonl |
+    & java -Xmx256m -Xshare:off -cp D:\co26\jars\quartz-2.5.2.jar oracles\java\QuartzOracle.java
+
+The harness compares the jar's SHA-256 with the value above only in review; it
+records its own source SHA-256 and the input SHA-256 in the manifest line.
+The jar is downloaded by the human at setup time; the harness never downloads.

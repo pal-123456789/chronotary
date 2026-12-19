@@ -81,6 +81,18 @@ EC-POSIX-001..005). Every row carries `evidence` and a checkable `derivation`.
   three Pacific/Apia transitions in 2011 (the plan's §18.2 estimate assumed one), plus
   four EC extras and four witness rows.
 
+## P-014 file map additions
+
+- `oracles/go/{main.go,go.mod,go.sum}` — the robfig v3.0.1 harness, its module pin
+  (`h1:WdRxkvbJztn8LMz/QEvLN5sBU+xKpSqwwUO1Pjr4qDs=`) and the `TZ=` prefix call.
+- `oracles/java/{QuartzOracle.java,PINS.txt}` — the Quartz 2.5.2 harness and its jar pin
+  (SHA-256, SHA-1, MD5, URL, licence); the jar is not committed.
+- `oracles/README.md` — provenance, licences, the 2026f `ZONEINFO` zip recipe, the answer
+  record shape and the EC-QZ-079 measurement.
+- `fixtures/oracle/answers/{robfig-v3.0.1,quartz-2.5.2}.jsonl` — committed answers for
+  the k8s (2,000 rows) and quartz (2,500 rows) query files. Each file starts with its
+  manifest line; `queries_sha256` equals the committed query file.
+
 ## Explain every part (R7)
 
 This section grows with each merged module. For every module, the human can explain:

@@ -6,11 +6,10 @@ Chronotary is being built as a notary for cron: an answer about when a schedule 
 should come with a proof, a certified counterexample, or an honest "I cannot decide".
 
 > **Current checkpoint, not the final submission README.** This file is current through
-> the P-011/P-012/P-013/P-014/P-016/P-016T merges and the P-016 core TZ/DST merge
-> (`3f89141`), with P-008, the P-016 parser hooks/`@every` and P-018 onward still open.
-> The final judge path, screenshots, claim table and final measured counts are added at
-> P-045a. The equality/`never`/`selftest` commands are **not shipped yet** (P-008 is next,
-> in lane 5).
+> the P-008/G-03 merge (`802774d`), the P-011/P-012/P-013/P-014/P-016/P-016T merges and the
+> P-016 core TZ/DST merge (`3f89141`), with the P-016 parser hooks/`@every`, P-018 onward
+> and the P-016T remainder still open. The final judge path, screenshots, claim table and
+> final measured counts are added at P-045a.
 
 ## Run the tests
 
@@ -36,10 +35,11 @@ The seeded oracle-query set is regenerated with:
 cargo run --locked -p xtask -- gen-queries
 ```
 
-At the current checkpoint the measured test run is: 350 core, 22 + 5 oracle, 2 + 5 engine,
-4 xtask, 20 CLI unit and 20 CLI integration tests; the CLI driver runs 156 parse fixture
-rows (95 in `parse.toml` and 61 in `quartz.toml`). The generated registry has 72 error
-codes and 12 warning codes. The P-012 query set adds 13,312 generated rows; its SplitMix64
+At the current checkpoint the measured test run is: 397 core, 22 + 5 oracle, 2 + 5 engine,
+4 xtask, 27 CLI unit and 36 CLI integration tests; the CLI driver runs 156 parse fixture
+rows (95 in `parse.toml` and 61 in `quartz.toml`) and the P-008 slice adds 8 decide rows
+(47 core decide tests and 16 CLI decide tests). The generated registry has 72 error codes
+and 12 warning codes. The P-012 query set adds 13,312 generated rows; its SplitMix64
 vector is one of the four xtask tests. Commands and gate records are in
 [docs/GATES.md](docs/GATES.md).
 
@@ -71,8 +71,14 @@ vector is one of the four xtask tests. Commands and gate records are in
 - **P-016 core merged:** bundled-zone lookup, transition cache, gap/fold classification,
   the six shipped DST policy rows and 53 TZ tests (`66600b8`..`60fee3a`, merged at
   `3f89141`). The GHA/K8s parser hooks and `@every` remain.
-- **P-008 is next and not merged:** the decider, `eq`/`never`, and the `selftest` skeleton
-  (lane 5). G-03 has not been reached; the lane is writing the slice now.
+- **P-008 merged; G-03 reached** at 13:13 IST on 2026-12-19 (1 h 43 late against the
+  11:30 target, inside the two-hour slip window): the certified UTC/fixed decider, `eq`
+  and `never` with a certified witness, the `selftest` skeleton, 47 core decide tests,
+  16 CLI decide tests and 8 `decide.toml` rows (`2e713f0`, merged at `802774d`).
+  `eq "0 0 1-7 * 1" "0 0 1-7 * MON"` prints `EQUAL` exit 0;
+  `eq "0 9 * * 1-5" "0 9 * * 1-6" --format json` prints `result:false` with a certified
+  witness (`2026-12-19T09:00:00Z`, left false/right true) exit 1; `selftest` ends
+  `selftest: OK (118 checks)` exit 0.
 - The CI/Pages history and the G-02 CI caveat (the macOS-stable leg was runner-cancelled;
   the Linux/Windows and lint legs were green) are recorded in [docs/GATES.md](docs/GATES.md).
 
@@ -86,7 +92,7 @@ vector is one of the four xtask tests. Commands and gate records are in
 | Core TZ | bundled-zone lookup, transition cache, gap/fold classes, six shipped policy rows |
 | Oracle | UTC-stepping oracle, its policy rows, gaps/folds/trace and the clean-room text parser |
 | Engine | `OracleCertifier` bridge and the cross-parse `CrossParse` |
-| CLI | `parse`, `--version`, stable exit codes, JSON and caret rendering |
+| CLI | `parse`, `eq`, `never`, `selftest`, `--version`, stable exit codes, JSON/caret |
 | xtask | `check-deps`, warn-only `smells`, seeded `gen-queries` and the oracle harnesses |
 | Registry | 72 errors + 12 warnings, generated in [docs/ERROR_CODES.md](docs/ERROR_CODES.md) |
 
@@ -106,13 +112,13 @@ Debian is ST-4 and is not shipped.
 
 ## Not merged yet
 
-`eq`, `never` and `selftest` (P-008); zoned and finite-span decisions (P-018/P-019);
-the P-016 parser hooks (`gha-tz`, E100 K8s zone lookup) and `@every`; the P-016T
-`engine::ask`/CLI remainder and `--certify-trace`; the P-015 comparator; the P-017 DST
-truth table; the scanner and reporters (P-031); lints (P-030); translate (P-020); wasm
-and the judge page (P-009/P-040); the LSP (P-067/ST-8); the full selftest (P-032); release
-assets (P-033+). The AWS, Spring and systemd parsers are STRETCH and are not shipped.
-No claim is made for any of these until they are merged and tested.
+zoned and finite-span decisions (P-018/P-019); the P-016 parser hooks (`gha-tz`, E100 K8s
+zone lookup) and `@every`; the P-016T `engine::ask`/CLI remainder and `--certify-trace`;
+the P-015 comparator; the P-017 DST truth table; the scanner and reporters (P-031); lints
+(P-030); translate (P-020); wasm and the judge page (P-009/P-040); the LSP (P-067/ST-8);
+the full selftest (P-032); release assets (P-033+). The AWS, Spring and systemd parsers
+are STRETCH and are not shipped. No claim is made for any of these until they are merged
+and tested.
 
 The P0 Quartz/GHA/K8s parser tests arrive with P-011/P-013; the dispatch currently
 refuses `quartz`, `gha`, `k8s`, `aws`, `spring` and `systemd` with E034. Debian and

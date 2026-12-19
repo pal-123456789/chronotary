@@ -6,9 +6,9 @@ tag yet and no release assets are published. Dates are the 72-hour build window
 
 ## [0.1.0] — 2026-12-19 (checkpoint; not tagged)
 
-This checkpoint is current through the P-011/P-012/P-013/P-014/P-016/P-016T merges and
-the P-016 core TZ/DST merge (`3f89141`). The final judge path, screenshots and release
-notes arrive at P-045a/P-033+.
+This checkpoint is current through the P-008/G-03 merge (`802774d`), the
+P-011/P-012/P-013/P-014/P-016/P-016T merges and the P-016 core TZ/DST merge (`3f89141`).
+The final judge path, screenshots and release notes arrive at P-045a/P-033+.
 
 ### Added
 
@@ -58,6 +58,12 @@ notes arrive at P-045a/P-033+.
   classification, the six shipped runtime policy rows and 53 TZ tests; STRETCH rows are
   absent (`66600b8`, `94757fd`, `d917430`, `665f250`, `60fee3a`, merged at `3f89141`).
   The GHA/K8s parser hooks and `@every` remain.
+- **P-008 / G-03:** the certified UTC/fixed decider (`core/src/decide`), `eq`/`never`
+  with certified witnesses, the `selftest` skeleton, 47 core decide tests, 16 CLI decide
+  tests and 8 `decide.toml` rows; `eq` exact, `eq` not-equal witness and `selftest`
+  (`selftest: OK (118 checks)`) are green (`2e713f0`, merged at `802774d`). G-03 was
+  reached at 13:13 IST on 2026-12-19, 1 h 43 late against the 11:30 target and inside the
+  two-hour slip window.
 - **P-016T:** the clean-room oracle text parser, `CrossParse` and the T-11-033..039
   tests; the hand table carries DIV-GHA-01, K8s accepts Unicode White_Space and the
   T-11-034 generated suite now includes GHA/K8s/Quartz (`bb2c08a`, `c99d198`, `2f46cc0`,
@@ -101,10 +107,9 @@ notes arrive at P-045a/P-033+.
 - **MOD-03 T-03-072:** the plan expects a lower-case `mon` hint; the shared cursor and
   T-01-071 emit `MON`. Production code is unchanged; the conflict is recorded in
   `docs/DECISIONS.md`.
-- **Not merged at this checkpoint:** P-008 (decider, `eq`/`never`, `selftest` skeleton),
-  the P-016 parser hooks/`@every`, the P-016T `engine::ask`/CLI remainder, P-009, P-015,
-  P-017, P-018, P-019, P-019R, P-020, P-021, P-030, P-031, P-032, P-033+ and later
-  P0/P1 steps. G-03 has not been reached. P-008 is next (lane 5).
+- **Not merged at this checkpoint:** the P-016 parser hooks/`@every`, the P-016T
+  `engine::ask`/CLI remainder, P-009, P-015, P-017, P-018, P-019, P-019R, P-020, P-021,
+  P-030, P-031, P-032, P-033+ and later P0/P1 steps. G-03 is reached; P-008 is merged.
 - **Not shipped (STRETCH):** Debian/Vixie4 quirks, AWS EventBridge Tier B, Spring,
   systemd Tier C, LSP, macOS release legs, Node oracle harnesses and the playground
   heatmap/timeline. The shipped surfaces refuse loudly (E034/E204); no STRETCH claim

@@ -1,6 +1,6 @@
 # Decisions
 
-## 2026-12-18 â€” H0 / P-000
+## 2026-12-18 — H0 / P-000
 
 ### A-52 applied
 
@@ -16,11 +16,11 @@
 | Q-06 | R-5 allows extra files in the named places; tiers follow header + A-16 + A-51 + PROMPT-INDEX. |
 | Q-07 | Create rows where described; drop `EC-HOST-011..021`; each T id maps to its own EC row; `manual = "<doc path>"` for HOST/INC/WASM/REL. |
 | Q-08 | E003 = C0 + DEL; C1 = E004. TAB is a separator in vixie (+ runtimes), posix, quartz, spring, k8s/robfig; E003 in gha (`DIV-GHA-TAB`) and aws/systemd. New `EC-IR-016` = `0 * * * *` vs `0 0-23 * * *` (different, T-02-016); old pair is `EC-IR-028` (equal, T-02-043). CK-02-2 `"and"`; T-02-006 at P-005; Feb-29 count 13; POSIX E021 via a POSIX-only pre-pass. |
-| Q-09 | Cronie threshold 179 (timeDiff = G+1; G<=179 medium, G>=180 large); W004 Â§18; `ensure` may return `Result<_, E901>`; count/list RD exit 9; `iter` ceil; `prev` SpanExhausted; add `contains`/`next_with_reason`; count window 100 years/E120; no bench gate before OD-08; merge duplicate `Bits60`; MOD-04 `@every` at P-016; CP009 follows A-33; Spring ST-6/MOD-06; MOD-07 index bound; MOD-06 per R-8. |
+| Q-09 | Cronie threshold 179 (timeDiff = G+1; G<=179 medium, G>=180 large); W004 §18; `ensure` may return `Result<_, E901>`; count/list RD exit 9; `iter` ceil; `prev` SpanExhausted; add `contains`/`next_with_reason`; count window 100 years/E120; no bench gate before OD-08; merge duplicate `Bits60`; MOD-04 `@every` at P-016; CP009 follows A-33; Spring ST-6/MOD-06; MOD-07 index bound; MOD-06 per R-8. |
 | Q-10 | `decide/v1` JSON and `NotCertified` follow MOD-00; CK-10-4 at OD-08; E900 raw WhyStep before P-021 then English; `relate(a,b,from)`; `explain_at`; `CertifyError::RuntimeDependent { row }`; `Tried` variants; `best_refusal(.., &DecideCtx)`; L-nW template; ASCII templates; `sentence` pub(crate); `LintCtx.peers`; `SourceMeta.command`; CP007 strict-after `next`. |
 | Q-11 | Non-string cron SC004; `rules()` accessor; suppress only if specified; A-49 classify; EC-CLI-008 `chronotary`; completions OD-11; 60-row judge set in docs/SELFTEST.md; hostile 80; T-16-050 renumber; MOD-17 S7 ST-2; MOD-18 paths under `tests/it/`, hostile 80, determinism 20x3, `firings_per_400y`, `prev`. |
 | Q-12 | Wasm `--profile wasm`, `out/site/pkg`, CK-19-1 serves `out/site`, referrer meta, M-19-7/M-19-8, `occurrences(...)`, robfig is k8s; Action inputs via `env:`, DEPLOY-PLAN full SHAs plus codeql/attestation, CK-20-4 after v0.9.0, check-secrets in CI lint, release scope DEPLOY-PLAN; README heading above byte-identical G-1. |
-| Q-13 | 22 traps with CP029; 72 codes; E039 ST-7; `class` in Â§8.3; P2-0 first; 146 zone links closed; drop SARIF-among-surveyed wording; completions OD-11; `--audit` on overlap/rare; queue 114.65 h; docs/TESTING.md P0; SECURITY.md in submission docs; DEPLOY-PLAN pins win; deny.toml OD-09. |
+| Q-13 | 22 traps with CP029; 72 codes; E039 ST-7; `class` in §8.3; P2-0 first; 146 zone links closed; drop SARIF-among-surveyed wording; completions OD-11; `--audit` on overlap/rare; queue 114.65 h; docs/TESTING.md P0; SECURITY.md in submission docs; DEPLOY-PLAN pins win; deny.toml OD-09. |
 
 The plan's generated totals are now **948 EC / 1,184 T** (planning numbers only; the
 repository README measures its own via docs-check, R-6).
@@ -55,10 +55,10 @@ repository README measures its own via docs-check, R-6).
 - The plan README still shows 947/1,183 and "next free A-52"; the repository README is
   measured by docs-check and A-52 remains binding. This is plan prose, not a repo fact.
 
-### P-001 â€” diagnostics and input safety
+### P-001 — diagnostics and input safety
 
 - `error.rs` holds one `codes!` table: 72 `ErrorCode` rows and 12 `WarningCode` rows,
-  sorted and unique (T-01-064). Templates, names and exit classes come from MOD-00 Â§7.2/Â§7.3.
+  sorted and unique (T-01-064). Templates, names and exit classes come from MOD-00 §7.2/§7.3.
 - `E003` is C0 + DEL 0x7F; all C1 code points are E004. TAB is a separator in vixie (+ its
   runtimes), posix, quartz, spring and k8s/robfig; it is E003 in gha and aws/systemd.
 - `cursor.rs` and `field.rs` are prepared for the P-005 parsers but not referenced by
@@ -72,12 +72,12 @@ repository README measures its own via docs-check, R-6).
   `missing_tests.py 01` report shows 23 of 44 committed ids found, all missing ids are later
   prompts.
 
-### P-003 â€” schedule IR and canonical key
+### P-003 — schedule IR and canonical key
 
 - `ir/{bits,day,year,origin,mod,canon}.rs` implements the MOD-02 S1-S3 IR. `to_text.rs`
   (S4) is lane 2's P-003B and is not in this commit.
 - `SyntaxFlags` derives `serde::Serialize` only (`macro_name` is `Option<&'static str>`;
-  MOD-02 Â§2 asks for JSON output, not input). `Trigger` and `CalendarSpec` derive both
+  MOD-02 §2 asks for JSON output, not input). `Trigger` and `CalendarSpec` derive both
   directions. `Schedule`'s P-003 `Serialize` derive was later replaced by the manual
   parse/v1 `ir` shape (P-005). The IR's public types are re-exported at the crate root.
 - `EC-IR-016` is the new pair (`0 * * * *` vs `0 0-23 * * *`, T-02-016); the old pair is
@@ -88,13 +88,13 @@ repository README measures its own via docs-check, R-6).
 - Temporary `#[expect(dead_code)]` items: the bitset helpers, `LintId::from_number` and
   `YearSpec::new_set`. They are consumed by P-005/P-011/P-030; remove each expectation when
   the consumer lands, because a stale expectation is a hard error.
-- `Schedule::canonical` follows the MOD-02 Â§18.3 layout for `Calendar`. For the unshipped
+- `Schedule::canonical` follows the MOD-02 §18.3 layout for `Calendar`. For the unshipped
   ST-3 `Once` trigger it records only trigger kind 3; the local instant is added when ST-3
   is reached. `Reboot` is kind 1; `Anchored` is kind 2 followed by its period.
 - `missing_tests.py 02` shows 17 of 32 committed ids found: the rest are S4 (P-003B) and
   T-02-006 (P-005). The P-003 check is `cargo test -p chronotary-core ir`.
 
-### P-004 â€” typo, lookalike and dialect hints
+### P-004 — typo, lookalike and dialect hints
 
 - `hint.rs` implements the bounded Damerau-Levenshtein distance, the month/day
   candidate tables (three-letter and full names), wrong-field detection, lookalike digit
@@ -111,9 +111,9 @@ repository README measures its own via docs-check, R-6).
 - `missing_tests.py 01` shows 35 of 44 committed ids found; the remaining nine are P-005
   (T-01-027/028, 030..050, 063, 066/067, 072/073/074).
 
-### P-003B â€” IR to dialect text
+### P-003B — IR to dialect text
 
-- `ir/to_text.rs` implements `to_dialect_text`, the MOD-02 Â§18.4 combine Ã— target table,
+- `ir/to_text.rs` implements `to_dialect_text`, the MOD-02 §18.4 combine × target table,
   the Quartz renderer, `RenderError`, and the weekday-numbering helpers. T-02-009..014,
   033, 035, 037..040 and 042 are covered; T-02-030 is now covered by the parser round-trip
   property. T-02-006 remains open (see P-005 below).
@@ -121,11 +121,11 @@ repository README measures its own via docs-check, R-6).
   no `render.rs`; only the `to_text` file and function were added.
 - `to_text.rs` is 968 lines including tests (683 production). `xtask smells` is not yet
   available, so the warn-only 400-line smell is recorded here for the freeze sweep.
-- Plan inconsistency recorded for P-020: MOD-02 Â§3.7/Â§6 says runs of two values are listed
+- Plan inconsistency recorded for P-020: MOD-02 §3.7/§6 says runs of two values are listed
   (`22,23`), while MOD-12 EC-TR-008 expects a two-value range (`22-23`). The renderer
   follows MOD-02; P-020 needs a plan ruling before the EC-TR-008 expectation is used.
 
-### P-005 â€” vixie/cronie parser (core half)
+### P-005 — vixie/cronie parser (core half)
 
 - `dialect_vixie.rs` implements the field splitter, the item state machine, validation
   order, `x-0` DOW wrap, the step-larger-than-span CP014 note, macros and their per-runtime
@@ -141,7 +141,7 @@ repository README measures its own via docs-check, R-6).
   ruling before the lower-case expectation is used.
 - `T-03-024/026/027/028/030/036` are P1/P2 runtime rows (ST-4) and `T-03-064..067/069`
   need `next`/count; they stay red-listed for their prompts.
-- `T-02-006` (YearSpec 1969 â†’ E032 at parse) is not reachable from the vixie parser: the
+- `T-02-006` (YearSpec 1969 → E032 at parse) is not reachable from the vixie parser: the
   vixie dialect has no year field. It belongs to the Quartz/AWS parser (P-011); the
   `YearSpec::new_set` constructor itself rejects 1969 and still carries its temporary
   `#[expect(dead_code)]` until that parser uses it.
@@ -149,7 +149,7 @@ repository README measures its own via docs-check, R-6).
   `RenderError` or re-parses to the same canonical key. The `missing_tests.py 02` report
   shows 31 of 32 committed ids found (only T-02-006).
 - `Schedule`'s P-003 `Serialize` derive is replaced by a manual implementation of the
-  MOD-02 Â§5 `ir` object (`trigger`, `seconds`, `minutes`, `hours`, `day`, `months`, `years`,
+  MOD-02 §5 `ir` object (`trigger`, `seconds`, `minutes`, `hours`, `day`, `months`, `years`,
   `flags`). The IR JSON is the parse/v1 `ir` shape, not the raw `Schedule` fields.
   Macro flag strings come from the canonical expansion text because the field spans point
   into the expansion, not into `@daily`. `Trigger::Reboot` serializes as
@@ -158,7 +158,7 @@ repository README measures its own via docs-check, R-6).
   the 40 parse rows (30 EC-VIX, 5 EC-MAC, 5 EC-LEX). The CLI text prints the canonical
   form, canonical-key, flags, notes and IR; the JSON document has the parse/v1 `ir` object.
   The fixture comparison test is enabled and the 40 rows pass.
-- G-02 checks observed: CK-02-2 prints the Â§5 `ir` object; CK-03-1 prints
+- G-02 checks observed: CK-02-2 prints the §5 `ir` object; CK-03-1 prints
   `combine=and` with the odd DOM days; CK-03-2 is 48 `dialect_vixie` tests (>=45);
   CK-03-3 is E022 with the `@daily` hint and exit 2; CK-01-2 prints the escaped
   `\u{1b}` echo with exit 2; the fixture count and evidence count are both 40.
@@ -167,7 +167,7 @@ repository README measures its own via docs-check, R-6).
   cronie `$` refusal EC-VIX-029 is a committed P0 parse refusal; vixie4 acceptance stays
   ST-4.
 
-### P-004B â€” CLI shell, clap exit mapping and the parse seam
+### P-004B — CLI shell, clap exit mapping and the parse seam
 
 - `chronotary-cli` now has `main.rs`, `args.rs`, `render.rs`, `exit.rs` and
   `commands/{mod,parse,version}.rs`. `Cli::try_parse()` maps help and version to stdout
@@ -198,19 +198,19 @@ repository README measures its own via docs-check, R-6).
   row through the CLI in JSON mode. The comparison test is enabled and passes all 40 rows.
 - The CLI side needs no new dependency; all crates come from CARGO-MANIFESTS.
 
-### P-006 â€” oracle steps S3-S4, check-deps and smells
+### P-006 — oracle steps S3-S4, check-deps and smells
 
 - `chronotary-oracle` gains `zone.rs` (tz-rs offsets by UTC instant, a four-entry
   cache and second-level transition bisection), `step.rs` (UTC minute/second stepping),
   `adapter.rs` (gap and fold policy application), `rows.rs` (the oracle's own six
-  shipped policy rows written from MOD-08 Â§18.5) and `explain.rs` (deterministic trace).
-- **MOD-11 Â§18.3 C.2 fold-probe sign correction.** The numbered formula reads
+  shipped policy rows written from MOD-08 §18.5) and `explain.rs` (deterministic trace).
+- **MOD-11 §18.3 C.2 fold-probe sign correction.** The numbered formula reads
   `t' = t + (offset_at(t - 7_200) - o)`, but the same section's worked example O1
   (and the O1/O2/O3/O4 cases) require `t' = t + (o - offset_at(t - 7_200))`, which is
   `wall - offset_at(t - 7_200)`. The implementation uses the worked-example form:
   a second occurrence at 2027-11-07T06:00Z probes back to 05:00Z and finds the fold.
   The wrong sign would make every fold test fail; probes in both directions are still checked.
-- **MOD-11 Â§18.3 C.2 / EC-ORA-028 / T-11-043 fold-width claim is false in tzdata 2026f.**
+- **MOD-11 §18.3 C.2 / EC-ORA-028 / T-11-043 fold-width claim is false in tzdata 2026f.**
   The module says there is no fold wider than two hours after 1970. A daily scan of
   `tzdb_data::TZ_NAMES` from 1970-01-01 to 2200-01-01 finds a 7-hour fold at
   `Antarctica/Vostok` (transition 1994-01-31T17:00:00Z, +07:00 to +00:00) and a 3-hour fold
@@ -220,31 +220,31 @@ repository README measures its own via docs-check, R-6).
   `step.rs` cover cronie's large-fold (Both, 420 min >= 182) and small-fold (First, 180 min
   < 182) cells. The plan-claim question is recorded in `NOTES-FOR-HUMAN.md`.
 - The oracle never reads the `isdst` flag; it discovers gaps and folds from offsets
-  alone (MOD-11 Â§16). The cronie/vixie4/debian isdst-only rule therefore stays a core
+  alone (MOD-11 §16). The cronie/vixie4/debian isdst-only rule therefore stays a core
   policy detail and is not asserted by the oracle.
 - `CertifyError` carries `RuntimeDependent { row: &'static str }` per A-52; the engine
   maps the oracle's runtime-dependent error to the static row id from `oracle::ROWS`.
 - **T-11-030 (rows drift) is deferred to P-016** (R-2): it compares core's `tz/policy.rs`
   `ROWS`, which MOD-08 S1 builds at P-016. The oracle rows are written now from the
-  MOD-08 Â§18.5 literal table; the comparison test lands with core's table.
+  MOD-08 §18.5 literal table; the comparison test lands with core's table.
 - **T-11-046..048 (text parser rows) are deferred to P-016T** and T-11-050..057 to
   P-055, as those prompts build `text.rs` and `chronotary-verify`.
 - T-11-043 is a guard test over tzdata 2026f in `zone.rs`; it checks the measured widest
   bundled fold against the one-day probe (see the fold-width finding above).
-- `xtask check-deps` enforces the MOD-00 Â§4 layer rules (including the allowed dev
-  edges coreâ†’oracle and cliâ†’wasm), the banned-crate normal graphs, the oracle's own
+- `xtask check-deps` enforces the MOD-00 §4 layer rules (including the allowed dev
+  edges core→oracle and cli→wasm), the banned-crate normal graphs, the oracle's own
   exclusion of core/jiff/jiff-tzdb/croner/chrono, the tzdata 1.0.0/0.2.6 lockstep and
   `#![forbid(unsafe_code)]` on core, oracle, engine, scan and cli. It prints
   `oracle independent: ok` and `xtask check-deps: OK` on success. For the not-yet-member
   `chronotary-verify` it allows only `chronotary-oracle` as a workspace edge, following
-  MOD-00 Â§4's must-not table (MOD-20 Â§18.3 also names core; MOD-00 wins by R-1).
-- `xtask smells` is warn-only and always exits 0. It prints counts for the RUBRIC-3 Â§6
-  searches, lists files over 400 lines, and prints every `.rs` file not in the MOD-00 Â§4
+  MOD-00 §4's must-not table (MOD-20 §18.3 also names core; MOD-00 wins by R-1).
+- `xtask smells` is warn-only and always exits 0. It prints counts for the RUBRIC-3 §6
+  searches, lists files over 400 lines, and prints every `.rs` file not in the MOD-00 §4
   list (the R-5 test helper `crates/chronotary-cli/tests/it/edge_driver.rs`). Files owned
   by other lanes were not edited; the sweep report is in `NOTES-FOR-HUMAN.md`.
-- `docs/CONTRIBUTING.md` carries the CQ-11 convention block verbatim from MOD-00 Â§10.
+- `docs/CONTRIBUTING.md` carries the CQ-11 convention block verbatim from MOD-00 §10.
 
-### P-010 â€” strict POSIX dialect, proptests and ST-4 refusal
+### P-010 — strict POSIX dialect, proptests and ST-4 refusal
 
 - `dialect_vixie.rs` now has `parse_posix` and `dialect.rs` dispatches `Dialect::Posix`
   to it. The POSIX-only validation pass runs over the raw field before the shared
@@ -257,7 +257,7 @@ repository README measures its own via docs-check, R-6).
   dialect (for vixie: `cronie`). `Debian` and `Vixie4` remain refused; ST-4 is not
   shipped and its debian/vixie4 quirks, `~`, and `$` behavior are not implemented. The
   support-matrix refusal is recorded as EC-VIX-042 (`*/60 * * * *` with `--runtime
-  vixie4` â†’ E204). `docs/SUPPORT_MATRIX.md` is generated later (P-033/P-034).
+  vixie4` → E204). `docs/SUPPORT_MATRIX.md` is generated later (P-033/P-034).
 - `T-03-060` and `T-03-061` are proptests: a grammar generator produces valid vixie
   expressions and checks `to_dialect_text` round-trip canonical equality; arbitrary
   lossy byte strings for vixie and posix return only allowed parse codes and never
@@ -268,10 +268,10 @@ repository README measures its own via docs-check, R-6).
 - `fixtures/edge/parse.toml` now has 46 rows: the original 40 plus EC-VIX-042 and
   EC-POSIX-001..005. All rows pass the CLI parse driver.
 
-### P-007 â€” calendar math (MOD-07)
+### P-007 — calendar math (MOD-07)
 
 - `cal/` is `mod.rs` (re-exports only), `civil.rs`, `cycle.rs`, `dayrule.rs`, `dayset.rs`
-  (MOD-00 Â§4, A-28). The module is `pub(crate)`; the Â§6 public API is unchanged.
+  (MOD-00 §4, A-28). The module is `pub(crate)`; the §6 public API is unchanged.
 - Civil math is Hinnant's algorithm with explicit floor division. On Rust 1.98 the const
   evaluation rules do not allow `From`, `TryFrom` or `Option::unwrap_or` in `const fn`, so
   the public `const fn`s use widening casts and a private `or_zero` const helper; arithmetic
@@ -281,16 +281,16 @@ repository README measures its own via docs-check, R-6).
   not in the key: a cycle `DaySet` does not depend on them, and `YearSpec::Set` uses
   `days_in_span(rule, months, years)` instead. The cache is bounded at eight entries, LRU
   by move-to-front, and no cache iteration reaches output.
-- **MOD-07 Â§18.4 W5 disagrees with Â§18.3 A.** W5 prints
+- **MOD-07 §18.4 W5 disagrees with §18.3 A.** W5 prints
   `MonthInfo{start: 9833, year_off: 26, month: 2, len: 28, w1: 1}` for February 2027, but
-  Â§18.3 A defines `year_off = y - 2000`, and the March-first loop has `y = 2027` for that
+  §18.3 A defines `year_off = y - 2000`, and the March-first loop has `y = 2027` for that
   month, so `year_off` is **27** (`2027 - 2000`). The other W5 fields (`start 9833`, `w1 1`)
   identify February 2027; February 2026 has `start 9468`, `w1 7`. The table and test use 27.
   Smallest plan fix: change W5's `year_off: 26` to `27`.
 - CK-07-2 and CK-07-3 are deferred per A-52 R-2 (recorded in docs/GATES.md): `rare` is not
   built yet, and `cargo bench` has no gate before OD-08.
 
-### P-016T â€” clean-room text parser and engine cross-parse
+### P-016T — clean-room text parser and engine cross-parse
 
 - `crates/chronotary-oracle/src/text.rs` is written from R-01, R-02 and R-03 only; no core
   parser source was opened. It is a split-and-expand reader with no diagnostics and no
@@ -298,7 +298,7 @@ repository README measures its own via docs-check, R-6).
   `L`, `W`, `#`, `L-n`, `LW` are `ParseRejected` (W010 fallback); Quartz numeric forms,
   wrap, `?` and the optional year field are read.
 - The oracle model stores a full starred day side as `DomOnly`/`DowOnly` where core's IR
-  stores `And` with that side full (MOD-11 Â§18 O7). `textcheck::cross_parse` therefore
+  stores `And` with that side full (MOD-11 §18 O7). `textcheck::cross_parse` therefore
   compares the day sides field by field and compares the *effective* combine after
   normalising full and empty sides; it does not weaken the comparison of the day sets.
   This is what lets every accepted `parse.toml` calendar row agree with core.
@@ -314,10 +314,10 @@ repository README measures its own via docs-check, R-6).
   rows are labelled DIV-GHA-01); K8s accepts Unicode White_Space separators, matching
   robfig's `FieldsFunc` (DIV-ROBFIG-01). T-11-037 uses the EC-ORA-020 `CRON_TZ=UTC`
   expression once K8s is enabled.
-- `text.rs` is 577 lines, above the 400-line table target in MOD-11 Â§18. The extra code is
+- `text.rs` is 577 lines, above the 400-line table target in MOD-11 §18. The extra code is
   the robfig quirks, Quartz wrap and year handling, and the split helpers that keep every
   function under the 60-line limit; `cargo xtask smells` will warn on the file size.
-### P-011 â€” Quartz parser (MOD-05 S1-S4, E045)
+### P-011 — Quartz parser (MOD-05 S1-S4, E045)
 
 - `dialect_quartz.rs` implements the Quartz 2.5.2 strict grammar: ASCII upper-casing first,
   SPACE/TAB tokenizer, 6/7 fields, the shared `Cursor` for every number and name, wrap
@@ -327,7 +327,7 @@ repository README measures its own via docs-check, R-6).
 - E045 is checked after the name shape (E015) and before the value range/step checks
   (`EC-QZ-071..074`); the hint prints the numeric form and `MON-FRI/2` gets the literal
   "Quartz ignores the step after a name: this would run every weekday" message.
-- **W003 and the missing warning channel.** MOD-00 Â§5.3's `Schedule`/`SyntaxFlags` has no
+- **W003 and the missing warning channel.** MOD-00 §5.3's `Schedule`/`SyntaxFlags` has no
   warning list, so the parser records the unbounded-year W003 as a `ParseNote` with
   `LintId::CP017` ("Quartz stops at its own start year + 100...") and exposes
   `pub(crate) fn year_horizon_warning(schedule, load_year) -> Option<Diagnostic>`
@@ -352,9 +352,9 @@ repository README measures its own via docs-check, R-6).
   removed because the Quartz parser now calls them. `T-02-006` (Quartz year 1969 E032)
   is green in `dialect_quartz` tests.
 - CK-05-1 and CK-05-3 are deferred per A-52 R-2 (P-018 and P-032); CK-05-2 is green.
-### P-012 â€” oracle query generation and Python harness (MOD-17 Â§13 S1-S2)
+### P-012 — oracle query generation and Python harness (MOD-17 §13 S1-S2)
 
-- Query records follow MOD-00 Â§8.3 and add the provenance keys `evidence`, `derivation`
+- Query records follow MOD-00 §8.3 and add the provenance keys `evidence`, `derivation`
   and (optional) `cites`, in the NN-17 spirit. `tags` and `probes` remain as specified.
   The harness and the future comparator ignore unknown keys. All generated rows carry
   `evidence = "spec"` and `cites = ["R-06"]`; their `derivation` says which SplitMix64
@@ -362,9 +362,9 @@ repository README measures its own via docs-check, R-6).
 - `qid` is `Q-<set>-<6 digits>`. At seed `20261218` the generator prints 3,000 vixie,
   2,000 k8s, 2,500 quartz, 4,112 dst, 1,500 accept and 200 rare rows (13,312 total);
   witness rows are included in those totals. The dst set is 4,104 grid rows plus 4 EC
-  extras and 4 witnesses. MOD-17 Â§18.2 estimated 4,056 because it assumed one
+  extras and 4 witnesses. MOD-17 §18.2 estimated 4,056 because it assumed one
   `Pacific/Apia` transition in 2011; tzdata 2026f has three (two DST changes and the
-  skipped day), so the grid is 168 Ã— 24 + 3 Ã— 24 = 4,104. This is recorded in
+  skipped day), so the grid is 168 × 24 + 3 × 24 = 4,104. This is recorded in
   `docs/DIVERGENCES.md`; the comparator asserts the manifest count, not the plan number.
 - The quartz set includes `EC-QZ-079` at the request of the P-014 work:
   `0 0 9 15W,LW * ?` from `2027-01-01T00:00:00Z`, `next` 24, tagged `ec:EC-QZ-079`
@@ -375,7 +375,7 @@ repository README measures its own via docs-check, R-6).
   `fixtures/oracle/answers/<oracle>.jsonl`. croniter's two profiles share one file and
   are distinguished by the additive `profile` key
   (`croniter:day_or=1,cron_bug=1`, `croniter:day_or=1,cron_bug=0`); cronsim uses
-  `profile = "cronsim"`. MOD-00 Â§8.3 does not list `profile`; adding it was the
+  `profile = "cronsim"`. MOD-00 §8.3 does not list `profile`; adding it was the
   smallest way to keep one file per oracle id while preserving both croniter profiles.
 - Each answer file starts with a `kind = "manifest"` line (oracle, version, runtime,
   `oracle_tzdata`, script/requirements/query SHA-256, sets, profiles, `generated_utc`,
@@ -435,3 +435,23 @@ repository README measures its own via docs-check, R-6).
 - Deferred test ids: T-04-012/013 (P-016 S5), T-04-036/076 (P-016 E100 lookup),
   T-04-037..039/064..066 (P-016 `@every`), T-04-052/067/068 (P-018 next/count) and
   T-04-061 (robfig differential fixtures, P-014/P-015).
+
+### P-008 / G-03 — certified UTC/fixed decider, eq/never and selftest skeleton
+
+- The slice is MOD-10 S1-S3 + S7: the decider in `core/src/decide` (evidence, source, UTC
+  and fixed-offset signatures, witness, refusals), CLI `eq`/`never` and the `selftest`
+  skeleton. It uses the core `Certifier`/`CertifyError` and the engine
+  `OracleCertifier`; the certification path is `certified_from:"ir"` in the JSON witness.
+- Scope is fixed offsets only: zoned decisions and EC-DEC-005/016 zone variants are
+  P-019; S4/S5/S6 (zoned, span, rare) and P-018 `next` are not implemented here. The
+  CLI `eq`/`never`/`selftest` are the P-008 vertical slice; `engine::ask` and the
+  `--certify-trace`/cross-parse CLI remainder stay P-016T.
+- The witness is the first difference at or after `from` on the cyclic 146,097-day grid,
+  with the UTC/fixed-offset day signatures; `eq` exact is the period proof. The CLI
+  not-equal result is exit 1, `never` is exit 3 and `--no-certify` marks the witness
+  uncertified. The JSON key-set test is intentional: `serde_json`'s default map orders
+  keys, so the shape check compares the sorted key set, not object order.
+- The selftest skeleton reports `chronotary 0.1.0; tzdata 2026f`, `cases: 106/106 ok`,
+  `differential: 12/12 agree (seed 0xC0FFEE2026)` and ends `selftest: OK (118 checks)`.
+  The full selftest is P-032. The G-03 acceptance commands are recorded in
+  `docs/GATES.md`; the gate was reached at 13:13 IST on 2026-12-19 (1 h 43 late).

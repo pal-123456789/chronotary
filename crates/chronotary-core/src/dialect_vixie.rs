@@ -117,12 +117,14 @@ struct ParsedField {
     values: Vec<u8>,
     origin: FieldOrigin,
     notes: Vec<ParseNote>,
+    nondeterministic: bool,
 }
 
 struct ItemResult {
     values: Vec<u8>,
     step_gt1: bool,
     notes: Vec<ParseNote>,
+    nondeterministic: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -293,7 +295,11 @@ fn parse_five(
         day,
         months: bits12(&month.values)?,
         years: YearSpec::Any,
-        nondeterministic: false,
+        nondeterministic: minute.nondeterministic
+            || hour.nondeterministic
+            || dom.nondeterministic
+            || month.nondeterministic
+            || dow.nondeterministic,
     };
     let mut notes = Vec::new();
     notes.extend(minute.notes);
@@ -373,6 +379,7 @@ fn parse_field(
     let mut values = Vec::new();
     let mut notes = Vec::new();
     let mut had_step_gt1 = false;
+    let mut nondeterministic = false;
     let mut first_item = true;
     loop {
         let item_start = cursor.position();
@@ -383,6 +390,7 @@ fn parse_field(
         values.extend(item.values);
         notes.extend(item.notes);
         had_step_gt1 |= item.step_gt1;
+        nondeterministic |= item.nondeterministic;
         match cursor.peek() {
             Some(b',') => {
                 cursor.eat(b',');
@@ -409,6 +417,7 @@ fn parse_field(
             text: field_span(field),
         },
         notes,
+        nondeterministic,
     })
 }
 
@@ -472,6 +481,10 @@ fn parse_item(
         Some(b'?' | b'#' | b'L' | b'W') => Err(foreign_quartz(input, cursor, start)),
         Some(b'H') => Err(e040(input, cursor, start)),
         Some(b'$') => Err(e024(input, cursor, start)),
+        Some(b'~') if runtime == Runtime::Cronie => {
+            cursor.eat(b'~');
+            finish_random(input, cursor, kind, runtime, start, kind.lo)
+        }
         Some(b'-' | b'~') => Err(e014(input, cursor, start)),
         Some(b',') | None => Err(empty_item(input, cursor, start)),
         Some(byte) if byte.is_ascii_digit() || byte.is_ascii_alphabetic() => {
@@ -543,6 +556,13 @@ fn parse_range_item(
     if cursor.eat(b'-') {
         has_range = true;
         hi = parse_value(input, cursor, kind, start)?;
+    }
+    if !has_range && cursor.peek() == Some(b'~') {
+        if runtime != Runtime::Cronie {
+            return Err(e014(input, cursor, start));
+        }
+        cursor.eat(b'~');
+        return finish_random(input, cursor, kind, runtime, start, lo);
     }
     if cursor.eat(b'/') {
         if !has_range {
@@ -662,6 +682,35 @@ fn parse_step(input: &str, cursor: &mut Cursor<'_>) -> Result<u32, Diagnostic> {
     }
 }
 
+fn finish_random(
+    input: &str,
+    cursor: &mut Cursor<'_>,
+    kind: &FieldKind,
+    runtime: Runtime,
+    start: u32,
+    lo: u32,
+) -> Result<ItemResult, Diagnostic> {
+    let hi = if matches!(cursor.peek(), Some(byte) if byte.is_ascii_digit()) {
+        parse_value(input, cursor, kind, start)?
+    } else {
+        kind.hi
+    };
+    let mut result = emit_item(
+        input,
+        cursor,
+        kind,
+        runtime,
+        ItemRange {
+            start,
+            lo,
+            hi,
+            step: 1,
+        },
+    )?;
+    result.nondeterministic = true;
+    Ok(result)
+}
+
 fn emit_item(
     input: &str,
     cursor: &Cursor<'_>,
@@ -722,6 +771,7 @@ fn emit_item(
         values,
         step_gt1: step > 1,
         notes,
+        nondeterministic: false,
     })
 }
 
@@ -1334,6 +1384,27 @@ mod tests {
         let diagnostic = parse_err("0 0 L * *");
         assert_eq!(diagnostic.code, ErrorCode::ForeignToken.into());
         assert_eq!(diagnostic.hint.as_deref(), Some("--dialect quartz"));
+    }
+
+    /// T-03-036: cronie `6~15` is a random range and a time question refuses with E200.
+    #[test]
+    fn t_03_036_random_range_is_accepted_and_time_questions_refuse() {
+        let schedule = parse_ok("0 6~15 * * *");
+        let calendar = calendar(&schedule);
+        assert!(calendar.nondeterministic);
+        assert_eq!(
+            calendar.hours.iter().collect::<Vec<_>>(),
+            (6..=15).collect::<Vec<_>>()
+        );
+        let Err(error) = crate::occur::EvalCtx::for_schedule(
+            &schedule,
+            None,
+            None,
+            crate::limits::Limits::default(),
+        ) else {
+            panic!("a random field refuses time questions")
+        };
+        assert_eq!(error.0[0].code, ErrorCode::NondeterministicField.into());
     }
 
     #[test]

@@ -1,6 +1,7 @@
 //! The lint engine: a data registry of rules, one function per rule, and the
 //! shared context and helpers they use.
 
+mod min_gap;
 mod registry;
 mod rules;
 mod transition_days;
@@ -14,6 +15,7 @@ use std::sync::Arc;
 use jiff::Timestamp;
 
 use crate::cal::{DaySet, DaySetCache, civil_from_days, days_from_civil, floor_div, floor_mod};
+use crate::certify::Certifier;
 use crate::decide::Evidence;
 use crate::dialect::{Dialect, Runtime, dialect_name, runtime_name};
 use crate::error::{Diagnostics, Severity};
@@ -167,12 +169,27 @@ impl Default for SourceMeta {
     }
 }
 
+/// One earlier schedule in the same file, for cross-schedule rules such as CP013.
+#[derive(Clone, Copy, Debug)]
+pub struct ScheduleRef<'a> {
+    /// The parsed schedule.
+    pub schedule: &'a Schedule,
+    /// The job or workflow name, when the file gives one.
+    pub name: Option<&'a str>,
+    /// The one-based line of the schedule in its file.
+    pub line: Option<u32>,
+    /// The DST policy row in effect for this schedule.
+    pub policy: Option<&'a PolicyRow>,
+}
+
 /// The context every lint rule reads and the shared caches it uses.
 pub struct LintCtx<'r> {
     zone: ZoneRef,
     row: &'r PolicyRow,
     now: Timestamp,
     meta: &'r SourceMeta,
+    peers: &'r [ScheduleRef<'r>],
+    certifier: Option<&'r dyn Certifier>,
     daysets: DaySetCache,
     transitions: TransitionCache,
 }
@@ -202,9 +219,35 @@ impl<'r> LintCtx<'r> {
             row,
             now,
             meta,
+            peers: &[],
+            certifier: None,
             daysets: DaySetCache::new(),
             transitions,
         })
+    }
+
+    /// Attach the earlier schedules of the same file for CP013.
+    #[must_use]
+    pub fn with_peers(mut self, peers: &'r [ScheduleRef<'r>]) -> Self {
+        self.peers = peers;
+        self
+    }
+
+    /// Attach the independent certifier used for collision witnesses.
+    #[must_use]
+    pub fn with_certifier(mut self, certifier: Option<&'r dyn Certifier>) -> Self {
+        self.certifier = certifier;
+        self
+    }
+
+    /// The earlier schedules of the same file.
+    pub(crate) fn peers(&self) -> &'r [ScheduleRef<'r>] {
+        self.peers
+    }
+
+    /// The certifier, when the caller supplied one.
+    pub(crate) fn certifier(&self) -> Option<&'r dyn Certifier> {
+        self.certifier
     }
 
     /// The resolved zone.

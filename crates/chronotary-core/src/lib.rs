@@ -78,8 +78,8 @@ pub use ir::{
 };
 pub use limits::Limits;
 pub use lint::{
-    Confidence, LineEnding, LintCtx, LintFinding, RuleKind, RuleMeta, SourceKind, SourceMeta, lint,
-    rules,
+    Confidence, LineEnding, LintCtx, LintFinding, RuleKind, RuleMeta, ScheduleRef, SourceKind,
+    SourceMeta, lint, rules,
 };
 pub use occur::{
     EvalCtx, NoNextReason, Occurrence, OccurrenceIter, SodSet, TimeSet, contains, count, iter,
@@ -90,8 +90,10 @@ pub use span::{Span, char_col, utf16_col};
 pub use synth::{Blocked, NoLine, NoLinePart};
 pub use translate::{RefusalReason, TranslateOutcome, translate};
 pub use tz::{
-    Classified, DstNote, FoldPolicy, GapPolicy, PolicyRow, ROWS, Resolved, Transition,
-    TransitionCache, WallClass, ZoneRef, ZoneSource, ZoneSpec, classify, default_row, lookup,
-    policy_table, resolve, row, tzdata_version,
+    Classified, DstNote, EngineBug, FoldPolicy, GapPolicy, PolicyRow, ROWS, Resolved, Transition,
+    TransitionCache, WallClass, ZoneRef, ZoneSource, ZoneSpec, catchup_starts,
+    catchup_transition_in, changeover_bug_in, changeover_warning, classify, default_row,
+    engine_bug, lookup, policy_table, repeated_start_warning, resolve, row, transition_local_date,
+    tzdata_version, weekday_forward_bug,
 };
 pub use why::{Field, WhyStep, WhyTrace, why};

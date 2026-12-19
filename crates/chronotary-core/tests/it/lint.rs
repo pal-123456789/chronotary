@@ -4,8 +4,8 @@ use std::collections::BTreeSet;
 use std::fs;
 
 use chronotary_core::{
-    Dialect, Limits, LintFinding, ParseOptions, Runtime, SourceKind, SourceMeta, ZoneSpec, lint,
-    parse, rules,
+    Dialect, Limits, LineEnding, LintFinding, ParseOptions, Runtime, ScheduleRef, SourceKind,
+    SourceMeta, ZoneSpec, lint, parse, rules,
 };
 use jiff::Timestamp;
 use proptest::prelude::*;
@@ -79,6 +79,51 @@ fn meta_of(row: &FixtureRow) -> SourceMeta {
     if let Some(zone) = value.get("k8s_time_zone").and_then(toml::Value::as_str) {
         meta.k8s_time_zone = Some(zone.to_string());
     }
+    if let Some(deadline) = value.get("k8s_deadline").and_then(toml::Value::as_integer) {
+        meta.k8s_deadline = Some(deadline);
+    }
+    if let Some(policy) = value
+        .get("k8s_concurrency_policy")
+        .and_then(toml::Value::as_str)
+    {
+        meta.k8s_concurrency_policy = Some(policy.to_string());
+    }
+    if let Some(ending) = value.get("line_ending").and_then(toml::Value::as_str) {
+        meta.line_ending = match ending {
+            "lf" => LineEnding::Lf,
+            "crlf" => LineEnding::Crlf,
+            "mixed" => LineEnding::Mixed,
+            "none" => LineEnding::None,
+            other => panic!("unknown line ending {other}"),
+        };
+    }
+    if let Some(final_newline) = value.get("final_newline").and_then(toml::Value::as_bool) {
+        meta.final_newline = final_newline;
+    }
+    if let Some(name) = value.get("file_name").and_then(toml::Value::as_str) {
+        meta.file_name = Some(name.to_string());
+    }
+    if let Some(command) = value.get("command").and_then(toml::Value::as_str) {
+        meta.command = Some(command.to_string());
+    }
+    if let Some(env) = value.get("crontab_env").and_then(toml::Value::as_array) {
+        for item in env {
+            if let Some(pair) = item.as_array()
+                && let [name, value] = pair.as_slice()
+                && let (Some(name), Some(value)) = (name.as_str(), value.as_str())
+            {
+                meta.crontab_env.push((name.to_string(), value.to_string()));
+            }
+            if let Some(table) = item.as_table()
+                && let (Some(name), Some(value)) = (
+                    table.get("name").and_then(toml::Value::as_str),
+                    table.get("value").and_then(toml::Value::as_str),
+                )
+            {
+                meta.crontab_env.push((name.to_string(), value.to_string()));
+            }
+        }
+    }
     meta
 }
 
@@ -97,63 +142,136 @@ fn string_list(row: &FixtureRow, key: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn run_row(row: &FixtureRow) -> Vec<LintFinding> {
-    let expr = row
-        .value
-        .get("expr")
-        .and_then(toml::Value::as_str)
-        .expect("expr");
-    let dialect = dialect_of(
-        row.value
-            .get("dialect")
-            .and_then(toml::Value::as_str)
-            .expect("dialect"),
-    );
-    let runtime = runtime_of(
-        row.value
-            .get("runtime")
-            .and_then(toml::Value::as_str)
-            .expect("runtime"),
-    );
-    let zone = row
-        .value
-        .get("tz")
-        .and_then(toml::Value::as_str)
-        .map(|name| ZoneSpec::Iana(name.to_string()));
-    let schedule = parse(
+fn parse_job(
+    expr: &str,
+    dialect: &str,
+    runtime: &str,
+    tz: Option<&str>,
+) -> chronotary_core::Schedule {
+    parse(
         expr,
         &ParseOptions {
-            dialect,
-            runtime: Some(runtime),
-            zone,
+            dialect: dialect_of(dialect),
+            runtime: Some(runtime_of(runtime)),
+            zone: tz.map(|name| ZoneSpec::Iana(name.to_string())),
             limits: Limits::default(),
         },
     )
-    .expect("row expression parses");
-    let meta = meta_of(row);
-    let now = row
-        .value
+    .expect("row expression parses")
+}
+
+fn now_of(row: &FixtureRow) -> Timestamp {
+    row.value
         .get("now")
         .and_then(toml::Value::as_str)
         .unwrap_or(DEMO)
         .parse::<Timestamp>()
-        .expect("row clock parses");
+        .expect("row clock parses")
+}
+
+fn run_jobs(jobs: &[toml::Value], meta: &SourceMeta, now: Timestamp) -> Vec<LintFinding> {
+    let specs: Vec<(chronotary_core::Schedule, Option<String>, Option<u32>)> = jobs
+        .iter()
+        .map(|job| {
+            let expr = job
+                .get("expr")
+                .and_then(toml::Value::as_str)
+                .expect("job expr");
+            let dialect = job
+                .get("dialect")
+                .and_then(toml::Value::as_str)
+                .expect("job dialect");
+            let runtime = job
+                .get("runtime")
+                .and_then(toml::Value::as_str)
+                .expect("job runtime");
+            let tz = job.get("tz").and_then(toml::Value::as_str);
+            let name = job
+                .get("name")
+                .and_then(toml::Value::as_str)
+                .map(str::to_string);
+            let line = job
+                .get("line")
+                .and_then(toml::Value::as_integer)
+                .and_then(|value| u32::try_from(value).ok());
+            (parse_job(expr, dialect, runtime, tz), name, line)
+        })
+        .collect();
+    let mut findings = Vec::new();
+    for (index, (schedule, _name, _line)) in specs.iter().enumerate() {
+        let peers: Vec<ScheduleRef<'_>> = specs
+            .iter()
+            .take(index)
+            .map(|(peer, name, line)| ScheduleRef {
+                schedule: peer,
+                name: name.as_deref(),
+                line: *line,
+                policy: None,
+            })
+            .collect();
+        let mut ctx = chronotary_core::LintCtx::for_schedule(schedule, None, now, meta)
+            .expect("lint context builds")
+            .with_peers(&peers);
+        findings.extend(lint(schedule, &mut ctx).expect("lint succeeds"));
+    }
+    findings
+}
+
+fn run_row(row: &FixtureRow) -> Vec<LintFinding> {
+    let meta = meta_of(row);
+    let now = now_of(row);
+    if let Some(jobs) = row.value.get("jobs").and_then(toml::Value::as_array) {
+        return run_jobs(jobs, &meta, now);
+    }
+    let schedule = parse_job(
+        row.value
+            .get("expr")
+            .and_then(toml::Value::as_str)
+            .expect("expr"),
+        row.value
+            .get("dialect")
+            .and_then(toml::Value::as_str)
+            .expect("dialect"),
+        row.value
+            .get("runtime")
+            .and_then(toml::Value::as_str)
+            .expect("runtime"),
+        row.value.get("tz").and_then(toml::Value::as_str),
+    );
     let mut ctx = chronotary_core::LintCtx::for_schedule(&schedule, None, now, &meta)
         .expect("lint context builds");
     lint(&schedule, &mut ctx).expect("lint succeeds")
 }
 
 fn own_rule(row: &FixtureRow) -> Option<String> {
+    if row.id.starts_with("CP029-FIRE") || row.id.starts_with("CP029-SILENCE") {
+        return Some("CP029".to_string());
+    }
     let number = row.id.strip_prefix("EC-LINT-")?.parse::<u16>().ok()?;
     let offset = match number {
         1..=12 => number,
         101..=112 => number - 100,
+        13 | 113 | 29 | 39 | 38 => 13,
         16 | 116 => 16,
+        17 | 117 => 17,
+        18 | 118 => 18,
+        20 | 120 => 20,
         21 | 121 => 21,
+        22 | 122 => 22,
+        23 | 123 => 23,
+        24 | 124 => 24,
+        26 | 126 | 32 => 26,
+        27 | 127 | 30 => 27,
         28 | 128 => 28,
         _ => return None,
     };
     Some(format!("CP{offset:03}"))
+}
+
+fn is_silence(row: &FixtureRow) -> bool {
+    row.id.starts_with("EC-LINT-1")
+        || row.id == "EC-LINT-038"
+        || row.id.starts_with("CP029-SILENCE")
 }
 
 /// T-14-030: every F fixture fires its own rule plus only its allowed companions;
@@ -177,8 +295,7 @@ fn silence_matrix() {
             row.id,
             row.derivation().unwrap_or("")
         );
-        let is_silence = row.id.starts_with("EC-LINT-1");
-        if is_silence {
+        if is_silence(&row) {
             assert!(
                 !actual.contains(&own),
                 "case {} must be silent for {own}",
@@ -201,7 +318,7 @@ fn silence_matrix() {
 #[test]
 fn t_14_031_registry_has_unique_ids_and_metadata() {
     let all = rules();
-    assert_eq!(all.len(), 15);
+    assert_eq!(all.len(), 25);
     let mut previous = "";
     for rule in all {
         assert!(rule.id > previous, "{} is not after {previous}", rule.id);
@@ -213,7 +330,7 @@ fn t_14_031_registry_has_unique_ids_and_metadata() {
         assert!(!rule.area.is_empty());
     }
     let ids: BTreeSet<&str> = all.iter().map(|rule| rule.id).collect();
-    for absent in ["CP014", "CP015", "CP019"] {
+    for absent in ["CP014", "CP015", "CP019", "CP025"] {
         assert!(!ids.contains(absent), "{absent} must not be registered");
     }
     let cp009 = all

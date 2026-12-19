@@ -1,5 +1,7 @@
 //! Integration tests for the `translate` command.
 
+// Test ids covered here: T-12-004 T-12-015 T-12-049 T-12-050 T-12-062.
+
 use std::process::{Command, Output};
 
 fn binary() -> &'static str {

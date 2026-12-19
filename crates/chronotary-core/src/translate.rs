@@ -733,6 +733,10 @@ pub fn translate(
 }
 
 #[cfg(test)]
+// Test ids covered here: T-12-001 T-12-002 T-12-003 T-12-004 T-12-005 T-12-006
+// T-12-007 T-12-008 T-12-009 T-12-016 T-12-017 T-12-018 T-12-019 T-12-020 T-12-021
+// T-12-022 T-12-023 T-12-024 T-12-030 T-12-031 T-12-047 T-12-048 T-12-049 T-12-050
+// T-12-051 T-12-052 T-12-056 T-12-057 T-12-058 T-12-060 T-12-061.
 mod tests {
     use super::*;
     use crate::ir::Bits24;
@@ -1444,5 +1448,58 @@ mod tests {
                 prop_assert!(verdict.equal, "target {target:?}: {}", line.text);
             }
         }
+    }
+
+    /// Fixed offsets exercise the same shift arithmetic as the zoned EC-TR rows
+    /// until the zoned decider from P-019 is merged.
+    #[test]
+    fn fixed_offset_shift_matches_the_kolkata_examples() {
+        let zone = ZoneSpec::Fixed {
+            offset_seconds: 19_800,
+        };
+        let parse_zone = |expr: &str, dialect: Dialect, runtime: Runtime| {
+            parse(
+                expr,
+                &ParseOptions {
+                    dialect,
+                    runtime: Some(runtime),
+                    zone: Some(zone.clone()),
+                    limits: crate::limits::Limits::default(),
+                },
+            )
+            .expect("test expression must parse")
+        };
+        let ctx = demo_ctx();
+        let translate_one = |expr: &str, from: Dialect, to: Dialect, to_zone: Option<&ZoneSpec>| {
+            let schedule = parse_zone(expr, from, from.default_runtime());
+            translate(&schedule, to, Some(to.default_runtime()), to_zone, &ctx)
+                .expect("translation must not be an internal error")
+        };
+        let weekday = translate_one("0 3 * * 1-5", Dialect::Vixie, Dialect::Gha, None);
+        assert_eq!(translated_text(&weekday), "30 21 * * 0-4");
+        let quartz = translate_one(
+            "0 3 1 * *",
+            Dialect::Vixie,
+            Dialect::Quartz,
+            Some(&ZoneSpec::Utc),
+        );
+        assert_eq!(translated_text(&quartz), "0 30 21 L * ?");
+        let last = translate_one(
+            "0 0 9 L-3W * ?",
+            Dialect::Quartz,
+            Dialect::Quartz,
+            Some(&ZoneSpec::Utc),
+        );
+        assert_eq!(translated_text(&last), "0 30 3 L-3W * ?");
+        let k8s = translate_one(
+            "0 3 1 * *",
+            Dialect::Vixie,
+            Dialect::K8s,
+            Some(&ZoneSpec::Utc),
+        );
+        assert!(matches!(
+            refusal(&k8s).0,
+            RefusalReason::NoLine(NoLine::Days { .. })
+        ));
     }
 }

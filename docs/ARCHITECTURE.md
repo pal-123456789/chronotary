@@ -242,6 +242,25 @@ a `kind = "manifest"` record carrying the script, requirements and query digests
   graph still depends on core only; `xtask check-deps` permits those dev edges as the
   MOD-00 section 4 table does (`scan` may not depend on `engine`/`oracle` except dev).
 
+## P-034 file map additions
+
+- `xtask/src/check_history.rs` — `cargo xtask check-history [--since TIMESTAMP]`: the
+  NN-01 window check on author and committer dates, conventional-subject warnings and
+  large-commit warnings, with fake-log unit tests.
+- `xtask/src/docs_check.rs` — `cargo xtask docs-check [--verify]`: rewrites the V-markers
+  (an HTML comment opening with `V:`, the value, and a closing comment) in README,
+  CHANGELOG and `docs/**/*.md` from the committed oracle manifest/answers, the P-015
+  comparator output, the divergence rulings and the edge fixtures. The registered names
+  are `oracle_count`, `oracle_names`,
+  `oracle_table`, `oracle_agree`, `oracle_lines`, `div_count`, `agree_unruled` and
+  `evidence_profile`; unknown names fail.
+- `xtask/src/dogfood.rs` — `cargo xtask dogfood`: scans this repository's `.github` tree
+  with the P-031 scanner API and `fail_on = warning`; the CI xtask job runs it.
+- `.github/workflows/ci.yml` — the xtask job adds `check-history`, `docs-check --verify`
+  and `dogfood`.
+- `xtask/Cargo.toml` gains the workspace crates `chronotary-core` and `chronotary-scan`
+  for the dogfood helper.
+
 ## Explain every part (R7)
 
 This section grows with each merged module. For every module, the human can explain:

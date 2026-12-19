@@ -10,8 +10,9 @@ This checkpoint is current through the P-008/G-03 merge (`802774d`), the P-016S/
 merges (`47ec79d`, `db1c4d5`), the P-019R merge (`5fce821`), the P-009 wasm/site merge
 (`8558fa7`), the P-031 scanner merge (`5250839`), the P-015 comparator merge (`7c949bd`),
 the P-016T engine-ask merge (`f1c466d`), the P-011/P-012/P-013/P-014/P-016/P-016T merges
-and the P-016 core TZ/DST merge (`3f89141`). The final judge path, screenshots and release
-notes arrive at P-045a/P-033+.
+and the P-016 core TZ/DST merge (`3f89141`). The P-034 oracle/evidence markers are live;
+other checkpoint counts remain historical gate records. The final judge path, screenshots
+and release notes arrive at P-045a/P-033+.
 
 ### Added
 
@@ -94,6 +95,14 @@ notes arrive at P-045a/P-033+.
   tests; the hand table carries DIV-GHA-01, K8s accepts Unicode White_Space and the
   T-11-034 generated suite now includes GHA/K8s/Quartz (`bb2c08a`, `c99d198`, `2f46cc0`,
   merged at `dc8a410`; follow-up alignment at `637bfc6`/`4652b0d`).
+- **P-015:** the foreign-oracle comparator (<!--V:oracle_count-->4<!--/V--> foreign
+  implementations: <!--V:oracle_names-->cronsim 2.9, croniter 7.0.0, robfig/cron v3.0.1, Quartz 2.5.2<!--/V-->) over <!--V:oracle_lines-->44436<!--/V--> committed
+  answers (agree <!--V:oracle_agree-->18551<!--/V-->, unruled mismatch <!--V:agree_unruled-->0<!--/V-->,
+  <!--V:div_count-->12<!--/V--> earned rulings); CK-17-2 robfig/k8s and Quartz DIV-QZ-16
+  records in `docs/GATES.md`; the approved uppercase-`WED` vixie fix; merged at `7c949bd`.
+- **P-034:** `cargo xtask check-history`, `cargo xtask docs-check [--verify]` with the
+  oracle and evidence markers (current evidence profile
+  <!--V:evidence_profile-->hand=162, oracle=0, foreign=8, iana=0, spec=5, property=0<!--/V-->), and the `.github` dogfood scan in the CI xtask job.
 - **Documentation:** `docs/ERROR_CODES.md` generated from `codes!` and checked by
   T-01-064 (`6961735`), `docs/GATES.md` G-01/G-02/P-006/P-007 records, the P-006/P-007
   `docs/ARCHITECTURE.md` file maps, `docs/DECISIONS.md` through P-010/P-006/P-007,

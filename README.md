@@ -10,8 +10,10 @@ should come with a proof, a certified counterexample, or an honest "I cannot dec
 > P-019R release-workflow merge (`5fce821`), the P-009 wasm/site merge (`8558fa7`), the
 > P-031 scanner merge (`5250839`), the P-015 comparator merge (`7c949bd`), the
 > P-011/P-012/P-013/P-014/P-016/P-016T merges and the P-016 core TZ/DST merge
-> (`3f89141`), with P-018 onward and the P-016T wasm follow-up still open. The final judge
-> path, screenshots, claim table and final measured counts are added at P-045a.
+> (`3f89141`), with P-018 onward and the P-016T wasm follow-up still open. The P-034
+> oracle/evidence markers are live; other checkpoint counts remain historical gate
+> records until the final judge path, screenshots, claim table and measured counts are
+> added at P-045a.
 
 ## Run the tests
 
@@ -28,6 +30,9 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo fmt --all --check
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 cargo run --locked -p xtask -- check-deps
+cargo run --locked -p xtask -- check-history
+cargo run --locked -p xtask -- docs-check --verify
+cargo run --locked -p xtask -- dogfood
 cargo run --locked -p xtask -- smells
 ```
 
@@ -109,13 +114,32 @@ four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md
   `--certify-trace`, `certified_from` (`text`/`ir`), W010/E902 and the T-11-036/037 CLI
   assertions; engine 4+7 and CLI 27+42 tests; merged at `f1c466d`. The wasm slice still
   calls the decider directly (follow-up); `ask::explain` waits for P-021.
-- **P-015 merged:** the foreign-oracle comparator over 44,436 committed answers
-  (agree 18,551, ruled 2,991, mismatch 0, not-computable 22,894), CK-17-2 robfig/k8s
-  2000/2000, Quartz 2,285 agree + 17 DIV-QZ-16, and the approved uppercase-`WED` vixie
-  fix; core integration tests 9 (`ee8d44f`, `cd5275b`, merged at `7c949bd`). Next lists
-  and DIV-QZ-32 stay with P-018; the EC-ORX-008 Apia finding is in NOTES-FOR-HUMAN.
+- **P-015 merged:** the foreign-oracle comparator (<!--V:oracle_count-->4<!--/V--> foreign
+  implementations: <!--V:oracle_names-->cronsim 2.9, croniter 7.0.0, robfig/cron v3.0.1, Quartz 2.5.2<!--/V-->) over <!--V:oracle_lines-->44436<!--/V--> committed
+  answers (agree <!--V:oracle_agree-->18551<!--/V-->, unruled mismatch <!--V:agree_unruled-->0<!--/V-->,
+  <!--V:div_count-->12<!--/V--> earned rulings; the per-oracle breakdown is in the generated table
+  below), the CK-17-2 robfig/k8s and Quartz DIV-QZ-16 results in docs/GATES.md, and the
+  approved uppercase-`WED` vixie fix; core integration comparator tests (`ee8d44f`,
+  `cd5275b`, merged at `7c949bd`). Next lists and DIV-QZ-32 stay with P-018; the
+  EC-ORX-008 Apia finding is in NOTES-FOR-HUMAN.
+- **P-034 merged:** `cargo xtask check-history`, `cargo xtask docs-check [--verify]` with the
+  oracle and evidence markers, and the `.github` dogfood step in the CI xtask job.
 - The CI/Pages history and the G-02 CI caveat (the macOS-stable leg was runner-cancelled;
   the Linux/Windows and lint legs were green) are recorded in [docs/GATES.md](docs/GATES.md).
+
+## Foreign-oracle agreement
+
+`cargo xtask docs-check` fills this table from the committed answers and the divergence
+rulings; the P-015 comparator test fails on any unruled mismatch.
+
+<!--V:oracle_table-->| Oracle | Answers | Agree | Ruled | Unruled | Not computable |
+|---|---:|---:|---:|---:|---:|
+| cronsim 2.9 | 13312 | 12035 | 1275 | 0 | 2 |
+| croniter 7.0.0 | 26624 | 2231 | 1699 | 0 | 22694 |
+| robfig/cron v3.0.1 | 2000 | 2000 | 0 | 0 | 0 |
+| Quartz 2.5.2 | 2500 | 2285 | 17 | 0 | 198 |
+| **total** | 44436 | 18551 | 2991 | 0 | 22894 |
+<!--/V-->
 
 ## What works now
 
@@ -130,7 +154,7 @@ four xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md
 | Scan | bounded scanner, GHA/K8s/crontab extraction, SARIF/JSON/text reports |
 | Wasm | `version` and `decide` (eq/never) over the certified decider; hashed site |
 | CLI | `parse`, `eq`, `never`, `selftest`, `--version`, stable exit codes, JSON/caret |
-| xtask | `check-deps`, `smells`, `gen-queries`, `check-workflows`, `check-fixture-flips`, `wasm`, `web-check` |
+| xtask | `check-deps`, `check-history`, `docs-check`, `dogfood`, `smells`, `gen-queries`, `check-workflows`, `check-fixture-flips`, `wasm`, `web-check` |
 | Registry | 72 errors + 12 warnings, generated in [docs/ERROR_CODES.md](docs/ERROR_CODES.md) |
 
 Try the parser:
@@ -168,7 +192,9 @@ Vixie4 are refused with E204 until ST-4.
   (no core/jiff/chrono/chrono-tz) and certifies the core. The engine is the only join
   point; CLI and wasm reach the engine.
 - The parser follows the vixie/cronie and strict POSIX grammars; the parse/v1 `ir` shape
-  is the manual MOD-02 §5 object; the 46 fixture rows carry evidence and a derivation.
+  is the manual MOD-02 §5 object; every edge fixture row carries evidence and a
+  derivation, and the current evidence profile is
+  <!--V:evidence_profile-->hand=162, oracle=0, foreign=8, iana=0, spec=5, property=0<!--/V-->.
 - ST-4 is refused, not approximated: Debian and Vixie4 return E204 and no quirks are
   implemented. The R-5 parse helper is listed in `docs/ARCHITECTURE.md`.
 - `docs/ERROR_CODES.md` is generated from the `codes!` table; T-01-064 checks every code

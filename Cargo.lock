@@ -1389,6 +1389,8 @@ name = "xtask"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "chronotary-core",
+ "chronotary-scan",
  "jiff",
  "serde",
  "serde_json",

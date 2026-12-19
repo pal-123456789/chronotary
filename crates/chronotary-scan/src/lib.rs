@@ -586,6 +586,7 @@ fn process_classified(
     let kind = classified.kind;
     let mut parts = FileParts::new();
     if bom {
+        // EC-SCAN-040: a BOM makes cronie drop the first line of a crontab.
         let message = if matches!(kind, SourceKind::Crontab | SourceKind::CronD) {
             "byte-order mark stripped; cronie ignores the first line of this file"
         } else {

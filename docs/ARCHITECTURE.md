@@ -1,4 +1,4 @@
-﻿# Chronotary architecture
+# Chronotary architecture
 
 Chronotary is a notary for cron: it answers exact questions about when schedules fire,
 with a proof or a certified counterexample. It is a pure function from
@@ -96,20 +96,20 @@ EC-POSIX-001..005). Every row carries `evidence` and a checkable `derivation`.
 
 ## P-015 file map additions
 
-- `fixtures/oracle/divergences.toml` â€” the machine copy of the divergence rulings the
+- `fixtures/oracle/divergences.toml` — the machine copy of the divergence rulings the
   comparator applies. Each `[[ruling]]` has an id, kind, selector, citation and optional
   links; the P-015 selectors cover the accepted/refused and UTC-membership mismatches.
-- `fixtures/oracle/manifest.json` â€” gains the `robfig-v3.0.1` and `quartz-2.5.2`
+- `fixtures/oracle/manifest.json` — gains the `robfig-v3.0.1` and `quartz-2.5.2`
   entries that P-014 omitted (answer lines, file hashes, sets, pins, runtime and tzdata).
 - `crates/chronotary-core/tests/it/{main.rs,oracle_fixtures.rs,oracle_membership.rs,
-  oracle_differential_parse.rs}` â€” R-5 integration-test files: fixture loading and
+  oracle_differential_parse.rs}` — R-5 integration-test files: fixture loading and
   SHA-256 freshness checks, the profile mapping, the UTC membership check under the
   profile's DST row, and the comparator test that prints the oracle x set table.
-- `crates/chronotary-core/Cargo.toml` and `Cargo.lock` â€” test-only dev-dependencies
+- `crates/chronotary-core/Cargo.toml` and `Cargo.lock` — test-only dev-dependencies
   `serde_json` and `sha2`, both already workspace-pinned, for answer JSONL and fixture
-  digests (deviation from the literal CARGO-MANIFESTS Â§2 dev list; recorded in
+  digests (deviation from the literal CARGO-MANIFESTS §2 dev list; recorded in
   `docs/DECISIONS.md`). Core's normal dependency graph and parsers are unchanged.
-- `crates/chronotary-core/src/dialect_vixie.rs` â€” the uppercase `WED` fix: a three-letter
+- `crates/chronotary-core/src/dialect_vixie.rs` — the uppercase `WED` fix: a three-letter
   name is read before the single-letter Quartz `W` check (`fix(core/vixie)`, EC-VIX-014).
 - `crates/chronotary-core/tests/it/main.rs` starts with the standard integration-test
   allow list plus `clippy::disallowed_methods`, because the comparator reads committed
@@ -213,6 +213,26 @@ a `kind = "manifest"` record carrying the script, requirements and query digests
 - `.github/workflows/ci.yml` — the placeholder `site` job is replaced by the wasm build,
   `web-check`, notes artifact and site artifact; `facts` and the full deploy-smoke job
   remain P-042.
+## P-031 file map additions
+
+- `crates/chronotary-scan/src/{lib.rs,walk.rs,classify.rs,meta.rs,finding.rs}`,
+  `extract/{mod.rs,gha.rs,k8s.rs,crontab.rs}` and
+  `report/{mod.rs,text.rs,json.rs,sarif.rs}` implement the MOD-00 section 4 scan tree.
+- `crates/chronotary-scan/tests/it/{main.rs,scanner.rs}` are R-5 integration tests
+  (end-to-end scan, Recheck double, reporters and trap/clean controls).
+- `fixtures/schema/sarif-2.1.0.json` is the official OASIS SARIF 2.1.0 schema
+  (draft-07), used by T-15-031 and T-15-049.
+- `examples/trap-repo/**` and `examples/clean-repo/**` are fixture data re-typed from
+  `specs/TRAP-REPO-SPEC.md`; the trap repo's `user.crontab` stays CRLF through
+  `examples/** -text`.
+- `meta.rs` carries a local `SourceMeta`, `SourceKind`, `LineEnding` and rule metadata
+  table until the core lint crate API and `rules()` accessor from P-030 exist. The
+  scanner currently parses and emits SC findings; CP lint findings and the exact trap
+  total wait for P-030/P-032. `Recheck` is the MOD-15 trait the CLI will implement in
+  P-032; the integration tests' double wraps `chronotary_engine::cross_parse` through
+  dev-dependencies on `chronotary-engine` and `chronotary-oracle`. The production scan
+  graph still depends on core only; `xtask check-deps` permits those dev edges as the
+  MOD-00 section 4 table does (`scan` may not depend on `engine`/`oracle` except dev).
 
 ## Explain every part (R7)
 

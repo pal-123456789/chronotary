@@ -52,6 +52,7 @@ struct CrontabExtractor<'a> {
     zone: Option<ZoneSpec>,
     zone_source: ZoneSource,
     pending_zone: Option<PendingZone>,
+    zone_invalid: bool,
 }
 
 impl<'a> CrontabExtractor<'a> {
@@ -71,6 +72,7 @@ impl<'a> CrontabExtractor<'a> {
             zone: None,
             zone_source: ZoneSource::None,
             pending_zone: None,
+            zone_invalid: false,
         }
     }
 
@@ -99,8 +101,12 @@ impl<'a> CrontabExtractor<'a> {
             return;
         }
         let entry = parse_entry(line, self.system_tab);
-        if self.pending_zone.is_some() {
-            finalize_pending(extraction, &mut self.pending_zone, entry.time);
+        // EC-SCAN-038: an unknown CRON_TZ makes cronie run every following job in UTC;
+        // those entries are not linted until a later assignment gives a known zone.
+        if self.zone_invalid {
+            if self.pending_zone.is_some() {
+                finalize_pending(extraction, &mut self.pending_zone, entry.time);
+            }
             return;
         }
         self.push_entry(entry, line, line_number, extraction);
@@ -114,6 +120,9 @@ impl<'a> CrontabExtractor<'a> {
         extraction: &mut Extraction,
     ) {
         finalize_pending(extraction, &mut self.pending_zone, None);
+        // CIT-CRONIE-05: CRON_TZ applies to the entries that follow until changed
+        // (cronie man/crontab.5 L184-188).
+        self.zone_invalid = false;
         if env_line.value.is_empty() {
             self.zone = None;
             self.zone_source = ZoneSource::None;
@@ -136,6 +145,7 @@ impl<'a> CrontabExtractor<'a> {
                 });
                 self.zone = None;
                 self.zone_source = ZoneSource::None;
+                self.zone_invalid = true;
             }
         }
     }
@@ -148,6 +158,7 @@ impl<'a> CrontabExtractor<'a> {
         extraction: &mut Extraction,
     ) {
         let col = column_of(line, entry.start);
+        // EC-SCAN-042: a five-field line without a command is ignored by cronie.
         if entry.missing_command {
             let end_col = col.saturating_add(crate::extract::utf16_width(&entry.expr));
             let mut draft = FindingDraft::at(
@@ -337,6 +348,8 @@ fn parse_entry(line: &str, system_tab: bool) -> ParsedEntry {
 }
 
 fn entry_start(line: &str) -> usize {
+    // EC-SCAN-041: cronie accepts a leading `-` (or `-n`/`-q`) on a system tab and
+    // treats the rest as the schedule, so the span starts at the minute.
     let bytes = line.as_bytes();
     let mut start = 0usize;
     while bytes
@@ -696,6 +709,23 @@ mod tests {
         assert!(extraction.schedules.is_empty());
         assert_eq!(extraction.findings[0].rule, "SC010");
         assert!(extraction.findings[0].message.contains("Asia/Tokyo"));
+    }
+
+    #[test]
+    /// Every entry below an unknown `CRON_TZ` is withheld, and a later known zone resumes extraction.
+    fn invalid_cron_tz_skips_entries_until_the_zone_is_known() {
+        let text =
+            "CRON_TZ=Asia/Tokio\n0 9 * * * /a\n10 9 * * * /b\nCRON_TZ=Asia/Tokyo\n20 9 * * * /c\n";
+        let extraction = extract_crontab_inner(text, "ops/cron/user.crontab", false);
+        assert_eq!(extraction.schedules.len(), 1);
+        assert_eq!(extraction.schedules[0].expr, "20 9 * * *");
+        assert_eq!(
+            extraction.schedules[0].zone,
+            Some(ZoneSpec::Iana("Asia/Tokyo".to_string()))
+        );
+        assert_eq!(extraction.findings.len(), 1);
+        assert_eq!(extraction.findings[0].rule, "SC010");
+        assert_eq!(extraction.findings[0].line, 1);
     }
 
     #[test]

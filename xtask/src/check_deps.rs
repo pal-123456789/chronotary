@@ -80,9 +80,13 @@ fn allowed_normal(name: &str) -> Option<&'static [&'static str]> {
 }
 
 fn allowed_dev(name: &str, dependency: &str) -> bool {
+    // The scan crate's integration tests exercise the MOD-15 `Recheck` seam with
+    // `engine::cross_parse`; its production graph still depends on core only.
     matches!(
         (name, dependency),
-        ("chronotary-core", "chronotary-oracle") | ("chronotary-cli", "chronotary-wasm")
+        ("chronotary-core" | "chronotary-scan", "chronotary-oracle")
+            | ("chronotary-cli", "chronotary-wasm")
+            | ("chronotary-scan", "chronotary-engine")
     )
 }
 
@@ -387,7 +391,7 @@ pub fn run() -> Result<ExitCode> {
 
 #[cfg(test)]
 mod tests {
-    use super::allowed_normal;
+    use super::{allowed_dev, allowed_normal};
 
     /// The layer table must keep engine on core/oracle and verify on the oracle only.
     #[test]
@@ -397,5 +401,8 @@ mod tests {
             allowed_normal("chronotary-engine")
                 .is_some_and(|l| l == ["chronotary-core", "chronotary-oracle"])
         );
+        assert!(allowed_dev("chronotary-scan", "chronotary-engine"));
+        assert!(allowed_dev("chronotary-scan", "chronotary-oracle"));
+        assert!(!allowed_dev("chronotary-scan", "chronotary-cli"));
     }
 }

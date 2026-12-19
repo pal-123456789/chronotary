@@ -439,3 +439,38 @@ and the actual output is recorded here. A cut row removes its items from the gat
 - **Provenance:** the work was salvaged from lane 13 after two agent failures; the
   trap-repo fixtures and the SARIF schema are committed under `examples/` and
   `fixtures/schema/`. Its own docs/PLAN-STATUS checkpoint refresh is the follow-up commit.
+## P-031 - scanner and reporters (lane 13)
+
+- **Commits:** `c11bfb9` (walk), `2fa7d47` (GHA), `d5e15da` (K8s), `c9554b4` (crontab),
+  `5c8cc5b` (text/JSON), `41f7ee0` (SARIF and pipeline), `88f6345` (tests, examples and
+  SARIF schema), `e44051e` (engine-backed Recheck double and JSON/path tests),
+  `199c281` (unknown `CRON_TZ` scoping), `cc5df94` (SC012 position, 4096-document cap
+  and `concurrencyPolicy` tests).
+- **Local:** `cargo test -p chronotary-scan --locked` green: 46 unit + 27 integration
+  tests; `cargo test --workspace --locked` green (exit 0); `cargo clippy --workspace
+  --all-targets --locked -- -D warnings`, `cargo fmt --all --check`,
+  `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked` and
+  `cargo xtask check-deps` green. `missing_tests.py 15` reports
+  `50 of 50 committed tests found, 0 optional`. `cargo xtask smells` exits 0 (warn-only).
+- **INN-02 in the scanner:** the test `Recheck` double calls
+  `chronotary_engine::cross_parse` for every parsed expression (19 in the trap repo, 7
+  in the clean control); the TZ-prefixed Kubernetes expression takes the
+  `OracleRejected`/W010 path, and an injected mismatch wins with exit 7 over findings
+  already collected. `chronotary-engine`/`chronotary-oracle` are dev-dependencies of
+  the scan crate only, matching the MOD-00 section 4 table; `xtask check-deps` was
+  extended to allow those two dev edges.
+- **CK-15-1:** the exact trap-repo finding total is **deferred** because P-030 (core lint)
+  is not merged. The scanner-scope trap result is green: 19 schedules, 3 SC findings
+  (SC004 x2, SC010), 0 warnings/notes. The clean control is fully green: 8 files,
+  7 schedules, 0 errors, 0 warnings, exactly 1 SC012 note on
+  `charts/app/templates/cronjob.yaml`.
+- **CK-15-2:** the CLI command itself belongs to P-032 (the `scan` subcommand is not in
+  this lane). The SARIF of the trap repo is validated directly in
+  `crates/chronotary-scan` by T-15-030 (structure) and T-15-049 (official 2.1.0 schema);
+  both pass.
+- **Trap count:** P0 total 16 and P1 total 22/21 are intentionally not asserted until the
+  lint registry exists; the fixture data and the engine-backed Recheck double are in
+  place for P-032.
+- **Smells:** `cargo xtask smells` exits 0; the scan crate adds files over the 400-line
+  warn-only threshold and two R-5 test files listed above. `Recheck`'s production
+  implementation arrives with the CLI in P-032; the tests provide its doubles.

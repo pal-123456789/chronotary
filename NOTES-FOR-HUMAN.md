@@ -216,3 +216,33 @@ the single-letter Quartz `W` check ran before the name reader. R-01 §2.2 makes 
 case-insensitive and EC-VIX-014 expects `MON-FRI` accepted. Fixed in a separate
 `fix(core/vixie)` commit with a `WED`/`WEDNESDAY` unit test; the 25 affected answer rows
 remain in the comparator evidence and now agree.
+## P-031 (lane 13): scanner - deferred lint integration
+
+No blocker for the scanner itself; CK-15-1 and CK-15-2 are deferred to P-030/P-032.
+
+1. **Core lint is not merged.** This tree has no `chronotary_core::lint`, `SourceMeta`,
+   `LintCtx`, `LintFinding` or `rules()` accessor. `chronotary-scan` therefore defines its
+   own `SourceMeta`/`SourceKind`/`LineEnding` in `meta.rs` and a local rule metadata table
+   (CP001..CP013, CP016..CP018, CP020..CP024, CP026..CP029, SC001..SC012) for SARIF. When
+   P-030 merges, replace the local definitions with core's `SourceMeta` and `rules()` and
+   run `lint` per extracted schedule plus CP013/CP029. `scan` currently emits SC findings
+   only (SC004, SC005, SC007, SC008, SC010, SC011, SC012, SC006, SC002, SC003, SC001).
+2. **Trap total deferred.** EC-SCAN-025 expects exactly 16 P0 findings (22/21 with P1),
+   which needs the lint registry. Scanner-scope trap result: 19 schedules and 3 SC
+   findings (SC004 x2, SC010). The clean control is already green: 8 files, 7 schedules,
+   0 errors/warnings, exactly one SC012 note. The integration-test `Recheck` double wraps
+   `chronotary_engine::cross_parse` (dev-dependencies on engine and oracle only; the
+   production scan graph still depends on core alone) and treats `OracleRejected` as the
+   W010 path; a mismatch returns `ScanError::Mismatch` (exit 7) even after earlier
+   findings. The CLI's real `Recheck` implementation arrives in P-032.
+3. **A-52 non-string cron wording.** A-52 Q-11 says a non-string `cron:` value gets
+   SC004 with EC-SCAN-037's message text, while EC-SCAN-037 itself describes `cron: 5`
+   as read as `5` and then E005. I followed A-52 (SC004) and kept the
+   "expected 5 fields, found 1" text plus the quote hint in the finding message.
+4. **SARIF schema source.** `fixtures/schema/sarif-2.1.0.json` is the official OASIS
+   SARIF 2.1.0 draft-07 schema copied from the existing probe asset; T-15-031/049 validate
+   both reports with the `jsonschema` dev-dependency.
+5. **Smells.** Several scan files exceed the 400-line warn-only threshold and the two
+   `crates/chronotary-scan/tests/it/` files are R-5 extras; both are documented in
+   `docs/ARCHITECTURE.md`. The local rule table is temporary and should disappear with
+   the P-030 merge.

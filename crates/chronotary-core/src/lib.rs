@@ -56,8 +56,8 @@ pub(crate) mod field;
 
 pub use certify::{Certifier, CertifyError};
 pub use decide::{
-    Certification, DecideCtx, EqVerdict, Evidence, NeverVerdict, OverlapVerdict, Pair,
-    SubsetVerdict, Witness, decide_eq, decide_never, decide_overlap, decide_subset,
+    Certification, DecideCtx, EqVerdict, Evidence, NeverVerdict, OverlapVerdict, Pair, RareVerdict,
+    SubsetVerdict, Witness, decide_eq, decide_never, decide_overlap, decide_rare, decide_subset,
 };
 pub use dialect::{Dialect, ParseOptions, Runtime, parse};
 pub use error::{

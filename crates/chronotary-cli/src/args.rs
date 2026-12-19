@@ -300,6 +300,117 @@ pub(crate) struct CountArgs {
     pub(crate) to: String,
 }
 
+/// Arguments of the `overlap` command.
+#[derive(Args, Debug)]
+pub(crate) struct OverlapArgs {
+    /// The left-hand expression.
+    #[arg(value_name = "A")]
+    pub(crate) left: String,
+    /// The right-hand expression.
+    #[arg(value_name = "B")]
+    pub(crate) right: String,
+    /// Dialect of both expressions unless overridden.
+    #[arg(long, value_enum, default_value = "vixie")]
+    pub(crate) dialect: DialectArg,
+    /// Runtime of both expressions unless overridden.
+    #[arg(long, value_enum)]
+    pub(crate) runtime: Option<RuntimeArg>,
+    /// Zone of both expressions unless overridden.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) tz: Option<String>,
+    /// Dialect of the left-hand expression.
+    #[arg(long, value_enum)]
+    pub(crate) left_dialect: Option<DialectArg>,
+    /// Runtime of the left-hand expression.
+    #[arg(long, value_enum)]
+    pub(crate) left_runtime: Option<RuntimeArg>,
+    /// Zone of the left-hand expression.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) left_tz: Option<String>,
+    /// Dialect of the right-hand expression.
+    #[arg(long, value_enum)]
+    pub(crate) right_dialect: Option<DialectArg>,
+    /// Runtime of the right-hand expression.
+    #[arg(long, value_enum)]
+    pub(crate) right_runtime: Option<RuntimeArg>,
+    /// Zone of the right-hand expression.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) right_tz: Option<String>,
+    /// Domain start for the decision (default: `--now`).
+    #[arg(long, value_name = "INSTANT")]
+    pub(crate) since: Option<String>,
+    /// Print the text-oracle cross-parse trace.
+    #[arg(long)]
+    pub(crate) certify_trace: bool,
+    /// Exit 1 when the schedules overlap.
+    #[arg(long)]
+    pub(crate) fail_on_overlap: bool,
+}
+
+/// Arguments of the `subset` command.
+#[derive(Args, Debug)]
+pub(crate) struct SubsetArgs {
+    /// The left-hand expression.
+    #[arg(value_name = "A")]
+    pub(crate) left: String,
+    /// The right-hand expression.
+    #[arg(value_name = "B")]
+    pub(crate) right: String,
+    /// Dialect of both expressions unless overridden.
+    #[arg(long, value_enum, default_value = "vixie")]
+    pub(crate) dialect: DialectArg,
+    /// Runtime of both expressions unless overridden.
+    #[arg(long, value_enum)]
+    pub(crate) runtime: Option<RuntimeArg>,
+    /// Zone of both expressions unless overridden.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) tz: Option<String>,
+    /// Dialect of the left-hand expression.
+    #[arg(long, value_enum)]
+    pub(crate) left_dialect: Option<DialectArg>,
+    /// Runtime of the left-hand expression.
+    #[arg(long, value_enum)]
+    pub(crate) left_runtime: Option<RuntimeArg>,
+    /// Zone of the left-hand expression.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) left_tz: Option<String>,
+    /// Dialect of the right-hand expression.
+    #[arg(long, value_enum)]
+    pub(crate) right_dialect: Option<DialectArg>,
+    /// Runtime of the right-hand expression.
+    #[arg(long, value_enum)]
+    pub(crate) right_runtime: Option<RuntimeArg>,
+    /// Zone of the right-hand expression.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) right_tz: Option<String>,
+    /// Domain start for the decision (default: `--now`).
+    #[arg(long, value_name = "INSTANT")]
+    pub(crate) since: Option<String>,
+    /// Print the text-oracle cross-parse trace.
+    #[arg(long)]
+    pub(crate) certify_trace: bool,
+}
+
+/// Arguments of the `rare` command.
+#[derive(Args, Debug)]
+pub(crate) struct RareArgs {
+    /// The schedule expression.
+    #[arg(value_name = "EXPR")]
+    pub(crate) expr: String,
+    /// Dialect of the expression.
+    #[arg(long, value_enum, default_value = "vixie")]
+    pub(crate) dialect: DialectArg,
+    /// Runtime of the expression.
+    #[arg(long, value_enum)]
+    pub(crate) runtime: Option<RuntimeArg>,
+    /// Zone of the expression.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) tz: Option<String>,
+    /// Print the text-oracle cross-parse trace.
+    #[arg(long)]
+    pub(crate) certify_trace: bool,
+}
+
 /// The `chronotary` command tree.
 #[derive(Subcommand, Debug)]
 pub(crate) enum Command {
@@ -307,8 +418,14 @@ pub(crate) enum Command {
     Parse(ParseArgs),
     /// Decide whether two schedules have the same firing set.
     Eq(EqArgs),
+    /// Decide whether two schedules ever fire at the same instant.
+    Overlap(OverlapArgs),
+    /// Decide whether the left schedule fires only when the right one fires.
+    Subset(SubsetArgs),
     /// Decide whether a schedule ever fires at or after now.
     Never(NeverArgs),
+    /// Report how often a schedule fires and its longest gap.
+    Rare(RareArgs),
     /// Prove the install works: embedded cases and a small oracle differential.
     Selftest(SelftestArgs),
     /// Print the next occurrences after --now.

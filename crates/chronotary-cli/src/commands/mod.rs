@@ -5,7 +5,10 @@ pub(crate) mod eq;
 pub(crate) mod list;
 pub(crate) mod never;
 pub(crate) mod next;
+pub(crate) mod overlap;
 pub(crate) mod parse;
+pub(crate) mod rare;
+pub(crate) mod subset;
 pub(crate) mod version;
 
 use std::io::Write;

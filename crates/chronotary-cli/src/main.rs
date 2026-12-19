@@ -109,7 +109,10 @@ fn dispatch(cli: &Cli, color: bool, out: &mut dyn Write, err: &mut dyn Write) ->
     match &cli.command {
         Command::Parse(parse) => commands::parse::run(parse, &cli.common, color, out, err),
         Command::Eq(eq) => commands::eq::run(eq, &cli.common, color, out, err),
+        Command::Overlap(overlap) => commands::overlap::run(overlap, &cli.common, color, out, err),
+        Command::Subset(subset) => commands::subset::run(subset, &cli.common, color, out, err),
         Command::Never(never) => commands::never::run(never, &cli.common, color, out, err),
+        Command::Rare(rare) => commands::rare::run(rare, &cli.common, color, out, err),
         Command::Selftest(selftest) => selftest::run(selftest, &cli.common, out),
         Command::Next(next) => commands::next::run(
             next,

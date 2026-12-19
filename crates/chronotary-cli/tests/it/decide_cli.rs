@@ -365,20 +365,182 @@ fn t_16_021_decision_output_is_printable_ascii() {
     }
 }
 
-/// A zoned side is refused with E101 in the P-008 slice (the zoned decider is P-019).
+/// CK-10-2: the cronie wildcard job differs from the fixed job at the 2027 fold.
 #[test]
-fn zoned_eq_is_refused_with_e101_until_the_zoned_decider_lands() {
+fn t_10_001_ck_10_2_cronie_wildcard_differs_at_the_fold() {
     let output = run(&[
         "eq",
-        "0 9 * * *",
-        "0 9 * * *",
+        "0 * * * *",
+        "0 0-23 * * *",
+        "--tz",
+        "America/New_York",
+        "--runtime",
+        "cronie",
+        "--now",
+        "2026-12-18T18:00:00Z",
+    ]);
+    assert_eq!(status(&output), Some(1));
+    let text = stdout(&output);
+    assert!(text.starts_with("NOT EQUAL\n"), "stdout was {text:?}");
+    assert!(text.contains("2027-11-07T06:00:00Z"), "stdout was {text:?}");
+    assert!(text.contains("left fires, right does not"));
+    assert!(text.contains("certified by chronotary-oracle"));
+}
+
+/// CK-10-3: Kathmandu's +05:45 aligns with UTC :15 from 2026 but not from 1970.
+#[test]
+fn t_10_005_ck_10_3_kathmandu_zone_is_equal_from_2026_and_not_from_1970() {
+    let equal = run(&[
+        "eq",
+        "15 * * * *",
+        "0 * * * *",
+        "--right-tz",
+        "Asia/Kathmandu",
+        "--now",
+        "2026-12-18T18:00:00Z",
+    ]);
+    assert_eq!(status(&equal), Some(0));
+    assert!(stdout(&equal).starts_with("EQUAL\n"));
+    let unequal = run(&[
+        "eq",
+        "15 * * * *",
+        "0 * * * *",
+        "--right-tz",
+        "Asia/Kathmandu",
+        "--since",
+        "1970-01-01T00:00:00Z",
+        "--now",
+        "2026-12-18T18:00:00Z",
+    ]);
+    assert_eq!(status(&unequal), Some(1));
+    let text = stdout(&unequal);
+    assert!(text.starts_with("NOT EQUAL\n"), "stdout was {text:?}");
+    assert!(text.contains("1970-01-01T00:15:00Z"), "stdout was {text:?}");
+}
+
+/// A runtime-dependent verdict exits 9; --strict turns it into E205 exit 8.
+#[test]
+fn t_10_023_runtime_dependent_exits_nine_and_strict_exits_eight() {
+    let lenient = run(&[
+        "eq",
+        "30 1 * * *",
+        "30 1 * * *",
+        "--left-dialect",
+        "gha",
+        "--right-dialect",
+        "k8s",
         "--tz",
         "America/New_York",
         "--now",
         "2026-12-18T18:00:00Z",
     ]);
-    assert_eq!(status(&output), Some(4));
-    assert!(output.stdout.is_empty());
-    let text = stderr(&output);
-    assert!(text.contains("E101"), "stderr was {text:?}");
+    assert_eq!(status(&lenient), Some(9));
+    let text = stdout(&lenient);
+    assert!(
+        text.starts_with("RUNTIME-DEPENDENT\n"),
+        "stdout was {text:?}"
+    );
+    assert!(text.contains("row gha-tz"), "stdout was {text:?}");
+    let strict = run(&[
+        "eq",
+        "30 1 * * *",
+        "30 1 * * *",
+        "--left-dialect",
+        "gha",
+        "--right-dialect",
+        "k8s",
+        "--tz",
+        "America/New_York",
+        "--strict",
+        "--now",
+        "2026-12-18T18:00:00Z",
+    ]);
+    assert_eq!(status(&strict), Some(8));
+    assert!(strict.stdout.is_empty());
+    assert!(
+        stderr(&strict).contains("E205"),
+        "stderr was {:?}",
+        stderr(&strict)
+    );
+}
+
+/// The overlap command reports the first common instant and honours --fail-on-overlap.
+#[test]
+fn overlap_command_reports_common_instants_and_its_flag() {
+    let overlap = run(&[
+        "overlap",
+        "0 9 * * 1",
+        "0 9 * * 1-5",
+        "--now",
+        "2026-12-18T18:00:00Z",
+    ]);
+    assert_eq!(status(&overlap), Some(0));
+    let text = stdout(&overlap);
+    assert!(text.starts_with("OVERLAP\n"), "stdout was {text:?}");
+    assert!(text.contains("2026-12-21T09:00:00Z"), "stdout was {text:?}");
+    let failing = run(&[
+        "overlap",
+        "0 9 * * 1",
+        "0 9 * * 1-5",
+        "--fail-on-overlap",
+        "--now",
+        "2026-12-18T18:00:00Z",
+    ]);
+    assert_eq!(status(&failing), Some(1));
+    let disjoint = run(&[
+        "overlap",
+        "0 * * * *",
+        "0 * * * *",
+        "--right-tz",
+        "Asia/Kathmandu",
+        "--now",
+        "2026-12-18T18:00:00Z",
+    ]);
+    assert_eq!(status(&disjoint), Some(0));
+    assert!(stdout(&disjoint).starts_with("never overlap\n"));
+}
+
+/// The subset command reports true or a certified left-only witness.
+#[test]
+fn subset_command_reports_true_and_the_first_left_only_witness() {
+    let inside = run(&[
+        "subset",
+        "0 9 * * 1",
+        "0 9 * * 1-5",
+        "--now",
+        "2026-12-18T18:00:00Z",
+    ]);
+    assert_eq!(status(&inside), Some(0));
+    assert!(stdout(&inside).starts_with("SUBSET\n"));
+    let outside = run(&[
+        "subset",
+        "0 9 * * 1-5",
+        "0 9 * * 1",
+        "--now",
+        "2026-12-18T18:00:00Z",
+    ]);
+    assert_eq!(status(&outside), Some(1));
+    let text = stdout(&outside);
+    assert!(text.starts_with("NOT SUBSET\n"), "stdout was {text:?}");
+    assert!(text.contains("2026-12-22T09:00:00Z"), "stdout was {text:?}");
+}
+
+/// The rare command prints the per-cycle density, longest gap and next firing.
+#[test]
+fn rare_command_reports_density_gap_and_next() {
+    let leap = run(&["rare", "0 0 29 2 *", "--now", "2026-12-18T18:00:00Z"]);
+    assert_eq!(status(&leap), Some(0));
+    let text = stdout(&leap);
+    assert!(text.starts_with("RARE\n"), "stdout was {text:?}");
+    assert!(text.contains("97 per 400 years"), "stdout was {text:?}");
+    assert!(
+        text.contains("longest gap: 2921 days"),
+        "stdout was {text:?}"
+    );
+    assert!(text.contains("2028-02-29T00:00:00Z"), "stdout was {text:?}");
+    let frequent = run(&["rare", "0 0 13 * 5", "--now", "2026-12-18T18:00:00Z"]);
+    assert_eq!(status(&frequent), Some(0));
+    let text = stdout(&frequent);
+    assert!(text.starts_with("NOT RARE\n"), "stdout was {text:?}");
+    assert!(text.contains("24983 per 400 years"), "stdout was {text:?}");
 }

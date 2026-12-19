@@ -105,6 +105,19 @@ pub struct SubsetVerdict {
     pub notes: Vec<String>,
 }
 
+/// The result of a rarity question.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RareVerdict {
+    /// Firing instants per 400-year Gregorian cycle.
+    pub firings_per_400y: u64,
+    /// The first firing at or after the domain start, when one exists.
+    pub next: Option<Timestamp>,
+    /// The longest firing-to-firing distance in days.
+    pub longest_gap_days: u32,
+    /// Why the answer is exact or undecided.
+    pub evidence: Evidence,
+}
+
 /// The cache and day-step budget shared by one decision.
 pub(crate) struct DecideState {
     pub(crate) dayset_cache: DaySetCache,
@@ -402,6 +415,89 @@ fn zoned_never(
             first: None,
         }),
     }
+}
+
+/// Decide how often a schedule fires and how long its longest gap is.
+pub fn decide_rare(schedule: &Schedule, ctx: &DecideCtx<'_>) -> Result<RareVerdict, Diagnostics> {
+    check_refusal(schedule, ctx.anchor, None, false)?;
+    check_supported(schedule, None)?;
+    let from = from_seconds(ctx.from)?;
+    match &schedule.trigger {
+        Trigger::Anchored { .. } => Ok(RareVerdict {
+            firings_per_400y: 0,
+            next: None,
+            longest_gap_days: 0,
+            evidence: anchored_evidence(),
+        }),
+        Trigger::Calendar(calendar) => rare_calendar(schedule, calendar, ctx, from),
+        Trigger::Reboot | Trigger::Once { .. } => {
+            Err(invariant_diagnostic("an unsupported trigger reached rare"))
+        }
+    }
+}
+
+fn rare_calendar(
+    schedule: &Schedule,
+    calendar: &CalendarSpec,
+    ctx: &DecideCtx<'_>,
+    from: i64,
+) -> Result<RareVerdict, Diagnostics> {
+    let eval = EvalCtx::for_schedule(schedule, ctx.policies.left, ctx.anchor, ctx.limits)
+        .map_err(|diagnostics| tag_side(diagnostics, schedule, Side::Left))?;
+    let mut state = DecideState::new();
+    let days = state
+        .dayset_cache
+        .get_or_build(&calendar.day, calendar.months);
+    let times = crate::occur::TimeSet {
+        hours: calendar.hours,
+        minutes: calendar.minutes,
+        seconds: calendar.seconds,
+    };
+    let firings_per_400y = u64::from(days.count()).saturating_mul(u64::from(times.count_per_day()));
+    let longest_gap_days = days
+        .longest_gap()
+        .map_or(0, |(_, length)| length.saturating_add(1));
+    let after = Timestamp::from_second(from.saturating_sub(1)).map_err(|_| range_diagnostic())?;
+    let mut next = None;
+    let mut rd = None;
+    if let Ok(occurrence) = crate::occur::next_with_reason(schedule, after, &eval)? {
+        if let Some(crate::tz::DstNote::RuntimeDependent { reason }) = occurrence.dst_note {
+            rd = Some((reason, eval.row().id));
+        } else {
+            next = Some(occurrence.instant);
+        }
+    }
+    let evidence = rare_evidence(schedule, &eval, ctx.from, rd);
+    Ok(RareVerdict {
+        firings_per_400y,
+        next,
+        longest_gap_days,
+        evidence,
+    })
+}
+
+fn rare_evidence(
+    schedule: &Schedule,
+    eval: &EvalCtx<'_>,
+    from: Timestamp,
+    rd: Option<(String, &'static str)>,
+) -> Evidence {
+    if let Some((reason, row)) = rd {
+        return Evidence::RuntimeDependent {
+            reason,
+            policy_row: Some(row),
+        };
+    }
+    if is_bounded(schedule) {
+        return span_evidence();
+    }
+    if !eval.zone().is_fixed() && eval.row().has_uncited_cells() {
+        return Evidence::RuntimeDependent {
+            reason: "zoned rarity depends on uncited DST policy cells".to_string(),
+            policy_row: Some(eval.row().id),
+        };
+    }
+    period_evidence(from)
 }
 
 struct ScanOutcome {
@@ -1093,26 +1189,19 @@ mod tests {
             EvalCtx::for_schedule(&left, None, None, Limits::default()).expect("context");
         let right_ctx =
             EvalCtx::for_schedule(&right, None, None, Limits::default()).expect("context");
-        let left_calendar = calendar_of(&left).expect("calendar");
-        let right_calendar = calendar_of(&right).expect("calendar");
-        let mut state = DecideState::new();
-        let scan = zoned::decide_zoned(
-            left_calendar,
+        let scan = evaluate_relation(
+            &left,
+            &right,
             &left_ctx,
-            left.flags.dst_class(),
-            right_calendar,
             &right_ctx,
-            right.flags.dst_class(),
+            ts("2026-12-18T18:00:00Z"),
             Relation::Eq,
-            from_seconds(ts("2026-12-18T18:00:00Z")).expect("from"),
-            false,
-            &mut state,
+            Some(false),
         )
         .expect("scan");
-        assert!(scan.scan.outcome.witness.is_none());
-        let checked = checked_evidence();
+        assert!(scan.outcome.witness.is_none());
         assert_eq!(
-            checked.text(),
+            scan.evidence.text(),
             "checked (1970-01-01..2100-01-01; tzdata 2026f)"
         );
     }
@@ -1218,6 +1307,8 @@ mod tests {
         assert!(scan.scan.outcome.witness.is_none());
     }
 
+    /// Every minute divisible by fifteen is the same firing set as its explicit list.
+    /// T-10-007
     #[test]
     fn t_10_007_div15_equals_the_explicit_list() {
         let left = schedule("*/15 * * * *", None);
@@ -1231,6 +1322,8 @@ mod tests {
         );
     }
 
+    /// A numeric weekday range and its three-letter names build the same day set.
+    /// T-10-008
     #[test]
     fn t_10_008_weekday_range_equals_weekday_names() {
         let left = schedule("0 0 1-7 * 1", None);
@@ -1239,6 +1332,8 @@ mod tests {
         assert!(verdict.equal);
     }
 
+    /// The @daily macro expands to the same five fields as its explicit form.
+    /// T-10-010
     #[test]
     fn t_10_010_daily_macro_equals_its_expansion() {
         let left = schedule("@daily", None);
@@ -1247,6 +1342,8 @@ mod tests {
         assert!(verdict.equal);
     }
 
+    /// February never has a thirtieth day, so the product is empty and the schedule never fires.
+    /// T-10-011
     #[test]
     fn t_10_011_never_fires_for_february_thirtieth() {
         let subject = schedule("0 0 30 2 *", None);
@@ -1259,6 +1356,8 @@ mod tests {
         );
     }
 
+    /// Vixie OR keeps the Monday side of an impossible 30 February and fires on the first February Monday.
+    /// T-10-012
     #[test]
     fn t_10_012_never_or_with_monday_fires_on_the_first_february_monday() {
         let subject = schedule("0 0 30 2 1", None);
@@ -1267,6 +1366,8 @@ mod tests {
         assert_eq!(verdict.first, Some(ts("2027-02-01T00:00:00Z")));
     }
 
+    /// A Monday-only schedule is a subset of the weekday schedule.
+    /// T-10-017
     #[test]
     fn t_10_017_subset_monday_is_inside_weekdays() {
         let left = schedule("0 9 * * 1", None);
@@ -1276,6 +1377,8 @@ mod tests {
         assert!(verdict.witness.is_none());
     }
 
+    /// Weekdays are not a subset of Monday; the first left-only firing is Tuesday 22 December.
+    /// T-10-018
     #[test]
     fn t_10_018_weekdays_are_not_a_subset_of_monday() {
         let left = schedule("0 9 * * 1-5", None);
@@ -1288,6 +1391,8 @@ mod tests {
         assert!(!witness.right_fires);
     }
 
+    /// @reboot on the left is refused with E201 and the left side tag.
+    /// T-10-024
     #[test]
     fn t_10_024_reboot_refuses_with_e201_and_the_left_side() {
         let left = schedule("@reboot", None);
@@ -1300,6 +1405,8 @@ mod tests {
         assert_eq!(diagnostic.echo.as_deref(), Some("@reboot"));
     }
 
+    /// @reboot on the right is refused with E201 and the right side tag.
+    /// T-10-024
     #[test]
     fn t_10_024_reboot_on_the_right_sets_side_and_echo() {
         let left = schedule("0 0 * * *", None);
@@ -1312,8 +1419,10 @@ mod tests {
         assert_eq!(diagnostic.echo.as_deref(), Some("@reboot"));
     }
 
+    /// Two empty products are equal with no witness.
+    /// T-10-038
     #[test]
-    fn t_10_042_empty_versus_empty_is_equal() {
+    fn t_10_038_empty_versus_empty_is_equal() {
         let left = schedule("0 0 30 2 *", None);
         let right = schedule("0 0 31 4 *", None);
         let verdict = decide_eq(&left, &right, &ctx("2026-12-18T18:00:00Z")).expect("decision");
@@ -1321,8 +1430,10 @@ mod tests {
         assert!(verdict.witness.is_none());
     }
 
+    /// An empty schedule differs from a non-empty one at the non-empty side's first firing.
+    /// T-10-039
     #[test]
-    fn t_10_043_empty_versus_nonempty_uses_the_first_nonempty_firing() {
+    fn t_10_039_empty_versus_nonempty_uses_the_first_nonempty_firing() {
         let left = schedule("0 0 30 2 *", None);
         let right = schedule("0 0 * * *", None);
         let verdict = decide_eq(&left, &right, &ctx("2026-12-18T18:00:00Z")).expect("decision");
@@ -1333,6 +1444,8 @@ mod tests {
         assert!(witness.right_fires);
     }
 
+    /// When days and times both differ the witness is the earliest instant, not the first differing day.
+    /// T-10-044
     #[test]
     fn t_10_048_days_and_times_differ_witness_is_the_earliest_instant() {
         let left = schedule("0 9 * * 1-5", None);
@@ -1345,8 +1458,10 @@ mod tests {
         assert!(!witness.right_fires);
     }
 
+    /// A corner case where the start day qualifies but its time has passed moves the witness later.
+    /// T-10-035
     #[test]
-    fn t_10_039_a_passed_time_moves_the_witness_to_a_later_day() {
+    fn t_10_035_a_passed_time_moves_the_witness_to_a_later_day() {
         let left = schedule("0 9 * * 1-5", None);
         let right = schedule("0 9 * * 1-6", None);
         let verdict = decide_eq(&left, &right, &ctx("2026-12-19T10:00:00Z")).expect("decision");
@@ -1356,6 +1471,8 @@ mod tests {
         assert!(witness.instant >= ts("2026-12-19T10:00:00Z"));
     }
 
+    /// A fixed +05:45 offset aligns local minute zero with UTC minute fifteen.
+    /// T-10-005
     #[test]
     fn t_10_005_fixed_offset_0545_matches_the_hourly_utc_schedule() {
         let left = schedule("15 * * * *", None);
@@ -1365,6 +1482,8 @@ mod tests {
         assert!(verdict.witness.is_none());
     }
 
+    /// Equal fixed offsets take the UTC product path and compare equal.
+    /// T-10-005
     #[test]
     fn t_10_005_two_sides_with_the_same_fixed_offset_use_the_product_path() {
         let left = schedule("0 9 * * *", Some(fixed_zone(19_800)));
@@ -1373,6 +1492,8 @@ mod tests {
         assert!(verdict.equal);
     }
 
+    /// A fixed +05:45 offset never aligns its minute zero with UTC minute zero.
+    /// T-10-016
     #[test]
     fn t_10_016_fixed_offset_0545_has_no_common_minute_zero() {
         let left = schedule("0 * * * *", None);
@@ -1383,28 +1504,57 @@ mod tests {
         assert!(verdict.first_common.is_none());
     }
 
+    /// Swapping the sides keeps the verdict and swaps the witness firing flags.
+    /// T-10-037
     #[test]
-    fn t_10_041_swapping_the_sides_swaps_the_witness_flags() {
-        let left = schedule("0 9 * * 1-5", None);
-        let right = schedule("0 9 * * 1-6", None);
-        let forward = decide_eq(&left, &right, &ctx("2026-12-18T18:00:00Z")).expect("decision");
-        let backward = decide_eq(&right, &left, &ctx("2026-12-18T18:00:00Z")).expect("decision");
-        assert_eq!(forward.equal, backward.equal);
-        let a = forward.witness.expect("witness");
-        let b = backward.witness.expect("witness");
-        assert_eq!(a.instant, b.instant);
-        assert_eq!((a.left_fires, a.right_fires), (b.right_fires, b.left_fires));
+    fn t_10_037_swapping_the_sides_swaps_the_witness_flags() {
+        for (left_expr, right_expr) in [
+            ("0 9 * * 1-5", "0 9 * * 1-6"),
+            ("0 9 * * 1-4", "0 10 * * 1-5"),
+            ("15 * * * *", "0 * * * *"),
+            ("0 0 29 2 *", "0 0 * * *"),
+        ] {
+            let left = schedule(left_expr, None);
+            let right = schedule(right_expr, None);
+            let forward = decide_eq(&left, &right, &ctx("2026-12-18T18:00:00Z")).expect("decision");
+            let backward =
+                decide_eq(&right, &left, &ctx("2026-12-18T18:00:00Z")).expect("decision");
+            assert_eq!(forward.equal, backward.equal);
+            match (forward.witness, backward.witness) {
+                (Some(a), Some(b)) => {
+                    assert_eq!(a.instant, b.instant);
+                    assert_eq!((a.left_fires, a.right_fires), (b.right_fires, b.left_fires));
+                }
+                (None, None) => {}
+                _ => panic!("swapping changed the witness presence"),
+            }
+        }
     }
 
+    /// A schedule is equal to itself with no witness and no certifier call.
+    /// T-10-036
     #[test]
-    fn t_10_040_a_schedule_is_equal_to_itself_without_a_witness() {
-        for expr in ["* * * * *", "0 9 * * 1-5", "*/15 * * * *", "0 0 30 2 *"] {
-            let subject = schedule(expr, None);
-            let verdict =
-                decide_eq(&subject, &subject, &ctx("2026-12-18T18:00:00Z")).expect("decision");
+    fn t_10_036_a_schedule_is_equal_to_itself_without_a_witness() {
+        let certifier = CountingCertifier::new(false);
+        for index in 0..50u8 {
+            let expr = format!("{} {} * * *", index % 60, index % 24);
+            let zone = if index % 2 == 0 { None } else { new_york() };
+            let subject = schedule(&expr, zone);
+            let ctx = DecideCtx {
+                from: ts("2026-12-18T18:00:00Z"),
+                certifier: Some(&certifier),
+                limits: Limits::default(),
+                policies: Pair {
+                    left: None,
+                    right: None,
+                },
+                anchor: None,
+            };
+            let verdict = decide_eq(&subject, &subject, &ctx).expect("decision");
             assert!(verdict.equal, "{expr}");
             assert!(verdict.witness.is_none(), "{expr}");
         }
+        assert_eq!(certifier.calls.get(), 0);
     }
 
     #[test]
@@ -1448,17 +1598,22 @@ mod tests {
         );
     }
 
+    /// Identical gha-tz schedules are equal by the identity rule even though the fold cell is uncited.
+    /// T-10-045
     #[test]
     fn t_10_045_identical_zoned_schedules_are_equal_by_the_identity_rule() {
         let zone = Some(ZoneSpec::Iana("America/New_York".to_string()));
-        let left = schedule("30 1 * * *", zone.clone());
-        let right = schedule("30 1 * * *", zone);
+        let left = schedule_in("30 1 * * *", zone.clone(), Dialect::Gha, Runtime::Gha);
+        let right = schedule_in("30 1 * * *", zone, Dialect::Gha, Runtime::Gha);
         let verdict = decide_eq(&left, &right, &ctx("2026-12-18T18:00:00Z"))
             .expect("zoned identity must decide");
         assert!(verdict.equal);
         assert!(verdict.witness.is_none());
+        assert!(verdict.evidence.text().starts_with("exact (period proof;"));
     }
 
+    /// A certifier that disagrees at the witness turns the verdict into E900 with both traces.
+    /// T-10-026
     #[test]
     fn t_10_026_a_lying_certifier_turns_a_witness_into_e900() {
         struct Liar;
@@ -1504,6 +1659,214 @@ mod tests {
         let diagnostic = error.0.first().expect("one diagnostic");
         assert_eq!(diagnostic.code, ErrorCode::InternalModelMismatch.into());
         assert!(diagnostic.message.contains("oracle right:"));
+    }
+
+    // T-10-033: decide/ is inside the cargo-mutants scope; the CI mutation job
+    // records the caught / (caught + missed + timeout) score.
+
+    struct CountingCertifier {
+        calls: std::cell::Cell<usize>,
+        answer: bool,
+    }
+
+    impl CountingCertifier {
+        fn new(answer: bool) -> Self {
+            Self {
+                calls: std::cell::Cell::new(0),
+                answer,
+            }
+        }
+    }
+
+    impl Certifier for CountingCertifier {
+        fn fires_at(
+            &self,
+            _s: &Schedule,
+            _zone: &ZoneSpec,
+            _row_id: &str,
+            _instant: i64,
+        ) -> Result<bool, crate::CertifyError> {
+            self.calls.set(self.calls.get().saturating_add(1));
+            Ok(self.answer)
+        }
+
+        fn explain_at(
+            &self,
+            _s: &Schedule,
+            _zone: &ZoneSpec,
+            _row_id: &str,
+            _instant: i64,
+        ) -> String {
+            "counting oracle".to_string()
+        }
+
+        fn name(&self) -> &'static str {
+            "counting-oracle"
+        }
+    }
+
+    struct UnsupportedCertifier;
+
+    impl Certifier for UnsupportedCertifier {
+        fn fires_at(
+            &self,
+            _s: &Schedule,
+            _zone: &ZoneSpec,
+            _row_id: &str,
+            _instant: i64,
+        ) -> Result<bool, crate::CertifyError> {
+            Err(crate::CertifyError::Unsupported("not modelled"))
+        }
+
+        fn explain_at(
+            &self,
+            _s: &Schedule,
+            _zone: &ZoneSpec,
+            _row_id: &str,
+            _instant: i64,
+        ) -> String {
+            "unsupported".to_string()
+        }
+
+        fn name(&self) -> &'static str {
+            "unsupported-oracle"
+        }
+    }
+
+    /// Vixie reads a DOM step as AND while robfig reads it as OR, so the first odd non-Monday differs.
+    /// T-10-009
+    #[test]
+    fn t_10_009_vixie_and_k8s_disagree_on_the_first_odd_saturday() {
+        let left = schedule_in("0 0 */2 * 1", None, Dialect::Vixie, Runtime::Cronie);
+        let right = schedule_in("0 0 */2 * 1", None, Dialect::K8s, Runtime::K8s);
+        let verdict = decide_eq(&left, &right, &ctx("2026-12-18T18:00:00Z")).expect("decision");
+        assert!(!verdict.equal);
+        let witness = verdict.witness.expect("witness");
+        assert_eq!(witness.instant, ts("2026-12-19T00:00:00Z"));
+        assert!(!witness.left_fires);
+        assert!(witness.right_fires);
+    }
+
+    /// The vixie OR of the thirteenth and Friday fires on 4,800 + 20,871 - 688 = 24,983 days per cycle.
+    /// T-10-013
+    #[test]
+    fn t_10_013_thirteenth_or_friday_is_not_rare() {
+        let subject = schedule("0 0 13 * 5", None);
+        let verdict = decide_rare(&subject, &ctx("2026-12-18T18:00:00Z")).expect("decision");
+        assert_eq!(verdict.firings_per_400y, 24_983);
+        assert!(!(verdict.firings_per_400y < 12 || verdict.longest_gap_days > 366));
+    }
+
+    /// Spring is STRETCH ST-6 and absent, so its Friday-the-thirteenth AND count waits for it.
+    /// T-10-014
+    #[test]
+    fn t_10_014_spring_friday_thirteenth_waits_for_stretch_six() {
+        let error = parse(
+            "0 0 13 * 5",
+            &ParseOptions {
+                dialect: Dialect::Spring,
+                runtime: Some(Runtime::Spring),
+                zone: None,
+                limits: Limits::default(),
+            },
+        )
+        .expect_err("spring is not enabled");
+        assert_eq!(
+            error.0.first().map(|diagnostic| diagnostic.code),
+            Some(ErrorCode::DialectNotEnabled.into())
+        );
+    }
+
+    /// A 29 February fires 97 times per cycle with a 2,921-day firing-to-firing gap.
+    /// T-10-015
+    #[test]
+    fn t_10_015_leap_day_is_rare_with_a_2921_day_gap() {
+        let subject = schedule("0 0 29 2 *", None);
+        let verdict = decide_rare(&subject, &ctx("2026-12-18T18:00:00Z")).expect("decision");
+        assert_eq!(verdict.firings_per_400y, 97);
+        assert_eq!(verdict.longest_gap_days, 2_921);
+        assert_eq!(verdict.next, Some(ts("2028-02-29T00:00:00Z")));
+    }
+
+    /// Quartz seconds 0, 20 and 40 differ from the vixie minute-only schedule at second 20.
+    /// T-10-027
+    #[test]
+    fn t_10_027_quartz_seconds_differ_from_vixie_at_second_twenty() {
+        let left = schedule_in("*/20 * * * * ?", None, Dialect::Quartz, Runtime::Quartz);
+        let right = schedule("* * * * *", None);
+        let verdict = decide_eq(&left, &right, &ctx("2026-12-18T18:00:00Z")).expect("decision");
+        assert!(!verdict.equal);
+        let witness = verdict.witness.expect("witness");
+        assert_eq!(witness.instant, ts("2026-12-18T18:00:20Z"));
+        assert!(witness.left_fires);
+        assert!(!witness.right_fires);
+    }
+
+    /// The vixie AND count is 10,640 and the k8s OR count is 84,728 days per 400 years.
+    /// T-10-034
+    #[test]
+    fn t_10_034_dom_step_counts_differ_between_vixie_and_k8s() {
+        let vixie = schedule_in("0 0 */2 * 1", None, Dialect::Vixie, Runtime::Cronie);
+        let k8s = schedule_in("0 0 */2 * 1", None, Dialect::K8s, Runtime::K8s);
+        assert_eq!(
+            decide_rare(&vixie, &ctx("2026-12-18T18:00:00Z"))
+                .expect("decision")
+                .firings_per_400y,
+            10_640
+        );
+        assert_eq!(
+            decide_rare(&k8s, &ctx("2026-12-18T18:00:00Z"))
+                .expect("decision")
+                .firings_per_400y,
+            84_728
+        );
+    }
+
+    /// An overlap witness has both sides firing and is certified by the oracle.
+    /// T-10-042
+    #[test]
+    fn t_10_042_overlap_witness_has_both_sides_firing_and_is_certified() {
+        let left = schedule("0 9 * * 1", None);
+        let right = schedule("0 9 * * 1-5", None);
+        let certifier = CountingCertifier::new(true);
+        let ctx = DecideCtx {
+            from: ts("2026-12-18T18:00:00Z"),
+            certifier: Some(&certifier),
+            limits: Limits::default(),
+            policies: Pair {
+                left: None,
+                right: None,
+            },
+            anchor: None,
+        };
+        let verdict = decide_overlap(&left, &right, &ctx).expect("decision");
+        assert!(verdict.overlap);
+        let witness = verdict.first_common.expect("witness");
+        assert!(witness.left_fires && witness.right_fires);
+        assert!(matches!(witness.certified, Certification::Certified { .. }));
+    }
+
+    /// A certifier that does not model a construct leaves the witness uncertified, never E900.
+    /// T-10-043
+    #[test]
+    fn t_10_043_unsupported_certifier_returns_an_uncertified_verdict() {
+        let left = schedule("0 9 * * 1-5", None);
+        let right = schedule("0 9 * * 1-6", None);
+        let certifier = UnsupportedCertifier;
+        let ctx = DecideCtx {
+            from: ts("2026-12-18T18:00:00Z"),
+            certifier: Some(&certifier),
+            limits: Limits::default(),
+            policies: Pair {
+                left: None,
+                right: None,
+            },
+            anchor: None,
+        };
+        let verdict = decide_eq(&left, &right, &ctx).expect("not a mismatch");
+        assert!(!verdict.equal);
+        let witness = verdict.witness.expect("witness");
+        assert_eq!(witness.certified, Certification::NotCertified);
     }
 
     fn bits60(values: &[u8]) -> Bits60 {
@@ -1578,6 +1941,7 @@ mod tests {
         #![proptest_config(ProptestConfig::with_cases(16))]
 
         /// UTC equality must agree with a minute stepper over two-day windows (Lemma P).
+        /// T-10-030
         #[test]
         fn t_10_030_utc_eq_agrees_with_a_minute_stepper(
             left in calendar_strategy(),
@@ -1619,6 +1983,7 @@ mod tests {
         }
 
         /// Fixed-offset equality must agree with a minute stepper over thirty-day windows.
+        /// T-10-031
         #[test]
         fn t_10_031_fixed_offset_eq_agrees_with_a_minute_stepper(
             left in calendar_strategy(),

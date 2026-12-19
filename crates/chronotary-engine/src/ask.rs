@@ -7,8 +7,8 @@
 use chronotary_core::{
     Certification, DayCombine, DecideCtx, Diagnostic, Diagnostics, Dialect, DowItem, ErrorCode,
     Evidence, Limits, Pair, ParseOptions, Runtime, Schedule, Side, Trigger, WarningCode, Weekday,
-    Witness, ZoneSpec, decide_eq, decide_never, decide_overlap, decide_subset, escape_for_display,
-    parse, tz::lookup,
+    Witness, ZoneSpec, decide_eq, decide_never, decide_overlap, decide_rare, decide_subset,
+    escape_for_display, parse, tz::lookup,
 };
 use chronotary_oracle::text::ODialect;
 use chronotary_oracle::{ODom, ODow, OracleSchedule};
@@ -141,6 +141,12 @@ pub struct DecideOut {
     pub witness: Option<WitnessOut>,
     /// The first firing for a `never` answer.
     pub first: Option<Timestamp>,
+    /// The next firing for a `rare` answer.
+    pub next: Option<Timestamp>,
+    /// Firings per 400-year cycle for a `rare` answer.
+    pub firings_per_400y: Option<u64>,
+    /// Longest firing-to-firing distance in days for a `rare` answer.
+    pub longest_gap_days: Option<u32>,
     /// Notes attached to the verdict.
     pub notes: Vec<String>,
     /// Warnings that belong with the answer, such as W010.
@@ -463,6 +469,9 @@ struct VerdictParts {
     evidence: Evidence,
     witness: Option<Witness>,
     first: Option<Timestamp>,
+    next: Option<Timestamp>,
+    firings_per_400y: Option<u64>,
+    longest_gap_days: Option<u32>,
     notes: Vec<String>,
 }
 
@@ -470,11 +479,6 @@ fn validate_question(q: &PairQuestion) -> Result<(), Diagnostics> {
     if q.audit {
         return Err(internal_invariant(
             "the full-cycle audit is not implemented in ask",
-        ));
-    }
-    if q.op == Question::Rare {
-        return Err(internal_invariant(
-            "the rare decider is not implemented in ask",
         ));
     }
     let needs_right = matches!(q.op, Question::Eq | Question::Subset | Question::Overlap);
@@ -529,6 +533,9 @@ fn evaluate(
                 evidence: verdict.evidence,
                 witness: verdict.witness,
                 first: None,
+                next: None,
+                firings_per_400y: None,
+                longest_gap_days: None,
                 notes: verdict.notes,
             })
         }
@@ -540,6 +547,9 @@ fn evaluate(
                 evidence: verdict.evidence,
                 witness: verdict.witness,
                 first: None,
+                next: None,
+                firings_per_400y: None,
+                longest_gap_days: None,
                 notes: verdict.notes,
             })
         }
@@ -551,6 +561,9 @@ fn evaluate(
                 evidence: verdict.evidence,
                 witness: verdict.first_common,
                 first: None,
+                next: None,
+                firings_per_400y: None,
+                longest_gap_days: None,
                 notes: verdict.notes,
             })
         }
@@ -561,13 +574,28 @@ fn evaluate(
                 evidence: verdict.evidence,
                 witness: None,
                 first: verdict.first,
+                next: None,
+                firings_per_400y: None,
+                longest_gap_days: None,
                 notes: Vec::new(),
             })
         }
-        Question::Rare => Err(internal_invariant(
-            "the rare decider is not implemented in ask",
-        )),
+        Question::Rare => evaluate_rare(left, ctx),
     }
+}
+
+fn evaluate_rare(left: &Schedule, ctx: &DecideCtx<'_>) -> Result<VerdictParts, Diagnostics> {
+    let verdict = decide_rare(left, ctx)?;
+    Ok(VerdictParts {
+        result: verdict.firings_per_400y < 12 || verdict.longest_gap_days > 366,
+        evidence: verdict.evidence,
+        witness: None,
+        first: None,
+        next: verdict.next,
+        firings_per_400y: Some(verdict.firings_per_400y),
+        longest_gap_days: Some(verdict.longest_gap_days),
+        notes: Vec::new(),
+    })
 }
 
 /// Answers one decision question with cross-parsed text and a certified witness.
@@ -636,6 +664,9 @@ fn decide_inner(
         evidence: parts.evidence,
         witness,
         first: parts.first,
+        next: parts.next,
+        firings_per_400y: parts.firings_per_400y,
+        longest_gap_days: parts.longest_gap_days,
         notes: parts.notes,
         warnings,
         trace,

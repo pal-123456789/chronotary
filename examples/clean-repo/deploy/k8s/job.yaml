@@ -1,0 +1,8 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: job
+spec:
+  schedule: "25 3 * * *"
+  timeZone: Etc/UTC
+  startingDeadlineSeconds: 60

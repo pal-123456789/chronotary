@@ -1,0 +1,4 @@
+name: Unquoted
+on:
+  schedule:
+    - cron: * * * * *

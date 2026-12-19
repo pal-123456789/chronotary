@@ -1,0 +1,17 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: a
+spec:
+  schedule: "10 1 * * *"
+  timeZone: Etc/UTC
+---
+spec: [unclosed
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: c
+spec:
+  schedule: "40 1 * * *"
+  timeZone: Etc/UTC

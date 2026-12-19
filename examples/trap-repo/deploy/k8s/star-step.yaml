@@ -1,0 +1,7 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: audit
+spec:
+  schedule: "0 6 */2 * 1"
+  timeZone: Etc/UTC

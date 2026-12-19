@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: List
+items:
+- apiVersion: batch/v1
+  kind: CronJob
+  metadata:
+    name: listed
+    managedFields:
+    - apiVersion: batch/v1
+      fieldsType: FieldsV1
+      fieldsV1:
+        f:spec:
+          f:schedule: {}
+      manager: kubectl
+      operation: Update
+  spec:
+    schedule: "50 5 * * *"
+    timeZone: Etc/UTC
+    startingDeadlineSeconds: 60
+    jobTemplate:
+      spec:
+        template:
+          spec:
+            containers:
+            - name: listed
+              image: busybox

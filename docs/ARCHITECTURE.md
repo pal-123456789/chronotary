@@ -63,6 +63,16 @@ EC-POSIX-001..005). Every row carries `evidence` and a checkable `derivation`.
 - `crates/chronotary-core/src/ir/canon.rs` — adds the crate-internal `day_key` used by the
   DaySet cache; the IR canonical encoding stays the single day-rule source.
 
+## P-016T file map additions
+
+- `crates/chronotary-oracle/src/text.rs` — the clean-room split-and-expand text parser
+  (MOD-00 §4, MOD-11.8; NN-18). It is written only from R-01, R-02 and R-03.
+- `crates/chronotary-oracle/tests/it/{main.rs,text.rs}` — R-5 test files: the T-11-033 hand
+  table, T-11-046..048 parser points, and the T-11-039 clean-room guard.
+- `crates/chronotary-engine/src/textcheck.rs` — `CrossParse` and `cross_parse` (MOD-00 §5.7).
+- `crates/chronotary-engine/tests/it/{main.rs,textcheck.rs}` — R-5 test files: T-11-034..038
+  bridge-versus-text checks and the T-11-038 rejection-agreement report.
+
 ## Explain every part (R7)
 
 This section grows with each merged module. For every module, the human can explain:

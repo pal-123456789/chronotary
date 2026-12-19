@@ -16,6 +16,11 @@ points here.
 - **H0-9b:** actionlint v1.7.12 does not flag `0,10,12 9 15 * *`, but does flag
   `0,3 0 1 1 *` and `5,10,58,59 * * * *`.
 - **H0-10:** Python tzdata 2026f.
+- **P-012 (query generation):** with tzdata 2026f, the 2024-2030 stable-zone list has 168
+  transitions (14 in each of the twelve zones) and `Pacific/Apia` has **three** transitions
+  in 2011, not the one the plan's §18.2 estimated. The `dst` grid is therefore 4,104 rows;
+  `cargo xtask gen-queries --seed 20261218` prints 4,112 `dst` rows after the 4 EC extras
+  and the 4 witness rows. The comparator asserts the manifest count, never the plan number.
 
 ## DIV-GHA-TAB — GitHub Actions TAB separator
 

@@ -63,6 +63,24 @@ EC-POSIX-001..005). Every row carries `evidence` and a checkable `derivation`.
 - `crates/chronotary-core/src/ir/canon.rs` — adds the crate-internal `day_key` used by the
   DaySet cache; the IR canonical encoding stays the single day-rule source.
 
+## P-012 file map additions
+
+- `xtask/src/gen_queries.rs` — `cargo xtask gen-queries [--seed <u64>]`: writes the six
+  `fixtures/oracle/queries/*.jsonl` files, assigns `Q-<set>-nnnnnn` qids and prints each
+  file's row count and SHA-256. The default seed is `20261218`; a usage error exits 64.
+- `xtask/src/rng.rs` — SplitMix64 (MOD-17 §18.1) and its pinned T-17-033 vector.
+- `xtask/src/zones.rs` — the stable and DENY zone lists used by query generation and,
+  later, by the comparator.
+- `fixtures/oracle/queries/{vixie,k8s,quartz,dst,accept,rare}.jsonl` — the generated
+  query records. Each record is the MOD-00 §8.3 query shape plus the provenance keys
+  `evidence`, `derivation` and (optional) `cites`; witness rows carry `witness:<name>`
+  tags, and EC rows carry `ec:<id>` tags. Every file is byte-identical on a rerun with
+  the same seed. At seed `20261218` the generator prints 3,000 vixie, 2,000 k8s,
+  2,500 quartz, 4,112 dst, 1,500 accept and 200 rare rows. The dst grid is 4,104 rows:
+  the 2026f tzdata has 168 transitions in 2024-2030 for the twelve stable zones and
+  three Pacific/Apia transitions in 2011 (the plan's §18.2 estimate assumed one), plus
+  four EC extras and four witness rows.
+
 ## Explain every part (R7)
 
 This section grows with each merged module. For every module, the human can explain:

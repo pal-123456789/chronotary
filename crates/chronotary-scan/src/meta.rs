@@ -76,6 +76,8 @@ pub struct SourceMeta {
     pub final_newline: bool,
     /// The file's base name.
     pub file_name: Option<String>,
+    /// The crontab command line, when one is present.
+    pub command: Option<String>,
 }
 
 impl SourceMeta {
@@ -90,6 +92,38 @@ impl SourceMeta {
             line_ending: LineEnding::Lf,
             final_newline: true,
             file_name,
+            command: None,
+        }
+    }
+}
+
+impl From<&SourceMeta> for chronotary_core::SourceMeta {
+    fn from(meta: &SourceMeta) -> Self {
+        Self {
+            kind: match meta.kind {
+                SourceKind::Expression => chronotary_core::SourceKind::Expression,
+                SourceKind::Crontab => chronotary_core::SourceKind::Crontab,
+                SourceKind::CronD => chronotary_core::SourceKind::CronD,
+                SourceKind::GhaWorkflow => chronotary_core::SourceKind::GhaWorkflow,
+                SourceKind::K8sCronJob => chronotary_core::SourceKind::K8sCronJob,
+                SourceKind::Terraform => chronotary_core::SourceKind::Terraform,
+                SourceKind::Sam => chronotary_core::SourceKind::Sam,
+                SourceKind::Serverless => chronotary_core::SourceKind::Serverless,
+                SourceKind::Timer => chronotary_core::SourceKind::Timer,
+            },
+            k8s_time_zone: meta.k8s_time_zone.clone(),
+            k8s_deadline: meta.k8s_deadline,
+            k8s_concurrency_policy: meta.k8s_concurrency_policy.clone(),
+            crontab_env: meta.crontab_env.clone(),
+            line_ending: match meta.line_ending {
+                LineEnding::Lf => chronotary_core::LineEnding::Lf,
+                LineEnding::Crlf => chronotary_core::LineEnding::Crlf,
+                LineEnding::Mixed => chronotary_core::LineEnding::Mixed,
+                LineEnding::None => chronotary_core::LineEnding::None,
+            },
+            final_newline: meta.final_newline,
+            file_name: meta.file_name.clone(),
+            command: meta.command.clone(),
         }
     }
 }
@@ -512,4 +546,25 @@ const RULES: &[RuleMeta] = &[
 /// Look up one rule's metadata by id.
 pub(crate) fn rule(id: &str) -> Option<&'static RuleMeta> {
     RULES.iter().find(|meta| meta.id == id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The core metadata view keeps the CP029 policy cell and the CP023 command.
+    #[test]
+    fn core_meta_conversion_keeps_the_lint_only_fields() {
+        let meta = SourceMeta {
+            kind: SourceKind::K8sCronJob,
+            k8s_concurrency_policy: Some("Allow".to_string()),
+            command: Some("date +%Y".to_string()),
+            ..SourceMeta::plain(SourceKind::K8sCronJob, Some("job.yaml".to_string()))
+        };
+        let core = chronotary_core::SourceMeta::from(&meta);
+        assert_eq!(core.kind, chronotary_core::SourceKind::K8sCronJob);
+        assert_eq!(core.k8s_concurrency_policy.as_deref(), Some("Allow"));
+        assert_eq!(core.command.as_deref(), Some("date +%Y"));
+        assert_eq!(core.file_name.as_deref(), Some("job.yaml"));
+    }
 }

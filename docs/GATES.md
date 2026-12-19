@@ -818,3 +818,13 @@ and the actual output is recorded here. A cut row removes its items from the gat
   `cargo xtask check-fixture-flips` and the warn-only `cargo xtask smells` are GREEN.
   `smells` keeps the existing unlisted-.rs and over-400-line warnings; no new `.rs`
   file outside the planned `xtask/src/facts.rs` was added.
+- **Final rebuild at `7a09945`:** `cargo run --locked -p xtask -- wasm --site
+  out/site` prints `asset_dir b/4c8b563cba93ee74`, wasm
+  `34cdc6f54fe8b234a9bdaa75385a416a6ddfbdb731bc631c4255ae758050b0aa`, commit
+  `7a09945fc8db076cfb2698e17f821f0a080b7819`; `facts --site out/site` prints
+  `tests 1011, edge cases 245, 4 oracles, unruled 0`; `web-check out/site` prints
+  `OK`. The local positive deploy-smoke at that commit prints `deploy-smoke: OK
+  (commit 7a09945..., http://172.30.144.1:8765)`; the negative runs still fail with
+  `EC-REL-009` for `EXPECTED_COMMIT=deadbeef` and `EC-REL-014` for the copy whose
+  `verify.html` lacks `boot.js`. This rebuild is after the docs-only commit; the next
+  CI build will hash the same bytes under the new commit.

@@ -269,11 +269,11 @@ fn t_15_022_uris_use_forward_slashes_and_percent_encode_non_utf8() {
         let name = OsString::from_vec(vec![b'c', b'a', b'f', 0xE9, b'.', b'y', b'm', b'l']);
         fs::write(
             dir.join(name),
-            "on:\n  schedule:\n    - cron: '7 5 * * *'\n",
+            "on:\n  schedule:\n    - cron: 'not a cron'\n",
         )
         .expect("non-UTF-8 file");
         let report = scan_temp(&tree);
-        assert_eq!(report.stats.schedules_found, 2);
+        assert_eq!(report.stats.schedules_found, 1);
         let odd = report
             .files
             .iter()

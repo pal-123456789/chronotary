@@ -137,6 +137,33 @@ impl DaySet {
         self.combine(other, |left, right| left & !right)
     }
 
+    /// The set with every firing day moved forward by `days` (negative moves it back).
+    pub(crate) fn shifted(&self, days: i64) -> DaySet {
+        let shift = days.rem_euclid(i64::from(CYCLE_DAYS));
+        let mut words = Box::new([0u64; WORDS]);
+        for day in 0..CYCLE_DAYS {
+            if !self.contains(day) {
+                continue;
+            }
+            let moved = i64::from(day)
+                .saturating_add(shift)
+                .rem_euclid(i64::from(CYCLE_DAYS));
+            let Ok(moved) = u32::try_from(moved) else {
+                continue;
+            };
+            let word = moved
+                .checked_div(64)
+                .and_then(|value| usize::try_from(value).ok());
+            let bit = moved.checked_rem(64);
+            if let (Some(word), Some(bit)) = (word, bit)
+                && let Some(slot) = words.get_mut(word)
+            {
+                *slot |= 1u64.checked_shl(bit).unwrap_or(0);
+            }
+        }
+        DaySet { words }
+    }
+
     /// The days in exactly one of the two sets.
     pub(crate) fn xor(&self, other: &DaySet) -> DaySet {
         self.combine(other, |left, right| left ^ right)

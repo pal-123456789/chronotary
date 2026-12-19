@@ -1,4 +1,4 @@
-﻿# Decisions
+# Decisions
 
 ## 2026-12-18 — H0 / P-000
 
@@ -815,3 +815,32 @@ repository README measures its own via docs-check, R-6).
 - **Smells note.** The new files sit under `crates/*/tests/it/`, an R-5 allowed place;
   `cargo xtask smells` will list them as not in MOD-00 §4, like the existing
   `edge_driver.rs`; it is warn-only and exits 0.
+- **P-020 EC-TR-008 expected text (R-3).** MOD-12 §8 and EC-TR-008 print
+  `0 0-2,22-23 * * 1-5` for quartz→gha `0 0 22-2 ? * MON-FRI`, but MOD-02 §3/§18.4
+  fixes the renderer rule: runs are written as ranges only for three or more
+  consecutive values and are listed otherwise. The derived value is
+  `0 0-2,22,23 * * 1-5` (hours {0,1,2,22,23}, weekday 1-5); the two values differ
+  only in the spelling of the two-value run and fire identically. The translator
+  keeps `to_dialect_text` unchanged and the test uses the derived value. Both values
+  are recorded here for the next gate report.
+- **P-020 fixture evidence for EC-TR-027/028.** Both rows are `evidence = "hand"`.
+  EC-TR-027's plan cell names `foreign:cronie-57c2913`, but MOD-17.5/cronie-sim
+  (Q-2g) is not built in this lane and `T-18-148` rejects a `foreign:<id>` not in
+  `fixtures/oracle/manifest.json`. The hand derivation is Lemma F with the 12 first
+  Mondays of 2027; the step-size log cites cronie `entry.c:696-698`. EC-TR-028 is
+  Lemma E over the same day set. No expected value was copied from a run.
+- **P-020 refusal reason and rewrite text.** MOD-12 §18.2 prioritizes `NoLine` over
+  `Unsupported`/`Inexpressible`, so EC-TR-023/028/038/039 carry `RefusalReason::NoLine`
+  even though the direct render also failed. The CLI prints the reason sentence, the
+  certified witness instant and the full no-line proof block. The counterexample text
+  says "the rewrite" rather than quoting the rewrite line because
+  `TranslateOutcome::Refused` (MOD-00 §5.6) carries only `reason` and `witness`; no
+  public contract type was changed to smuggle the text through.
+- **P-020 zoned stage blocked on P-019.** CK-12-2 and T-12-010..013/053..055/059 need
+  the zoned decider from lane 20, which is not merged into this lane. Core `decide_eq`
+  still returns `E101` for an IANA source/target zone, so those checks are not claimed
+  green. The fixed-offset shift path is implemented and tested with `+05:30` to UTC
+  (the same arithmetic and dates as the Asia/Kolkata rows); CK-12-1 and the UTC/fixed
+  rows are green. INN-02 cross-parse is wired for the source and the rendered target;
+  a mismatch is E902 (unit-tested), and Quartz `#`/`L` sources are OracleRejected
+  (W010), as MOD-00 §5.7 requires until P2-7.

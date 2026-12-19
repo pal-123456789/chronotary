@@ -656,3 +656,39 @@ pub(crate) fn run(
     };
     run_inner(&setup, common, color, out, err)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse_schedule(expr: &str, dialect: Dialect, runtime: Runtime) -> Schedule {
+        parse(
+            expr,
+            &ParseOptions {
+                dialect,
+                runtime: Some(runtime),
+                zone: None,
+                limits: Limits::default(),
+            },
+        )
+        .expect("test expression must parse")
+    }
+
+    /// INN-02: a rendered candidate whose clean-room parse disagrees with core is E902.
+    #[test]
+    fn translate_cross_parse_mismatch_is_e902() {
+        let shifted = parse_schedule("0 0 * * 2", Dialect::Vixie, Runtime::Cronie);
+        let error = cross_check(
+            "0 0 * * 1",
+            Dialect::Vixie,
+            Runtime::Cronie,
+            &shifted,
+            Side::Left,
+        )
+        .expect_err("a bridge mismatch must be an error");
+        assert_eq!(
+            error.0.first().map(|diagnostic| diagnostic.code),
+            Some(ErrorCode::ParseModelMismatch.into())
+        );
+    }
+}

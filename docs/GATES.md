@@ -97,6 +97,68 @@ and the actual output is recorded here. A cut row removes its items from the gat
   oracles/java/QuartzOracle.java < fixtures/oracle/queries/quartz.jsonl` wrote 2,500
   answers plus the manifest in about 2.6 s: 2,392 `ok`, 108 `no_result`, 0
   `parse_error`, 0 `crashed`.
+
+## P-015 — foreign oracle comparator, first half (MOD-17 S5)
+
+- **When:** 2026-12-19 08:46 UTC. Commits `ee8d44f` (`fix(core/vixie)`), `cd5275b`
+  (`test(core): per-runtime differential against foreign oracles`); the docs commit adds
+  this section. All builds used `CARGO_TARGET_DIR=D:\co26\target-lane10`.
+- **Fixture aggregation:** `fixtures/oracle/manifest.json` now lists `robfig-v3.0.1`
+  (2,000 answers) and `quartz-2.5.2` (2,500 answers); P-014 committed the answer files
+  but omitted these two entries. The answer files are byte-identical; the comparator
+  checks their SHA-256 against the manifest.
+- **CK-17-3a:** `cargo test --release --locked -p chronotary-core --test it
+  oracle_differential_parse -- --nocapture` exits 0 and prints:
+  `test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out`.
+  The comparator reads 44,436 answer rows (2,000 robfig + 2,500 quartz + 13,312 cronsim
+  + 26,624 croniter) and reports:
+  - **agree 18,551; ruled 2,991; mismatch 0; not-computable 22,894.**
+  - not-computable: `out_of_scope` 22,690 (croniter non-UTC rows, 11,345 per profile),
+    `crashed` 6 (`Q-k8s-000001` and `Q-dst-004106` for cronsim and both croniter
+    profiles), `skipped_tzdata` 198 (all quartz `Europe/Dublin` rows; JDK tzdb 2026b vs
+    core 2026f).
+  - ruled: `DIV-CRONITER-01=749, DIV-CRONSIM-01=29, DIV-CRONSIM-02=113,
+    DIV-CRONSIM-03=69, DIV-CRONSIM-04=9, DIV-DOMDOW-01=1, DIV-EXTRAS-01=29,
+    DIV-QZ-16=17, DIV-RANGE-01=2, DIV-RANGE-02=109, DIV-SIX-01=697, DIV-STEP-01=1167`.
+  - core exit classes over all rows: 0 = 27,838; 2 = 16,591; 4 = 7.
+  - per oracle exit classes: cronsim 0=8,896, 2=4,414, 4=2; croniter 0=14,444,
+    2=12,176, 4=4; quartz 0=2,500; robfig 0=1,998, 2=1, 4=1.
+- **CK-17-2 (robfig k8s set):** `CK-17-2 robfig-v3.0.1 k8s: agree=2000 ruled=0
+  decided=2000/2000 = 100.00% (parse acceptance + UTC membership; next lists deferred to
+  P-018)`. The 1,998 deferred rows are the `ok` and `no_result` answers whose list
+  comparison waits for P-018; the two `parse_error` rows (`Q-k8s-000001` zone `0`,
+  `Q-k8s-000002` DOW 7) agree by status and the 1 `no_result` row is `Q-k8s-000869`.
+- **Quartz:** 2,285 agree, 17 ruled `DIV-QZ-16` (all `prev`, all W schedules), 198
+  skipped_tzdata, 0 mismatch. `Q-quartz-000004` (EC-QZ-079) is in the 2,285 agreed
+  membership rows; its committed answer has 24 instants, all firing under core, and
+  lacks `2027-05-31T09:00:00Z` (it has `2028-01-14T09:00:00Z` instead). The targeted
+  test `quartz_ec_qz_079_loses_may_31_per_div_qz_32` asserts the loss and that core
+  fires at the lost instant; the list-level `DIV-QZ-32` ruling belongs to P-018.
+- **Core fix:** the comparator found 25 answer rows where cronsim/croniter accepted
+  uppercase `WED` and core vixie refused E020: `parse_item` tested the single-letter
+  Quartz `W` before reading a name. R-01 makes names case-insensitive and EC-VIX-014
+  expects `MON-FRI` accepted. Fixed in `ee8d44f`; unit test
+  `t_03_014b_uppercase_wed_parses_as_wednesday` also checks `W` stays E020 and
+  `WEDNESDAY` is E015. No answer was edited.
+- **Plan finding:** for `0 12 * * *` on Pacific/Apia 2011-12-30, cronsim 2.9 returns
+  `2011-12-30T10:00:00Z` (local 2011-12-31 00:00, the transition instant) while the
+  `cronie.sys` row skips gaps of 180 minutes or more. EC-ORX-008's "agree" wording does
+  not hold for cronsim on this gap; the 9 `dst` rows are ruled `DIV-CRONSIM-04` and the
+  finding is in `NOTES-FOR-HUMAN.md`.
+- **Workspace checks:** `cargo test --workspace --locked` green (core unit 351, core it
+  5, oracle unit 22, oracle it 5, engine unit 2, engine it 5, CLI unit 20, CLI it 20,
+  xtask 4, doctests 0); `cargo clippy --workspace --all-targets --locked -- -D warnings`
+  green; `cargo fmt --all --check` green; `RUSTDOCFLAGS="-D warnings" cargo doc
+  --workspace --no-deps --locked` green; `cargo xtask check-deps --locked` prints
+  `xtask check-deps: OK`; `cargo xtask smells` prints `xtask smells: OK` (warn-only: the
+  new test files `oracle_differential_parse.rs` 950 lines and `oracle_fixtures.rs` 531
+  lines are over the 400-line warning; the four core `tests/it` files are R-5 files
+  named in `docs/ARCHITECTURE.md`).
+- **Deviations:** test-only dev-dependencies `serde_json` and `sha2` added to
+  `chronotary-core` (approved; the literal CARGO-MANIFESTS §2 dev list did not name
+  them); integration-test `main.rs` allows `clippy::disallowed_methods` for fixture
+  reads; the manifest aggregation was repaired. No parser semantics were changed to
+  make agreement except the separate uppercase-`WED` bug fix.
 ## P-011 — Quartz parser (lane 3)
 
 - **CK-05-2 (G-04, runnable now):** `chronotary parse --dialect quartz '0 99 * * * ?'`

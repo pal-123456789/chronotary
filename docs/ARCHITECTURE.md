@@ -93,6 +93,30 @@ EC-POSIX-001..005). Every row carries `evidence` and a checkable `derivation`.
 - `fixtures/oracle/answers/{robfig-v3.0.1,quartz-2.5.2}.jsonl` — committed answers for
   the k8s (2,000 rows) and quartz (2,500 rows) query files. Each file starts with its
   manifest line; `queries_sha256` equals the committed query file.
+
+## P-015 file map additions
+
+- `fixtures/oracle/divergences.toml` â€” the machine copy of the divergence rulings the
+  comparator applies. Each `[[ruling]]` has an id, kind, selector, citation and optional
+  links; the P-015 selectors cover the accepted/refused and UTC-membership mismatches.
+- `fixtures/oracle/manifest.json` â€” gains the `robfig-v3.0.1` and `quartz-2.5.2`
+  entries that P-014 omitted (answer lines, file hashes, sets, pins, runtime and tzdata).
+- `crates/chronotary-core/tests/it/{main.rs,oracle_fixtures.rs,oracle_membership.rs,
+  oracle_differential_parse.rs}` â€” R-5 integration-test files: fixture loading and
+  SHA-256 freshness checks, the profile mapping, the UTC membership check under the
+  profile's DST row, and the comparator test that prints the oracle x set table.
+- `crates/chronotary-core/Cargo.toml` and `Cargo.lock` â€” test-only dev-dependencies
+  `serde_json` and `sha2`, both already workspace-pinned, for answer JSONL and fixture
+  digests (deviation from the literal CARGO-MANIFESTS Â§2 dev list; recorded in
+  `docs/DECISIONS.md`). Core's normal dependency graph and parsers are unchanged.
+- `crates/chronotary-core/src/dialect_vixie.rs` â€” the uppercase `WED` fix: a three-letter
+  name is read before the single-letter Quartz `W` check (`fix(core/vixie)`, EC-VIX-014).
+- `crates/chronotary-core/tests/it/main.rs` starts with the standard integration-test
+  allow list plus `clippy::disallowed_methods`, because the comparator reads committed
+  fixture files. The runtime remains I/O-free; this allowance is test-only.
+- `docs/DIVERGENCES.md`, `docs/DECISIONS.md`, `docs/GATES.md` and `NOTES-FOR-HUMAN.md`
+  record the rulings, measured counts, deviations and the cronsim Apia finding.
+
 ## P-016T file map additions
 
 - `crates/chronotary-oracle/src/text.rs` — the clean-room split-and-expand text parser

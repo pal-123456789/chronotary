@@ -133,6 +133,166 @@ code. The source is research R-03 §2.5, §3 (QZ-Q01..Q24) and A-41.
 The Quartz DST and `W`-bug rulings (W003 horizon note, DIV-QZ-16/17 and DIV-QZ-32) are
 recorded when MOD-07/MOD-08/MOD-17 land; the parser only builds `DomItem` and
 `DowItem` values.
+
+## DIV-STEP-01 — step on a single value
+
+- **Rule:** cronsim 2.9 and croniter 7.0.0 accept `N/step` as `N-max/step`; Chronotary's
+  vixie and posix parsers refuse it with E013. robfig/k8s accepts it and core k8s follows.
+- **Why:** the runtimes differ in their parser; the profile picks the parser (cronie
+  refuses `5/15`, robfig accepts it).
+- **Evidence:** R-06 §2.1 table (N/step: cronsim 2.9 since #11 and croniter 7.0 accept it);
+  MOD-03 E013; P-013 core k8s accepts the robfig form.
+- **Test:** comparator, `outcomes = ok_vs_error, codes = E013` for cronsim/croniter.
+
+## DIV-SIX-01 — six- and seven-field expressions
+
+- **Rule:** cronsim 2.9 and croniter 7.0.0 read seconds-first six/seven-field expressions;
+  Chronotary's vixie/cronie and posix profiles are five-field and refuse them with E005
+  (or, on an oracle `no_result`, the same six-field answer is a no_result_vs_error).
+- **Why:** the Python harnesses are cross-checks over the vixie-family five-field syntax;
+  they also expose the Quartz-style seconds field. The core profile mapping is the
+  five-field vixie/posix grammar.
+- **Evidence:** `oracles/README.md` Python harness section; R-06 §2.1/§2.2; MOD-03
+  five-field rule.
+- **Test:** comparator, `outcomes = ok_vs_error, no_result_vs_error, codes = E005` for
+  cronsim and both croniter profiles.
+
+## DIV-CRONITER-01 — croniter default accepts names and DOW 7
+
+- **Rule:** croniter `day_or=1,cron_bug=0` accepts month/Day names, DOW 7 and other Vixie
+  forms; the strict POSIX core profile refuses them with E021.
+- **Why:** the croniter default profile is the exact-star DOM/DOW cross-check in UTC,
+  not a POSIX grammar authority. Core's `posix` dialect is the strict POSIX grammar.
+- **Evidence:** MOD-03 posix E021 rows; R-06 §2.1 (croniter supports names and DOW 0-7);
+  the croniter profile table in MOD-17 §3.3.
+- **Test:** comparator, `outcomes = ok_vs_error, no_result_vs_error, codes = E021` for
+  croniter `cron_bug=0`.
+
+## DIV-RANGE-01 — equal range `a-a`
+
+- **Rule:** croniter reads `5-5` as the whole field; core vixie reads it as the single
+  value 5, so the oracle's instants are not members of core's DaySet x TimeSet.
+- **Why:** R-06 EC-RANGE-01 records the croniter whole-field rule and the cronie single
+  value rule; the core vixie parser follows cronie.
+- **Evidence:** R-06 EC-RANGE-01 (`README.rst:501-514`); MOD-03 equal-range rule.
+- **Test:** comparator, `membership_fail`, tag `ec:EC-RANGE-01`, both croniter profiles.
+
+## DIV-RANGE-02 — reversed range wraps
+
+- **Rule:** croniter and Quartz wrap a reversed range; core vixie/posix refuses it with
+  E011 (robfig and cronsim also reject it).
+- **Why:** the family rule differs; Chronotary's vixie/posix grammar follows cronie.
+- **Evidence:** R-06 EC-RANGE-02; MOD-03 E011.
+- **Test:** comparator, `ok_vs_error, codes = E011` for croniter.
+
+## DIV-EXTRAS-01 — Quartz extras in a five-field answer
+
+- **Rule:** cronsim 2.9 accepts `L`, `W` and `#`; croniter accepts those and `?`; core
+  vixie/posix refuses all of them with E020. The core k8s dialect accepts `?` and the
+  robfig quirks by design (DIV-ROBFIG-01).
+- **Why:** these are Quartz-ish extras in the cross-check libraries, not vixie syntax.
+- **Evidence:** R-06 §2.2 table (croniter/cronsim extras); MOD-03 foreign-token rule;
+  EC-DOMDOW-03 for `?`.
+- **Test:** comparator, `ok_vs_error, codes = E020` for cronsim/croniter.
+
+## DIV-CRONSIM-01 — NBSP is accepted by cronsim 2.9
+
+- **Rule:** cronsim 2.9 accepts U+00A0 between fields; core refuses it with E004.
+- **Why:** R-01's separator rule allows only space and tab (EC-VIX-24/Q18); R-06 §5 says
+  non-ASCII digits and whitespace are refused by all four oracles. The committed cronsim
+  answer `Q-accept-000015` is `ok`, so this is a measured oracle bug.
+- **Evidence:** R-01 §2.2 and Q18; R-06 §5; `fixtures/oracle/answers/cronsim-2.9.jsonl`.
+- **Test:** comparator, `ok_vs_error, codes = E004` for cronsim.
+
+## DIV-CRONSIM-02 — impossible day-of-month is a parse error
+
+- **Rule:** cronsim raises `Bad day-of-month` when the DOM cannot exist in the selected
+  month (for example `31 FEB`, `31 JUN`, `30 FEB`); Chronotary parses the expression and
+  answers never (exit 3).
+- **Why:** cronsim checks calendar impossibility at parse time; Chronotary's decider
+  proves never from the empty day set.
+- **Evidence:** R-06 EC-DOMDOW-07 (`cronsim.py:184-189`); MOD-03 accepts the syntax and
+  the decider handles empty sets.
+- **Test:** comparator, `parse_error_vs_ok`, expressions without `@`, cronsim.
+
+## DIV-CRONSIM-03 — cronsim has no @ macros
+
+- **Rule:** cronsim 2.9 answers `Wrong number of fields` for `@daily`, `@weekly`, `@yearly`
+  and the other macros; core vixie supports them.
+- **Why:** the macros are part of the cronie parser; the Python library does not expand
+  them.
+- **Evidence:** R-06 §2.1 @-macro row; the committed cronsim answers for `@daily` and
+  `@weekly`; MOD-03 macro table.
+- **Test:** comparator, `parse_error_vs_ok`, expressions containing `@`, cronsim.
+
+## DIV-CRONSIM-04 — cronsim runs fixed jobs across a large gap
+
+- **Rule:** for the 24-hour `Pacific/Apia` gap, cronsim 2.9 runs a fixed job at the first
+  existing minute after the gap (the transition instant `2011-12-30T10:00:00Z`), while
+  the `cronie.sys` row skips gaps of 180 minutes or more.
+- **Why:** cronsim has no cronie 179-minute threshold; its fixed-job gap rule is the
+  first existing minute after the gap.
+- **Evidence:** R-06 §2.4 DST matrix (cronsim); MOD-08 cronie threshold 179 (A-52 Q-09).
+- **Test:** comparator, `membership_fail`, set `dst`, zone `Pacific/Apia`, cronsim. The
+  9 rows are Q-dst-004081, 004082, 004086, 004093, 004094, 004098, 004102, 004103 and
+  004108; EC-ORX-008's "agree" wording does not hold for cronsim on this large gap
+  (recorded in NOTES-FOR-HUMAN.md).
+
+## DIV-DOMDOW-01 — croniter star test on the expanded expression
+
+- **Rule:** croniter with `implement_cron_bug=True` tests the expanded expression for
+  `*`, so `*/4` is not a star; cronie/core vixie treat a field whose first character is
+  `*` as AND. The k8s/robfig first-character rule with step 1 is a separate family.
+- **Why:** the DOM/DOW combination differs by runtime; the profile picks the family.
+- **Evidence:** R-06 §2.3 table; `croniter.py:511-513`; cronie `entry.c:230-273`.
+- **Test:** comparator, `membership_fail`, tag `dom-star-step`, croniter.
+
+## DIV-QZ-16 — Quartz W base earlier than the walk day
+
+- **Rule:** Quartz 2.5.x's `W` handling checks a base earlier than the walk day
+  (QZ-Q16/QZ-Q17), so its `getTimeBefore` binary search returns `prev` instants that are
+  not documented firings for `nW`/`LW`/`L-nW` schedules. Chronotary uses the documented
+  W meaning and reports the 17 rows as ruled.
+- **Why:** the upstream W bugs are not Chronotary's semantics; the oracle answers stay
+  committed and are labelled `prev_kind = derived`.
+- **Evidence:** R-03 QZ-Q16/QZ-Q17; MOD-05 §6; `fixtures/oracle/answers/quartz-2.5.2.jsonl`.
+- **Test:** comparator, `membership_fail`, `prev`, expressions containing `W`, quartz.
+  The DIV-QZ-32 list case (`EC-QZ-079`) is checked by
+  `quartz_ec_qz_079_loses_may_31_per_div_qz_32` and switched into the list comparator at
+  P-018.
+
+### Seed rulings for the list and DST half (P-018)
+
+These rules are in the plan's DIVERGENCES seed table; their selectors become active when
+the `next` list and DST comparisons are switched on at P-018 (the P-015 half does not
+produce list mismatches):
+
+- **DIV-DOMDOW-02:** `*,1` DOW text: cronie AND (first character `*`) vs exact-star
+  libraries OR; by design (R-06 §2.3, EC-DOMDOW-04).
+- **DIV-DST-C1:** cronnext steps absolute instants; not a DST authority for the
+  `cronie.sys` row (cron.c L412-499).
+- **DIV-DST-01:** cron-parser shifts a gap job by the gap length; not a Chronotary row.
+- **DIV-DST-02:** croniter/croner move a gap job by their own rule; croniter is compared
+  only in the UTC subset here and cronsim is compared with `cronie.sys`.
+- **DIV-HOR-01:** robfig gives up after 5 years, cronsim/croniter after 50 years, Quartz
+  at year 2299; a `no_result` is unknown beyond the horizon, never `never`.
+- **DIV-K8S-30:** robfig v3.0.1 loses or moves runs around a non-whole-hour or
+  non-on-the-hour clock change; allowed only where `engine_bug()` is true.
+- **DIV-QZ-30:** Quartz 2.5.2 runs no wildcard-hour job on the day after a midnight gap.
+- **DIV-QZ-31:** Quartz 2.5.2 loses the first hour after a gap longer than 60 minutes.
+- **DIV-QZ-32:** Quartz 2.5.2 keeps only the first run of a day when `W` moves forward
+  (two `NearestWeekday` items or more than one time per day); EC-QZ-079 is the measured
+  `0 0 9 15W,LW * ?` case. P-014 confirms the jar loses 2027-05-31.
+- **DIV-PREV-01:** Quartz `getTimeBefore` is a binary search (derived); its `prev`
+  answers are compared and labelled `prev_kind = derived`.
+- **DIV-TZ-01:** an oracle with tzdata other than 2026f skips DENY-list zones; at P-015
+  this is the 198 quartz `Europe/Dublin` queries (`skipped_tzdata`).
+- **DIV-Q1:** Quartz `main` has unreleased DST fixes vs 2.5.2; pin 2.5.2.
+- **DIV-ROBFIG-01:** robfig accepts non-portable syntax; core k8s accepts the same
+  (DIV-GHA-01/02 and DIV-ROBFIG-01 above).
+- **DIV-QZ-01..14:** the Quartz strict-grammar refusals above; the quartz query set has
+  only inputs Quartz accepts, so none is exercised by the P-015 comparator.
+
 - **Test:** EC-LEX / MOD-01 §18.4 TAB rows.
 
 ## Citations

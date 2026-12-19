@@ -1,4 +1,4 @@
-﻿# Decisions
+# Decisions
 
 ## 2026-12-18 — H0 / P-000
 
@@ -576,3 +576,59 @@ repository README measures its own via docs-check, R-6).
   `fmt --check`, the doc gate and `xtask check-deps` are green. The wasm build prints a
   non-fatal `wasm-bindgen` warning that the `target_features` section is missing because
   the workspace release profile strips symbols; the size budget and `web-check` pass.
+### P-015 — oracle comparator, first half (MOD-17 S5)
+
+- **Commits:** `ee8d44f` (`fix(core/vixie)`), `cd5275b` (`test(core): per-runtime
+  differential against foreign oracles`); the docs commit adds this record.
+- **Test-only dev-dependencies.** `chronotary-core` gained `serde_json` and `sha2` as
+  dev-dependencies (both already workspace-pinned and present in `Cargo.lock` through
+  xtask/cli). The integration comparator reads JSONL and checks the committed fixture
+  hashes; the plan's literal CARGO-MANIFESTS §2 dev list did not name them. Core's
+  normal dependency graph, the parsers' semantics and the committed answers are
+  unchanged. The integration-test `main.rs` also allows `clippy::disallowed_methods`
+  for its fixture reads; production core remains I/O-free.
+- **Manifest aggregation fix.** `fixtures/oracle/manifest.json` gained the
+  `robfig-v3.0.1` and `quartz-2.5.2` entries from each answer file's own manifest line
+  plus its answer-file hash and line count. P-014 committed the answer files but did not
+  add them; the answer files are byte-identical.
+- **Membership definition.** The comparator runs core's public `parse` with the profile
+  mapping, then checks each oracle `ok` instant under the profile's DST row. A normal
+  wall time must be in the parsed DaySet x TimeSet and `tz::resolve` must produce the
+  instant; gap answers are also accepted when a matching gap wall time resolves to the
+  transition instant under the row (the cronie AtTransition case). The day-rule match
+  uses the independent `chronotary-oracle` matcher on the same parsed IR because
+  `cal::DaySet` is crate-private at P-015; the TimeSet is the parsed bitsets. This is
+  still a membership check, not a `next` generator.
+- **Profile scope.** robfig maps to k8s/k8s (row `k8s`), quartz to quartz/quartz (row
+  `quartz`), cronsim to vixie/cronie (row `cronie.sys`), croniter `cron_bug=1` to
+  vixie/cronie and croniter `cron_bug=0` to posix/posix. Both croniter profiles compare
+  only the UTC subset; the 22,690 non-UTC rows (11,345 per profile) are
+  `not-computable` (`out_of_scope`), never agreement.
+- **Measured result.** 44,436 answer rows: agree 18,551, ruled 2,991, mismatch 0,
+  not-computable 22,894 (out-of-scope 22,690; crashed 6; skipped_tzdata 198). Core exit
+  classes: 0 = 27,838, 2 = 16,591, 4 = 7. CK-17-2 robfig k8s: 2,000/2,000 agree (100%) on
+  acceptance + UTC membership; 1,998 rows carry a deferred list comparison for P-018.
+- **Quartz.** The 17 quartz membership failures are `prev` answers for W schedules
+  (Quartz getTimeBefore binary search with the QZ-Q16/QZ-Q17 W bugs), ruled DIV-QZ-16.
+  All 198 Europe/Dublin quartz rows are `skipped_tzdata` (JDK tzdb 2026b vs core 2026f),
+  per the parent's direction; they are not agreement. `Q-quartz-000004` (EC-QZ-079)
+  membership agrees for its 24 returned instants; the jar's missing 2027-05-31 is the
+  DIV-QZ-32 list case, asserted by `quartz_ec_qz_079_loses_may_31_per_div_qz_32`.
+- **cronsim/croniter rulings.** The measured parse/status differences are documented
+  and selected in `fixtures/oracle/divergences.toml`: N/step (DIV-STEP-01), six/seven
+  fields (DIV-SIX-01), croniter default vs strict POSIX (DIV-CRONITER-01), equal and
+  reversed ranges (DIV-RANGE-01/02), Quartz extras (DIV-EXTRAS-01), cronsim NBSP
+  (DIV-CRONSIM-01), impossible DOM (DIV-CRONSIM-02), missing macros (DIV-CRONSIM-03)
+  and the 24-hour Apia gap (DIV-CRONSIM-04). Each carries a citation; no mismatch was
+  hidden.
+- **Core vixie fix.** The comparator found that uppercase `WED` was refused with E020
+  because `parse_item` tested the single-letter Quartz `W` before reading a name. R-01
+  makes names case-insensitive and EC-VIX-014 expects `MON-FRI` accepted. Fixed in a
+  separate `fix(core/vixie)` commit with a unit test for `WED` and `WEDNESDAY`; the 25
+  rows are kept as comparator evidence (21 cronsim, 4 croniter `cron_bug=1`). No
+  answer was edited.
+- **Plan finding (cronsim Apia).** For `0 12 * * *` on 2011-12-30, cronsim 2.9 returns
+  the transition instant `2011-12-30T10:00:00Z` (local 2011-12-31 00:00), while the
+  cronie.sys row skips gaps of 180 minutes or more. EC-ORX-008's "agree" wording does
+  not hold for cronsim on this gap; the 9 dst rows are ruled DIV-CRONSIM-04 and the
+  finding is in NOTES-FOR-HUMAN.md.

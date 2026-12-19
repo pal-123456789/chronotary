@@ -1,11 +1,10 @@
 //! Text and JSON rendering shared by the CLI commands.
 
 use anstyle::{AnsiColor, Color, Style};
+use chronotary_core::json::ErrorDocument;
 use chronotary_core::{
     Diagnostic, Diagnostics, ErrorCode, ExitClass, Severity, Side, char_col, escape_for_display,
-    utf16_col,
 };
-use serde::Serialize;
 use std::io::Write;
 
 use crate::args::ColorChoice;
@@ -104,14 +103,6 @@ fn severity_label(severity: Severity) -> &'static str {
     }
 }
 
-fn severity_name(severity: Severity) -> &'static str {
-    match severity {
-        Severity::Error => "error",
-        Severity::Warning => "warning",
-        Severity::Note => "note",
-    }
-}
-
 fn severity_style(severity: Severity) -> Style {
     let color = match severity {
         Severity::Error => AnsiColor::Red,
@@ -192,66 +183,13 @@ pub(crate) fn render_diagnostics(
     Ok(())
 }
 
-#[derive(Serialize)]
-struct JsonSpan {
-    start: u32,
-    end: u32,
-    col_utf16: u32,
-    col_char: u32,
-}
-
-#[derive(Serialize)]
-struct JsonDiagnostic<'a> {
-    code: &'a str,
-    name: &'a str,
-    severity: &'a str,
-    message: &'a str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    hint: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    span: Option<JsonSpan>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    echo: Option<&'a str>,
-}
-
-impl<'a> From<&'a Diagnostic> for JsonDiagnostic<'a> {
-    fn from(diagnostic: &'a Diagnostic) -> Self {
-        let span = diagnostic.span.map(|span| {
-            let echo = diagnostic.echo.as_deref().unwrap_or("");
-            JsonSpan {
-                start: span.start,
-                end: span.end,
-                col_utf16: utf16_col(echo, span.start),
-                col_char: char_col(echo, span.start),
-            }
-        });
-        Self {
-            code: diagnostic.code.as_str(),
-            name: diagnostic.code.name(),
-            severity: severity_name(diagnostic.severity),
-            message: diagnostic.message.as_str(),
-            hint: diagnostic.hint.as_deref(),
-            span,
-            echo: diagnostic.echo.as_deref(),
-        }
-    }
-}
-
-#[derive(Serialize)]
-struct JsonErrorDocument<'a> {
-    error: JsonDiagnostic<'a>,
-}
-
 /// Write the JSON error object, on stdout, as one JSON document.
 pub(crate) fn write_json_error(
     diagnostics: &Diagnostics,
     out: &mut dyn Write,
 ) -> std::io::Result<()> {
-    let Some(first) = diagnostics.0.first() else {
+    let Some(document) = ErrorDocument::from_diagnostics(diagnostics) else {
         return Ok(());
-    };
-    let document = JsonErrorDocument {
-        error: JsonDiagnostic::from(first),
     };
     let text = serde_json::to_string(&document).map_err(std::io::Error::other)?;
     out.write_all(text.as_bytes())?;

@@ -105,6 +105,7 @@ jobs:
         run: |
           set -euo pipefail
           cargo xtask wasm --site out/site
+          cargo xtask facts --site out/site
           cargo xtask web-check out/site
           printf 'main build\n' > out/notes.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -154,9 +155,45 @@ jobs:
         with:
           name: site
           path: out/site
+      - name: unpack frozen snapshots (checksum before unpack)
+        env:
+          GH_TOKEN: '${{ github.token }}'
+          REPO: '${{ github.repository }}'
+        run: |
+          set -euo pipefail
+          for t in v0.9.0 v1.0.0; do
+            gh release view "$t" -R "$REPO" >/dev/null 2>&1 || continue
+            mkdir -p "snap/$t" "out/site/$t"
+            gh release download "$t" -R "$REPO" -p "site-$t.tar.gz" -p SHA256SUMS -D "snap/$t"
+            grep -q " site-$t.tar.gz\$" "snap/$t/SHA256SUMS"
+            (cd "snap/$t" && sha256sum -c --ignore-missing --strict SHA256SUMS)
+            tar -xzf "snap/$t/site-$t.tar.gz" -C "out/site/$t" --no-same-owner
+          done
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: out/site
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  deploy-smoke:
+    needs: [pages]
+    if: ${{ !cancelled() && needs.pages.result == 'success' }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: '${{ github.token }}'
+      CSP_META: "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'\">"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: site
+      - name: ensure headless Chrome
+        run: |
+          if ! command -v google-chrome >/dev/null 2>&1 && ! command -v chromium >/dev/null 2>&1 && ! command -v chromium-browser >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y chromium-browser || sudo apt-get install -y chromium
+          fi
+      - name: served bytes equal CI bytes, headless render
+        run: bash .github/scripts/deploy-smoke.sh

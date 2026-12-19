@@ -1,0 +1,122 @@
+name: liveness
+
+on:
+  schedule:
+    - cron: '41 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'release tag to check (default: latest release)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+env:
+  GH_TOKEN: '${{ github.token }}'
+  REPO: '${{ github.repository }}'
+  BASE: 'https://${{ github.repository_owner }}.github.io/chronotary'
+  ATTESTED: 'true'
+  IN_TAG: '${{ inputs.tag }}'
+
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    steps:
+      - name: resolve tag
+        run: |
+          set -euo pipefail
+          t="${IN_TAG:-$(gh release view -R "$REPO" --json tagName -q .tagName)}"
+          case "$t" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "bad tag '$t'"; exit 1;; esac
+          echo "TAG=$t" >> "$GITHUB_ENV"
+          echo "SHA=$(gh api "repos/$REPO/commits/$t" --jq .sha)" >> "$GITHUB_ENV"
+      - name: pages
+        run: |
+          set -euo pipefail
+          curl -fsS "$BASE/build.json?cb=$GITHUB_RUN_ID" -o served.json
+          [ "$(jq -r .commit served.json)" = "$SHA" ] || { echo "root serves $(jq -r .commit served.json), $TAG is $SHA"; exit 1; }
+          curl -fsS "$BASE/$TAG/build.json?cb=$GITHUB_RUN_ID" -o tag.json
+          [ "$(jq -r .commit tag.json)" = "$SHA" ] || { echo "/$TAG serves $(jq -r .commit tag.json), $TAG is $SHA"; exit 1; }
+          jq -r '.assets | to_entries[] | "\(.value)  \(.key)"' served.json | while read -r sum path; do
+            got=$(curl -fsS "$BASE/$path" | sha256sum | cut -d' ' -f1)
+            [ "$got" = "$sum" ] || { echo "asset $path differs"; exit 1; }
+          done
+          dir=$(jq -r .asset_dir served.json)
+          ct=$(curl -fsSI "$BASE/$dir/chronotary_wasm_bg.wasm" | tr -d '\r' | awk -F': ' 'tolower($1)=="content-type"{print tolower($2)}')
+          [ "$ct" = "application/wasm" ] || { echo "wasm content-type '$ct'"; exit 1; }
+          gh release download "$TAG" -R "$REPO" -p "site-$TAG.tar.gz" -p SHA256SUMS -D rel
+          grep -q " site-$TAG.tar.gz\$" rel/SHA256SUMS
+          (cd rel && sha256sum -c --ignore-missing --strict SHA256SUMS)
+          mkdir -p relsite && tar -xzf "rel/site-$TAG.tar.gz" -C relsite --no-same-owner
+          cmp relsite/build.json served.json || { echo "served build.json differs from the release site tarball"; exit 1; }
+
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: resolve tag
+        run: |
+          set -euo pipefail
+          t="${IN_TAG:-$(gh release view -R "$REPO" --json tagName -q .tagName)}"
+          case "$t" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "bad tag '$t'"; exit 1;; esac
+          echo "TAG=$t" >> "$GITHUB_ENV"
+          echo "SHA=$(gh api "repos/$REPO/commits/$t" --jq .sha)" >> "$GITHUB_ENV"
+      - name: release
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" -R "$REPO" -D rel \
+            -p 'chronotary-x86_64-unknown-linux-musl.tar.gz' -p "site-$TAG.tar.gz" -p SHA256SUMS
+          grep -q " site-$TAG.tar.gz\$" rel/SHA256SUMS
+          grep -q " chronotary-x86_64-unknown-linux-musl.tar.gz\$" rel/SHA256SUMS
+          (cd rel && sha256sum -c --ignore-missing --strict SHA256SUMS)
+          if [ "$ATTESTED" = true ]; then
+            gh attestation verify "rel/site-$TAG.tar.gz" -R "$REPO"
+            gh attestation verify "rel/chronotary-x86_64-unknown-linux-musl.tar.gz" -R "$REPO"
+          fi
+
+  binary:
+    runs-on: ubuntu-latest
+    steps:
+      - name: resolve tag
+        run: |
+          set -euo pipefail
+          t="${IN_TAG:-$(gh release view -R "$REPO" --json tagName -q .tagName)}"
+          case "$t" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "bad tag '$t'"; exit 1;; esac
+          echo "TAG=$t" >> "$GITHUB_ENV"
+          echo "SHA=$(gh api "repos/$REPO/commits/$t" --jq .sha)" >> "$GITHUB_ENV"
+      - name: binary
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" -R "$REPO" -p 'chronotary-x86_64-unknown-linux-musl.tar.gz' -p SHA256SUMS -D rel
+          grep -q " chronotary-x86_64-unknown-linux-musl.tar.gz\$" rel/SHA256SUMS
+          (cd rel && sha256sum -c --ignore-missing --strict SHA256SUMS)
+          tar -xzf rel/chronotary-x86_64-unknown-linux-musl.tar.gz -C rel
+          ./rel/chronotary --version | grep -F "${TAG#v}"
+          ./rel/chronotary selftest --checks 2000
+          ./rel/chronotary selftest --hostile
+
+  links:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: links (warn-only)
+        continue-on-error: true
+        env:
+          MIRROR_URL: '${{ vars.MIRROR_URL }}'
+          VIDEO_URL: '${{ vars.VIDEO_URL }}'
+        run: |
+          set -euo pipefail
+          t="${IN_TAG:-$(gh release view -R "$REPO" --json tagName -q .tagName)}"
+          sha=$(gh api "repos/$REPO/commits/$t" --jq .sha)
+          [ -z "$MIRROR_URL" ] || [ "$(curl -fsS "$MIRROR_URL/build.json" | jq -r .commit)" = "$sha" ]
+          [ -z "$VIDEO_URL" ] || curl -fsSIL -o /dev/null "$VIDEO_URL"
+
+  summary:
+    if: always()
+    needs: [pages, release, binary, links]
+    runs-on: ubuntu-latest
+    steps:
+      - name: summary
+        run: |
+          printf '| job | result |\n|---|---|\n| pages | %s |\n| release | %s |\n| binary | %s |\n| links | %s |\n' \
+            "${{ needs.pages.result }}" "${{ needs.release.result }}" "${{ needs.binary.result }}" "${{ needs.links.result }}" >> "$GITHUB_STEP_SUMMARY"

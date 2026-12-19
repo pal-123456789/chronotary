@@ -1,0 +1,149 @@
+# Plan status audit
+
+This is the live, evidence-based audit of the build against the read-only plan in
+`D:\codeOlympics-Ref` (the PROMPT-INDEX rows and the master-plan queue). It is updated
+after every merge. A row is not "done" until its commit, tests and gate/check evidence
+are in `main` and `docs/GATES.md`; "active" means an agent is working in a lane worktree;
+"queued" means the committed order has not reached it yet; "human" means the plan makes
+it a human action.
+
+**Audit snapshot:** 2026-12-19 14:05 IST; `main` at `71f175d`; no gate is silently
+skipped. Merged rows: P-000, P-001, P-002, P-003, P-003B, P-004, P-004B, P-005/G-02,
+P-006, P-007, P-008/G-03, P-010, P-011, P-012, P-013, P-014, P-016 core, P-016S,
+P-016T text/cross-parse only, P-017, P-019R. The P-016T remainder is **not** complete
+and is now lane 16. Active lanes: P-009 (lane 14), P-015 (lane 10), P-018 (lane 12),
+P-031 (lane 13), P-016T remainder (lane 16).
+
+## Phase A and Q-1
+
+| Row | Status | Evidence / open item |
+|---|---|---|
+| P-000 / G-01 | done | workspace, pins, CI, Pages placeholder, probe artifacts |
+| P-001 | done | error/warning registry (72+12), spans, escaping, limits, precheck, cursor, hints |
+| P-002 | done | independent oracle model, civil math, matcher; Python cross-check |
+| P-003 | done | IR, bitsets, canonical keys, day/year/origin types |
+| P-003B | done | `to_dialect_text`, CQ-12 renames |
+| P-004 | done | hints, carets |
+| P-004B | done | CLI shell, exit precedence, panic hook, parse stub, first fixture driver |
+| P-005 / G-02 | done | vixie/cronie parser, 40 rows, no-panic proptest; G-02 |
+| P-006 | done | oracle model, certifier, bridge, `check-deps`, `smells`, CQ-11; S5 moved to P-018 |
+| P-007 | done | Hinnant calendar, cycles, day rules, 146,097-bit DaySet, finite spans |
+| P-008 / G-03 | done | UTC/fixed decider, eq/never, witness, selftest skeleton; G-03 at 13:13 IST on 19 Dec; 47 core + 16 CLI decide tests; G-03 commands recorded in GATES |
+| Q-1 lane 1 | done | P-007 then P-008 |
+| Q-1 lane 2 a) | **partial** | parse fixture driver is present; the full MOD-18 driver/meta-test is the P-032/P-033 scope and is not yet merged |
+| Q-1 lane 2 b) | **partial** | every EC-LEX/EC-VIX/EC-CAL row is not yet evidenced as wired; current rows: 106 `parse.toml` + 61 `quartz.toml` + 8 `decide.toml`; P-032/P-033 must close the catalogue |
+| Q-1 lane 2 c) | **partial** | parser proptests exist; T-100..103 strategy evidence is not yet recorded |
+| Q-1 lane 2 d) | done | `docs/ERROR_CODES.md` generator input from `codes!` |
+
+## Phase B
+
+| Row | Status | Evidence / open item |
+|---|---|---|
+| P-009 | **active** lane 14 | wasm slice, `xtask wasm`, site, T-19-007, deploy-smoke rows 1-4 |
+| P-010 | done | POSIX parser, E204, proptests |
+| P-011 | done | Quartz parser, 71 tests, 61 rows |
+| P-012 | done | query generator, Python harness, 13,312 cronsim + 26,624 croniter answers |
+| P-013 | done | GHA/K8s parsers; E100 hook was P-016S |
+| P-014 | done | Go robfig / Java Quartz harnesses and answers; EC-QZ-079 |
+| P-015 | **active** lane 10 | comparator down to 25 unruled rows, all one uppercase-`WED` vixie bug; authorized `fix(core/vixie)` plus regression; full CK-17-2/3 and next lists to follow |
+| P-016 | done | bundled zones, transitions, classify, six shipped policy rows |
+| P-016S | done | GHA `timezone:` hook, K8s lookup, `@every`; merged `47ec79d` |
+| P-016T | **partial** | text oracle + CrossParse merged; **missing** `engine::ask`, CLI eq/never wiring, `--certify-trace`, `certified_from` in JSON, W010/E902, T-11-036/037 CLI, T-19-007 ask path; now lane 16 |
+| P-017 | done | 163 transition rows, four control zones, 45 policy-cell cases; merged `db1c4d5` |
+| P-018 | **active** lane 12 | occurrence engine, next/prev/list/count, oracle next, comparator next half, selftest occurrence checks |
+| P-019 | queued | starts after P-018; zoned decider, EC-DEC-005/016, overlap/subset/rare, EvalCtx/LintCtx |
+| P-019R | done | release.yml, macOS legs, checks, check-workflows/fixture-flips; merged `5fce821`; end-to-end release/SBOM deferred/not green |
+| P-019T | **human** | `v0.1.0-rc1` dry-run tag/push; must wait for the release workflow to be usable |
+| Q-2 a) | **queued** | wire EC-QZ/GHA/K8S/DST/OCC rows; P-032/P-033 must close |
+| Q-2 b) INN-05 | **queued** | derivation lint, triangulation, area floor, evidence profile; P-033/P-034 |
+| Q-2 c) INN-06 | **queued** | dead-ruling, double-excuse and link checks; P-015/P-033/P-034 |
+| Q-2 d) INN-09 | **queued** | anti-law rows EC-DEC-029..031; P-033 |
+| Q-2 e) | **queued** | `docs/SOUNDNESS.md` (P-045a docs) |
+| Q-2 f) | **queued** | P-020 translator (with INN-13 `synth.rs`) |
+| Q-2 g) | **queued** | A-41 cronie-sim / parse-fuzz, only after P-020; record what is missing |
+| P-020 | queued | translator, translate CLI, cross-parse |
+| P-021 | queued | explain/why, first lints CP003/004/011/012 |
+
+## Phase C
+
+| Row | Status | Evidence / open item |
+|---|---|---|
+| P-030 | queued | P0 lints + silence matrix; CP009 help; registry |
+| P-031 | **active** lane 13 | scanner/SARIF, cross-parse, SC012, concurrencyPolicy; trap count after P-030 |
+| P-032 | queued | CLI lint/scan/real Recheck, full selftest, demo |
+| P-032D | queued | demo beat 5 trap repo from temp folder; T-16-014; beats 0-1 |
+| P-033 | queued | MOD-18 full driver, hostile rows, claims, support matrix, README claims |
+| P-034 | queued | `xtask check-history`, docs-check markers, scan dogfood |
+| P-035 | queued | freeze sweep, `test-all`, smell sweep, hostile-judge pass; G-08 |
+
+## Phase D
+
+| Row | Status | Evidence / open item |
+|---|---|---|
+| P-040 | queued | full playground, guard, auto-run, six binding example links; needs P-009 |
+| P-041 | queued | INN-03 audit.rs, `--audit`, `--timing`, W008, E903, T-16-125/126 |
+| P-041b | queued | P1 lints, W011/W012/engine bugs, CP029, EC-DEC-051 |
+| P-042 | queued | verify.html, facts, web-check, deploy-smoke, redeploy/liveness |
+| P-042b | queued | composite Action, deep job, config/policies, bounded stdin, atomic output |
+| P-043 | **human** | `v0.9.0` tag/push, liveness dispatch, G-09 time; requires human authorization |
+| P-044 | **human/queue** | queue lanes only after G-09; P2-0..P2-8, ST-1..ST-8, OD-01..OD-12 |
+| P-045a | queued | final README, docs, devcontainer, check-secrets, "Not shipped" |
+| P-045 | queued | release notes, agreement, final docs-check, tag v1.0.0 (human authorization), Pages, liveness; G-10 |
+| P-046 | **human** | release verification checklist rows 1-15; selftest from download |
+| P-047 | **human** | submit form; resubmit only at G-11 |
+| P-047V | **human** | video block and upload |
+| P-047S | **agent docs + human** | README video link, G-10 outputs, `VIDEO_URL`, submit, liveness; G-11 |
+
+## Sleep-queue tasks (Q-2/Q-3) not yet merged
+
+These are plan tasks even where the P-numbered row later subsumes them; they are tracked
+so nothing is silently dropped.
+
+- **Q-2 a-g:** EC row wiring; INN-05 evidence; INN-06 oracle-rule checks; INN-09
+  anti-laws; `docs/SOUNDNESS.md`; P-020; cronie-sim/parse-fuzz after P-020.
+- **Q-3 a-g:** INN-04 `small_scope.rs` (tests only); EC-LINT/SCAN/CLI rows; mutants and
+  coverage jobs (`xtask cov-gate`); ARCHITECTURE/DIVERGENCES/TESTING/SECURITY docs;
+  `selftest --checks 200000`; T-21-011/README splitter/T-17-037/T-01-074; `arb_equal_pair`
+  laws.
+- Target prompts that must prove each item: P-032, P-033, P-034, P-035, P-041, P-041b,
+  P-042b, P-045a. If a Q-2/Q-3 item is not covered by its target prompt, it is a **gap**
+  and must be added before P-035/G-08.
+
+## Post-G-09 queue (not open)
+
+The queue opens only when G-09 is green (the P-043 human tag). It is **not** open at this
+snapshot. Plan order: P2-0 (if G-09 green), then P2-1..P2-8, ST-1..ST-8, OD-01..OD-12,
+one item per lane, merge only green + human-reviewed before H+62. P2 preview: P2-0 2D
+tape, P2-1 replay, P2-2 diff, P2-3 executable README, P2-4 laws, P2-5 `pin`, P2-6
+certificates, P2-7 Quartz specials in `text.rs`, P2-8 deploy-smoke Node parity/action
+matrix. No P2/STRETCH/OVERDRIVE code, flag, job or claim may be merged before the queue
+opens; the current STRETCH surfaces refuse loudly (E034/E204/E203) and no P2/OD command
+is present.
+
+## Gaps found by this audit
+
+1. **P-016T remainder** (engine::ask/CLI/--certify-trace/certified_from/W010/E902/T-11-036/037):
+   started as lane 16; not complete at this snapshot.
+2. **Q-1 lane 2 a-c / Q-2 a-g / Q-3 a-g:** not independently evidenced yet. They are
+   scheduled into P-032..P-045a; a coverage check must be run at P-035 so nothing falls
+   between the P rows. This is a real open audit item, not a green claim.
+3. **P-015 uppercase-WED parser fix:** the comparator exposed a core vixie bug (uppercase
+   `WED` rejected as Quartz syntax). Fix authorized; tracked in lane 10; no fixture
+   `expect` changed.
+4. **P-016T/engine::ask is the one path for CLI and wasm:** P-009 is building the wasm
+   slice now; if it calls the decider directly, the engine-ask unification is the merge
+   follow-up. The P-016T lane 16 owns the API; P-009's T-19-007 must still pass.
+5. **Human gates:** P-019T (rc1 dry-run tag), P-043 (v0.9.0 tag, liveness, G-09), P-046,
+   P-047, P-047V and the human half of P-047S are not agent actions. They require your
+   explicit go-ahead; no tag has been pushed.
+6. **Release execution:** P-019R's end-to-end release is deferred (needs P-033/P-041/P-042
+   artifacts); macOS x86_64 Rosetta and SBOM (OD-09) are not green.
+
+## Next rows in order
+
+P-019 -> P-020 -> P-021 -> P-030 -> P-032 -> P-032D -> P-033 -> P-034 -> P-035 -> P-040
+-> P-041 -> P-041b -> P-042 -> P-042b -> P-045a -> P-045, with P-018/P-031/P-009/P-015/
+P-016T active and P-019T/P-043/P-044/P-046/P-047/P-047V/P-047S human/queue.
+
+*Audit rule: the status column is updated only from merged commits and recorded commands.
+A row that has not been merged is never "done".*

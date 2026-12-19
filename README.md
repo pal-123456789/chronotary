@@ -201,6 +201,8 @@ Debian/Vixie4. No STRETCH claim is made.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — the file map and the invariants.
 - [docs/DECISIONS.md](docs/DECISIONS.md) — the decisions and the plan-conflict notes.
 - [docs/GATES.md](docs/GATES.md) — the gate records and commands.
+- [docs/PLAN-STATUS.md](docs/PLAN-STATUS.md) — the live audit of every plan row, its lane
+  and the open gaps.
 - [docs/ERROR_CODES.md](docs/ERROR_CODES.md) — the generated 72 + 12 registry.
 - [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — the CQ-11 convention block.
 - [docs/DIVERGENCES.md](docs/DIVERGENCES.md) — the divergence log.

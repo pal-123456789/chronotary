@@ -3,6 +3,7 @@
 mod evidence;
 mod fixed;
 mod source;
+mod span;
 mod utc;
 mod witness;
 mod zoned;
@@ -22,6 +23,7 @@ use crate::tz::{PolicyRow, ZoneSpec};
 
 use fixed::decide_fixed;
 use source::{Outcome, Relation};
+use span::{SpanFirst, decide_span, first_firing_span};
 use utc::{decide_product, first_firing};
 use witness::make_witness;
 
@@ -315,27 +317,58 @@ pub fn decide_never(schedule: &Schedule, ctx: &DecideCtx<'_>) -> Result<NeverVer
                 first,
             })
         }
-        Trigger::Calendar(calendar) => {
-            let eval = EvalCtx::for_schedule(schedule, ctx.policies.left, ctx.anchor, ctx.limits)
-                .map_err(|diagnostics| tag_side(diagnostics, schedule, Side::Left))?;
-            if let Some(offset) = fixed_offset(&eval)? {
-                let mut state = DecideState::new();
-                let first = first_firing(calendar, offset, from, &mut state.dayset_cache)
-                    .map_err(core_failure)?
-                    .map(timestamp)
-                    .transpose()?;
-                return Ok(NeverVerdict {
-                    never: first.is_none(),
-                    evidence,
-                    first,
-                });
-            }
-            zoned_never(schedule, &eval, from, ctx.from)
-        }
+        Trigger::Calendar(calendar) => never_calendar(schedule, calendar, ctx, from, evidence),
         Trigger::Reboot | Trigger::Once { .. } => {
             Err(invariant_diagnostic("an unsupported trigger reached never"))
         }
     }
+}
+
+fn never_calendar(
+    schedule: &Schedule,
+    calendar: &CalendarSpec,
+    ctx: &DecideCtx<'_>,
+    from: i64,
+    evidence: Evidence,
+) -> Result<NeverVerdict, Diagnostics> {
+    let eval = EvalCtx::for_schedule(schedule, ctx.policies.left, ctx.anchor, ctx.limits)
+        .map_err(|diagnostics| tag_side(diagnostics, schedule, Side::Left))?;
+    if is_bounded(schedule) {
+        let mut state = DecideState::new();
+        return match first_firing_span(schedule, &eval, from, &mut state).map_err(core_failure)? {
+            SpanFirst::At(at) => Ok(NeverVerdict {
+                never: false,
+                evidence: span_evidence(),
+                first: Some(timestamp(at)?),
+            }),
+            SpanFirst::None => Ok(NeverVerdict {
+                never: true,
+                evidence: span_evidence(),
+                first: None,
+            }),
+            SpanFirst::Rd(cell) => Ok(NeverVerdict {
+                never: false,
+                evidence: Evidence::RuntimeDependent {
+                    reason: cell.reason,
+                    policy_row: Some(cell.row),
+                },
+                first: None,
+            }),
+        };
+    }
+    if let Some(offset) = fixed_offset(&eval)? {
+        let mut state = DecideState::new();
+        let first = first_firing(calendar, offset, from, &mut state.dayset_cache)
+            .map_err(core_failure)?
+            .map(timestamp)
+            .transpose()?;
+        return Ok(NeverVerdict {
+            never: first.is_none(),
+            evidence,
+            first,
+        });
+    }
+    zoned_never(schedule, &eval, from, ctx.from)
 }
 
 fn zoned_never(
@@ -389,9 +422,20 @@ fn evaluate_relation(
     let from_seconds = from_seconds(from)?;
     let left_calendar = calendar_of(left)?;
     let right_calendar = calendar_of(right)?;
+    let mut state = DecideState::new();
+    if is_bounded(left) || is_bounded(right) {
+        return span_outcome(
+            left,
+            right,
+            left_ctx,
+            right_ctx,
+            relation,
+            from_seconds,
+            &mut state,
+        );
+    }
     let left_offset = fixed_offset(left_ctx)?;
     let right_offset = fixed_offset(right_ctx)?;
-    let mut state = DecideState::new();
     if let (Some(left_offset), Some(right_offset)) = (left_offset, right_offset) {
         let outcome = fixed_relation(
             left_calendar,
@@ -408,6 +452,38 @@ fn evaluate_relation(
             notes: Vec::new(),
         });
     }
+    zoned_outcome(
+        left,
+        right,
+        left_calendar,
+        right_calendar,
+        left_ctx,
+        right_ctx,
+        relation,
+        from,
+        from_seconds,
+        guard_override,
+        &mut state,
+    )
+}
+
+#[expect(
+    clippy::too_many_arguments,
+    reason = "INVARIANT: a zoned decision names both schedules, calendars, contexts and classes"
+)]
+fn zoned_outcome(
+    left: &Schedule,
+    right: &Schedule,
+    left_calendar: &CalendarSpec,
+    right_calendar: &CalendarSpec,
+    left_ctx: &EvalCtx<'_>,
+    right_ctx: &EvalCtx<'_>,
+    relation: Relation,
+    from: Timestamp,
+    from_seconds: i64,
+    guard_override: Option<bool>,
+    state: &mut DecideState,
+) -> Result<ScanOutcome, Diagnostics> {
     let guard_ok = guard_override.unwrap_or_else(|| {
         theorem_two_guard(left_ctx.zone()) && theorem_two_guard(right_ctx.zone())
     });
@@ -421,7 +497,7 @@ fn evaluate_relation(
         relation,
         from_seconds,
         guard_ok,
-        &mut state,
+        state,
     )
     .map_err(core_failure)?;
     let scan = zoned.scan;
@@ -441,6 +517,42 @@ fn evaluate_relation(
         outcome: scan.outcome,
         evidence,
         notes: Vec::new(),
+    })
+}
+
+fn span_outcome(
+    left: &Schedule,
+    right: &Schedule,
+    left_ctx: &EvalCtx<'_>,
+    right_ctx: &EvalCtx<'_>,
+    relation: Relation,
+    from_seconds: i64,
+    state: &mut DecideState,
+) -> Result<ScanOutcome, Diagnostics> {
+    let scan = decide_span(
+        left,
+        right,
+        left_ctx,
+        right_ctx,
+        relation,
+        from_seconds,
+        state,
+    )
+    .map_err(core_failure)?;
+    let evidence = if scan.scan.outcome.witness.is_none()
+        && let Some(cell) = &scan.scan.rd
+    {
+        Evidence::RuntimeDependent {
+            reason: cell.reason.clone(),
+            policy_row: Some(cell.row),
+        }
+    } else {
+        span_evidence()
+    };
+    Ok(ScanOutcome {
+        outcome: scan.scan.outcome,
+        evidence,
+        notes: scan.notes,
     })
 }
 
@@ -503,6 +615,7 @@ fn identical_ir(
         && star_flags(&left.flags) == star_flags(&right.flags)
         && left_ctx.zone().spec() == right_ctx.zone().spec()
         && left_ctx.row() == right_ctx.row()
+        && is_bounded(left) == is_bounded(right)
 }
 
 fn fixed_offset(ctx: &EvalCtx<'_>) -> Result<Option<i32>, Diagnostics> {
@@ -533,6 +646,14 @@ fn theorem_two_guard(zone: &crate::tz::ZoneRef) -> bool {
         .in_range(0, end)
         .last()
         .is_none_or(|transition| transition.at < cutoff)
+}
+
+fn span_evidence() -> Evidence {
+    Evidence::ExactFiniteSpan {
+        first_year: 1970,
+        last_year: 2199,
+        tzdata: jiff_tzdb::VERSION,
+    }
 }
 
 fn checked_evidence() -> Evidence {
@@ -615,14 +736,7 @@ fn check_refusal(
 }
 
 fn check_supported(schedule: &Schedule, side: Option<Side>) -> Result<(), Diagnostics> {
-    let bounded = match &schedule.trigger {
-        Trigger::Calendar(calendar) => {
-            matches!(calendar.years, YearSpec::Set(_)) || year_bounded_runtime(schedule)
-        }
-        Trigger::Once { .. } => true,
-        Trigger::Reboot | Trigger::Anchored { .. } => false,
-    };
-    if bounded {
+    if matches!(schedule.trigger, Trigger::Once { .. }) {
         let diagnostic = with_source(
             Diagnostic::new(ErrorCode::DialectNotEnabled),
             schedule,
@@ -631,6 +745,16 @@ fn check_supported(schedule: &Schedule, side: Option<Side>) -> Result<(), Diagno
         return Err(Diagnostics::one(diagnostic));
     }
     Ok(())
+}
+
+fn is_bounded(schedule: &Schedule) -> bool {
+    match &schedule.trigger {
+        Trigger::Calendar(calendar) => {
+            matches!(calendar.years, YearSpec::Set(_)) || year_bounded_runtime(schedule)
+        }
+        Trigger::Once { .. } => true,
+        Trigger::Reboot | Trigger::Anchored { .. } => false,
+    }
 }
 
 fn year_bounded_runtime(schedule: &Schedule) -> bool {
@@ -990,6 +1114,45 @@ mod tests {
         assert_eq!(
             checked.text(),
             "checked (1970-01-01..2100-01-01; tzdata 2026f)"
+        );
+    }
+
+    /// A year-restricted schedule differs from the unbounded one at the first January after its year.
+    /// T-10-019
+    #[test]
+    fn t_10_019_year_set_differs_from_unbounded_at_2028() {
+        let left = schedule_in("0 0 0 1 1 ? 2027", None, Dialect::Quartz, Runtime::Quartz);
+        let right = schedule("0 0 1 1 *", None);
+        let verdict = decide_eq(&left, &right, &ctx("2026-12-18T18:00:00Z")).expect("decision");
+        assert!(!verdict.equal);
+        let witness = verdict.witness.expect("witness");
+        assert_eq!(witness.instant, ts("2028-01-01T00:00:00Z"));
+        assert!(!witness.left_fires);
+        assert!(witness.right_fires);
+        assert_eq!(
+            verdict.evidence.text(),
+            "exact (finite span 1970-2199; tzdata 2026f)"
+        );
+    }
+
+    /// A year-bounded runtime agrees with an unbounded schedule on the whole domain and says so.
+    /// T-10-020
+    #[test]
+    fn t_10_020_year_bounded_runtime_agrees_with_a_horizon_note() {
+        let left = schedule("0 0 1 1 *", None);
+        let mut bounded = schedule("0 0 1 1 *", None);
+        bounded.dialect = Dialect::Aws;
+        bounded.runtime = Runtime::EventbridgeScheduler;
+        let verdict = decide_eq(&bounded, &left, &ctx("2026-12-18T18:00:00Z")).expect("decision");
+        assert!(verdict.equal);
+        assert!(verdict.witness.is_none());
+        assert_eq!(
+            verdict.evidence.text(),
+            "exact (finite span 1970-2199; tzdata 2026f)"
+        );
+        assert_eq!(
+            verdict.notes,
+            vec!["equal on 2026-2199; the other schedule continues after 2199".to_string()]
         );
     }
 

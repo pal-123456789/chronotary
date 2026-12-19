@@ -225,10 +225,6 @@ fn wall_sets_equal(left: &CalendarSpec, right: &CalendarSpec, state: &mut Decide
 }
 
 /// The year of the domain start, used by the finite-span horizon note.
-#[expect(
-    dead_code,
-    reason = "INVARIANT: the finite-span horizon note names the year of the domain start"
-)]
 pub(crate) fn from_year(from: i64) -> i32 {
     let day = floor_div(from, DAY_SECONDS);
     civil_from_days(day).0

@@ -435,3 +435,27 @@ repository README measures its own via docs-check, R-6).
 - Deferred test ids: T-04-012/013 (P-016 S5), T-04-036/076 (P-016 E100 lookup),
   T-04-037..039/064..066 (P-016 `@every`), T-04-052/067/068 (P-018 next/count) and
   T-04-061 (robfig differential fixtures, P-014/P-015).
+
+### P-031 — scanner and reporters (MOD-15 S1-S6)
+
+- **Local types while P-030 is absent.** `chronotary-scan` defines `SourceMeta`,
+  `SourceKind`, `LineEnding` and the SARIF rule metadata locally in `meta.rs` because
+  core's lint API and `rules()` accessor are not merged. SARIF still lists all shipped
+  P0/P1 CP rules plus SC001..SC012 in id order; the rule list will switch to core
+  `rules()` when P-030 lands. `scan` emits SC findings only; CP lint findings, CP013
+  collisions and CP029 are deferred.
+- **A-52 non-string cron.** Followed A-52 Q-11: a non-string `cron:` value is SC004,
+  carrying EC-SCAN-037's "expected 5 fields, found 1" text and the quote hint. This
+  intentionally differs from EC-SCAN-037's E005 wording because A-52 has precedence.
+- **Recheck.** The scan crate implements the MOD-15 `Recheck` trait but does not depend
+  on `chronotary-engine` or the oracle (A-43). The CLI's implementation will call
+  `engine::cross_parse`; a `Err` from `cross_parse` becomes `ScanError::Mismatch` and
+  exit 7. Tests use a local double and assert the call count and mismatch path.
+- **Trap repo.** `examples/trap-repo` and `examples/clean-repo` are re-typed from
+  TRAP-REPO-SPEC; `nightly.yml` places `30` at line 5 column 15 as in MOD-15 section 18.6.
+  The exact CP totals (16 at P0, 22/21 with P1) are deferred to P-030.
+- **SARIF schema.** `fixtures/schema/sarif-2.1.0.json` is the official 2.1.0 schema
+  (OASIS, draft-07); T-15-031 validates the clean report and T-15-049 the trap report.
+- **Smells.** `cargo xtask smells` exits 0 and reports the scan files over 400 lines and
+  the two R-5 `tests/it` files; `Recheck` is the expected single-implementor trait until
+  the CLI implements it.

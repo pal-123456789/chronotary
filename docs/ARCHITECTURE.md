@@ -134,6 +134,24 @@ answer file per binding oracle id keeps the tree at `answers/<oracle>.jsonl`; th
 croniter profiles are distinguished by that key. The first line of every answer file is
 a `kind = "manifest"` record carrying the script, requirements and query digests.
 
+## P-031 file map additions
+
+- `crates/chronotary-scan/src/{lib.rs,walk.rs,classify.rs,meta.rs,finding.rs}`,
+  `extract/{mod.rs,gha.rs,k8s.rs,crontab.rs}` and
+  `report/{mod.rs,text.rs,json.rs,sarif.rs}` implement the MOD-00 section 4 scan tree.
+- `crates/chronotary-scan/tests/it/{main.rs,scanner.rs}` are R-5 integration tests
+  (end-to-end scan, Recheck double, reporters and trap/clean controls).
+- `fixtures/schema/sarif-2.1.0.json` is the official OASIS SARIF 2.1.0 schema
+  (draft-07), used by T-15-031 and T-15-049.
+- `examples/trap-repo/**` and `examples/clean-repo/**` are fixture data re-typed from
+  `specs/TRAP-REPO-SPEC.md`; the trap repo's `user.crontab` stays CRLF through
+  `examples/** -text`.
+- `meta.rs` carries a local `SourceMeta`, `SourceKind`, `LineEnding` and rule metadata
+  table until the core lint crate API and `rules()` accessor from P-030 exist. The
+  scanner currently parses and emits SC findings; CP lint findings and the exact trap
+  total wait for P-030/P-032. `Recheck` is the MOD-15 trait the CLI will implement in
+  P-032; its single implementation in the repository is the test double.
+
 ## Explain every part (R7)
 
 This section grows with each merged module. For every module, the human can explain:

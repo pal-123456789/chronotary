@@ -218,3 +218,28 @@ and the actual output is recorded here. A cut row removes its items from the gat
 - **Smells:** files over 400 lines increased by `tz/policy.rs` (402), `tz/resolve.rs` (754)
   and `tz/zone.rs` (741) because their unit tests live next to the code; there are no new
   unlisted `.rs` files.
+
+## P-031 - scanner and reporters (lane 13)
+
+- **Commits:** `c11bfb9` (walk), `2fa7d47` (GHA), `d5e15da` (K8s), `c9554b4` (crontab),
+  `5c8cc5b` (text/JSON), `41f7ee0` (SARIF and pipeline), `88f6345` (tests, examples and
+  SARIF schema).
+- **Local:** `cargo test -p chronotary-scan --locked` green: 42 unit + 24 integration
+  tests; `cargo test --workspace --locked` green; `cargo clippy --workspace --all-targets
+  --locked -- -D warnings`, `cargo fmt --all --check` and `RUSTDOCFLAGS="-D warnings"
+  cargo doc --workspace --no-deps --locked` green. `missing_tests.py 15` reports
+  `50 of 50 committed tests found, 0 optional`.
+- **CK-15-1:** the exact trap-repo finding total is **deferred** because P-030 (core lint)
+  is not merged. The scanner-scope trap result is green: 19 schedules, 3 SC findings
+  (SC004 x2, SC010), 0 warnings/notes. The clean control is fully green: 8 files,
+  7 schedules, 0 errors, 0 warnings, exactly 1 SC012 note on
+  `charts/app/templates/cronjob.yaml`.
+- **CK-15-2:** the CLI command itself belongs to P-032 (the `scan` subcommand is not in
+  this lane). The SARIF of the trap repo is validated directly in
+  `crates/chronotary-scan` by T-15-030 (structure) and T-15-049 (official 2.1.0 schema);
+  both pass.
+- **Trap count:** P0 total 16 and P1 total 22/21 are intentionally not asserted until the
+  lint registry exists; the fixture data and the Recheck double are in place for P-032.
+- **Smells:** `cargo xtask smells` exits 0; the scan crate adds files over the 400-line
+  warn-only threshold and two R-5 test files listed above. `Recheck` is a documented
+  one-implementor trait (the CLI implementation arrives in P-032).

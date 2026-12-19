@@ -136,3 +136,32 @@ exercise First/Second and assert the STRETCH ids are absent.
 **Deferred.** CK-08-1/2/3 need the `next` command (the CLI has `parse` and `version`; all
 three exit 64). T-08-051/052, 058/059, 061..068 and 071..074 belong to later prompts;
 `missing_tests.py 08` reports 43/59.
+
+## P-031 (lane 13): scanner - deferred lint integration
+
+No blocker for the scanner itself; CK-15-1 and CK-15-2 are deferred to P-030/P-032.
+
+1. **Core lint is not merged.** This tree has no `chronotary_core::lint`, `SourceMeta`,
+   `LintCtx`, `LintFinding` or `rules()` accessor. `chronotary-scan` therefore defines its
+   own `SourceMeta`/`SourceKind`/`LineEnding` in `meta.rs` and a local rule metadata table
+   (CP001..CP013, CP016..CP018, CP020..CP024, CP026..CP029, SC001..SC012) for SARIF. When
+   P-030 merges, replace the local definitions with core's `SourceMeta` and `rules()` and
+   run `lint` per extracted schedule plus CP013/CP029. `scan` currently emits SC findings
+   only (SC004, SC005, SC007, SC008, SC010, SC011, SC012, SC006, SC002, SC003, SC001).
+2. **Trap total deferred.** EC-SCAN-025 expects exactly 16 P0 findings (22/21 with P1),
+   which needs the lint registry. Scanner-scope trap result: 19 schedules and 3 SC
+   findings (SC004 x2, SC010). The clean control is already green: 8 files, 7 schedules,
+   0 errors/warnings, exactly one SC012 note. Recheck is exercised with a test double;
+   `engine::cross_parse` is not linked because the scan crate may not depend on the
+   oracle/engine (A-43) and the CLI implements `Recheck` in P-032.
+3. **A-52 non-string cron wording.** A-52 Q-11 says a non-string `cron:` value gets
+   SC004 with EC-SCAN-037's message text, while EC-SCAN-037 itself describes `cron: 5`
+   as read as `5` and then E005. I followed A-52 (SC004) and kept the
+   "expected 5 fields, found 1" text plus the quote hint in the finding message.
+4. **SARIF schema source.** `fixtures/schema/sarif-2.1.0.json` is the official OASIS
+   SARIF 2.1.0 draft-07 schema copied from the existing probe asset; T-15-031/049 validate
+   both reports with the `jsonschema` dev-dependency.
+5. **Smells.** Several scan files exceed the 400-line warn-only threshold and the two
+   `crates/chronotary-scan/tests/it/` files are R-5 extras; both are documented in
+   `docs/ARCHITECTURE.md`. The local rule table is temporary and should disappear with
+   the P-030 merge.

@@ -15,8 +15,10 @@ P-010, P-011, P-012, P-013, P-014, P-015, P-016 core, P-016S, P-016T (text/cross
 the engine/CLI remainder), P-017, P-018, P-019R, P-031. P-018 merged at `5e42585` with
 core 432+57 and CLI 27+65 tests, 39/39 MOD-09 ids and CK-09-1/2/3/CK-08-3 measured;
 CK-17-3's foreign-oracle next-list comparison with P-015 is the remaining follow-up.
-P-034 (check-history/docs-check/INN-08) and the Q-2 b/c/d/e innovation checks are active
-in lanes 18/19; P-019 is the next critical lane. P-016T's engine/CLI work is merged;
+P-034 (check-history/docs-check/INN-08) is merged at `3b754f8` (34 xtask tests,
+`docs-check --verify` OK, `check-history` OK, dogfood green). The P-019 and Q-2 agents
+failed before writing; both lanes are being restarted from that main. P-019 is the
+critical next lane. P-016T's engine/CLI work is merged;
 the wasm slice still calls the decider directly (follow-up).
 
 ## Phase A and Q-1
@@ -56,12 +58,12 @@ the wasm slice still calls the decider directly (follow-up).
 | P-016T | done (wasm follow-up open) | text oracle + CrossParse + engine `ask`, CLI eq/never wiring, `--certify-trace`, `certified_from`, W010/E902, T-11-036/037 CLI; engine 4+7 and CLI 27+42; merged `f1c466d`. The wasm slice still uses the P-008 decider directly; `ask::explain` waits for P-021 |
 | P-017 | done | 163 transition rows, four control zones, 45 policy-cell cases; merged `db1c4d5` |
 | P-018 | done (CK-17-3 follow-up open) | occurrence engine S1-S5, next/prev/list/count CLI, count/anchored, core oracle differential and T-05-100 tests; 39/39 MOD-09 ids; CK-09-1/2/3 and CK-08-3 measured; core 432+57 and CLI 27+65; merged at `5e42585`. CK-17-3 (foreign-oracle next-list comparison with P-015) is the remaining follow-up |
-| P-019 | queued | starts after P-018; zoned decider, EC-DEC-005/016, overlap/subset/rare, EvalCtx/LintCtx |
+| P-019 | **active (lane 20 restart)** | zoned Theorem 2 decider, EC-DEC-005/016, overlap/subset/rare, EvalCtx/LintCtx/Pair; the first two agents failed before writing, so the lane is restarting from `3b754f8` |
 | P-019R | done | release.yml, macOS legs, checks, check-workflows/fixture-flips; merged `5fce821`; end-to-end release/SBOM deferred/not green |
 | P-019T | **human** | `v0.1.0-rc1` dry-run tag/push; must wait for the release workflow to be usable |
 | Q-2 a) | **queued** | wire EC-QZ/GHA/K8S/DST/OCC rows; P-032/P-033 must close |
-| Q-2 b) INN-05 | **queued** | derivation lint, triangulation, area floor, evidence profile; P-033/P-034 |
-| Q-2 c) INN-06 | **queued** | dead-ruling, double-excuse and link checks; P-015/P-033/P-034 |
+| Q-2 b) INN-05 | **active (lane 19 restart)** | derivation lint, triangulation, area floor, evidence profile; P-034 markers merged; the agent failed before writing |
+| Q-2 c) INN-06 | **active (lane 19 restart)** | dead-ruling, double-excuse and link checks; P-015/P-033/P-034; the agent failed before writing |
 | Q-2 d) INN-09 | **queued** | anti-law rows EC-DEC-029..031; P-033 |
 | Q-2 e) | **queued** | `docs/SOUNDNESS.md` (P-045a docs) |
 | Q-2 f) | **queued** | P-020 translator (with INN-13 `synth.rs`) |
@@ -78,7 +80,7 @@ the wasm slice still calls the decider directly (follow-up).
 | P-032 | queued | CLI lint/scan/real Recheck, full selftest, demo |
 | P-032D | queued | demo beat 5 trap repo from temp folder; T-16-014; beats 0-1 |
 | P-033 | queued | MOD-18 full driver, hostile rows, claims, support matrix, README claims |
-| P-034 | queued | `xtask check-history`, docs-check markers, scan dogfood |
+| P-034 | done | `xtask check-history`, `docs-check`/`--verify` markers, INN-08 `.github` dogfood; 34 xtask tests; merged `3b754f8`; `docs-check --verify`, `check-history`, `check-workflows` green. The final docs markers remain live as later prompts change the numbers |
 | P-035 | queued | freeze sweep, `test-all`, smell sweep, hostile-judge pass; G-08 |
 
 ## Phase D

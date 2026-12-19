@@ -133,14 +133,14 @@ struct ItemRange {
     step: u32,
 }
 
-fn whole_span(input: &str) -> Span {
+pub(crate) fn whole_span(input: &str) -> Span {
     Span {
         start: 0,
         end: u32::try_from(input.len()).unwrap_or(u32::MAX),
     }
 }
 
-fn empty_origin(text: Span) -> FieldOrigin {
+pub(crate) fn empty_origin(text: Span) -> FieldOrigin {
     FieldOrigin {
         first_char_star: false,
         is_exact_star_or_q: false,
@@ -315,7 +315,7 @@ fn parse_five(
     Ok((calendar, flags))
 }
 
-fn bits60(values: &[u8]) -> Result<Bits60, Diagnostic> {
+pub(crate) fn bits60(values: &[u8]) -> Result<Bits60, Diagnostic> {
     let mut bits = Bits60::empty();
     for value in values {
         bits.insert(*value)?;
@@ -323,7 +323,7 @@ fn bits60(values: &[u8]) -> Result<Bits60, Diagnostic> {
     Ok(bits)
 }
 
-fn bits24(values: &[u8]) -> Result<Bits24, Diagnostic> {
+pub(crate) fn bits24(values: &[u8]) -> Result<Bits24, Diagnostic> {
     let mut bits = Bits24::empty();
     for value in values {
         bits.insert(*value)?;
@@ -331,7 +331,7 @@ fn bits24(values: &[u8]) -> Result<Bits24, Diagnostic> {
     Ok(bits)
 }
 
-fn bits31(values: &[u8]) -> Result<Bits31, Diagnostic> {
+pub(crate) fn bits31(values: &[u8]) -> Result<Bits31, Diagnostic> {
     let mut bits = Bits31::empty();
     for value in values {
         bits.insert(*value)?;
@@ -339,7 +339,7 @@ fn bits31(values: &[u8]) -> Result<Bits31, Diagnostic> {
     Ok(bits)
 }
 
-fn bits12(values: &[u8]) -> Result<Bits12, Diagnostic> {
+pub(crate) fn bits12(values: &[u8]) -> Result<Bits12, Diagnostic> {
     let mut bits = Bits12::empty();
     for value in values {
         bits.insert(*value)?;
@@ -347,7 +347,7 @@ fn bits12(values: &[u8]) -> Result<Bits12, Diagnostic> {
     Ok(bits)
 }
 
-fn bits7(values: &[u8]) -> Result<Bits7, Diagnostic> {
+pub(crate) fn bits7(values: &[u8]) -> Result<Bits7, Diagnostic> {
     let mut bits = Bits7::empty();
     for value in values {
         bits.insert(*value)?;
@@ -704,7 +704,7 @@ fn emit_item(
     })
 }
 
-fn item_token(input: &str, start: u32) -> &str {
+pub(crate) fn item_token(input: &str, start: u32) -> &str {
     let bytes = input.as_bytes();
     let mut end = usize::try_from(start).unwrap_or(bytes.len());
     while let Some(byte) = bytes.get(end).copied() {
@@ -718,7 +718,12 @@ fn item_token(input: &str, start: u32) -> &str {
         .unwrap_or("")
 }
 
-fn unexpected(input: &str, cursor: &Cursor<'_>, kind: &FieldKind, start: u32) -> Diagnostic {
+pub(crate) fn unexpected(
+    input: &str,
+    cursor: &Cursor<'_>,
+    kind: &FieldKind,
+    start: u32,
+) -> Diagnostic {
     let token = item_token(input, start);
     let hint = colon_time_fix(token).or_else(|| lookalike_digit_fix(token, kind.lo, kind.hi));
     let mut diagnostic = Diagnostic::new(ErrorCode::TrailingGarbage)
@@ -761,26 +766,26 @@ fn convert_name_error(
     error
 }
 
-fn e006_step(input: &str, cursor: &Cursor<'_>, start: u32) -> Diagnostic {
+pub(crate) fn e006_step(input: &str, cursor: &Cursor<'_>, start: u32) -> Diagnostic {
     Diagnostic::new(ErrorCode::TrailingGarbage)
         .span(cursor.span_from(start))
         .arg("text", "expected a step")
         .echo(input)
 }
 
-fn empty_item(input: &str, cursor: &Cursor<'_>, start: u32) -> Diagnostic {
+pub(crate) fn empty_item(input: &str, cursor: &Cursor<'_>, start: u32) -> Diagnostic {
     Diagnostic::new(ErrorCode::EmptyElement)
         .span(cursor.span_from(start))
         .echo(input)
 }
 
-fn e012(input: &str, cursor: &Cursor<'_>, start: u32) -> Diagnostic {
+pub(crate) fn e012(input: &str, cursor: &Cursor<'_>, start: u32) -> Diagnostic {
     Diagnostic::new(ErrorCode::StepZero)
         .span(cursor.span_from(start))
         .echo(input)
 }
 
-fn e014(input: &str, cursor: &Cursor<'_>, start: u32) -> Diagnostic {
+pub(crate) fn e014(input: &str, cursor: &Cursor<'_>, start: u32) -> Diagnostic {
     let span = cursor.span_from(start);
     let span = if span.end > span.start {
         span
@@ -802,7 +807,7 @@ fn not_in_dialect(input: &str, span: Span) -> Diagnostic {
         .echo(input)
 }
 
-fn e016(input: &str, start: u32) -> Diagnostic {
+pub(crate) fn e016(input: &str, start: u32) -> Diagnostic {
     Diagnostic::new(ErrorCode::NameAsStep)
         .span(Span {
             start,
@@ -811,7 +816,7 @@ fn e016(input: &str, start: u32) -> Diagnostic {
         .echo(input)
 }
 
-fn nonempty_span(cursor: &Cursor<'_>, start: u32) -> Span {
+pub(crate) fn nonempty_span(cursor: &Cursor<'_>, start: u32) -> Span {
     let span = cursor.span_from(start);
     if span.end > span.start {
         span
@@ -823,7 +828,7 @@ fn nonempty_span(cursor: &Cursor<'_>, start: u32) -> Span {
     }
 }
 
-fn e024(input: &str, cursor: &Cursor<'_>, start: u32) -> Diagnostic {
+pub(crate) fn e024(input: &str, cursor: &Cursor<'_>, start: u32) -> Diagnostic {
     Diagnostic::new(ErrorCode::DollarNotInRuntime)
         .span(nonempty_span(cursor, start))
         .hint("use `L` in Quartz")
@@ -836,7 +841,7 @@ fn e040(input: &str, cursor: &Cursor<'_>, start: u32) -> Diagnostic {
         .echo(input)
 }
 
-fn foreign_quartz(input: &str, cursor: &Cursor<'_>, start: u32) -> Diagnostic {
+pub(crate) fn foreign_quartz(input: &str, cursor: &Cursor<'_>, start: u32) -> Diagnostic {
     Diagnostic::new(ErrorCode::ForeignToken)
         .span(nonempty_span(cursor, start))
         .hint(dialect_guess(input).unwrap_or("--dialect quartz"))

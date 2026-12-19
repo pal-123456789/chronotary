@@ -204,3 +204,14 @@ fn count_reversed_window_is_e113() {
     );
     assert_eq!(code_of(result), Some(ErrorCode::WindowReversed));
 }
+
+/// Quartz's fifth Monday occurs 1,671 times in a 400-year cycle.
+/// T-05-100
+#[test]
+fn t_05_100_quartz_fifth_monday_count_per_cycle() {
+    let schedule = parse_with("0 0 0 ? * 2#5", Dialect::Quartz, Runtime::Quartz, None);
+    assert_eq!(
+        count_default(&schedule, "2000-03-01T00:00:00Z", "2400-03-01T00:00:00Z"),
+        1_671
+    );
+}

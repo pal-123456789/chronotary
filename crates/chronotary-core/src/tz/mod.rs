@@ -7,7 +7,7 @@ pub mod transitions;
 pub mod zone;
 
 pub use classify::{Classified, WallClass, classify};
-pub use policy::{FoldPolicy, GapPolicy, PolicyRow};
+pub use policy::{FoldPolicy, GapPolicy, PolicyRow, ROWS, default_row, policy_table, row};
 pub use resolve::{DstNote, Resolved, resolve};
 pub use transitions::{Transition, TransitionCache};
 pub use zone::{TZDATA, ZoneRef, ZoneSource, ZoneSpec, lookup};

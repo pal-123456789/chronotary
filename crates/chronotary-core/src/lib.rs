@@ -62,6 +62,7 @@ pub use limits::Limits;
 pub use precheck::precheck;
 pub use span::{Span, char_col, utf16_col};
 pub use tz::{
-    Classified, DstNote, FoldPolicy, GapPolicy, PolicyRow, Resolved, Transition, TransitionCache,
-    WallClass, ZoneRef, ZoneSource, ZoneSpec, classify, lookup, resolve, tzdata_version,
+    Classified, DstNote, FoldPolicy, GapPolicy, PolicyRow, ROWS, Resolved, Transition,
+    TransitionCache, WallClass, ZoneRef, ZoneSource, ZoneSpec, classify, default_row, lookup,
+    policy_table, resolve, row, tzdata_version,
 };

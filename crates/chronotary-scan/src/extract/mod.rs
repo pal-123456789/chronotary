@@ -579,7 +579,11 @@ pub(crate) fn file_name(rel: &str) -> Option<String> {
 
 /// Build the default metadata for a YAML source file.
 pub(crate) fn yaml_meta(kind: SourceKind, rel: &str, text: &str) -> SourceMeta {
-    let mut meta = SourceMeta::plain(kind, file_name(rel));
+    let mut meta = SourceMeta {
+        kind,
+        file_name: file_name(rel),
+        ..SourceMeta::default()
+    };
     meta.line_ending = detect_line_ending(text);
     meta.final_newline = text.ends_with('\n');
     meta

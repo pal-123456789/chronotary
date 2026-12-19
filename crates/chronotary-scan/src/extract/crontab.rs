@@ -183,6 +183,7 @@ impl<'a> CrontabExtractor<'a> {
             line_ending: self.line_ending,
             final_newline: self.final_newline,
             file_name: file_name(self.rel),
+            command: entry.command.clone(),
         };
         extraction.schedules.push(Extracted {
             expr: entry.expr,

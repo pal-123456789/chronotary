@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dependencies]
 chronotary-core = { workspace = true, features = ["serde"] }
+jiff            = { workspace = true }
 serde           = { workspace = true }
 serde_json      = { workspace = true }
 serde-saphyr    = { workspace = true }

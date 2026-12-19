@@ -4,40 +4,7 @@ use chronotary_core::{Dialect, Runtime, Severity, ZoneSpec};
 use sha2::{Digest, Sha256};
 use std::fmt::Write as _;
 
-/// How sure a rule is about a finding. Maps to SARIF precision.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Confidence {
-    /// Certain.
-    Certain,
-    /// High.
-    High,
-    /// Medium.
-    Medium,
-    /// Low.
-    Low,
-}
-
-impl Confidence {
-    /// The SARIF `properties.confidence` spelling.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Certain => "Certain",
-            Self::High => "High",
-            Self::Medium => "Medium",
-            Self::Low => "Low",
-        }
-    }
-
-    /// The SARIF precision spelling.
-    pub fn precision(self) -> &'static str {
-        match self {
-            Self::Certain => "very-high",
-            Self::High => "high",
-            Self::Medium => "medium",
-            Self::Low => "low",
-        }
-    }
-}
+pub use chronotary_core::Confidence;
 
 /// One reported finding.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -80,7 +47,7 @@ pub struct Finding {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct FindingDraft {
     /// Rule id.
-    pub rule: &'static str,
+    pub rule: String,
     /// One-based start line.
     pub line: u32,
     /// One-based UTF-16 start column.
@@ -99,14 +66,14 @@ pub(crate) struct FindingDraft {
     pub runtime: Option<Runtime>,
     /// Canonical zone name, when known.
     pub zone: Option<String>,
-    /// Evidence label.
-    pub evidence: Option<&'static str>,
+    /// Evidence label or evidence text.
+    pub evidence: Option<String>,
 }
 
 impl FindingDraft {
     /// Build a draft at one position.
     pub(crate) fn at(
-        rule: &'static str,
+        rule: &str,
         line: u32,
         col: u32,
         end_line: u32,
@@ -114,7 +81,7 @@ impl FindingDraft {
         message: String,
     ) -> Self {
         Self {
-            rule,
+            rule: rule.to_string(),
             line,
             col,
             end_line,
@@ -124,7 +91,7 @@ impl FindingDraft {
             dialect: None,
             runtime: None,
             zone: None,
-            evidence: Some("spec"),
+            evidence: Some("spec".to_string()),
         }
     }
 }

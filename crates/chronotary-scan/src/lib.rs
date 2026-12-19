@@ -13,13 +13,14 @@ pub mod report;
 use std::path::Path;
 
 use chronotary_core::{
-    Certifier, Dialect, Limits, ParseOptions, Runtime, Schedule, Severity, Span, ZoneSource,
-    ZoneSpec, escape_for_display, parse,
+    Certifier, Dialect, Limits, LintCtx, LintFinding, ParseOptions, Runtime, Schedule, Severity,
+    Span, ZoneSource, ZoneSpec, escape_for_display, lint, parse,
 };
+use jiff::Timestamp;
 
 pub use finding::{Confidence, Finding};
 pub use meta::{LineEnding, SourceKind, SourceMeta};
-pub use report::{render_json, render_sarif, render_text};
+pub use report::{LINT_URI, render_json, render_lint_sarif, render_sarif, render_text};
 
 use extract::{Extracted, Extraction};
 use finding::{FindingDraft, canonical_expr, fingerprint, zone_name};
@@ -152,6 +153,9 @@ pub enum ScanError {
     /// The text parser disagreed with the core parser.
     #[error("parse model mismatch: {0}")]
     Mismatch(String),
+    /// Building the lint context or running the rules returned core diagnostics.
+    #[error("lint failed: {0}")]
+    Diagnostics(chronotary_core::Diagnostics),
 }
 
 impl ScanError {
@@ -160,6 +164,7 @@ impl ScanError {
         match self {
             Self::NoInput => 66,
             Self::Mismatch(_) => 7,
+            Self::Diagnostics(diagnostics) => i32::from(diagnostics.exit_class() as u8),
         }
     }
 }
@@ -688,6 +693,9 @@ fn process_schedules(
                 {
                     return Err(ScanError::Mismatch(message));
                 }
+                for finding in lint_schedule(&schedule, &extracted, opts.now)? {
+                    parts.drafts.push(lint_draft(&extracted, &finding));
+                }
                 parts
                     .schedules
                     .push(schedule_entry(&extracted, &schedule, uri, kind));
@@ -764,6 +772,63 @@ fn schedule_entry(
     }
 }
 
+fn lint_schedule(
+    schedule: &Schedule,
+    extracted: &Extracted,
+    now: i64,
+) -> Result<Vec<LintFinding>, ScanError> {
+    let now = Timestamp::from_second(now).map_err(|error| {
+        ScanError::Diagnostics(chronotary_core::Diagnostics::one(
+            chronotary_core::Diagnostic::new(chronotary_core::ErrorCode::BadInstant)
+                .arg("detail", error.to_string()),
+        ))
+    })?;
+    let mut cx = LintCtx::for_schedule(schedule, None, now, &extracted.meta)
+        .map_err(ScanError::Diagnostics)?;
+    lint(schedule, &mut cx).map_err(ScanError::Diagnostics)
+}
+
+fn lint_draft(extracted: &Extracted, finding: &LintFinding) -> FindingDraft {
+    let expr = &extracted.expr;
+    let span = finding.span.unwrap_or_else(|| Span {
+        start: 0,
+        end: u32::try_from(expr.len()).unwrap_or(u32::MAX),
+    });
+    let start_col = extracted
+        .col_utf16
+        .saturating_add(utf16_prefix(expr, span.start));
+    let end_col = extracted
+        .col_utf16
+        .saturating_add(utf16_prefix(expr, span.end));
+    let mut draft = FindingDraft::at(
+        &finding.rule.to_string(),
+        extracted.line,
+        start_col,
+        extracted.line,
+        end_col.max(start_col.saturating_add(1)),
+        lint_message(finding),
+    );
+    draft.expr.clone_from(expr);
+    draft.dialect = Some(extracted.dialect);
+    draft.runtime = Some(extracted.runtime);
+    draft.zone = extracted.zone.as_ref().map(zone_name);
+    draft.evidence = finding
+        .evidence
+        .as_ref()
+        .map(chronotary_core::Evidence::text);
+    draft
+}
+
+fn lint_message(finding: &LintFinding) -> String {
+    match finding.help.as_deref() {
+        Some(help) => finding.message.strip_suffix(help).map_or_else(
+            || finding.message.clone(),
+            |text| text.trim_end().to_string(),
+        ),
+        None => finding.message.clone(),
+    }
+}
+
 fn parse_error_draft(
     extracted: &Extracted,
     diagnostic: &chronotary_core::Diagnostic,
@@ -816,7 +881,7 @@ fn utf16_prefix(text: &str, byte: u32) -> u32 {
 }
 
 fn finish_finding(draft: FindingDraft, uri: &str, kind: Option<SourceKind>) -> Finding {
-    let meta = meta::rule(draft.rule);
+    let meta = meta::rule(&draft.rule);
     let severity = meta.map_or(Severity::Error, |rule| rule.severity);
     let confidence = meta.map_or(Confidence::Certain, |rule| rule.confidence);
     let (default_dialect, default_runtime) = kind_origin(kind);
@@ -824,10 +889,10 @@ fn finish_finding(draft: FindingDraft, uri: &str, kind: Option<SourceKind>) -> F
     let runtime = draft.runtime.or(default_runtime);
     let canonical = canonical_expr(dialect, runtime, &draft.expr);
     let zone_text = draft.zone.clone().unwrap_or_default();
-    let fingerprint = fingerprint(draft.rule, uri, &canonical, &zone_text);
+    let fingerprint = fingerprint(&draft.rule, uri, &canonical, &zone_text);
     Finding {
         id: format!("{}:{}:{}:{}", draft.rule, uri, draft.line, draft.col),
-        rule: draft.rule.to_string(),
+        rule: draft.rule,
         file: uri.to_string(),
         line: draft.line,
         col: draft.col,
@@ -841,7 +906,7 @@ fn finish_finding(draft: FindingDraft, uri: &str, kind: Option<SourceKind>) -> F
         zone: draft.zone,
         fingerprint,
         confidence,
-        evidence: draft.evidence.map(str::to_string),
+        evidence: draft.evidence,
     }
 }
 

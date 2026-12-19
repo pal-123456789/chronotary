@@ -1,5 +1,6 @@
 //! Command-line argument definitions for the `chronotary` binary.
 
+use chronotary_core::PolicySelection;
 use chronotary_core::Severity;
 use chronotary_core::dialect::{Dialect, Runtime};
 use clap::{Args, Parser, Subcommand, ValueEnum};
@@ -107,6 +108,15 @@ pub(crate) struct CommonOpts {
     /// Which occurrence of an ambiguous local instant to use.
     #[arg(long, global = true, value_enum)]
     pub(crate) fold: Option<FoldArg>,
+    /// DST policy row id or `gap=...,fold=...` what-if.
+    #[arg(long, global = true, value_name = "POLICY")]
+    pub(crate) policy: Option<String>,
+    /// Ignore any `.chronotary.toml` file.
+    #[arg(long, global = true)]
+    pub(crate) no_config: bool,
+    /// The validated `--policy` selection, filled before dispatch.
+    #[arg(skip)]
+    pub(crate) policy_selection: Option<PolicySelection>,
 }
 
 /// A dialect name accepted on the command line.
@@ -394,6 +404,14 @@ pub(crate) struct SelftestArgs {
     pub(crate) seed: Option<u64>,
 }
 
+/// Arguments of the `policies` command.
+#[derive(Args, Debug)]
+pub(crate) struct PoliciesArgs {
+    /// Show only rows for this runtime.
+    #[arg(long, value_enum)]
+    pub(crate) runtime: Option<RuntimeArg>,
+}
+
 /// Arguments shared by schedule commands.
 #[derive(Args, Debug, Clone)]
 pub(crate) struct ScheduleArgs {
@@ -588,6 +606,8 @@ pub(crate) enum Command {
     Count(CountArgs),
     /// Print the version line and the pinned versions.
     Version,
+    /// Print the DST policy table with citations.
+    Policies(PoliciesArgs),
     /// Lint one schedule for risky constructs.
     Lint(LintArgs),
     /// Scan a repository for cron schedules and report findings.

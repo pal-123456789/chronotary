@@ -26,6 +26,9 @@ fn common() -> CommonOpts {
         strict: false,
         anchor: None,
         fold: None,
+        policy: None,
+        no_config: true,
+        policy_selection: None,
     }
 }
 

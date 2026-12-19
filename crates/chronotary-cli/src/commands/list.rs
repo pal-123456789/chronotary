@@ -137,20 +137,20 @@ fn render_text(prepared: &Prepared, occurrences: &[Occurrence], out: &mut dyn Wr
     }
 }
 
-struct Setup {
+struct Setup<'r> {
     prepared: Prepared,
     from: jiff::Timestamp,
     to: Option<jiff::Timestamp>,
-    ctx: EvalCtx<'static>,
+    ctx: EvalCtx<'r>,
 }
 
-fn setup(
+fn setup<'r>(
     args: &ListArgs,
-    common: &CommonOpts,
+    common: &'r CommonOpts,
     color: bool,
     out: &mut dyn Write,
     err: &mut dyn Write,
-) -> Result<Setup, Outcome> {
+) -> Result<Setup<'r>, Outcome> {
     let prepared = match commands::prepare_schedule(&args.schedule) {
         Ok(prepared) => prepared,
         Err(diagnostics) => return Err(fail(&diagnostics, common, color, out, err)),
@@ -195,7 +195,7 @@ fn setup(
         },
         None => None,
     };
-    let ctx = match EvalCtx::for_schedule(&prepared.schedule, None, anchor, limits) {
+    let ctx = match commands::eval_ctx(&prepared.schedule, common, anchor, limits) {
         Ok(ctx) => ctx,
         Err(diagnostics) => return Err(fail(&diagnostics, common, color, out, err)),
     };

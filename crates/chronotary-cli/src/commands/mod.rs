@@ -9,6 +9,7 @@ pub(crate) mod never;
 pub(crate) mod next;
 pub(crate) mod overlap;
 pub(crate) mod parse;
+pub(crate) mod policies;
 pub(crate) mod rare;
 pub(crate) mod scan;
 pub(crate) mod subset;
@@ -23,9 +24,9 @@ use chronotary_core::limits::HARD_MAX_COUNT;
 use chronotary_core::tz::{ZoneRef, ZoneSpec, lookup};
 use chronotary_core::{
     Diagnostic, Diagnostics, DstNote, EngineBug, ErrorCode, Evidence, ExitClass, Limits,
-    NoNextReason, Occurrence, ParseOptions, Schedule, Trigger, WarningCode, YearSpec,
-    catchup_transition_in, changeover_bug_touching, changeover_warning, parse,
-    repeated_start_warning, transition_local_date, weekday_forward_bug,
+    NoNextReason, Occurrence, ParseOptions, PolicyRow, PolicySelection, Schedule, Trigger,
+    WarningCode, YearSpec, catchup_transition_in, changeover_bug_touching, changeover_warning,
+    parse, repeated_start_warning, transition_local_date, weekday_forward_bug,
 };
 use chronotary_engine::ask::{SideReq, WitnessOut};
 use jiff::Timestamp;
@@ -467,6 +468,7 @@ pub(crate) fn side_request(
     dialect: DialectArg,
     runtime: Option<RuntimeArg>,
     zone: Option<&str>,
+    policy: Option<&str>,
 ) -> SideReq {
     let (core_dialect, alias_runtime) = dialect.resolve();
     let core_runtime = runtime
@@ -478,7 +480,7 @@ pub(crate) fn side_request(
         dialect: core_dialect,
         runtime: Some(core_runtime),
         tz: zone.map(str::to_owned),
-        policy: None,
+        policy: policy.map(str::to_owned),
     }
 }
 
@@ -536,6 +538,57 @@ pub(crate) fn resolve_now(
     zone: &ZoneSpec,
 ) -> Result<Timestamp, Diagnostics> {
     instant::resolve_fixed_now(common.now.as_deref(), zone)
+}
+
+/// The policy row selected by `--policy`, if any.
+pub(crate) fn policy_row(common: &crate::args::CommonOpts) -> Option<&PolicyRow> {
+    common.policy_selection.as_ref().map(PolicySelection::row)
+}
+
+/// Build the evaluation context with the selected policy row.
+pub(crate) fn eval_ctx<'r>(
+    schedule: &Schedule,
+    common: &'r crate::args::CommonOpts,
+    anchor: Option<Timestamp>,
+    limits: Limits,
+) -> Result<chronotary_core::EvalCtx<'r>, Diagnostics> {
+    chronotary_core::EvalCtx::for_schedule(schedule, policy_row(common), anchor, limits)
+}
+
+/// Append the what-if row marker to an evidence string in text output.
+pub(crate) fn policy_evidence(common: &crate::args::CommonOpts, text: &str) -> String {
+    if common
+        .policy_selection
+        .as_ref()
+        .is_some_and(PolicySelection::is_what_if)
+    {
+        format!("{text}; row what-if")
+    } else {
+        text.to_string()
+    }
+}
+
+/// Append the what-if row marker to a serialized decision's evidence text.
+pub(crate) fn policy_json(
+    common: &crate::args::CommonOpts,
+    evidence: &Evidence,
+    serialized: String,
+) -> String {
+    if !common
+        .policy_selection
+        .as_ref()
+        .is_some_and(PolicySelection::is_what_if)
+    {
+        return serialized;
+    }
+    let old = evidence.text();
+    let new = format!("{old}; row what-if");
+    let (Ok(old_quoted), Ok(new_quoted)) =
+        (serde_json::to_string(&old), serde_json::to_string(&new))
+    else {
+        return serialized;
+    };
+    serialized.replacen(&old_quoted, &new_quoted, 1)
 }
 
 /// Report diagnostics in the command's chosen format and return their outcome.

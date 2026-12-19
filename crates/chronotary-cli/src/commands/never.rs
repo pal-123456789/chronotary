@@ -33,7 +33,13 @@ pub(crate) fn run(
     };
     let question = PairQuestion {
         op: Question::Never,
-        left: side_request(&args.expr, args.dialect, args.runtime, args.tz.as_deref()),
+        left: side_request(
+            &args.expr,
+            args.dialect,
+            args.runtime,
+            args.tz.as_deref(),
+            common.policy.as_deref(),
+        ),
         right: None,
         anchor: None,
         audit: false,
@@ -46,10 +52,10 @@ pub(crate) fn run(
         }
     };
     match common.format {
-        Format::Json | Format::Sarif => write_json(&outcome, out),
+        Format::Json | Format::Sarif => write_json(&outcome, common, out),
         Format::Text => {
             write_warnings(&outcome.warnings, color, err);
-            write_text(&outcome, args.certify_trace, out);
+            write_text(&outcome, common, args.certify_trace, out);
         }
     }
     if matches!(outcome.evidence, Evidence::RuntimeDependent { .. }) {
@@ -61,10 +67,11 @@ pub(crate) fn run(
     }
 }
 
-fn write_json(outcome: &DecideOut, out: &mut dyn Write) {
+fn write_json(outcome: &DecideOut, common: &CommonOpts, out: &mut dyn Write) {
     match outcome.document(env!("CARGO_PKG_VERSION")) {
         Ok(document) => {
             if let Ok(text) = serde_json::to_string(&document) {
+                let text = crate::commands::policy_json(common, &outcome.evidence, text);
                 let _ = writeln!(out, "{text}");
             }
         }
@@ -74,7 +81,7 @@ fn write_json(outcome: &DecideOut, out: &mut dyn Write) {
     }
 }
 
-fn write_text(outcome: &DecideOut, certify_trace: bool, out: &mut dyn Write) {
+fn write_text(outcome: &DecideOut, common: &CommonOpts, certify_trace: bool, out: &mut dyn Write) {
     let word = if matches!(outcome.evidence, Evidence::RuntimeDependent { .. }) {
         "RUNTIME-DEPENDENT"
     } else if outcome.result {
@@ -83,7 +90,11 @@ fn write_text(outcome: &DecideOut, certify_trace: bool, out: &mut dyn Write) {
         "FIRES"
     };
     let _ = writeln!(out, "{word}");
-    let _ = writeln!(out, "evidence: {}", outcome.evidence.text());
+    let _ = writeln!(
+        out,
+        "evidence: {}",
+        crate::commands::policy_evidence(common, &outcome.evidence.text())
+    );
     if let Some(first) = outcome.first {
         let _ = writeln!(
             out,

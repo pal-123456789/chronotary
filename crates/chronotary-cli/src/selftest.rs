@@ -608,6 +608,7 @@ fn side_from_case(side: &SideCase) -> Result<SideReq, String> {
         dialect,
         runtime,
         side.tz.as_deref(),
+        None,
     ))
 }
 
@@ -710,7 +711,7 @@ fn check_never_case(case: &DecideCase, now: Timestamp) -> Result<(), String> {
     };
     let question = PairQuestion {
         op: Question::Never,
-        left: crate::commands::side_request(expr, dialect, runtime, case.tz.as_deref()),
+        left: crate::commands::side_request(expr, dialect, runtime, case.tz.as_deref(), None),
         right: None,
         anchor: None,
         audit: false,

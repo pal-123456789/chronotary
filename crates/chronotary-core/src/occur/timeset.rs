@@ -160,6 +160,10 @@ impl TimeSet {
     }
 
     /// Whether second `sod` of the day is in the set.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "INVARIANT: consumed by the occurrence count step")
+    )]
     pub(crate) fn contains_tod(&self, sod: u32) -> bool {
         if sod >= SECONDS_PER_DAY {
             return false;
@@ -194,12 +198,10 @@ impl TimeSet {
 }
 
 fn seconds_of_day(hour: u8, minute: u8, second: u8) -> Option<u32> {
-    Some(
-        u32::from(hour)
-            .checked_mul(SECONDS_PER_HOUR)?
-            .checked_add(u32::from(minute).checked_mul(SECONDS_PER_MINUTE)?)?
-            .checked_add(u32::from(second))?,
-    )
+    u32::from(hour)
+        .checked_mul(SECONDS_PER_HOUR)?
+        .checked_add(u32::from(minute).checked_mul(SECONDS_PER_MINUTE)?)?
+        .checked_add(u32::from(second))
 }
 
 /// An arbitrary set of seconds of the day, for sets that need not be a product.
@@ -234,21 +236,25 @@ impl SodSet {
     }
 
     /// The intersection of two sets.
+    #[must_use]
     pub fn and(&self, other: &Self) -> Self {
         self.combine(other, |left, right| left & right)
     }
 
     /// The union of two sets.
+    #[must_use]
     pub fn or(&self, other: &Self) -> Self {
         self.combine(other, |left, right| left | right)
     }
 
     /// The seconds in exactly one of the two sets.
+    #[must_use]
     pub fn xor(&self, other: &Self) -> Self {
         self.combine(other, |left, right| left ^ right)
     }
 
     /// The seconds in this set that are not in `other`.
+    #[must_use]
     pub fn and_not(&self, other: &Self) -> Self {
         self.combine(other, |left, right| left & !right)
     }
@@ -367,15 +373,12 @@ mod tests {
     #[test]
     fn field_jumping_finds_the_next_and_previous_matching_second() {
         let set = timeset(&[1, 3], &[5, 10], &[7, 8]);
-        assert_eq!(set.first(), Some(1 * 3_600 + 5 * 60 + 7));
-        assert_eq!(set.last(), Some(3 * 3_600 + 10 * 60 + 8));
+        assert_eq!(set.first(), Some(3_907));
+        assert_eq!(set.last(), Some(11_408));
         let first = set.first().expect("set is not empty");
         assert_eq!(set.next_tod_at_or_after(first), Some(first));
         assert_eq!(set.next_tod_at_or_after(first + 1), Some(first + 1));
-        assert_eq!(
-            set.next_tod_at_or_after(first + 2),
-            Some(1 * 3_600 + 10 * 60 + 7)
-        );
+        assert_eq!(set.next_tod_at_or_after(first + 2), Some(4_207));
         assert_eq!(set.prev_tod_at_or_before(first), Some(first));
         assert_eq!(set.prev_tod_at_or_before(first - 1), None);
         assert_eq!(set.next_tod_at_or_after(86_400), None);
@@ -388,9 +391,12 @@ mod tests {
         let set = timeset(&[0, 1, 23], &[0, 15, 59], &[0, 30, 59]);
         for lo in [0u32, 1, 60, 3_599, 3_600, 86_399, 86_400] {
             for hi in [0u32, 1, 61, 3_600, 3_601, 86_400, 86_500] {
-                let expected = (lo.min(86_400)..hi.min(86_400))
-                    .filter(|sod| set.contains_tod(*sod))
-                    .count() as u32;
+                let expected = u32::try_from(
+                    (lo.min(86_400)..hi.min(86_400))
+                        .filter(|sod| set.contains_tod(*sod))
+                        .count(),
+                )
+                .expect("count fits in u32");
                 assert_eq!(set.count_in(lo, hi), expected, "lo={lo} hi={hi}");
             }
         }

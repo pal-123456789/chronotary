@@ -93,6 +93,18 @@ impl ZoneRef {
         &self.tz
     }
 
+    /// Build a zone from a schedule's zone specification.
+    pub(crate) fn from_spec(spec: &ZoneSpec) -> Result<Self, Diagnostic> {
+        match spec {
+            ZoneSpec::Utc => Ok(Self::utc()),
+            ZoneSpec::Fixed { offset_seconds } => {
+                let canonical = format_fixed(*offset_seconds);
+                Self::fixed(*offset_seconds, canonical)
+            }
+            ZoneSpec::Iana(name) => lookup(name).map(|(zone, _)| zone),
+        }
+    }
+
     /// Build a zone directly from the bundled database, bypassing lookup heuristics.
     pub(crate) fn from_bundled(name: &str) -> Option<Self> {
         let database = TimeZoneDatabase::bundled();

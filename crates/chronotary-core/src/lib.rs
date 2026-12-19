@@ -63,7 +63,9 @@ pub use ir::{
     Resolution, Schedule, SyntaxFlags, Trigger, Weekday, YearSpec, to_dialect_text,
 };
 pub use limits::Limits;
-pub use occur::{SodSet, TimeSet};
+pub use occur::{
+    EvalCtx, NoNextReason, Occurrence, SodSet, TimeSet, contains, next, next_with_reason, prev,
+};
 pub use precheck::precheck;
 pub use span::{Span, char_col, utf16_col};
 pub use tz::{

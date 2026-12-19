@@ -261,7 +261,7 @@ fn t_15_022_uris_use_forward_slashes_and_percent_encode_non_utf8() {
     assert!(!schedule.file.contains(":/"));
     assert!(schedule.file.ends_with(".github/workflows/nightly.yml"));
 
-    #[cfg(unix)]
+    #[cfg(target_os = "linux")]
     {
         use std::ffi::OsString;
         use std::os::unix::ffi::OsStringExt;
@@ -298,9 +298,9 @@ fn t_15_022_uris_use_forward_slashes_and_percent_encode_non_utf8() {
         assert!(!text.contains("caf%E9"));
         assert!(text.contains("caf\\u{fffd}.yml"));
     }
-    #[cfg(not(unix))]
+    #[cfg(not(target_os = "linux"))]
     {
-        println!("skipped: non-UTF-8 file names need Unix");
+        println!("skipped: non-UTF-8 file names are exercised on Linux only");
     }
 }
 

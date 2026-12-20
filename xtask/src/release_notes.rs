@@ -304,11 +304,16 @@ fn run_url() -> Option<String> {
 }
 
 fn repository(root: &Path) -> Option<String> {
-    if let Ok(value) = std::env::var("GITHUB_REPOSITORY")
-        && !value.trim().is_empty()
-    {
-        return Some(value.trim().to_string());
+    if let Some(repo) = repository_from_cargo(root) {
+        return Some(repo);
     }
+    std::env::var("GITHUB_REPOSITORY")
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+}
+
+fn repository_from_cargo(root: &Path) -> Option<String> {
     let text = fs::read_to_string(root.join("Cargo.toml")).ok()?;
     let value: toml::Value = toml::from_str(&text).ok()?;
     let url = value

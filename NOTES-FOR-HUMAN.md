@@ -4,7 +4,7 @@
 
 `main` includes P-033 (`f2c010d`) plus the docs refresh and is pushed (see `git log -1` for the tip). Every committed P0/P1 prompt through **P-033** is
 merged, together with P-032, P-032D, P-034, P-040, P-041, P-041b, P-042 and P-042b.
-The full suite is **1,202 tests**; the selftest is 60/60 cases, 20,000/20,000
+The full suite is **1,232 tests**; the selftest is 60/60 cases, 20,000/20,000
 differential checks, 200/200 witnesses, 20/20 audit pairs and 90/90 hostile rows
 (`20,280` checks; 285 with `--checks 5`). **Still open:** P-035, P-045a/P-045, the
 human gates P-043/P-044/P-046/P-047/P-047V/P-047S, the P-019 rare-DST note, and the

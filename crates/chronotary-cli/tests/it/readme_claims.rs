@@ -418,3 +418,52 @@ fn t_18_204_readme_discloses_debug_sampling() {
     }
     assert!(repo_root().join("README.md").is_file());
 }
+
+/// T-21-010: README has no private e-mail, local path or placeholder and no absent toolchain file.
+#[test]
+fn t_21_010_readme_has_no_placeholders_or_private_paths() {
+    let readme = readme_text();
+    for placeholder in ["<owner>", "<user>", "<video link>"] {
+        assert!(
+            !readme.contains(placeholder),
+            "README contains placeholder {placeholder}"
+        );
+    }
+    assert!(
+        !readme.contains("C:\\Users"),
+        "README contains a local user path"
+    );
+    let mut in_code = false;
+    for line in readme.lines() {
+        if line.trim_start().starts_with("```") {
+            in_code = !in_code;
+            continue;
+        }
+        if in_code {
+            continue;
+        }
+        for token in line.split_whitespace() {
+            let Some((local, rest)) = token.split_once('@') else {
+                continue;
+            };
+            if local.is_empty() {
+                continue;
+            }
+            let email =
+                rest.trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '.' && c != '-');
+            if let Some((domain, tld)) = email.rsplit_once('.')
+                && !domain.is_empty()
+                && tld.len() >= 2
+                && tld.chars().all(|c| c.is_ascii_alphabetic())
+            {
+                panic!("README token looks like an e-mail: {token}");
+            }
+        }
+    }
+    if !repo_root().join("rust-toolchain.toml").is_file() {
+        assert!(
+            !readme.contains("rust-toolchain.toml"),
+            "README mentions rust-toolchain.toml while the file does not exist"
+        );
+    }
+}

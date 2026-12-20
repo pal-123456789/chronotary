@@ -2,7 +2,7 @@
 
 > **Current status (2026-12-20, lane 35):** `main` includes P-033 (`f2c010d`), the docs refresh and the P-045a submission docs at `058edef` (see `git log -1` for the tip). All committed
 > P0/P1 prompts through P-042b are merged, together with P-032/P-032D/P-033/P-034/P-035/
-> P-040/P-041/P-041b/P-042/P-042b. The full suite is 1,202 tests; selftest 20,280 checks
+> P-040/P-041/P-041b/P-042/P-042b. The full suite is 1,232 tests; selftest 20,280 checks
 > (60 cases, 20,000 differential, 200 witnesses, 20 audit pairs, 90/90 hostile rows).
 > The P-045a README/docs audit is complete in lane 35 (pending merge). Remaining: P-045
 > (v1.0.0 tag, release notes, Pages, liveness), the human gates
@@ -1025,7 +1025,7 @@ This is a lane record, not a merge record.
 
 ## P-035 — feature-freeze sweep (2026-12-20)
 
-- **Commands:** `cargo run --locked -p xtask -- test-all` exits 0: `fmt` OK, `clippy --workspace --all-targets --locked -- -D warnings` OK, `cargo test --workspace --release --locked` green (core 578+118, CLI 28+284, engine 4+10, oracle 28+5, scan 46+28, wasm 17, xtask 56; 1202 tests), `docs-check --verify` OK. `test-all` runs the four locked checks in MOD-20 section 8 order.
+- **Commands:** `cargo run --locked -p xtask -- test-all` exits 0: `fmt` OK, `clippy --workspace --all-targets --locked -- -D warnings` OK, `cargo test --workspace --release --locked` green (core 578+118, CLI 28+284, engine 4+10, oracle 28+5, scan 46+28, wasm 17, xtask 85; 1232 tests), `docs-check --verify` OK. `test-all` runs the four locked checks in MOD-20 section 8 order.
 - **Selftest / demo:** release `selftest` prints 60/60 cases, 20,000/20,000 differential, 200/200 witnesses, 20/20 audit pairs, `selftest: OK (20280 checks)`; `selftest --checks 200000` prints `selftest: OK (200280 checks)`; `selftest --hostile` prints 90/90 rows; `demo` exits 0 and scans the embedded trap repo at `20 files, 19 schedules, 22 findings (6 errors, 10 warnings, 6 notes); tzdata 2026f`.
 - **G-08 targeted tests:** `anti_laws` 3/3 (T-18-125..127), `fixture_evidence` 8/8 (T-18-140..144 and triangulation), `t_11_034_bridge_and_text_agree_on_generated_schedules` 1/1, `meta_edge_catalogue` 7/7, `readme_claims` 5/5. `check-fixture-flips`, `check-deps`, `check-history`, `check-workflows` all OK.
 - **Smell sweep:** `cargo xtask smells` exits 0 (warn-only); it reports 69 files over 400 lines and the unlisted test/helper files (P-033/P-041/P-042 additions and older engine/oracle test mains). No unlisted production file was added in P-035; the only new file is `xtask/src/test_all.rs`.

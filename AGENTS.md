@@ -18,8 +18,8 @@ P-033 (`f2c010d`), the docs refresh and the P-045a submission docs at `058edef`;
 
 - **Merged and verified:** every committed P0/P1 prompt through **P-042b**, plus P-032,
   P-032D, P-033, P-034, P-035, P-040, P-041 and P-041b. The current full suite is
-  **1,202 tests** (core 578+118, CLI 28+284, engine 4+10, oracle 28+5, scan 46+28,
-  wasm 17, xtask 56). The full selftest is 60/60 cases, 20,000/20,000 differential
+  **1,232 tests** (core 578+118, CLI 28+284, engine 4+10, oracle 28+5, scan 46+28,
+  wasm 17, xtask 85). The full selftest is 60/60 cases, 20,000/20,000 differential
   checks, 200/200 witnesses, 20/20 audit pairs and 90/90 hostile rows (`20,280` checks;
   `--checks 5` gives 285). CI for the P-033 code/docs tip `8be05b9` is green; the later
   documentation-only commits are pushed and their CI is the only pending confirmation.

@@ -417,8 +417,8 @@ Shipped ids: 409. Fixture rows: 371. Integration doc-linked ids: 138.
 | EC-TST-016 | INN-04 | MOD-18 | INN-04: every field string of length 1..4 over the documented alphabet, each Tier-A dialect | no panic; refused with a code and a caret inside the field, or the same value set as the oracle text parser · property |
 | EC-TST-017 | INN-04 | MOD-18 | INN-04: every DOM × DOW × month atom combination | bit-equal to the oracle 146,097-day set · property |
 | EC-TST-018 | INN-04 | MOD-18 | INN-04: census of equal day sets | `eq` says equal inside each class and not equal between neighbours · property |
-| EC-XRT-001 | ST-3+ST-7 | MOD-06 | eq: eb-scheduler `cron(30 1 * * ? *)` vs systemd `*-*-* 01:30` both America/New_York | **not equal**; certified witness 2027-11-07T05:30Z (systemd fires, AWS doesn't) |
-| EC-DEC-025 | ST-3+ST-7 | MOD-10 | eb-scheduler vs systemd NY `01:30` (EC-XRT-001) | not equal, witness 2027-11-07T05:30Z |
+| EC-XRT-001 | ST-3+ST-7 | MOD-06 | eq: eb-scheduler `cron(30 1 * * ? *)` vs systemd `*-*-* 01:30` both America/New_York | **not equal**; certified witness 2027-11-07T05:30Z (systemd fires, AWS doesn't) · spec | T-06-050 |
+| EC-DEC-025 | ST-3+ST-7 | MOD-10 | eb-scheduler vs systemd NY `01:30` (EC-XRT-001) | not equal, witness 2027-11-07T05:30Z · spec | T-06-050 |
 | EC-SD-001 | MOD-06 | `Mon..Fri 09:00` + `--tz Europe/Berlin` | weekdays 09:00; next 2026-12-21T08:00:00Z | T-06-030 |
 | EC-SD-002 | MOD-06 | `daily` | `*-*-* 00:00:00` | T-06-031 |
 | EC-SD-003 | MOD-06 | `*-*~1` | last day of every month 00:00 | T-06-032 |

@@ -140,3 +140,27 @@ derivation = "R-01 D-07 and R-01 section 2.7: the wildcard class fires on the se
 source = "spec"
 evidence = "spec"
 cites = ["R-01 D-07", "R-01 section 2.7"]
+
+[[case]]
+id = "EC-XRT-001"
+op = "eq"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "cron(30 1 * * ? *)", dialect = "aws", runtime = "eventbridge-scheduler", tz = "America/New_York" }
+right = { expr = "*-*-* 01:30", dialect = "systemd", runtime = "systemd", tz = "America/New_York" }
+expect = { exit = 1, verdict = "not_equal", witness = "2027-11-07T05:30:00Z", certified = false }
+derivation = "MOD-06 EC-XRT-001: in America/New_York on 2027-11-07 the 01:30 wall time repeats; eb-scheduler fires the second instance (06:30Z) and systemd the first (05:30Z), so the first difference is 05:30Z."
+source = "MOD-06 EC-XRT-001"
+evidence = "spec"
+cites = ["MOD-06", "MOD-10"]
+
+[[case]]
+id = "EC-DEC-025"
+op = "eq"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "cron(30 1 * * ? *)", dialect = "aws", runtime = "eventbridge-scheduler", tz = "America/New_York" }
+right = { expr = "*-*-* 01:30", dialect = "systemd", runtime = "systemd", tz = "America/New_York" }
+expect = { exit = 1, verdict = "not_equal", witness = "2027-11-07T05:30:00Z", certified = false }
+derivation = "MOD-10 EC-DEC-025: the same cross-runtime fall-back pair; systemd fires at 05:30Z and eb-scheduler skips that instance, so the pair is not equal."
+source = "MOD-10 EC-DEC-025"
+evidence = "spec"
+cites = ["MOD-06", "MOD-10"]

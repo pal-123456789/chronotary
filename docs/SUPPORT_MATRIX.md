@@ -26,7 +26,7 @@ example per cell and asserts the outcome; a blank cell fails `T-18-011`.
 | `~` (cronie random) | S (time questions E200) | E021 | E006 | E014 | E006 | refused (not shipped): E034 | refused (not shipped): E034 |
 | `H`, `R` (Jenkins/hash) | E040 | E040 | E020 | E015 | E015 | refused (not shipped): E034 | refused (not shipped): E034 |
 | `TZ=` / `CRON_TZ=` prefix | E005 | E005 | E021 | S* (CP010 in k8s) | E015 | refused (not shipped): E034 | refused (not shipped): E034 |
-| `$` (last day, Vixie 4) | E024 (vixie4 is E204 until ST-4) | E024 | E024 | E014 | E006 | refused (not shipped): E034 | refused (not shipped): E034 |
+| `$` (last day, Vixie 4) | E024 under cronie/debian; S under vixie4 | E024 | E024 | E014 | E006 | refused (not shipped): E034 | refused (not shipped): E034 |
 | DOW `7` | S (= Sunday) | E021 | E010 | E010 | S (= Saturday) | refused (not shipped): E034 | refused (not shipped): E034 |
 | DOW `0` | S | S | S | S | E027 | refused (not shipped): E034 | refused (not shipped): E034 |
 | `rate()` / `at()` | E005 | E005 | E005 | E005 | E005 | refused (not shipped): E034 | refused (not shipped): E034 |

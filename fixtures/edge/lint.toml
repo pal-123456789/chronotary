@@ -365,8 +365,9 @@ op = "lint"
 expr = "0 9 */31,2-7 * 1"
 dialect = "vixie"
 runtime = "cronie"
-expect = { rules = ["CP004"], companions = ["CP004"] }
-derivation = "R-01 section 2.4: cronie reads the star-headed DOM as AND, so CP028 is silent while CP004 fires as its companion."
+expect = { rules = ["CP004", "CP014"], companions = ["CP004", "CP014"] }
+revised = "ST-4: CP014 is registered and reports the */31 step-larger-than-span note of the same line"
+derivation = "R-01 section 2.4: cronie reads the star-headed DOM as AND, so CP028 is silent while CP004 and the CP014 step note fire."
 source = "hand"
 evidence = "hand"
 
@@ -473,6 +474,56 @@ expect = { rules = [] }
 derivation = "R-01 and arithmetic: 03:00 and 03:30 in the same UTC zone never coincide, so CP013 is silent for the pair."
 source = "hand"
 evidence = "hand"
+
+[[case]]
+id = "EC-LINT-014"
+op = "lint"
+expr = "*x * * * *"
+dialect = "vixie"
+runtime = "debian"
+expect = { rules = ["CP014"] }
+derivation = "R-01 Q11: Debian accepts *x as the star field and records the parser note that CP014 reports."
+source = "MOD-14 EC-LINT-014"
+evidence = "spec"
+cites = ["R-01 Q11"]
+
+[[case]]
+id = "EC-LINT-114"
+op = "lint"
+expr = "* * * * *"
+dialect = "vixie"
+runtime = "cronie"
+expect = { rules = [] }
+derivation = "R-01 Q20: a plain cronie star field has no runtime-portability note, so CP014 is silent."
+source = "MOD-14 EC-LINT-014"
+evidence = "spec"
+cites = ["R-01 Q20"]
+
+[[case]]
+id = "EC-LINT-015"
+op = "lint"
+expr = "0 0 * * *"
+dialect = "vixie"
+runtime = "debian"
+meta = { kind = "crontab", crontab_env = [["CRON_TZ", "UTC"]] }
+expect = { rules = ["CP015"] }
+derivation = "R-01 Q36: Debian does not read CRON_TZ, so a CRON_TZ line in its crontab is ignored and CP015 fires."
+source = "MOD-14 EC-LINT-015"
+evidence = "spec"
+cites = ["R-01 Q36"]
+
+[[case]]
+id = "EC-LINT-115"
+op = "lint"
+expr = "0 0 * * *"
+dialect = "vixie"
+runtime = "cronie"
+meta = { kind = "crontab", crontab_env = [["CRON_TZ", "UTC"]] }
+expect = { rules = [] }
+derivation = "R-01 Q36: cronie honours CRON_TZ, so the same crontab environment is not a CP015 finding."
+source = "MOD-14 EC-LINT-015"
+evidence = "spec"
+cites = ["R-01 Q36"]
 
 [[case]]
 id = "EC-LINT-029"

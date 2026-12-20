@@ -2,7 +2,7 @@
 
 Generated from `specs/EDGE-CASES-*.md`, `fixtures/edge/*.toml`, the `/// EC-...` doc comments in `crates/*/tests/` and `tests/tiers.toml`.
 The main table is the shipped catalogue; the appendix lists ids whose tier is not shipped and is not counted.
-Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
+Shipped ids: 399. Fixture rows: 361. Integration doc-linked ids: 138.
 
 | ID | Source | Case | Expected | Test |
 |---|---|---|---|---|
@@ -32,6 +32,7 @@ Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
 | EC-DEC-043 | MOD-10 | empty vs non-empty | not equal; witness = first firing of the non-empty side · hand | T-10-039 |
 | EC-DEC-048 | MOD-10 | `eq "0 9 * * 1-5" "0 10 * * 1-4"`: days and times both differ | not equal; witness 2026-12-21T09:00:00Z, left only; with `--audit` the same, exit 1 · hand (§18.3 B.5) | T-10-044 |
 | EC-DEC-051 | MOD-10 | (P1, A-47; wired in P-041b only if `catchup_starts` is merged) cronie NY `eq "0 * * * *" "0 0-23 * * *" --tz America/New_York --runtime cronie --now 2026-12-18T18:00:00Z` | NOT EQUAL, witness 2027-11-07T06:00:00Z, exit 1; stdout unchanged from EC-DEC-001; stderr W012 `right: cronie starts this job 2 times at 2027-03-14T07:00Z` (the range from `from` to the witness contains the spring gap, MOD-08.8) · foreign:cronie-57c2913 | T-10-001 |
+| EC-DST-049 | MOD-08 | `--runtime debian` | accepted; a zoned job selects row `debian.sys` · spec | T-08-060 |
 | EC-GHA-001 | MOD-04 | gha | `30 5 * * 1-5` · ok, UTC, Or rule n/a (DOM `*`) | T-04-001 |
 | EC-GHA-002 | MOD-04 | gha | `20/15 * * * *` · minutes 20,35,50 (G9) | T-04-002 |
 | EC-GHA-003 | MOD-04 | gha | `0 0 * * 7` · E010 hint | T-04-003 |
@@ -201,6 +202,8 @@ Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
 | EC-LINT-011 | MOD-14 | fires: `0 0 31 * *` | CP011 reported | T-14-011 |
 | EC-LINT-012 | MOD-14 | fires: quartz `0 0 9 ? * 1-5` | CP012 reported | T-14-012 |
 | EC-LINT-013 | MOD-14 | fires: two jobs `0 3 * * *` UTC and `0 4 * * *` Europe/London (they overlap in **summer**: 04:00 BST = 03:00Z; first common instant 2027-03-28T03:00Z; corrected 10 Dec) | CP013 reported | T-14-013 |
+| EC-LINT-014 | MOD-14 | fires: debian `*x * * * *` | CP014 reported | T-14-014 |
+| EC-LINT-015 | MOD-14 | fires: debian crontab with `CRON_TZ=` | CP015 reported | T-14-015 |
 | EC-LINT-016 | MOD-14 | fires: k8s `*-5 * * * *` | CP016 reported | T-14-016 |
 | EC-LINT-017 | MOD-14 | fires: quartz `0 0 0 1 1 ? 2150` | CP017 reported | T-14-017 |
 | EC-LINT-018 | MOD-14 | fires: cronie `0 6~15 * * *` | CP018 reported | T-14-018 |
@@ -240,6 +243,8 @@ Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
 | EC-LINT-111 | MOD-14 | silent: `0 0 31 1,3,5,7,8,10,12 *` | CP011 not reported | T-14-011 |
 | EC-LINT-112 | MOD-14 | silent: quartz `0 0 9 ? * MON-FRI` | CP012 not reported | T-14-012 |
 | EC-LINT-113 | MOD-14 | silent: `0 3 * * *` vs `30 3 * * *` | CP013 not reported | T-14-013 |
+| EC-LINT-114 | MOD-14 | silent: cronie `* * * * *` | CP014 not reported | T-14-014 |
+| EC-LINT-115 | MOD-14 | silent: cronie crontab with `CRON_TZ=` | CP015 not reported | T-14-015 |
 | EC-LINT-116 | MOD-14 | silent: k8s `* * * * *` | CP016 not reported | T-14-016 |
 | EC-LINT-117 | MOD-14 | silent: quartz `0 0 0 1 1 ? *` | CP017 not reported | T-14-017 |
 | EC-LINT-118 | MOD-14 | silent: `0 6 * * *` | CP018 not reported | T-14-018 |
@@ -252,6 +257,7 @@ Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
 | EC-LINT-127 | MOD-14 | silent: `*/5 * * * *` | CP027 not reported | T-14-027 |
 | EC-LINT-128 | MOD-14 | silent: `0 0 1,15 * 1`; cronie `0 9 */31,2-7 * 1` | CP028 not reported | T-14-042 |
 | EC-MAC-001 | MOD-03 | `@daily` | cronie · `0 0 * * *`, flags DOM\ | DOW star, Fixed class |
+| EC-MAC-002 | MOD-03 | every macro × runtime | `eq` to its expansion (exact) | T-03-041 |
 | EC-MAC-003 | MOD-03 | `@hourly` | cronie · Wildcard DST class | T-03-042 |
 | EC-MAC-004 | MOD-03 | `@Daily` | cronie · E022 hint `@daily` | T-03-043 |
 | EC-MAC-005 | MOD-03 | `@reboot` | cronie · Trigger::Reboot; `next` → E201 | T-03-044 |
@@ -359,14 +365,21 @@ Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
 | EC-VIX-021 | MOD-03 | `1-234/5678 * * * *` | cronie · E010 (upper bound checked) | T-03-021 |
 | EC-VIX-022 | MOD-03 | `0 */100 * * *` | cronie · hour {0} + CP014 note | T-03-022 |
 | EC-VIX-023 | MOD-03 | `*x * * * *` | cronie · E006 | T-03-023 |
+| EC-VIX-024 | MOD-03 | `*x * * * *` | debian · accepted as `*` + CP014 | T-03-024 |
 | EC-VIX-025 | MOD-03 | `5:30 * * * *` | cronie · E006 hint `30 5 * * *` | T-03-025 |
+| EC-VIX-026 | MOD-03 | `5:30 * * * *` | debian · accepted as `5` + CP014 | T-03-026 |
+| EC-VIX-027 | MOD-03 | `10-5 * * * *` | debian · empty minute set (never fires) + CP014 + CP005 | T-03-027 |
+| EC-VIX-028 | MOD-03 | `0 0 $ * *` | vixie4 · DOM_LAST (not DOM_STAR); `$` with a restricted DOW uses OR, and `$ * *` fires on the last day | T-03-028 |
 | EC-VIX-029 | MOD-03 | `0 0 $ * *` | cronie · E024 | T-03-029 |
+| EC-VIX-030 | MOD-03 | `0 */100 * * *` | vixie4 · all hours from 0 (step > stop fills) | T-03-030 |
 | EC-VIX-031 | MOD-03 | `05 08 * * *` | cronie · leading zeros ok | T-03-031 |
 | EC-VIX-032 | MOD-03 | `0 0 29 2 */7` | cronie · And; DOW {Sun}; Feb 29 | T-03-032 |
 | EC-VIX-033 | MOD-03 | `0\t0\t*\t*\t*` | cronie · ok (TAB separator) | T-03-033 |
 | EC-VIX-034 | MOD-03 | `0 0 * * * *` | cronie · E005 hint seconds/Quartz | T-03-034 |
 | EC-VIX-035 | MOD-03 | `0 0 L * *` | cronie · E020 hint quartz | T-03-035 |
-| EC-VIX-042 | MOD-03 | `*/60 * * * *` | vixie4 (P2/ST-4) · E204 until ST-4 ships; then all minutes · spec (A-16) | T-03-069 |
+| EC-VIX-040 | MOD-03 | `0 9 * * fri-sun` | debian · empty DOW → never fires; CP014 + CP005 | T-03-067 |
+| EC-VIX-041 | MOD-03 | `*/60 * * * *` | cronie · minute {0} + CP014 note | T-03-068 |
+| EC-VIX-042 | MOD-03 | `*/60 * * * *` | vixie4 · all minutes (step > stop fills) | T-03-069 |
 | EC-WASM-007 | MOD-19 | the same request through the CLI JSON and through wasm `decide` | identical JSON except `"chronotary"` build metadata | T-19-007 (`crates/chronotary-cli/tests/it/wasm_parity.rs`, A-43) |
 | EC-WASM-014 | MOD-19 | the §18.2 request in CLI and wasm | identical bytes · spec | T-19-007 (literal) |
 | EC-WHY-005 | MOD-13 | `--at 2027-11-07T01:30 --tz America/New_York` (no offset) | E112 + hint | T-13-014 |
@@ -593,7 +606,6 @@ These ids are documented in the plan but not yet wired as fixture rows or integr
 | EC-DST-046 | DST | T-08-057 |
 | EC-DST-047 | DST | T-08-058 |
 | EC-DST-048 | DST | T-08-059 |
-| EC-DST-049 | DST | T-08-060 |
 | EC-DST-050 | DST | T-08-061 |
 | EC-DST-051 | DST | T-08-062 |
 | EC-DST-052 | DST | T-08-063 |
@@ -700,15 +712,10 @@ These ids are documented in the plan but not yet wired as fixture rows or integr
 | EC-LEX-033 | LEX | T-01-070 |
 | EC-LEX-034 | LEX | T-01-071 |
 | EC-LEX-036 | LEX | T-01-073 |
-| EC-LINT-014 | LINT | T-14-014 |
-| EC-LINT-015 | LINT | T-14-015 |
 | EC-LINT-019 | LINT | T-14-019 |
 | EC-LINT-025 | LINT | T-14-025 |
-| EC-LINT-114 | LINT | T-14-014 |
-| EC-LINT-115 | LINT | T-14-015 |
 | EC-LINT-119 | LINT | T-14-019 |
 | EC-LINT-125 | LINT | T-14-025 |
-| EC-MAC-002 | MAC | T-03-041 |
 | EC-OCC-001 | OCC | T-09-001 |
 | EC-OCC-002 | OCC | T-09-002 |
 | EC-OCC-003 | OCC | T-09-003 |
@@ -939,17 +946,10 @@ These ids are documented in the plan but not yet wired as fixture rows or integr
 | EC-TZ-012 | TZ | T-08-047 |
 | EC-TZ-013 | TZ | T-08-069 |
 | EC-TZ-014 | TZ | T-08-070 |
-| EC-VIX-024 | VIX | T-03-024 |
-| EC-VIX-026 | VIX | T-03-026 |
-| EC-VIX-027 | VIX | T-03-027 |
-| EC-VIX-028 | VIX | T-03-028 |
-| EC-VIX-030 | VIX | T-03-030 |
 | EC-VIX-036 | VIX | T-03-036 |
 | EC-VIX-037 | VIX | T-03-064 |
 | EC-VIX-038 | VIX | T-03-065 |
 | EC-VIX-039 | VIX | T-03-066 |
-| EC-VIX-040 | VIX | T-03-067 |
-| EC-VIX-041 | VIX | T-03-068 |
 | EC-VIX-043 | VIX | T-03-070 |
 | EC-VIX-044 | VIX | T-03-071 |
 | EC-VIX-045 | VIX | T-03-072 |

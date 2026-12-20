@@ -233,6 +233,18 @@ source = "MOD-03 EC-VIX-023"
 evidence = "hand"
 
 [[case]]
+id = "EC-VIX-024"
+op = "parse"
+expr = "*x * * * *"
+dialect = "vixie"
+runtime = "debian"
+expect = { ok = true }
+derivation = "R-01 Q11: Debian skips the rest of the token after a star, so *x is the whole minute range and records CP014."
+source = "MOD-03 EC-VIX-024"
+evidence = "spec"
+cites = ["R-01 Q11"]
+
+[[case]]
 id = "EC-VIX-025"
 op = "parse"
 expr = "5:30 * * * *"
@@ -243,6 +255,42 @@ source = "MOD-03 EC-VIX-025"
 evidence = "hand"
 
 [[case]]
+id = "EC-VIX-026"
+op = "parse"
+expr = "5:30 * * * *"
+dialect = "vixie"
+runtime = "debian"
+expect = { ok = true }
+derivation = "R-01 Q12: Debian reads the all-digit token 5 and skips :30, so the minute is 5 and CP014 is recorded."
+source = "MOD-03 EC-VIX-026"
+evidence = "spec"
+cites = ["R-01 Q12"]
+
+[[case]]
+id = "EC-VIX-027"
+op = "parse"
+expr = "10-5 * * * *"
+dialect = "vixie"
+runtime = "debian"
+expect = { ok = true }
+derivation = "R-01 Q04: Debian has no reversed-range check, so 10-5 sets no minute bits; CP014 and CP005 apply."
+source = "MOD-03 EC-VIX-027"
+evidence = "spec"
+cites = ["R-01 Q04"]
+
+[[case]]
+id = "EC-VIX-028"
+op = "parse"
+expr = "0 0 $ * *"
+dialect = "vixie"
+runtime = "vixie4"
+expect = { ok = true }
+derivation = "R-01 Q16: vixie4 accepts $ as the whole DOM field and sets DOM_LAST; with a restricted DOW the OR rule applies."
+source = "MOD-03 EC-VIX-028"
+evidence = "spec"
+cites = ["R-01 Q16"]
+
+[[case]]
 id = "EC-VIX-029"
 op = "parse"
 expr = "0 0 $ * *"
@@ -251,6 +299,18 @@ expect = { ok = false, code = "E024" }
 derivation = "R-01 2.3: $ is vixie4-only and is E024 under cronie."
 source = "MOD-03 EC-VIX-029"
 evidence = "hand"
+
+[[case]]
+id = "EC-VIX-030"
+op = "parse"
+expr = "0 */100 * * *"
+dialect = "vixie"
+runtime = "vixie4"
+expect = { ok = true }
+derivation = "R-01 Q03: vixie4 fills 0..=23 when the step exceeds the stop index, so every hour is set without a CP014 note."
+source = "MOD-03 EC-VIX-030"
+evidence = "spec"
+cites = ["R-01 Q03"]
 
 [[case]]
 id = "EC-VIX-031"
@@ -301,6 +361,29 @@ expect = { ok = false, code = "E020" }
 derivation = "R-01 2.3: L is Quartz syntax and is E020 with the quartz hint."
 source = "MOD-03 EC-VIX-035"
 evidence = "hand"
+
+[[case]]
+id = "EC-VIX-040"
+op = "parse"
+expr = "0 9 * * fri-sun"
+dialect = "vixie"
+runtime = "debian"
+expect = { ok = true }
+derivation = "R-01 Q05: Debian does not wrap DOW x-0, so fri-sun is 5-0 and sets no DOW bits; CP014 and CP005 apply."
+source = "MOD-03 EC-VIX-040"
+evidence = "spec"
+cites = ["R-01 Q05"]
+
+[[case]]
+id = "EC-VIX-041"
+op = "parse"
+expr = "*/60 * * * *"
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 Q03: cronie keeps only minute 0 when the step exceeds the span and records CP014."
+source = "MOD-03 EC-VIX-041"
+evidence = "spec"
+cites = ["R-01 Q03"]
 
 [[case]]
 id = "EC-MAC-001"
@@ -410,11 +493,36 @@ op = "parse"
 expr = "*/60 * * * *"
 dialect = "vixie"
 runtime = "vixie4"
-expect = { ok = false, code = "E204" }
-derivation = "A-16: vixie4 is STRETCH ST-4, so --runtime vixie4 is refused with E204 before any field is parsed."
+expect = { ok = true }
+revised = "ST-4 shipped: vixie4 now parses, and a step above the stop fills every minute instead of refusing with E204"
+derivation = "R-01 Q03: vixie4 fills 0..=59 when the step exceeds the stop index, so every minute is set."
 source = "MOD-03 EC-VIX-042"
 evidence = "spec"
-cites = ["A-16"]
+cites = ["R-01 Q03"]
+
+[[case]]
+id = "EC-MAC-002"
+op = "parse"
+expr = "@weekly"
+dialect = "vixie"
+runtime = "vixie4"
+expect = { ok = true }
+derivation = "R-01 Q24: vixie4 @weekly sets DOW_STAR instead of DOM_STAR but expands to the same firing set as 0 0 * * 0."
+source = "MOD-03 EC-MAC-002"
+evidence = "spec"
+cites = ["R-01 Q24"]
+
+[[case]]
+id = "EC-DST-049"
+op = "parse"
+expr = "0 0 * * *"
+dialect = "vixie"
+runtime = "debian"
+expect = { ok = true }
+derivation = "R-01 2.7: --runtime debian is accepted and a zoned Debian job selects the debian.sys policy row."
+source = "MOD-08 EC-DST-049"
+evidence = "spec"
+cites = ["R-01 2.7"]
 
 [[case]]
 id = "EC-POSIX-001"

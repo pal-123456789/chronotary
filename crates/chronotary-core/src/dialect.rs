@@ -42,9 +42,9 @@ pub enum Dialect {
 pub enum Runtime {
     /// cronie.
     Cronie,
-    /// Debian cron (STRETCH ST-4).
+    /// Debian cron.
     Debian,
-    /// vixie-cron 4.x (STRETCH ST-4).
+    /// vixie-cron 4.x.
     Vixie4,
     /// POSIX cron.
     Posix,
@@ -66,7 +66,7 @@ pub enum Runtime {
     Systemd,
 }
 
-const VIXIE_RUNTIMES: &[Runtime] = &[Runtime::Cronie];
+const VIXIE_RUNTIMES: &[Runtime] = &[Runtime::Cronie, Runtime::Debian, Runtime::Vixie4];
 const POSIX_RUNTIMES: &[Runtime] = &[Runtime::Posix];
 const GHA_RUNTIMES: &[Runtime] = &[Runtime::Gha];
 const K8S_RUNTIMES: &[Runtime] = &[Runtime::Robfig, Runtime::K8s];

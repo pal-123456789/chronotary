@@ -312,6 +312,52 @@ fn parse_connects_and_reports_success() {
     assert_eq!(doc["diagnostics"].as_array().map(Vec::len), Some(0));
 }
 
+/// ST-4: `--runtime debian` and `--runtime vixie4` are accepted by the parse command.
+#[test]
+fn parse_accepts_debian_and_vixie4_runtimes() {
+    let debian = run(&[
+        "parse",
+        "*x * * * *",
+        "--runtime",
+        "debian",
+        "--format",
+        "json",
+    ]);
+    assert_eq!(
+        status(&debian),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&debian.stderr)
+    );
+    let doc: serde_json::Value =
+        serde_json::from_slice(&debian.stdout).expect("parse JSON document");
+    assert_eq!(doc["runtime"], "debian");
+    assert_eq!(doc["ir"]["minutes"].as_array().map(Vec::len), Some(60));
+
+    let vixie4 = run(&[
+        "parse",
+        "*/60 * * * *",
+        "--runtime",
+        "vixie4",
+        "--format",
+        "json",
+    ]);
+    assert_eq!(
+        status(&vixie4),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&vixie4.stderr)
+    );
+    let doc: serde_json::Value =
+        serde_json::from_slice(&vixie4.stdout).expect("parse JSON document");
+    assert_eq!(doc["runtime"], "vixie4");
+    assert_eq!(doc["ir"]["minutes"].as_array().map(Vec::len), Some(60));
+
+    let refused = run(&["parse", "0 0 * * *", "--runtime", "k8s"]);
+    assert_eq!(status(&refused), Some(2));
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("E204"));
+}
+
 static TEMP_ID: AtomicUsize = AtomicUsize::new(0);
 
 struct TempDir {
@@ -493,7 +539,16 @@ fn t_16_008_policies_json_has_the_policies_v1_shape() {
     let ids: Vec<&str> = rows.iter().filter_map(|row| row["id"].as_str()).collect();
     assert_eq!(
         ids,
-        ["utc", "cronie.sys", "cronie.tz", "k8s", "gha-tz", "quartz"]
+        [
+            "utc",
+            "cronie.sys",
+            "debian.sys",
+            "vixie4.sys",
+            "cronie.tz",
+            "k8s",
+            "gha-tz",
+            "quartz"
+        ]
     );
     assert_eq!(rows[1]["gap"], "at-transition");
     assert_eq!(rows[1]["fold"], "first-fixed-both-wildcard");
@@ -509,7 +564,16 @@ fn policies_text_lists_every_shipped_row() {
     assert_eq!(status(&output), Some(0));
     assert!(output.stderr.is_empty());
     let text = stdout(&output);
-    for id in ["utc", "cronie.sys", "cronie.tz", "k8s", "gha-tz", "quartz"] {
+    for id in [
+        "utc",
+        "cronie.sys",
+        "debian.sys",
+        "vixie4.sys",
+        "cronie.tz",
+        "k8s",
+        "gha-tz",
+        "quartz",
+    ] {
         assert!(text.contains(id), "missing {id} in {text}");
     }
     assert!(text.contains("CIT-CRONIE-03"), "{text}");

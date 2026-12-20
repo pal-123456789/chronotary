@@ -38,13 +38,24 @@ pub(crate) fn extract_crontab(bytes: &str, rel: &str, system_tab: bool) -> Vec<E
 
 /// Extract schedules and findings from one crontab.
 pub(crate) fn extract_crontab_inner(bytes: &str, rel: &str, system_tab: bool) -> Extraction {
+    extract_crontab_inner_runtime(bytes, rel, system_tab, Runtime::Cronie)
+}
+
+/// Extract schedules and findings from one crontab for a selected runtime.
+pub(crate) fn extract_crontab_inner_runtime(
+    bytes: &str,
+    rel: &str,
+    system_tab: bool,
+    runtime: Runtime,
+) -> Extraction {
     let bytes = bytes.strip_prefix('\u{feff}').unwrap_or(bytes);
-    CrontabExtractor::new(bytes, rel, system_tab).run(bytes)
+    CrontabExtractor::new(bytes, rel, system_tab, runtime).run(bytes)
 }
 
 struct CrontabExtractor<'a> {
     rel: &'a str,
     system_tab: bool,
+    runtime: Runtime,
     kind: SourceKind,
     line_ending: LineEnding,
     final_newline: bool,
@@ -56,7 +67,7 @@ struct CrontabExtractor<'a> {
 }
 
 impl<'a> CrontabExtractor<'a> {
-    fn new(bytes: &str, rel: &'a str, system_tab: bool) -> Self {
+    fn new(bytes: &str, rel: &'a str, system_tab: bool, runtime: Runtime) -> Self {
         let kind = if system_tab && is_cron_d(rel) {
             SourceKind::CronD
         } else {
@@ -65,6 +76,7 @@ impl<'a> CrontabExtractor<'a> {
         Self {
             rel,
             system_tab,
+            runtime,
             kind,
             line_ending: detect_line_ending(bytes),
             final_newline: bytes.ends_with('\n'),
@@ -119,6 +131,14 @@ impl<'a> CrontabExtractor<'a> {
         line_number: u32,
         extraction: &mut Extraction,
     ) {
+        if self.runtime != Runtime::Cronie {
+            // CIT-DEBIAN-03 / CIT-VIXIE-03: Debian and vixie4 do not read CRON_TZ;
+            // the line stays in crontab_env for CP015 and scheduling uses the system zone.
+            self.zone = None;
+            self.zone_source = ZoneSource::None;
+            self.zone_invalid = false;
+            return;
+        }
         finalize_pending(extraction, &mut self.pending_zone, None);
         // CIT-CRONIE-05: CRON_TZ applies to the entries that follow until changed
         // (cronie man/crontab.5 L184-188).
@@ -170,7 +190,7 @@ impl<'a> CrontabExtractor<'a> {
                 "no command: cronie ignores this line".to_string(),
             );
             draft.dialect = Some(Dialect::Vixie);
-            draft.runtime = Some(Runtime::Cronie);
+            draft.runtime = Some(self.runtime);
             extraction.findings.push(draft);
             return;
         }
@@ -188,7 +208,7 @@ impl<'a> CrontabExtractor<'a> {
         extraction.schedules.push(Extracted {
             expr: entry.expr,
             dialect: Dialect::Vixie,
-            runtime: Runtime::Cronie,
+            runtime: self.runtime,
             zone: self.zone.clone(),
             zone_source: self.zone_source,
             line: line_number,

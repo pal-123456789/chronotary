@@ -74,7 +74,7 @@ explain/why rows compare the published sentences and DST effects.
 | EC-LINT-028 | lint | lint.toml | CP028 either-day trap |
 | EC-TR-027 | translate | translate.toml | first Monday to vixie |
 | EC-TR-028 | translate | translate.toml | first Monday to k8s refused with witness |
-| EC-VIX-042 | vixie | parse.toml | E204 unshipped runtime |
+| EC-VIX-042 | vixie | parse.toml | vixie4 `*/60` fills all minutes |
 | EC-LINT-036 | lint | lint.toml | CP028 124 days in 2027 |
 | EC-QZ-071 | quartz | quartz.toml | E045 name step |
 

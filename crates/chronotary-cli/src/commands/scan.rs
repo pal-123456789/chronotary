@@ -4,7 +4,7 @@ use std::io::Write;
 use std::path::Path;
 
 use chronotary_core::{
-    Certifier, Diagnostic, Diagnostics, ErrorCode, ExitClass, Runtime, Schedule, Severity,
+    Certifier, Diagnostic, Diagnostics, ErrorCode, ExitClass, Schedule, Severity,
     escape_for_display,
 };
 use chronotary_engine::{CrossParse, OracleCertifier, cross_parse, oracle_dialect};
@@ -14,7 +14,7 @@ use chronotary_scan::{
 };
 use jiff::Timestamp;
 
-use crate::args::{CommonOpts, CrontabRuntimeArg, Format, ScanArgs};
+use crate::args::{CommonOpts, Format, ScanArgs};
 use crate::commands::{report_diagnostics, report_warnings, resolve_zone};
 use crate::exit::Outcome;
 use crate::instant;
@@ -50,10 +50,6 @@ pub(crate) fn run(
     err: &mut dyn Write,
 ) -> Outcome {
     let runtime = args.runtime_crontab.runtime();
-    if runtime != Runtime::Cronie {
-        let diagnostics = unsupported_runtime(args.runtime_crontab);
-        return report_diagnostics(&diagnostics, common.format, color, out, err);
-    }
     let setup = match prepare(args, common) {
         Ok(setup) => setup,
         Err(diagnostics) => {
@@ -95,20 +91,6 @@ pub(crate) fn run(
     } else {
         Outcome::ok()
     }
-}
-
-fn unsupported_runtime(runtime: CrontabRuntimeArg) -> Diagnostics {
-    let name = match runtime {
-        CrontabRuntimeArg::Cronie => "cronie",
-        CrontabRuntimeArg::Debian => "debian",
-        CrontabRuntimeArg::Vixie4 => "vixie4",
-    };
-    let mut diagnostic = Diagnostic::new(ErrorCode::RuntimeNotAllowed);
-    diagnostic.message = format!("runtime `{name}` is not allowed for crontab scanning");
-    diagnostic.hint = Some(
-        "the shipped crontab runtime is cronie; debian and vixie4 are not shipped".to_string(),
-    );
-    Diagnostics::one(diagnostic)
 }
 
 fn scan_format(format: Format) -> ScanFormat {

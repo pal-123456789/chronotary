@@ -266,14 +266,42 @@ fn t_16_124_scan_output_failure_is_e303_exit_74() {
     assert!(!tmp.exists(), "the temporary file must be removed");
 }
 
-/// An invalid crontab runtime and zone are refused with their planned exit codes.
+/// Debian and vixie4 crontab scans are accepted, report their runtime metadata and fire CP014/CP015.
 #[test]
-fn scan_refuses_unshipped_crontab_runtime_and_bad_zone() {
+fn scan_accepts_debian_and_vixie4_crontab_runtime_metadata() {
+    let tree = TempTree::new("debian-runtime");
+    tree.write(
+        "ops/cron/user.crontab",
+        "CRON_TZ=UTC\n*x * * * * /bin/job\n",
+    );
+    let root = tree.root.to_string_lossy().into_owned();
+    let debian = run(&[
+        "scan",
+        &root,
+        "--runtime-crontab",
+        "debian",
+        "--format",
+        "json",
+        "--now",
+        "2026-12-18T18:00:00Z",
+    ]);
+    assert_eq!(status(&debian), Some(1), "{}", stderr(&debian));
+    assert!(!stderr(&debian).contains("E204"), "{}", stderr(&debian));
+    let document: serde_json::Value =
+        serde_json::from_slice(&debian.stdout).expect("scan JSON parses");
+    assert_eq!(document["schedules"][0]["runtime"], "debian");
+    let rules: Vec<&str> = document["findings"]
+        .as_array()
+        .expect("findings")
+        .iter()
+        .filter_map(|finding| finding["rule"].as_str())
+        .collect();
+    assert!(rules.contains(&"CP014"), "{rules:?}");
+    assert!(rules.contains(&"CP015"), "{rules:?}");
+
     let path = repo_path("examples/clean-repo");
-    let debian = run(&["scan", &path, "--runtime-crontab", "debian"]);
-    assert_eq!(status(&debian), Some(2), "{}", stderr(&debian));
-    let err = stderr(&debian);
-    assert!(err.contains("E204"), "{err}");
+    let vixie4 = run(&["scan", &path, "--runtime-crontab", "vixie4"]);
+    assert!(!stderr(&vixie4).contains("E204"), "{}", stderr(&vixie4));
 
     let zone = run(&["scan", &path, "--tz-crontab", "Mars/Base"]);
     assert_eq!(status(&zone), Some(4), "{}", stderr(&zone));

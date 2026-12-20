@@ -104,7 +104,7 @@ mod tests {
         let silent = schedule("0 0 1,15 * 1", Dialect::Vixie, Runtime::Cronie, None);
         assert!(lint_once(&silent).is_empty());
         let star_step = schedule("0 9 */31,2-7 * 1", Dialect::Vixie, Runtime::Cronie, None);
-        assert_eq!(rules_of(&lint_once(&star_step)), vec!["CP004"]);
+        assert_eq!(rules_of(&lint_once(&star_step)), vec!["CP004", "CP014"]);
     }
 
     /// T-14-043: 1-7 OR Monday is 84+52-12=124 days in 2027, not 12.

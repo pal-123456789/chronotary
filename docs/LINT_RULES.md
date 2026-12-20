@@ -17,6 +17,8 @@ The shipped rule registry. `chronotary lint` reports these ids; the full metadat
 | CP011 | `month-end-skip` | Note | semantics | Day 29/30/31 skips months that lack it | Use `L` (Quartz) or a different day if a run every month is needed. |
 | CP012 | `weekday-numbering-paste` | Warning | quartz | Weekday numbers may use another dialect's numbering | Use names (`MON-FRI`). |
 | CP013 | `collision` | Note | semantics | Two schedules fire at the same instant | Offset one job if they compete for resources. |
+| CP014 | `runtime-portability` | Warning | portability | A field has runtime-specific behaviour in another vixie runtime | Name the runtime explicitly when the text is meant for another runtime, or rewrite the field to the portable form. |
+| CP015 | `cron-tz-ignored` | Warning | crontab | CRON_TZ= is ignored by Debian and vixie4 | Use cronie for a CRON_TZ line, pass --tz-crontab to the scan, or set the zone in the environment. |
 | CP016 | `robfig-quirk-accepted` | Warning | kubernetes | Kubernetes accepts non-portable cron syntax here | Write the standard form shown. |
 | CP017 | `quartz-year-horizon` | Note | quartz | Quartz will not compute runs this far ahead | Use explicit near years, or accept that the run will not be scheduled. |
 | CP018 | `nondeterministic-field` | Note | crontab | Schedule includes random delay or a random value | Remove the randomness if exact times matter. |
@@ -30,4 +32,4 @@ The shipped rule registry. `chronotary lint` reports these ids; the full metadat
 | CP028 | `either-day-trap` | Warning | semantics | Runs when the day of month or the weekday matches, not both | Restrict one day field. Check the date inside the job. |
 | CP029 | `k8s-concurrency-allow` | Note | kubernetes | CronJob may start a second copy while the previous run is still going | Set `concurrencyPolicy: Forbid` (or `Replace`) if two runs must not overlap. |
 
-Unshipped rules (CP014, CP015, CP019, CP025 and the P2 queue) are absent from the registry.
+Unshipped rules (CP019, CP025 and the P2 queue) are absent from the registry.

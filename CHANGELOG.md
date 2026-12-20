@@ -27,6 +27,11 @@ release notes, tag, Pages and liveness remain P-045.
 
 ### Added
 
+- **ST-4 (lane 39; pending merge):** Debian and vixie4 runtimes under `--runtime
+  debian|vixie4`; Debian junk/reversed-range quirks and vixie4 `$`/step fill with
+  per-runtime macros; `debian.sys`/`vixie4.sys` DST rows in core, oracle and fixtures;
+  CP014/CP015 lints (27 shipped rules); scanner crontab runtime metadata and
+  `CRON_TZ=`-ignored handling; README Not shipped/claim wording and docs updated.
 - **P-045a (lane 35; pending merge):** README audited against MOD-21 §13 S1-S5/§18.1/
   §18.8: G-2 first screen, badge row with measured markers and liveness badge,
   `Install`/`Stability`, What is new (three ideas), What it answers incl. the Kathmandu
@@ -178,7 +183,7 @@ release notes, tag, Pages and liveness remain P-045.
   records in `docs/GATES.md`; the approved uppercase-`WED` vixie fix; merged at `7c949bd`.
 - **P-034:** `cargo xtask check-history`, `cargo xtask docs-check [--verify]` with the
   oracle and evidence markers (current evidence profile
-  <!--V:evidence_profile-->hand=212, oracle=0, foreign=8, iana=2, spec=126, property=0<!--/V-->), and the `.github` dogfood scan in the CI xtask job.
+  <!--V:evidence_profile-->hand=212, oracle=0, foreign=8, iana=2, spec=139, property=0<!--/V-->), and the `.github` dogfood scan in the CI xtask job.
 - **P-041b:** P1 lint rules CP013, CP017, CP018, CP020, CP022, CP023, CP024, CP026,
   CP027 and CP029; `ScheduleRef` peers and certified CP013 collisions; cronie `~`
   random-range parsing; `tz/engine_bugs.rs` with `engine_bug`, `weekday_forward_bug`,
@@ -241,7 +246,7 @@ release notes, tag, Pages and liveness remain P-045.
   P-017, P-018, P-019R, P-020, P-021, P-030, P-031, P-032, P-034, P-040, P-041, P-041b,
   P-042 and P-042b are merged. The 527 P0 fixture ids in `docs/EDGE_CASES.md` remain
   explicitly deferred.
-- **Not shipped (STRETCH):** Debian/Vixie4 quirks, AWS EventBridge Tier B, Spring,
+- **Not shipped (STRETCH):** AWS EventBridge Tier B, Spring,
   systemd Tier C, LSP, Node oracle harnesses and the playground heatmap/timeline. The
   shipped surfaces refuse loudly (E034/E204); no STRETCH claim is made.
 

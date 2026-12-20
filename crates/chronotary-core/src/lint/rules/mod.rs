@@ -13,6 +13,8 @@ pub(crate) mod cp010_k8s_tz_in_schedule;
 pub(crate) mod cp011_month_end_skip;
 pub(crate) mod cp012_weekday_numbering_paste;
 pub(crate) mod cp013_collision;
+pub(crate) mod cp014_runtime_portability;
+pub(crate) mod cp015_cron_tz_ignored;
 pub(crate) mod cp016_robfig_quirk_accepted;
 pub(crate) mod cp017_quartz_year_horizon;
 pub(crate) mod cp018_nondeterministic_field;

@@ -9,13 +9,15 @@ as runtime-dependent rather than guessed.
 |---|---|---|---|---|---|
 | `utc` | GHA | none / none | none | none | none |
 | `cronie.sys` | cronie | at-transition / skip | skip | first-fixed-both-wildcard | both |
+| `debian.sys` | Debian | at-transition / skip | skip | first-fixed-both-wildcard | both |
+| `vixie4.sys` | vixie4 | at-transition / skip | skip | first-fixed-both-wildcard | both |
 | `cronie.tz` | cronie | skip / skip | none | both | none |
 | `k8s` | Kubernetes/robfig | skip / skip | none | both | none |
 | `gha-tz` | GitHub Actions | at-transition / at-transition | none | none | none |
 | `quartz` | Quartz | skip / skip | none | second | none |
 
-`cronie.sys` treats a gap of up to 179 minutes as small and a fold of 182 minutes
-or more as large. A gap at the transition runs the job at the transition instant;
+`cronie.sys` and `vixie4.sys` treat a gap of up to 179 minutes as small and a fold of 182 minutes
+or more as large; `debian.sys` treats a fold of 181 minutes or more as large. A gap at the transition runs the job at the transition instant;
 a skipped time does not run. `--policy gap=...[,fold=...]` is a what-if selection
 and is not a documented runtime; the CLI prints that note on stderr in text mode.
 

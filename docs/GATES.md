@@ -1108,3 +1108,17 @@ This is a lane record, not a merge record.
 - **Caret fixes:** the exhaustive run found E006/E007/E014 spans pointing at the separator or zero-length at the field end. `cursor.rs`, `dialect_vixie.rs`, `dialect_k8s.rs` and `dialect_quartz.rs` now choose the last field byte when the token is at a separator; existing parser, edge-driver and hostile tests stay green. No fixture expectation changed.
 - **Wiring:** `tests/tiers.toml` INN-04 shipped = true; `tests/claims.toml` C-31 shipped = true; C-31 is in the README; `docs/EDGE_CASES.md` has EC-TST-016..018 in the main table; the deep CI job runs `small_scope`; markers `small_scope_strings`, `day_rules` and `census_classes` are refreshed by `cargo xtask docs-check` from `target/chronotary/small_scope.json` (or the existing values on a CI xtask job that has not run the test).
 - **Remaining:** `audit_minute_sweep` (T-18-150) is still pending; mutation score is still not recorded.
+
+## ST-4 (lane 39) — Debian and vixie4 runtimes
+
+Lane base `31c8b14`; verification with `CARGO_TARGET_DIR=D:\co26\target-lane39`.
+This is a lane record, not a merge record.
+
+- **Parser/runtime:** `--runtime debian|vixie4` accepted under the vixie dialect; Debian reversed ranges are empty and `*x`/`5:30` skip trailing junk, all with CP014; vixie4 `$` is `DomItem::Last { offset: 0 }`, a step above the stop index fills the range, and macro flags come from the per-runtime table. `t_03_024/026/027/028/030/067/069` and the extended `t_03_041` pass.
+- **Policy/lints:** `policy_table()` has 8 rows including `debian.sys` (fold threshold 181) and `vixie4.sys` (182); core and oracle tables, `fixtures/dst/policy_cells.toml` (8 rows, 53 cases) and `docs/DST_POLICY.md` agree. CP014/CP015 are registered (27 rules) with firing and silence fixtures; the silence matrix and `t_14_031` pass.
+- **Scanner/CLI:** `scan --runtime-crontab debian` reports `schedules[0].runtime = "debian"` and CP014/CP015; vixie4 crontab scans are accepted; `parse --runtime debian|vixie4` accepts the expressions; `policies` lists all 8 rows; `E204` remains only for a runtime outside the dialect.
+- **Catalogue/docs:** EC-VIX-024/026/027/028/030/040/041/042, EC-MAC-002, EC-DST-049 and EC-LINT-014/015/114/115 are in the shipped catalogue (399 ids, 361 fixture rows); `tests/tiers.toml` has ST-4 shipped; C-19 includes the CP014/CP015 tests; README Not shipped/claim wording, SELFTEST, SOUNDNESS, ERROR_CODES, support matrix and PLAN-STATUS are updated. EC-VIX-042 and EC-LINT-128 carry `revised`.
+- **Release suite:** `cargo test --workspace --release --locked` green: 1,251 tests (CLI 28+286, core 589+125, engine 4+10, oracle 28+5, scan 46+28, wasm 17, xtask 85), 0 failed.
+- **Selftest:** `chronotary selftest --checks 5` -> `cases: 60/60 ok`, `differential: 5/5 agree`, `witnesses: 200/200 certified`, `audit: 20/20 agree`, `selftest: OK (285 checks)`.
+- **Checks:** `cargo fmt --all --check` clean; `cargo clippy --workspace --all-targets --locked -- -D warnings` clean; `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked` clean; `cargo xtask check-deps`, `check-secrets`, `check-workflows`, `check-fixture-flips`, `check-history` all OK; `cargo xtask docs-check --verify` prints `xtask readme-check: OK (6 annotated blocks)` then `xtask docs-check: OK`.
+- **Not touched:** plan files, tags, push, merge, rebase or reset; no tag is claimed.

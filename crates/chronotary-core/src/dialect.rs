@@ -186,11 +186,9 @@ pub fn parse(input: &str, opts: &ParseOptions) -> Result<Schedule, Diagnostics> 
         Dialect::Posix => crate::dialect_vixie::parse_posix(input, opts),
         Dialect::Gha => crate::dialect_gha::parse_gha(input, opts),
         Dialect::Quartz => crate::dialect_quartz::parse_quartz(input, opts),
+        Dialect::Spring => crate::dialect_spring::parse_spring(input, opts),
         Dialect::K8s => crate::dialect_k8s::parse_k8s(input, opts, runtime == Runtime::K8s),
         Dialect::Systemd => crate::dialect_systemd::parse_systemd(input, opts),
         Dialect::Aws => crate::dialect_aws::parse_aws(input, opts),
-        Dialect::Spring => Err(Diagnostics::one(Diagnostic::new(
-            ErrorCode::DialectNotEnabled,
-        ))),
     }
 }

@@ -117,9 +117,10 @@ one item per lane, merge only green + human-reviewed before H+62. P2 preview: P2
 tape, P2-1 replay, P2-2 diff, P2-3 executable README, P2-4 laws, P2-5 `pin`, P2-6
 certificates, P2-7 Quartz specials in `text.rs`, P2-8 deploy-smoke Node parity/action
 matrix. No P2/STRETCH/OVERDRIVE code, flag, job or claim may be merged before the queue
-opens; on the merged base the STRETCH surfaces refuse loudly (E034/E204/E203) and no
-P2/OD command is present. Lane 38 carries the unmerged ST-3 EventBridge implementation
-recorded above; until its review and merge, ST-3 still refuses on `main`.
+opens. All STRETCH items ST-2..ST-8 have now shipped on main; the remaining queue is
+the P2/OVERDRIVE set (P2-0..P2-8, OD-01..OD-12), which still has no command, flag, job
+or claim. ST-1 (`v0.9.1-rc1` dry run) and the final v1.0.0 tag/release follow the
+G-10 checklist.
 
 ## Gaps found by this audit
 
@@ -150,3 +151,17 @@ P-019T/P-043/P-044/P-046/P-047/P-047V/P-047S remain human/queue gates.
 
 *Audit rule: the status column is updated only from merged commits and recorded commands.
 A row that has not been merged is never "done".*
+
+## ST-6 (lane 40, not merged)
+
+Lane 40 (base `31c8b14`) implements the Spring `CronExpression` dialect/runtime (ST-6):
+`crates/chronotary-core/src/dialect_spring.rs` plus the `Dialect::Spring` parser route;
+DOW 0-7, DOM AND DOW, 6 space-only fields, the seven macros, `L`/`W`/`#` and non-wrapping
+ranges; the `DayNoGuard` IR variant for Spring's month-end `nW`; the `spring` DST policy
+row (gap skip, fold runtime-dependent) in core, the oracle copy and
+`fixtures/dst/policy_cells.toml`; EC-SP-001/006, EC-DEC-014 and EC-TR-014 fixtures; CP012
+silence for Spring; the Spring translate target and the Quartz `d#k` showcase; the
+`tests/tiers.toml` ST-6 shipped flip; the `docs/SUPPORT_MATRIX.md` spring column; and the
+README shipped/not-shipped wording. No claim id was added: the plan has no Spring claim,
+and C-15 is ST-3 and stays unshipped. Verification output is in `docs/GATES.md`; this is
+a lane record, not a merge record.

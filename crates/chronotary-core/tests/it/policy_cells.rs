@@ -12,7 +12,7 @@ use std::collections::BTreeSet;
 
 const POLICY_CELLS: &str = include_str!("../../../../fixtures/dst/policy_cells.toml");
 
-const REQUIRED_CELLS: [(&str, &[&str]); 10] = [
+const REQUIRED_CELLS: [(&str, &[&str]); 11] = [
     ("utc", &["normal", "gap_small", "fold_small"]),
     (
         "cronie.sys",
@@ -50,6 +50,10 @@ const REQUIRED_CELLS: [(&str, &[&str]); 10] = [
     ),
     ("systemd", &["gap_small", "fold_small"]),
     ("eb-scheduler", &["gap_small", "fold_small"]),
+    (
+        "spring",
+        &["gap_small", "gap_wildcard", "gap_large", "fold_small"],
+    ),
 ];
 
 fn days_from_civil(year: i32, month: u8, day: u8) -> i64 {
@@ -161,6 +165,7 @@ fn parse_runtime(text: &str) -> Runtime {
         "quartz" => Runtime::Quartz,
         "systemd" => Runtime::Systemd,
         "eventbridge-scheduler" => Runtime::EventbridgeScheduler,
+        "spring" => Runtime::Spring,
         other => panic!("unknown runtime {other}"),
     }
 }

@@ -435,6 +435,9 @@ fn last_phrase(offset: u8) -> String {
 fn nearest_phrase(base: NearestWeekdayBase) -> String {
     match base {
         NearestWeekdayBase::Day(day) => format!("the weekday nearest day {day}"),
+        NearestWeekdayBase::DayNoGuard(day) => {
+            format!("the weekday nearest day {day} (a month-end Sunday moves to the next month)")
+        }
         NearestWeekdayBase::LastMinus(0) => {
             "the last weekday of the month (the weekday nearest to the last day)".to_string()
         }
@@ -703,7 +706,17 @@ fn numbering_note(s: &Schedule) -> Option<String> {
                 }
                 return None;
             }
-            Dialect::Spring | Dialect::Systemd => return None,
+            Dialect::Spring => {
+                if text.bytes().any(|byte| byte == b'0' || byte == b'7') {
+                    let meaning = vixie_meaning(text)?;
+                    return Some(format!(
+                        "you wrote \"{}\"; in Spring that is {meaning}",
+                        escape(text)
+                    ));
+                }
+                return None;
+            }
+            Dialect::Systemd => return None,
         }
     }
     None

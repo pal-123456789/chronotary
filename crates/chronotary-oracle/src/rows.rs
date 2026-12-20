@@ -178,6 +178,20 @@ pub const ROWS: &[PolicyRow] = &[
         fold_threshold_minutes: None,
         citations: &["CIT-AWS-02"],
     },
+    PolicyRow {
+        id: "spring",
+        runtime: "Spring",
+        gap_small: Some(GapPolicy::Skip),
+        gap_large: Some(GapPolicy::Skip),
+        threshold_minutes: None,
+        gap_wildcard: None,
+        // WHY: Spring's overlap behaviour is derived (both instants) but not measured;
+        // U06 is open, so the cell stays uncited and the output says runtime-dependent.
+        fold: None,
+        fold_large: None,
+        fold_threshold_minutes: None,
+        citations: &["CIT-SPRING-10"],
+    },
 ];
 
 /// Looks up one row by its id.

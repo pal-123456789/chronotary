@@ -48,6 +48,7 @@ fn encode_dom(item: DomItem) -> Vec<u8> {
         DomItem::Last { offset } => vec![1, offset],
         DomItem::NearestWeekday(NearestWeekdayBase::Day(day)) => vec![2, day],
         DomItem::NearestWeekday(NearestWeekdayBase::LastMinus(offset)) => vec![3, offset],
+        DomItem::NearestWeekday(NearestWeekdayBase::DayNoGuard(day)) => vec![4, day],
     }
 }
 

@@ -185,8 +185,9 @@ and the actual output is recorded here. A cut row removes its items from the gat
   exits 2.
 - **CK-05-1 (G-05):** deferred per A-52 R-2 to P-018, where `next` is built.
 - **CK-05-3 (G-06):** deferred per A-52 R-2 to P-032, where `lint` is built.
-- **Spring:** `chronotary parse --dialect spring '0 0 0 * * *'` still prints
-  `error[E034]: this dialect is not shipped in this build` and exits 2 (ST-6 is unshipped).
+- **Spring:** at P-011 `chronotary parse --dialect spring '0 0 0 * * *'` printed
+  `error[E034]: this dialect is not shipped in this build` and exited 2; ST-6 later
+  routed the dialect to `parse_spring` (see the ST-6 lane record below).
 - **Fixtures:** `fixtures/edge/quartz.toml` has the P-011 parse rows; the CLI edge driver
   loads all `fixtures/edge/*.toml` rows and passes them (`cargo test -p chronotary-cli
   --test it edge --locked`). Next-date/count EC-QZ rows stay for MOD-09.
@@ -323,8 +324,9 @@ and the actual output is recorded here. A cut row removes its items from the gat
 - **Hook blocker:** `dialect_gha.rs` and `dialect_k8s.rs` (P-013) are not in this tree, so
   the MOD-04 `gha-tz`/`k8s` parser hook could not be wired. The rows themselves are in
   `policy_table()`.
-- **Policy table:** `policy_table()` has exactly the six shipped rows; `debian.sys`,
-  `vixie4.sys`, `eb-scheduler`, `spring` and `systemd` are not compiled in.
+- **Policy table:** at P-016 `policy_table()` had exactly the six shipped rows;
+  `debian.sys`, `vixie4.sys`, `eb-scheduler`, `spring` and `systemd` were not compiled in.
+  ST-6 later added the `spring` row (gap skip, fold runtime-dependent).
 - **Docs hook:** `ROWS` and `policy_table()` are the source for `docs/DST_POLICY.md`;
   `xtask docs-check` (MOD-21) does not exist yet, so that generated file is not committed.
 - **Smells:** files over 400 lines increased by `tz/policy.rs` (402), `tz/resolve.rs` (754)

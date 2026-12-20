@@ -139,8 +139,8 @@ table. The decision-relevant refusals in this tree are:
 |---|---|---|
 | IANA-zone `eq`/`never` (and core `overlap`/`subset`) | `E101`, exit 4, until P-019 | `a_zoned_schedule_is_refused_until_the_zoned_decider_exists`; `zoned_eq_is_refused_with_e101_until_the_zoned_decider_lands` |
 | `@reboot` in a time decision | `E201`, exit 8, with the side and echo | `t_10_024_*` |
-| A dialect whose parser is not enabled (`spring`) | `E034` | parser dispatch tests; Spring is the remaining unshipped dialect |
-| A runtime outside the selected dialect (for example `--dialect vixie --runtime k8s`) | `E204` | `EC-VIX-042`; Debian and vixie4 are shipped |
+| Spring's month-end `nW` rule | bridge certification unavailable (`CertifyError::Unsupported`); the text oracle has no Spring dialect | `dialect_spring` next/day tests; `to_oracle` returns unsupported for `DayNoGuard` |
+| A runtime outside the selected dialect (for example `--dialect vixie --runtime k8s`) | `E204` | `EC-VIX-042`; all shipped runtimes are accepted by their dialect |
 | Text oracle does not model a construct | `W010`, `certified_from: "ir"`, still certified through the bridge | `T-11-037` |
 | Text/bridge disagreement | `E902`, exit 7, both field sets printed | `T-11-036`; `t_11_036_*` |
 | Oracle disagrees with a core witness | `E900`, exit 7, both traces printed | `t_10_026_*`; witness unit tests |

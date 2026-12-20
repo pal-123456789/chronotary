@@ -144,8 +144,9 @@ EC-POSIX-001..005). Every row carries `evidence` and a checkable `derivation`.
 - `fixtures/dst/{VERSION,truth_table.jsonl,gen.md}` - R-5 fixture files: the
   MOD-00 8.3 transition truth table (163 rows from R-05 2.6.2, tzdata 2026f), its
   version marker and provenance note.
-- `fixtures/dst/policy_cells.toml` - R-5 fixture file: the six shipped policy rows
-  and 45 resolve() cases covering every non-None DST cell.
+- `fixtures/dst/policy_cells.toml` - R-5 fixture file: the seven shipped policy rows
+  and 49 resolve() cases covering every non-None DST cell (the Spring row was added by
+  ST-6).
 - `crates/chronotary-core/tests/it/{main.rs,dst_truth.rs,policy_cells.rs}` - R-5
   test files: T-08-051, T-17-020 and the policy-cell truth-table tests.
 

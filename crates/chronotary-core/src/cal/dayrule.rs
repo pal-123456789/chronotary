@@ -54,12 +54,15 @@ fn dom_mask(item: DomItem, info: &MonthInfo, full: u32) -> u32 {
     }
 }
 
-/// WHY: nW never crosses a month boundary (DIV-QZ-18); n > len is empty, not clamped.
+/// WHY: Quartz's nW never crosses a month boundary (DIV-QZ-18); n > len is empty, not clamped.
+/// Spring's `nW` (`DayNoGuard`) has no month-end guard: a Sunday on the last day moves to
+/// Monday in the next month, so that month has no firing (SP-Q01, EC-SP-001).
 fn nearest(base: NearestWeekdayBase, info: &MonthInfo) -> u32 {
-    let day = match base {
-        NearestWeekdayBase::Day(day) => day,
+    let (day, no_guard) = match base {
+        NearestWeekdayBase::Day(day) => (day, false),
+        NearestWeekdayBase::DayNoGuard(day) => (day, true),
         NearestWeekdayBase::LastMinus(offset) => match info.len.checked_sub(offset) {
-            Some(day) if day >= 1 => day,
+            Some(day) if day >= 1 => (day, false),
             _ => return 0,
         },
     };
@@ -78,6 +81,9 @@ fn nearest(base: NearestWeekdayBase, info: &MonthInfo) -> u32 {
         }
         7 => {
             if day == info.len {
+                if no_guard {
+                    return 0;
+                }
                 day.saturating_sub(2)
             } else {
                 day.saturating_add(1)

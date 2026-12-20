@@ -47,10 +47,15 @@ impl Weekday {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum NearestWeekdayBase {
-    /// The nearest weekday to day `n` (`1..=31`).
+    /// The nearest weekday to day `n` (`1..=31`); a Sunday at the month end
+    /// backs up to Friday, as Quartz documents.
     Day(u8),
     /// The nearest weekday to `L-k`, where `k` is `0..=30`.
     LastMinus(u8),
+    /// The nearest weekday to day `n` (`1..=31`) without Quartz's month-end
+    /// guard: a Sunday at the month end moves to Monday in the next month and
+    /// the month does not fire (Spring's `nW`, R-03 5.1 SP-Q01).
+    DayNoGuard(u8),
 }
 
 /// One day-of-month rule.

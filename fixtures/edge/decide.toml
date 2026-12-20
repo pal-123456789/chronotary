@@ -91,6 +91,19 @@ derivation = "vixie DOM and DOW combine with OR; the impossible 30 February is i
 source = "hand"
 evidence = "hand"
 
+[[case]]
+id = "EC-DEC-014"
+op = "rare"
+expr = "0 0 0 13 * 5"
+dialect = "spring"
+runtime = "spring"
+now = "2026-12-18T18:00:00Z"
+expect = { per_cycle = 688 }
+derivation = "Spring ANDs day-of-month 13 with weekday Friday (R-03 D-SP-01), so this is Friday the 13th only: 4,800 thirteenths fall on each weekday in 688 of the 400-year cycle's months (A-48)."
+source = "spec"
+evidence = "spec"
+cites = ["R-03 D-SP-01", "A-48"]
+
 # INN-09 anti-laws: documented runtime quirks pin a "must differ" pair with a
 # certified witness. Evidence is the cited research/specification, never a run.
 [[case]]

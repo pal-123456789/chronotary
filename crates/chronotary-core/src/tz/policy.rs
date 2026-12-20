@@ -189,6 +189,20 @@ pub const ROWS: &[PolicyRow] = &[
         fold_threshold_minutes: None,
         citations: &["CIT-AWS-02"],
     },
+    PolicyRow {
+        id: "spring",
+        runtime: Runtime::Spring,
+        gap_small: Some(GapPolicy::Skip),
+        gap_large: Some(GapPolicy::Skip),
+        threshold_minutes: None,
+        gap_wildcard: None,
+        // WHY: Spring's overlap behaviour is derived (both instants) but not measured;
+        // U06 is open, so the cell stays uncited and the output says runtime-dependent.
+        fold: None,
+        fold_large: None,
+        fold_threshold_minutes: None,
+        citations: &["CIT-SPRING-10"],
+    },
 ];
 
 /// Look up a shipped policy row by id.
@@ -548,12 +562,15 @@ mod tests {
                 "gha-tz",
                 "quartz",
                 "systemd",
-                "eb-scheduler"
+                "eb-scheduler",
+                "spring"
             ]
         );
-        for stretch in ["spring"] {
-            assert!(row(stretch).is_none(), "{stretch} must be absent");
-        }
+        let spring = row("spring").expect("spring shipped with ST-6");
+        assert_eq!(spring.runtime, Runtime::Spring);
+        assert_eq!(spring.gap_small, Some(GapPolicy::Skip));
+        assert_eq!(spring.gap_large, Some(GapPolicy::Skip));
+        assert_eq!(spring.fold, None);
         let debian = row("debian.sys").expect("debian.sys row");
         assert_eq!(debian.fold_threshold_minutes, Some(181));
         assert_eq!(debian.gap_wildcard, Some(GapPolicy::Skip));
@@ -590,6 +607,12 @@ mod tests {
                 .expect("quartz row")
                 .id,
             "quartz"
+        );
+        assert_eq!(
+            default_row(Runtime::Spring, &new_york)
+                .expect("spring row")
+                .id,
+            "spring"
         );
         assert_eq!(
             default_row(Runtime::Cronie, &new_york)

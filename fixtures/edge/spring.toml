@@ -1,0 +1,33 @@
+# Spring dialect fixtures: the EC-SP rows of MOD-05 5.6 / 8 (ST-6).
+# Every row carries evidence and a checkable derivation; the row values are
+# derived from the Spring CronExpression source at R-03's pinned commit.
+
+[[case]]
+id = "EC-SP-001"
+op = "next"
+expr = "0 0 0 31W * *"
+dialect = "spring"
+runtime = "spring"
+tz = "UTC"
+now = "2026-05-01T00:00:00Z"
+n = 3
+expect = { instants = ["2026-07-31T00:00:00Z", "2026-08-31T00:00:00Z", "2026-10-30T00:00:00Z"] }
+derivation = "R-03 SP-Q01: Spring's 31W has no month-end guard, so May 2026 (31 May is a Sunday) and June (no 31st) do not fire; 31 Jul 2026 is a Friday, 31 Aug is a Monday and 31 Oct is a Saturday so the nearest weekday is Fri 30 Oct."
+source = "MOD-05 EC-SP-001"
+evidence = "spec"
+cites = ["R-03 SP-Q01", "R-03 5.1"]
+
+[[case]]
+id = "EC-SP-006"
+op = "next"
+expr = "0 0 0 * * */2"
+dialect = "spring"
+runtime = "spring"
+tz = "UTC"
+now = "2026-12-18T18:00:00Z"
+n = 4
+expect = { instants = ["2026-12-20T00:00:00Z", "2026-12-21T00:00:00Z", "2026-12-23T00:00:00Z", "2026-12-25T00:00:00Z"] }
+derivation = "R-03 SP-Q06: Spring DOW */2 is range 1..7 step 2 = {1,3,5,7} = MON, WED, FRI, SUN; after Fri 18 Dec 2026 18:00Z the next matches are Sun 20, Mon 21, Wed 23 and Fri 25 Dec 2026."
+source = "MOD-05 EC-SP-006"
+evidence = "spec"
+cites = ["R-03 SP-Q06", "R-03 5.1"]

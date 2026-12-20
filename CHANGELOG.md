@@ -199,7 +199,7 @@ release notes, tag, Pages and liveness remain P-045.
   records in `docs/GATES.md`; the approved uppercase-`WED` vixie fix; merged at `7c949bd`.
 - **P-034:** `cargo xtask check-history`, `cargo xtask docs-check [--verify]` with the
   oracle and evidence markers (current evidence profile
-  <!--V:evidence_profile-->hand=212, oracle=0, foreign=8, iana=2, spec=179, property=0<!--/V-->), and the `.github` dogfood scan in the CI xtask job.
+  <!--V:evidence_profile-->hand=212, oracle=0, foreign=8, iana=2, spec=193, property=0<!--/V-->), and the `.github` dogfood scan in the CI xtask job.
 - **P-041b:** P1 lint rules CP013, CP017, CP018, CP020, CP022, CP023, CP024, CP026,
   CP027 and CP029; `ScheduleRef` peers and certified CP013 collisions; cronie `~`
   random-range parsing; `tz/engine_bugs.rs` with `engine_bug`, `weekday_forward_bug`,
@@ -262,9 +262,9 @@ release notes, tag, Pages and liveness remain P-045.
   P-017, P-018, P-019R, P-020, P-021, P-030, P-031, P-032, P-034, P-040, P-041, P-041b,
   P-042 and P-042b are merged. The 527 P0 fixture ids in `docs/EDGE_CASES.md` remain
   explicitly deferred.
-- **Not shipped (STRETCH):** AWS EventBridge Tier B, Spring,
-  systemd Tier C, LSP, Node oracle harnesses and the playground heatmap/timeline. The
-  shipped surfaces refuse loudly (E034/E204); no STRETCH claim is made.
+- **Not shipped (STRETCH):** the P2/OVERDRIVE commands. All six dialects and runtimes,
+  Debian/Vixie4, AWS EventBridge, Spring, systemd, the LSP and the playground
+  timeline/heatmap ship. Translation into AWS remains unshipped.
 
 ## P-042b (merged; not tagged)
 

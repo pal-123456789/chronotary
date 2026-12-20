@@ -549,7 +549,8 @@ fn t_16_008_policies_json_has_the_policies_v1_shape() {
             "gha-tz",
             "quartz",
             "systemd",
-            "eb-scheduler"
+            "eb-scheduler",
+            "spring"
         ]
     );
     assert_eq!(rows[1]["gap"], "at-transition");
@@ -575,6 +576,9 @@ fn policies_text_lists_every_shipped_row() {
         "k8s",
         "gha-tz",
         "quartz",
+        "systemd",
+        "eb-scheduler",
+        "spring",
     ] {
         assert!(text.contains(id), "missing {id} in {text}");
     }

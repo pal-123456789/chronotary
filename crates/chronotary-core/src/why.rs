@@ -331,6 +331,9 @@ fn dom_allowed(calendar: &CalendarSpec) -> String {
 fn nearest_allowed(base: crate::ir::NearestWeekdayBase) -> String {
     match base {
         crate::ir::NearestWeekdayBase::Day(day) => format!("the weekday nearest day {day}"),
+        crate::ir::NearestWeekdayBase::DayNoGuard(day) => {
+            format!("the weekday nearest day {day} (a month-end Sunday moves to the next month)")
+        }
         crate::ir::NearestWeekdayBase::LastMinus(0) => "the last weekday of the month".to_string(),
         crate::ir::NearestWeekdayBase::LastMinus(offset) => {
             format!("the weekday nearest to the day {offset} days before the last day of the month")

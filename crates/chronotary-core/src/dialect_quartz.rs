@@ -2593,15 +2593,16 @@ mod tests {
         }
     }
 
-    /// Spring stays a STRETCH dialect, refused with E034 until ST-6 ships.
+    /// ST-6: the router sends `--dialect spring` to the Spring parser, not E034.
     #[test]
-    fn spring_dialect_still_refuses_with_e034() {
+    fn spring_dialect_routes_to_the_spring_parser() {
         let options = ParseOptions {
             dialect: Dialect::Spring,
             ..ParseOptions::default()
         };
-        let error = parse("0 0 0 * * *", &options).expect_err("spring must stay refused");
-        assert_eq!(error.0[0].code, ErrorCode::DialectNotEnabled.into());
+        let schedule = parse("0 0 0 * * *", &options).expect("spring is enabled");
+        assert_eq!(schedule.dialect, Dialect::Spring);
+        assert_eq!(schedule.runtime, crate::Runtime::Spring);
     }
 
     fn arb_numeric_field(lo: u8, hi: u8, limit: u8) -> BoxedStrategy<String> {

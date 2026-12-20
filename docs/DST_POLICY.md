@@ -16,6 +16,7 @@ as runtime-dependent rather than guessed.
 | `gha-tz` | GitHub Actions | at-transition / at-transition | none | none | none |
 | `quartz` | Quartz | skip / skip | none | second | none |
 | `systemd` | systemd | skip / skip | none | first | none |
+| `spring` | Spring | skip / skip | none | none | none |
 
 `cronie.sys` and `vixie4.sys` treat a gap of up to 179 minutes as small and a fold of 182 minutes
 or more as large; `debian.sys` treats a fold of 181 minutes or more as large. A gap at the transition runs the job at the transition instant;

@@ -671,6 +671,7 @@ fn dom_descriptors(items: &[DomItem]) -> Vec<String> {
             DomItem::Last { offset } => labels.push(format!("L{offset:03}")),
             DomItem::NearestWeekday(base) => labels.push(match base {
                 NearestWeekdayBase::Day(day) => format!("W{day:03}"),
+                NearestWeekdayBase::DayNoGuard(day) => format!("NW{day:03}"),
                 NearestWeekdayBase::LastMinus(offset) => format!("LW{offset:03}"),
             }),
         }
@@ -894,7 +895,10 @@ fn oracle_schedule_from_core(schedule: &Schedule) -> Option<OracleSchedule> {
             DomItem::Days(bits) => bits.iter().map(ODom::Day).collect::<Vec<_>>(),
             DomItem::Last { offset } => vec![ODom::Last(*offset)],
             DomItem::NearestWeekday(base) => vec![match base {
-                NearestWeekdayBase::Day(day) => ODom::NearestWeekday(*day),
+                // DayNoGuard is Spring-only; the Tier-A dialects enumerated here never produce it.
+                NearestWeekdayBase::Day(day) | NearestWeekdayBase::DayNoGuard(day) => {
+                    ODom::NearestWeekday(*day)
+                }
                 NearestWeekdayBase::LastMinus(offset) => ODom::NearestWeekdayLastMinus(*offset),
             }],
         })

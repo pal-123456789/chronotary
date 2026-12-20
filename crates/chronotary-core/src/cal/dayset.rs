@@ -1077,11 +1077,18 @@ mod tests {
                 false
             }
             DomItem::NearestWeekday(base) => {
-                let base_day = match base {
-                    NearestWeekdayBase::Day(number) => i32::from(number),
-                    NearestWeekdayBase::LastMinus(offset) => i32::from(len) - i32::from(offset),
+                let (base_day, no_guard) = match base {
+                    NearestWeekdayBase::Day(number) => (i32::from(number), false),
+                    NearestWeekdayBase::DayNoGuard(number) => (i32::from(number), true),
+                    NearestWeekdayBase::LastMinus(offset) => {
+                        (i32::from(len) - i32::from(offset), false)
+                    }
                 };
                 if base_day < 1 || base_day > i32::from(len) {
+                    return false;
+                }
+                if no_guard && base_day == i32::from(len) && brute_weekday(year, month, len) == 7 {
+                    // Spring's month-end Sunday moves into the next month: no run this month.
                     return false;
                 }
                 let mut best: Option<(i32, u8)> = None;
@@ -1160,6 +1167,7 @@ mod tests {
             prop::collection::vec(1u8..=31, 0..=8).prop_map(|days| DomItem::Days(bits31(&days))),
             (0u8..=30).prop_map(|offset| DomItem::Last { offset }),
             (1u8..=31).prop_map(|day| DomItem::NearestWeekday(NearestWeekdayBase::Day(day))),
+            (1u8..=31).prop_map(|day| DomItem::NearestWeekday(NearestWeekdayBase::DayNoGuard(day))),
             (0u8..=30)
                 .prop_map(|offset| DomItem::NearestWeekday(NearestWeekdayBase::LastMinus(offset))),
         ]

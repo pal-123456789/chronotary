@@ -7,7 +7,7 @@ are in `main` and `docs/GATES.md`; "active" means an agent is working in a lane 
 "queued" means the committed order has not reached it yet; "human" means the plan makes
 it a human action.
 
-**Audit snapshot:** 2026-12-20 03:30 IST; `main` includes P-033 (`f2c010d`) and the docs refresh; CI for the P-033 code/docs tip `8be05b9` is green, while the optional mutation workflow is nightly/manual only (push-triggered shards were cancelled by the runner). No gate is silently skipped. Merged rows: P-000..P-021, P-030..P-034, P-040, P-041, P-041b, P-042, P-042b and P-033; P-035, P-045a, P-045 and the P-019 rare DST note remain. The final suite is 1201 tests: core 578+118, CLI 28+284, engine 4+10, oracle 28+5, scan 46+28, wasm 17, xtask 55; the full selftest is 60/60 cases, 20,000/20,000 differential checks, 200/200 certified witnesses, 20/20 audit pairs and 90/90 hostile rows (`20,280` checks with the audit group; `--checks 5` gives 285). P-033's MOD-18 driver, hostile suite, claims ledger, support matrix and README claims are merged; P-035/P-045a/P-045 remain.
+**Audit snapshot:** 2026-12-20 03:30 IST; `main` includes P-033 (`f2c010d`) and the docs refresh; CI for the P-033 code/docs tip `8be05b9` is green, while the optional mutation workflow is nightly/manual only (push-triggered shards were cancelled by the runner). No gate is silently skipped. Merged rows: P-000..P-021, P-030..P-034, P-040, P-041, P-041b, P-042, P-042b and P-033; P-035 is done as a sweep (G-08 evidence gaps remain: mutation score and deferred P0 fixture ids); P-045a, P-045 and the P-019 rare DST note remain. The final suite is 1202 tests: core 578+118, CLI 28+284, engine 4+10, oracle 28+5, scan 46+28, wasm 17, xtask 56; the full selftest is 60/60 cases, 20,000/20,000 differential checks, 200/200 certified witnesses, 20/20 audit pairs and 90/90 hostile rows (`20,280` checks with the audit group; `--checks 5` gives 285). P-033's MOD-18 driver, hostile suite, claims ledger, support matrix and README claims are merged; P-035's freeze sweep is done (open G-08 evidence: mutation score and deferred P0 fixture ids); P-045a/P-045 remain.
 
 ## Phase A and Q-1
 
@@ -69,7 +69,7 @@ it a human action.
 | P-032D | done | `demo` beat 5 embeds every trap-repo schedule file (`include_str!`; CRLF `ops/cron/user.crontab` with `include_bytes!`), writes to a `Drop`-guarded `chronotary-demo-<pid>` temp folder, runs the real `scan` with root-relative paths and removes it; beats 0-1 keep the first-Monday pair and real outputs; T-16-014 runs from a temporary cwd and asserts the exact `20 files, 19 schedules, 22 findings (6 errors, 10 warnings, 6 notes); tzdata 2026f` summary and folder removal; `docs/DEMO.md` added; merged at `522547c` (commits `f691bbe`/`c48ab21`); no fixture `expect` changed; T-17-037 is supplied by P-033. See docs/DECISIONS.md and docs/GATES.md P-032D |
 | P-033 | done | MOD-18 driver/testkit with the A-41 failure block, meta-test, 80-row hostile fixture plus EC-HOST-001..010, property suite, C-01..C-47 claims ledger, tiers, support matrix, `selftest --hostile` (90/90) and README claims; `fixtures/edge/judges.toml`; 383 shipped edge rows wired and 348 data rows; merged commits `e9225b1`/`7d8ec50`/`632d86a`; remaining 527 documented P0 fixture rows are transparently deferred in `docs/EDGE_CASES.md`; debug full-suite time exceeds the 5-minute target |
 | P-034 | done | `xtask check-history`, `docs-check`/`--verify` markers, INN-08 `.github` dogfood; 34 xtask tests; merged `3b754f8`; `docs-check --verify`, `check-history`, `check-workflows` green. The final docs markers remain live as later prompts change the numbers |
-| P-035 | queued | freeze sweep, `test-all`, smell sweep, hostile-judge pass; G-08 |
+| P-035 | done (G-08 evidence gaps documented) | `cargo xtask test-all` added (fmt, clippy, release suite, docs-check) and green; release suite 1202 tests; selftest 20,280, deep selftest 200,280, hostile 90/90, demo; T-18-125..127, T-18-140..144, T-11-034, meta-test and readme_claims green; smell sweep and hostile-judge probes recorded in GATES. Open G-08 evidence: mutation score not recorded (runner shutdowns) and deferred P0 fixture wiring (P-033 records 527; table 522) |
 
 ## Phase D
 
@@ -99,11 +99,11 @@ so nothing is silently dropped.
   cronie-sim/parse-fuzz remains queued after P-020.
 - **Q-3 a-g:** INN-04 `small_scope.rs` (tests only), the mutants/coverage wiring,
   ARCHITECTURE/DIVERGENCES/TESTING/SECURITY docs, `selftest --checks 200000`, the README
-  splitter and remaining T-21/T-01 evidence are still P-035/P-045a work; T-17-037 was
+  splitter and remaining T-21/T-01 evidence are still P-045a work; T-17-037 was
   implemented by P-033. The mutation workflow is nightly/manual only.
 - Target prompts that must prove each item: P-032, P-033, P-034, P-035, P-041, P-041b,
   P-042b, P-045a. If a Q-2/Q-3 item is not covered by its target prompt, it is a **gap**
-  and must be added before P-035/G-08.
+  and must be added before G-08.
 
 ## Post-G-09 queue (not open)
 
@@ -140,7 +140,7 @@ is present.
 
 P-019 -> P-020 -> P-021 -> P-030 -> P-032 -> P-032D -> P-033 -> P-034 -> P-035 -> P-040
 -> P-041 -> P-041b -> P-042 -> P-042b -> P-045a -> P-045. All rows through P-033,
-P-040, P-041, P-041b, P-042 and P-042b are merged; P-035 is next, then P-045a/P-045.
+P-040, P-041, P-041b, P-042 and P-042b are merged; P-035 sweep is done; P-045a/P-045 are next.
 P-019T/P-043/P-044/P-046/P-047/P-047V/P-047S remain human/queue gates.
 
 *Audit rule: the status column is updated only from merged commits and recorded commands.

@@ -8,13 +8,14 @@ tag yet and no release assets are published. Dates are the 72-hour build window
 
 **Current state:** `main` includes P-033 (`f2c010d`) plus the docs refresh and is pushed; every committed P0/P1 prompt
 through P-033 is merged, together with P-032, P-032D, P-034, P-040, P-041, P-041b,
-P-042 and P-042b. The full suite is 1,201 tests; the selftest is 60/60 cases,
+P-042 and P-042b. The full suite is 1,202 tests; the selftest is 60/60 cases,
 20,000/20,000 differential checks, 200/200 witnesses, 20/20 audit pairs and 90/90
 hostile rows (20,280 checks; 285 with `--checks 5`). The trap repo reports 22 P0+P1
-findings. **Still open:** P-035 (freeze sweep), P-045a/P-045 (final submission, release
+findings. **P-035's freeze sweep is done**: `cargo xtask test-all` is added and green;
+the G-08 targeted tests pass. **Still open:** P-045a/P-045 (final submission, release
 and human tag), the human gates P-043/P-044/P-046/P-047/P-047V/P-047S, the P-019
-rare-DST note and the 527 deferred P0 fixture ids. The mutation workflow is
-nightly/manual only; no mutation score is claimed.
+rare-DST note, the mutation score (runner shutdowns; workflow is nightly/manual only)
+and the 527 deferred P0 fixture ids.
 
 This checkpoint supersedes the earlier checkpoint entries below. Earlier `lane N` /
 `awaiting merge` wording is historical evidence of the lane base, not the current merge
@@ -224,7 +225,7 @@ P-045a/P-045.
 - **MOD-03 T-03-072:** the plan expects a lower-case `mon` hint; the shared cursor and
   T-01-071 emit `MON`. Production code is unchanged; the conflict is recorded in
   `docs/DECISIONS.md`.
-- **Not merged yet:** P-035, P-045a/P-045 and the human gates. P-032, P-032D, P-033,
+- **Not merged yet:** P-045a/P-045 and the human gates. P-032, P-032D, P-033,
   P-040, P-041, P-041b, P-042 and P-042b are merged; G-03 is reached; P-008, P-009,
   P-015, P-016S, P-016T, P-017, P-018, P-019R, P-020, P-021, P-030, P-031, P-032,
   P-034, P-040, P-041, P-041b, P-042 and P-042b are merged. The 527 P0 fixture ids in
@@ -303,3 +304,22 @@ commits. The lane-base wording below is historical.
 - **README:** G-1 three-command block, sampling disclosure under it, C-01..C-47 claims section with docs-check markers (C-24 ec_count/ec_fixture_rows; C-32 evidence_profile; C-40/C-42 markers as shipped).
 - **CLI:** `selftest --hostile` runs all 90 hostile fixture rows and prints per-class summary lines; `selftest --checks 5` remains 265 checks.
 - **Verification:** full workspace debug suite, fmt, clippy, rustdoc, check-deps, check-workflows, check-fixture-flips and smells run in the lane; see docs/GATES.md for the exact outputs and timings.
+
+## P-035 — feature-freeze sweep (2026-12-20)
+
+- Added `cargo xtask test-all` (`xtask/src/test_all.rs`): fmt, clippy with `-D
+  warnings`, the release workspace suite and `docs-check --verify`; it exits 0 on the
+  merged tree. The release suite is 1,202 tests (core 578+118, CLI 28+284, engine
+  4+10, oracle 28+5, scan 46+28, wasm 17, xtask 56).
+- G-08 targeted checks: T-18-125..127 anti-laws 3/3; T-18-140..144 evidence checks
+  8/8; T-11-034 `bridge_vs_text` 1/1; meta-test 7/7; readme claims 5/5;
+  check-fixture-flips, check-deps, check-history and check-workflows OK.
+- Release selftest 20,280 checks; `--checks 200000` 200,280 checks; hostile 90/90;
+  demo 22-finding trap summary. Smells warn-only (69 files over 400 lines and the
+  existing unlisted test/helper files); hostile-judge probes recorded in docs/GATES.md.
+- CI: the selftest job now also runs `selftest --hostile` and `demo`; the deep job
+  names `bridge_vs_text` as part of the release suite and keeps accurate echoes for the
+  still-unbuilt `small_scope` and `audit_minute_sweep` checks.
+- Open G-08 evidence (not hidden): the mutation score is not recorded (the manual
+  shard run is affected by runner shutdowns) and the deferred P0 fixture wiring remains
+  (P-033 records 527; the current deferred table lists 522).

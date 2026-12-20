@@ -8,18 +8,20 @@ should come with a proof, a certified counterexample, or an honest "I cannot dec
 > **Current checkpoint, 2026-12-20; not the final submission README.** `main` includes P-033 (`f2c010d`)
 > plus the docs refresh and is pushed to `origin/main` (see `git log -1` for the tip). All committed P0/P1 prompts through **P-033**
 > are merged, together with P-032, P-032D, P-034, P-040, P-041, P-041b, P-042 and
-> P-042b. The merged tree measures **1,201 tests**: core 578 unit + 118 integration,
-> CLI 28 + 284, engine 4 + 10, oracle 28 + 5, scan 46 + 28, wasm 17, xtask 55. The
+> P-042b. The merged tree measures **1,202 tests**: core 578 unit + 118 integration,
+> CLI 28 + 284, engine 4 + 10, oracle 28 + 5, scan 46 + 28, wasm 17, xtask 56. The
 > selftest is 60/60 cases, 20,000/20,000 differential checks, 200/200 certified
 > witnesses, 20/20 audit pairs and 90/90 hostile rows (`20,280` checks; `--checks 5`
-> gives 285). The trap repo reports 22 P0+P1 findings. **Still open:** P-035 (freeze
-> sweep), P-045a/P-045 (final submission, release and human tag), the human gates
-> P-043/P-044/P-046/P-047/P-047V/P-047S, the P-019 rare-DST note, and the 527
-> documented P0 fixture ids listed as deferred in `docs/EDGE_CASES.md`. The mutation
-> workflow is nightly/manual only; no mutation score is claimed. The P-016T wasm
-> follow-up is closed by P-040; the P-042 live Pages smoke remains a human deployment
-> step. The final judge path, screenshots and measured submission claims are completed
-> at P-045a.
+> gives 285). The trap repo reports 22 P0+P1 findings. **P-035's freeze sweep is done**
+> (`cargo xtask test-all` green, 1,202-test release suite, selftest 20,280, hostile
+> 90/90, demo and the G-08 targeted tests); its open G-08 evidence is the mutation
+> score (runner shutdowns) and the 527 documented P0 fixture ids still deferred in
+> `docs/EDGE_CASES.md`. **Still open:** P-045a/P-045 (final submission, release and
+> human tag), the human gates P-043/P-044/P-046/P-047/P-047V/P-047S, and the P-019
+> rare-DST note. The mutation workflow is nightly/manual only; no mutation score is
+> claimed. The P-016T wasm follow-up is closed by P-040; the P-042 live Pages smoke
+> remains a human deployment step. The final judge path, screenshots and measured
+> submission claims are completed at P-045a.
 
 ## Run the tests
 
@@ -53,7 +55,7 @@ cargo run --locked -p xtask -- gen-queries
 ```
 
 At the current checkpoint the measured test run is: 578 core, 118 core integration, 28 + 5
-oracle, 4 + 10 engine, 17 wasm, 46 scan unit + 28 scan integration, 55 xtask, 28 CLI unit and 284 CLI integration tests (1201 total); the CLI driver
+oracle, 4 + 10 engine, 17 wasm, 46 scan unit + 28 scan integration, 56 xtask, 28 CLI unit and 284 CLI integration tests (1202 total); the CLI driver
 runs 167 parse fixture rows (106 in `parse.toml` and 61 in `quartz.toml`) and the P-008
 slice adds 8 decide rows plus the lint/translate fixture rows. The selftest is 60/60 cases,
 20,000/20,000 differential checks, 200/200 certified witnesses and 20/20 audit pairs:
@@ -184,7 +186,7 @@ xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
   with 4,800 firings per cycle. The selftest gains `audit: 20/20 agree (146097 days
   each)` and the totals 20,280 (285 with `--checks 5`). T-11-040/041, T-16-100..105,
   T-16-108, T-16-125/126 are green.
-- **P-033 merged:** the MOD-18 driver/testkit with the exact A-41 failure block, `fixtures/edge/judges.toml`, the meta-test (383 shipped edge rows wired, 348 data rows, 527 P0 rows transparently deferred), the 80-row hostile suite plus EC-HOST-001..010, property tests, C-01..C-47 claims ledger, `tests/tiers.toml`, `docs/EDGE_CASES.md`, `docs/SUPPORT_MATRIX.md`, README claims and `selftest --hostile` (90/90). The full debug suite is 1,201 tests; the debug core integration run takes about five minutes, so the 5-minute debug target is not claimed.
+- **P-033 merged:** the MOD-18 driver/testkit with the exact A-41 failure block, `fixtures/edge/judges.toml`, the meta-test (383 shipped edge rows wired, 348 data rows, 527 P0 rows transparently deferred), the 80-row hostile suite plus EC-HOST-001..010, property tests, C-01..C-47 claims ledger, `tests/tiers.toml`, `docs/EDGE_CASES.md`, `docs/SUPPORT_MATRIX.md`, README claims and `selftest --hostile` (90/90). The full debug suite is 1,202 tests; the debug core integration run takes about five minutes, so the 5-minute debug target is not claimed.
 - **P-021 merged:** `english.rs`, `explain.rs`, `why.rs`, rare narrative, E900 trace
   integration, `engine::ask::explain` and `explain`/`why` CLI text+JSON; merged at
   `8873641` (`b10c128`/`3b0f264`). CK-13-1 passes; CK-13-2's literal `--runtime k8s`
@@ -268,7 +270,7 @@ worktree.
 
 - `build.json` carries the version, tag, commit, CI run, tzdata, `wasm_sha256` and the
   content-addressed asset directory.
-- `facts.json` carries <!--V:test_count-->1201<!--/V--> tests, <!--V:ec_count-->383<!--/V-->
+- `facts.json` carries <!--V:test_count-->1202<!--/V--> tests, <!--V:ec_count-->383<!--/V-->
   named edge cases, evidence profile <!--V:evidence_profile-->hand=212, oracle=0, foreign=8, iana=2, spec=126, property=0<!--/V-->,
   <!--V:oracle_count-->4<!--/V--> foreign oracles over <!--V:oracle_lines-->44436<!--/V-->
   answers with <!--V:agree_unruled-->0<!--/V--> unruled mismatches. The values are
@@ -278,9 +280,9 @@ worktree.
 - The deploy-smoke script compares the served bytes with the CI artifact, checks the
   CSP meta and runs headless checks on the playground and the verify page.
 
-The facts panel reports `meta_test`, `small_scope` and `audit_selftest` as `unavailable`
-at this checkpoint: P-035, INN-04 and P-045 are not merged; P-033 and P-041 are merged, so no value is claimed for
-them.
+The facts panel reports `small_scope` as `unavailable` because INN-04 is not built;
+`meta_test` and `audit_selftest` are available from the merged P-033/P-041 work, so
+`cargo xtask facts` must be re-run on the current tree to refresh a stale panel.
 
 To check a release yourself:
 
@@ -369,11 +371,11 @@ hint: GitHub Actions runs cron in UTC; set `timezone:` in the workflow or pass `
 ## Current state and remaining work
 
 All committed P0/P1 prompts through P-033 are merged, including P-032/P-032D, P-040,
-P-041, P-041b, P-042 and P-042b. The remaining committed work is P-035, P-045a/P-045
-and the human gates P-043/P-044/P-046/P-047/P-047V/P-047S; the P-019 rare-DST note and
-the 527 deferred P0 fixture ids remain documented. The AWS, Spring and systemd parsers
-are STRETCH and are not shipped. No claim is made for any item that is not merged and
-tested.
+P-041, P-041b, P-042 and P-042b. P-035's freeze sweep is done; its open G-08 evidence is
+the mutation score and the 527 deferred P0 fixture ids. The remaining committed work is
+P-045a/P-045 and the human gates P-043/P-044/P-046/P-047/P-047V/P-047S; the P-019
+rare-DST note remains documented. The AWS, Spring and systemd parsers are STRETCH and
+are not shipped. No claim is made for any item that is not merged and tested.
 
 Debian and Vixie4 are refused with E204 until ST-4, and the AWS, Spring and systemd
 dialects are refused with E034 until their STRETCH items ship.
@@ -421,7 +423,7 @@ dialects are refused with E034 until their STRETCH items ship.
 - The unshipped dialects (`aws`, `spring`, `systemd`) are refused by the E034 branch in
   `crates/chronotary-core/src/dialect.rs`; they are STRETCH and are not shipped. The P0
   Quartz/GHA/K8s parsers and their tests are merged.
-- P-035, P-045a/P-045 and INN-04 are not shipped at this checkpoint; P-041 and P-033
+- P-045a/P-045 and INN-04 are not shipped at this checkpoint; P-041 and P-033
   are merged and tested, and no claim is made for the remaining items.
 - The final judge path and the 8 tests to read first (`tests/README.md`) arrive with
   P-045a; the committed fixture rows and the module tests are the current evidence.

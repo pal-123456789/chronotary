@@ -82,6 +82,8 @@ jobs:
           toolchain: '1.98.0'
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo run --locked --release -p chronotary-cli -- selftest
+      - run: cargo run --locked --release -p chronotary-cli -- selftest --hostile
+      - run: cargo run --locked --release -p chronotary-cli -- demo
 
   deep:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -96,10 +98,11 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo test --workspace --release --locked
       - run: cargo run --locked --release -p chronotary-cli -- selftest --checks 200000
-      - name: Record pending deep checks
+      - name: Record the deep-suite status
         run: |
-          echo "pending: small_scope (P-033) is not in this build"
-          echo "pending: audit_minute_sweep (P-041) is not in this build"
+          echo "deep: bridge_vs_text (T-11-034) is covered by the release suite above"
+          echo "pending: small_scope (INN-04) is not in this build"
+          echo "pending: audit_minute_sweep (T-18-150) is not in this build"
 
   site:
     runs-on: ubuntu-latest

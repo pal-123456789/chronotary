@@ -270,6 +270,7 @@ mod tests {
             flags: flags(min_star, hour_star),
             zone: None,
             source: String::new(),
+            warnings: Vec::new(),
         }
     }
 

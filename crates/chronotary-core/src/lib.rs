@@ -27,6 +27,7 @@ pub const VERSION: &str = match option_env!("CHRONOTARY_VERSION") {
     None => env!("CARGO_PKG_VERSION"),
 };
 
+mod dialect_aws;
 mod dialect_gha;
 mod dialect_k8s;
 mod dialect_quartz;

@@ -1179,6 +1179,7 @@ mod tests {
             },
             zone: parts.zone,
             source: String::new(),
+            warnings: Vec::new(),
         }
     }
 

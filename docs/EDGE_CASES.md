@@ -2,7 +2,7 @@
 
 Generated from `specs/EDGE-CASES-*.md`, `fixtures/edge/*.toml`, the `/// EC-...` doc comments in `crates/*/tests/` and `tests/tiers.toml`.
 The main table is the shipped catalogue; the appendix lists ids whose tier is not shipped and is not counted.
-Shipped ids: 401. Fixture rows: 363. Integration doc-linked ids: 138.
+Shipped ids: 409. Fixture rows: 371. Integration doc-linked ids: 138.
 
 | ID | Source | Case | Expected | Test |
 |---|---|---|---|---|
@@ -28,6 +28,29 @@ Shipped ids: 401. Fixture rows: 363. Integration doc-linked ids: 138.
 | EC-DEC-010 | MOD-10 | `eq @daily '0 0 * * *'` all vixie runtimes | equal | T-10-010 |
 | EC-DEC-011 | MOD-10 | `never '0 0 30 2 *'` | never, exact → exit 3 | T-10-011 |
 | EC-DEC-012 | MOD-10 | `never '0 0 30 2 1'` (OR) | not never; first = next Monday in Feb | T-10-012 |
+| EC-DEC-020 | MOD-10 | aws `cron(0 0 1 1 ? *)` vs vixie `0 0 1 1 *` | equal on 1970–2199 + horizon note · spec | T-10-020 |
+| EC-EB-001 | MOD-06 | `cron(0 12 * * ? *)` | daily 12:00 UTC · spec | T-06-001 |
+| EC-EB-002 | MOD-06 | `cron(0 9 ? * 2-6 *)` | Mon–Fri · spec | T-06-002 |
+| EC-EB-003 | MOD-06 | `cron(0 9 ? * 1-5 *)` | SUN–THU + CP012 · spec | T-06-003 |
+| EC-EB-004 | MOD-06 | `cron(0 9 * * * *)` | E025 · spec | T-06-004 |
+| EC-EB-005 | MOD-06 | `cron(0 9 ? * ? *)` | E026 · spec | T-06-005 |
+| EC-EB-006 | MOD-06 | `cron(0 9 * * ?)` | E005 · spec | T-06-006 |
+| EC-EB-007 | MOD-06 | `cron(0 0 9 * * ? *)` | E005 hint "no seconds" · spec | T-06-007 |
+| EC-EB-008 | MOD-06 | `cron(0/15 * * * ? *)` | every 15 min · spec | T-06-008 |
+| EC-EB-009 | MOD-06 | `cron(*/15 * * * ? *)` | ok + W006 · spec | T-06-009 |
+| EC-EB-010 | MOD-06 | `cron(0 22-2 * * ? *)` | hours {22,23,0,1,2} (wrap) · spec | T-06-010 |
+| EC-EB-011 | MOD-06 | `cron(0 0 L-2 * ? *)` | E038 · spec | T-06-011 |
+| EC-EB-012 | MOD-06 | `cron(0 0 ? * 2#1,3 *)` | E028 · spec | T-06-012 |
+| EC-EB-013 | MOD-06 | `cron(0 0 ? * MON/2 *)` | E038 · spec | T-06-013 |
+| EC-EB-014 | MOD-06 | `cron(0 0 1 1 ? 1969)` | E032 · spec | T-06-014 |
+| EC-EB-015 | MOD-06 | `0 12 * * ? *` (no wrapper) | E035 · spec | T-06-015 |
+| EC-EB-016 | MOD-06 | `rate(1 minutes)` | E036 · spec | T-06-016 |
+| EC-EB-017 | MOD-06 | `rate(5 minutes)` | Anchored 300 s; `next` without `--anchor` → E202 · spec | T-06-017 |
+| EC-EB-018 | MOD-06 | `rate(0 hours)` | E036 · spec | T-06-018 |
+| EC-EB-019 | MOD-06 | `at(2027-02-30T10:00:00)` | E110 · spec | T-06-019 |
+| EC-EB-020 | MOD-06 | `at(2027-03-14T02:30:00)` runtime eb-scheduler tz America/New_York | runtime-dependent (gap) · spec | T-06-020 |
+| EC-EB-021 | MOD-06 | `cron(30 1 * * ? *)` eb-scheduler tz America/Los_Angeles on 2027-11-07 | one firing at 01:30 PST = 09:30Z (later instance) · spec | T-06-021 |
+| EC-EB-022 | MOD-06 | eb-rule with `--tz Europe/Paris` | E050 exit 64 · spec | T-06-022 |
 | EC-DEC-042 | MOD-10 | empty vs empty (`0 0 30 2 *` vs `0 0 31 4 *`) | equal, exact (both never) · hand | T-10-038 |
 | EC-DEC-043 | MOD-10 | empty vs non-empty | not equal; witness = first firing of the non-empty side · hand | T-10-039 |
 | EC-DEC-048 | MOD-10 | `eq "0 9 * * 1-5" "0 10 * * 1-4"`: days and times both differ | not equal; witness 2026-12-21T09:00:00Z, left only; with `--audit` the same, exit 1 · hand (§18.3 B.5) | T-10-044 |
@@ -413,30 +436,7 @@ Shipped ids: 401. Fixture rows: 363. Integration doc-linked ids: 138.
 | ID | Tier | Source | Case | Expected |
 |---|---|---|---|---|
 | EC-DEC-014 | ST-6 | MOD-10 | `rare` quartz-equivalent AND (spring) Friday 13th; tier ST-6, counted only once the `spring` dialect ships (A-48) | 688 per 400 y |
-| EC-DEC-020 | ST-3 | MOD-10 | aws `cron(0 0 1 1 ? *)` vs vixie `0 0 1 1 *` | equal on 1970–2199 + horizon note |
 | EC-DEC-025 | ST-3+ST-7 | MOD-10 | eb-scheduler vs systemd NY `01:30` (EC-XRT-001) | not equal, witness 2027-11-07T05:30Z |
-| EC-EB-001 | ST-3 | MOD-06 | `cron(0 12 * * ? *)` | daily 12:00 UTC |
-| EC-EB-002 | ST-3 | MOD-06 | `cron(0 9 ? * 2-6 *)` | Mon–Fri |
-| EC-EB-003 | ST-3 | MOD-06 | `cron(0 9 ? * 1-5 *)` | SUN–THU + CP012 |
-| EC-EB-004 | ST-3 | MOD-06 | `cron(0 9 * * * *)` | E025 |
-| EC-EB-005 | ST-3 | MOD-06 | `cron(0 9 ? * ? *)` | E026 |
-| EC-EB-006 | ST-3 | MOD-06 | `cron(0 9 * * ?)` | E005 |
-| EC-EB-007 | ST-3 | MOD-06 | `cron(0 0 9 * * ? *)` | E005 hint "no seconds" |
-| EC-EB-008 | ST-3 | MOD-06 | `cron(0/15 * * * ? *)` | every 15 min |
-| EC-EB-009 | ST-3 | MOD-06 | `cron(*/15 * * * ? *)` | ok + W006 |
-| EC-EB-010 | ST-3 | MOD-06 | `cron(0 22-2 * * ? *)` | hours {22,23,0,1,2} (wrap) |
-| EC-EB-011 | ST-3 | MOD-06 | `cron(0 0 L-2 * ? *)` | E038 |
-| EC-EB-012 | ST-3 | MOD-06 | `cron(0 0 ? * 2#1,3 *)` | E028 |
-| EC-EB-013 | ST-3 | MOD-06 | `cron(0 0 ? * MON/2 *)` | E038 |
-| EC-EB-014 | ST-3 | MOD-06 | `cron(0 0 1 1 ? 1969)` | E032 |
-| EC-EB-015 | ST-3 | MOD-06 | `0 12 * * ? *` (no wrapper) | E035 |
-| EC-EB-016 | ST-3 | MOD-06 | `rate(1 minutes)` | E036 |
-| EC-EB-017 | ST-3 | MOD-06 | `rate(5 minutes)` | Anchored 300 s; `next` without `--anchor` → E202 |
-| EC-EB-018 | ST-3 | MOD-06 | `rate(0 hours)` | E036 |
-| EC-EB-019 | ST-3 | MOD-06 | `at(2027-02-30T10:00:00)` | E110 |
-| EC-EB-020 | ST-3 | MOD-06 | `at(2027-03-14T02:30:00)` runtime eb-scheduler tz America/New_York | runtime-dependent (gap) |
-| EC-EB-021 | ST-3 | MOD-06 | `cron(30 1 * * ? *)` eb-scheduler tz America/Los_Angeles on 2027-11-07 | one firing at 01:30 PST = 09:30Z (later instance) |
-| EC-EB-022 | ST-3 | MOD-06 | eb-rule with `--tz Europe/Paris` | E050 exit 64 |
 | EC-LSP-001 | ST-8 | MOD-22 | open a workflow with `30 2 * * *` and NY `timezone:` | CP001 diagnostic at the same range as SARIF |
 | EC-LSP-002 | ST-8 | MOD-22 | hover over the cron value | markdown with next 5 |
 | EC-LSP-003 | ST-8 | MOD-22 | 2 MiB document | one diagnostic "file too large" (SC002), no crash |

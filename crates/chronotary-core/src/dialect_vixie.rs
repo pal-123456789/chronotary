@@ -173,6 +173,7 @@ pub(crate) fn parse_vixie(input: &str, opts: &ParseOptions) -> Result<Schedule, 
                 flags,
                 zone: opts.zone.clone(),
                 source: input.to_string(),
+                warnings: Vec::new(),
             };
             schedule.validate()?;
             Ok(schedule)
@@ -193,6 +194,7 @@ pub(crate) fn parse_posix(input: &str, opts: &ParseOptions) -> Result<Schedule, 
                 flags,
                 zone: opts.zone.clone(),
                 source: input.to_string(),
+                warnings: Vec::new(),
             };
             schedule.validate()?;
             Ok(schedule)
@@ -972,6 +974,7 @@ fn parse_macro(
             flags,
             zone: opts.zone.clone(),
             source: original.to_string(),
+            warnings: Vec::new(),
         });
     }
     if let Some(row) = MACROS.iter().find(|row| row.name == text) {
@@ -1023,6 +1026,7 @@ fn macro_schedule(
         flags,
         zone: opts.zone.clone(),
         source: original.to_string(),
+        warnings: Vec::new(),
     };
     schedule.validate()?;
     Ok(schedule)

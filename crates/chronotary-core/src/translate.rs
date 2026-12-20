@@ -586,6 +586,7 @@ fn lossy_rewrite_text(
         flags: empty_flags(),
         zone: None,
         source: String::new(),
+        warnings: Vec::new(),
     };
     if let Ok(text) = to_dialect_text(&schedule, to) {
         return Some(text);
@@ -1331,6 +1332,7 @@ mod tests {
             flags: flags(),
             zone: None,
             source: String::new(),
+            warnings: Vec::new(),
         }
     }
 
@@ -1467,6 +1469,7 @@ mod tests {
                     flags: flags(),
                     zone: None,
                     source: String::new(),
+                    warnings: Vec::new(),
                 };
                 let times = SodSet::from_times(&TimeSet {
                     hours: hour_bits(&[9]),

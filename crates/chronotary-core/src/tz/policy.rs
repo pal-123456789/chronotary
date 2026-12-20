@@ -153,6 +153,18 @@ pub const ROWS: &[PolicyRow] = &[
         fold_threshold_minutes: None,
         citations: &["CIT-SYSTEMD-01"],
     },
+    PolicyRow {
+        id: "eb-scheduler",
+        runtime: Runtime::EventbridgeScheduler,
+        gap_small: Some(GapPolicy::Skip),
+        gap_large: Some(GapPolicy::Skip),
+        threshold_minutes: None,
+        gap_wildcard: None,
+        fold: Some(FoldPolicy::Second),
+        fold_large: None,
+        fold_threshold_minutes: None,
+        citations: &["CIT-AWS-02"],
+    },
 ];
 
 /// Look up a shipped policy row by id.
@@ -451,12 +463,33 @@ mod tests {
     }
 
     #[test]
-    /// The eb-scheduler row is STRETCH and absent; a Second fold row fires the second occurrence.
-    fn t_08_033_eb_scheduler_row_is_absent_and_second_fold_is_second() {
-        assert!(row("eb-scheduler").is_none());
+    /// The eb-scheduler row ships with ST-3 and fires the second occurrence of a fold.
+    fn t_08_033_eb_scheduler_row_fires_the_second_fold_occurrence() {
+        let row = row("eb-scheduler").expect("eb-scheduler row exists");
+        assert_eq!(row.fold, Some(FoldPolicy::Second));
         let zone = zone("America/Los_Angeles");
         let mut cache = TransitionCache::new(&zone);
         let result = resolve(
+            wall(2027, 11, 7, 1, 30),
+            &zone,
+            row,
+            DstClass::Fixed,
+            &mut cache,
+        );
+        assert_eq!(
+            one(result),
+            (
+                "2027-11-07T09:30:00Z"
+                    .parse::<jiff::Timestamp>()
+                    .expect("instant parses")
+                    .as_second(),
+                Some(DstNote::FoldSecond {
+                    row: "eb-scheduler"
+                })
+            )
+        );
+        // A Second fold row also confirms the what-if fallback still works.
+        let what_if_result = resolve(
             wall(2027, 11, 7, 1, 30),
             &zone,
             &what_if(FoldPolicy::Second),
@@ -464,7 +497,7 @@ mod tests {
             &mut cache,
         );
         assert_eq!(
-            one(result),
+            one(what_if_result),
             (
                 "2027-11-07T09:30:00Z"
                     .parse::<jiff::Timestamp>()
@@ -476,7 +509,7 @@ mod tests {
     }
 
     #[test]
-    /// STRETCH runtimes must not be compiled into the shipped policy table.
+    /// STRETCH runtimes other than ST-3 must not be compiled into the shipped policy table.
     fn policy_table_contains_only_shipped_rows() {
         let ids: Vec<&str> = policy_table().iter().map(|row| row.id).collect();
         assert_eq!(
@@ -488,10 +521,11 @@ mod tests {
                 "k8s",
                 "gha-tz",
                 "quartz",
-                "systemd"
+                "systemd",
+                "eb-scheduler"
             ]
         );
-        for stretch in ["debian.sys", "vixie4.sys", "eb-scheduler", "spring"] {
+        for stretch in ["debian.sys", "vixie4.sys", "spring"] {
             assert!(row(stretch).is_none(), "{stretch} must be absent");
         }
     }

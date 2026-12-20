@@ -180,6 +180,7 @@ pub(crate) fn parse_k8s(
         flags,
         zone,
         source: input.to_string(),
+        warnings: Vec::new(),
     };
     schedule.validate()?;
     Ok(schedule)
@@ -287,6 +288,7 @@ fn parse_descriptor(
         flags,
         zone,
         source: input.to_string(),
+        warnings: Vec::new(),
     };
     schedule.validate()?;
     Ok(schedule)
@@ -328,6 +330,7 @@ fn parse_every(
         flags,
         zone,
         source: input.to_string(),
+        warnings: Vec::new(),
     };
     schedule.validate()?;
     Ok(schedule)

@@ -23,7 +23,7 @@ use crate::cal::{DaySet, DaySetCache};
 use crate::error::{Diagnostic, Diagnostics, ErrorCode};
 use crate::ir::{CalendarSpec, DstClass, Schedule, Trigger, YearSpec};
 use crate::limits::Limits;
-use crate::tz::{DstNote, PolicyRow, TransitionCache, ZoneRef, default_row};
+use crate::tz::{Classified, DstNote, PolicyRow, TransitionCache, ZoneRef, classify, default_row};
 
 /// One firing of a schedule.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -361,6 +361,119 @@ pub fn next_with_reason(
     engine.next_with_reason(after)
 }
 
+/// The resolved shape of one AWS `at()` trigger.
+pub(crate) enum OnceResolution {
+    /// A normal wall time, mapped to one instant.
+    Single(i64),
+    /// A gap or overlap: the answer is runtime-dependent between two bounds.
+    RuntimeDependent {
+        /// The earliest possible instant.
+        lower: i64,
+        /// The latest possible instant.
+        upper: i64,
+        /// Why the runtime does not document this case.
+        reason: String,
+    },
+}
+
+fn once_wall_seconds(local: jiff::civil::DateTime) -> i64 {
+    let days = crate::cal::days_from_civil(
+        i32::from(local.year()),
+        u8::try_from(local.month()).unwrap_or(1),
+        u8::try_from(local.day()).unwrap_or(1),
+    );
+    days.saturating_mul(86_400)
+        .saturating_add(i64::from(local.hour()).saturating_mul(3_600))
+        .saturating_add(i64::from(local.minute()).saturating_mul(60))
+        .saturating_add(i64::from(local.second()))
+}
+
+/// Resolve an `at()` local time under its zone and policy row.
+pub(crate) fn once_resolution(local: jiff::civil::DateTime, ctx: &EvalCtx<'_>) -> OnceResolution {
+    let wall = once_wall_seconds(local);
+    let mut cache = TransitionCache::new(ctx.zone());
+    match classify(wall, ctx.zone(), &mut cache) {
+        Classified::Normal { offset } => {
+            OnceResolution::Single(wall.saturating_sub(i64::from(offset)))
+        }
+        // WHY: AWS documents neither the gap nor the overlap case for at(); D-R04-09.
+        Classified::Gap { t } => OnceResolution::RuntimeDependent {
+            lower: wall.saturating_sub(i64::from(t.after)),
+            upper: wall.saturating_sub(i64::from(t.before)),
+            reason: "AWS does not document at() in a DST gap".to_string(),
+        },
+        Classified::Fold { t } => OnceResolution::RuntimeDependent {
+            lower: wall.saturating_sub(i64::from(t.before)),
+            upper: wall.saturating_sub(i64::from(t.after)),
+            reason: "AWS does not document at() in a DST overlap".to_string(),
+        },
+    }
+}
+
+fn next_once(
+    local: jiff::civil::DateTime,
+    after: Timestamp,
+    ctx: &EvalCtx<'_>,
+) -> Result<Result<Occurrence, NoNextReason>, Diagnostics> {
+    let start = floor_second(after).saturating_add(1);
+    match once_resolution(local, ctx) {
+        OnceResolution::Single(instant) => {
+            if instant >= start {
+                Ok(Ok(occurrence_at(instant, ctx, None)?))
+            } else {
+                Ok(Err(NoNextReason::SpanExhausted))
+            }
+        }
+        OnceResolution::RuntimeDependent {
+            lower,
+            upper,
+            reason,
+        } => {
+            if start > upper {
+                return Ok(Err(NoNextReason::SpanExhausted));
+            }
+            let marker = lower.max(start);
+            Ok(Ok(occurrence_at(
+                marker,
+                ctx,
+                Some(DstNote::RuntimeDependent { reason }),
+            )?))
+        }
+    }
+}
+
+fn prev_once(
+    local: jiff::civil::DateTime,
+    before: Timestamp,
+    ctx: &EvalCtx<'_>,
+) -> Result<Result<Occurrence, NoNextReason>, Diagnostics> {
+    let last = strict_before_second(before);
+    match once_resolution(local, ctx) {
+        OnceResolution::Single(instant) => {
+            if instant <= last {
+                Ok(Ok(occurrence_at(instant, ctx, None)?))
+            } else {
+                Ok(Err(NoNextReason::SpanExhausted))
+            }
+        }
+        OnceResolution::RuntimeDependent {
+            lower,
+            upper,
+            reason,
+        } => {
+            if last < lower {
+                return Ok(Err(NoNextReason::SpanExhausted));
+            }
+            let marker = upper.min(last);
+            Ok(Ok(occurrence_at(
+                marker,
+                ctx,
+                Some(DstNote::RuntimeDependent { reason }),
+            )?))
+        }
+    }
+}
+
 fn next_non_calendar(
     schedule: &Schedule,
     after: Timestamp,
@@ -376,7 +489,7 @@ fn next_non_calendar(
                 None => Ok(Err(NoNextReason::SpanExhausted)),
             }
         }
-        Trigger::Once { .. } => Err(once_step_placeholder()),
+        Trigger::Once { local } => next_once(*local, after, ctx),
         Trigger::Reboot => Err(Diagnostics::one(Diagnostic::new(ErrorCode::NotTimeBased))),
         Trigger::Calendar(_) => Err(internal("calendar trigger reached the non-calendar branch")),
     }
@@ -416,7 +529,7 @@ fn prev_non_calendar(
                 None => Ok(Err(NoNextReason::SpanExhausted)),
             }
         }
-        Trigger::Once { .. } => Err(once_step_placeholder()),
+        Trigger::Once { local } => prev_once(*local, before, ctx),
         Trigger::Reboot => Err(Diagnostics::one(Diagnostic::new(ErrorCode::NotTimeBased))),
         Trigger::Calendar(_) => Err(internal("calendar trigger reached the non-calendar branch")),
     }
@@ -585,10 +698,6 @@ fn instant_out_of_range() -> Diagnostics {
 
 fn internal(why: &'static str) -> Diagnostics {
     Diagnostics::one(Diagnostic::new(ErrorCode::InternalInvariant).arg("why", why))
-}
-
-fn once_step_placeholder() -> Diagnostics {
-    internal("once triggers are not available in this step")
 }
 
 #[cfg(test)]

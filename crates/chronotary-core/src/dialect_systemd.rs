@@ -1076,6 +1076,7 @@ fn build_schedule(
         flags,
         zone,
         source: input.to_string(),
+        warnings: Vec::new(),
     }
 }
 

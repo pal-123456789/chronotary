@@ -6,7 +6,9 @@ use jiff::Timestamp;
 
 use super::anchored;
 use super::utc;
-use super::{DaySource, EvalCtx, TimeSet, ceil_second, floor_second};
+use super::{
+    DaySource, EvalCtx, OnceResolution, TimeSet, ceil_second, floor_second, once_resolution,
+};
 use crate::cal::{DaySetCache, civil_from_days, days_from_civil, floor_div, floor_mod, month_len};
 use crate::error::{Diagnostic, Diagnostics, ErrorCode};
 use crate::ir::{CalendarSpec, DstClass, Schedule, Trigger};
@@ -96,7 +98,22 @@ pub(crate) fn count(
             };
             Ok(anchored::count(anchor, *period_seconds, from, to))
         }
-        Trigger::Once { .. } => Err(internal("once triggers are not available")),
+        Trigger::Once { local } => match once_resolution(*local, ctx) {
+            OnceResolution::Single(instant) => Ok(u64::from(instant >= start && instant < end)),
+            OnceResolution::RuntimeDependent {
+                lower,
+                upper,
+                reason,
+            } => {
+                if upper >= start && lower < end {
+                    let diagnostic =
+                        Diagnostic::new(ErrorCode::QuestionRuntimeDependent).hint(reason);
+                    Err(Diagnostics::one(diagnostic))
+                } else {
+                    Ok(0)
+                }
+            }
+        },
         Trigger::Reboot => Err(Diagnostics::one(Diagnostic::new(ErrorCode::NotTimeBased))),
     }
 }
@@ -412,8 +429,4 @@ fn civil_secs(day: i64) -> i64 {
 fn offset_at_day(zone: &ZoneRef, day: i64) -> i32 {
     let noon = civil_secs(day).saturating_add(43_200);
     Timestamp::from_second(noon).map_or(0, |timestamp| zone.offset_at(timestamp))
-}
-
-fn internal(why: &'static str) -> Diagnostics {
-    Diagnostics::one(Diagnostic::new(ErrorCode::InternalInvariant).arg("why", why))
 }

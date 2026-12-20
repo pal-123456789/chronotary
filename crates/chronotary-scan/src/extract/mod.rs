@@ -1,5 +1,6 @@
 //! Schedule extraction from workflows, manifests and crontabs.
 
+pub(crate) mod aws;
 pub(crate) mod crontab;
 pub(crate) mod gha;
 pub(crate) mod k8s;

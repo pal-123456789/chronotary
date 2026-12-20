@@ -1,7 +1,7 @@
 //! Quartz 2.5.2 strict parser: numeric fields with wrap ranges, L/W/# day rules and years.
 
 use crate::cursor::{Cursor, NumberForm};
-use crate::dialect::{Dialect, ParseOptions, Runtime};
+use crate::dialect::{Dialect, ParseOptions};
 use crate::error::{Code, Diagnostic, Diagnostics, ErrorCode, WarningCode};
 use crate::field::{DOM, FieldKind, HOUR, MINUTE, MONTH, STEP};
 use crate::ir::{
@@ -47,6 +47,69 @@ const YEAR: FieldKind = FieldKind {
     names: &[],
     name_base: 0,
     below_lo: ErrorCode::YearOutOfRange,
+};
+
+/// Whether the dialect's year field is optional or required.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum YearField {
+    /// Quartz accepts 6 fields and an optional 7th.
+    Optional,
+    /// `EventBridge` always needs the year field.
+    Required,
+}
+
+/// How a step (`*/n`, `a-b/n`) is treated.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum StepPolicy {
+    /// Accepted silently.
+    Allow,
+    /// Accepted with W006 because AWS does not document it.
+    Warn,
+}
+
+/// The feature mask that turns the Quartz grammar into the AWS cron profile.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct QuartzProfile {
+    /// Whether the first field is seconds.
+    pub seconds_field: bool,
+    /// Whether the year field is optional.
+    pub year_field: YearField,
+    /// How step syntax is treated.
+    pub step: StepPolicy,
+    /// Whether `L-n` is allowed in day-of-month.
+    pub dom_l_minus: bool,
+    /// Whether `LW` is allowed in day-of-month.
+    pub dom_lw: bool,
+    /// Whether `nW` may appear in a day-of-month list or range.
+    pub w_in_list: bool,
+    /// Whether `/` is allowed in day-of-week.
+    pub dow_step: bool,
+    /// Whether `#` may appear in a day-of-week list.
+    pub hash_in_list: bool,
+}
+
+/// Quartz 2.5.2 keeps every feature permissive.
+pub(crate) const QUARTZ: QuartzProfile = QuartzProfile {
+    seconds_field: true,
+    year_field: YearField::Optional,
+    step: StepPolicy::Allow,
+    dom_l_minus: true,
+    dom_lw: true,
+    w_in_list: true,
+    dow_step: true,
+    hash_in_list: false,
+};
+
+/// AWS `EventBridge` cron is a restricted Quartz profile (MOD-06 §18.1).
+pub(crate) const AWS: QuartzProfile = QuartzProfile {
+    seconds_field: false,
+    year_field: YearField::Required,
+    step: StepPolicy::Warn,
+    dom_l_minus: false,
+    dom_lw: false,
+    w_in_list: false,
+    dow_step: false,
+    hash_in_list: false,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -161,11 +224,28 @@ struct ParsedYear {
 /// Parse a Quartz expression into the shared IR.
 pub(crate) fn parse_quartz(input: &str, opts: &ParseOptions) -> Result<Schedule, Diagnostics> {
     let upper = input.to_ascii_uppercase();
-    let result = parse_upper(input, &upper, opts);
+    let result = parse_profile_upper(input, &upper, opts, QUARTZ, Dialect::Quartz);
     result.map_err(|mut diagnostics| {
         for diagnostic in &mut diagnostics.0 {
             if diagnostic.code == Code::E(ErrorCode::WeekdayZero) && diagnostic.hint.is_none() {
                 diagnostic.hint = Some("Quartz SUN=1; 0 is Vixie/Spring numbering".to_owned());
+            }
+            if diagnostic.echo.is_some() {
+                diagnostic.echo = Some(crate::escape::escape_for_display(input).into_owned());
+            }
+        }
+        diagnostics
+    })
+}
+
+/// Parse the body of an `EventBridge` `cron(...)` wrapper through the AWS profile.
+pub(crate) fn parse_aws_cron(input: &str, opts: &ParseOptions) -> Result<Schedule, Diagnostics> {
+    let upper = input.to_ascii_uppercase();
+    let result = parse_profile_upper(input, &upper, opts, AWS, Dialect::Aws);
+    result.map_err(|mut diagnostics| {
+        for diagnostic in &mut diagnostics.0 {
+            if diagnostic.code == Code::E(ErrorCode::WeekdayZero) && diagnostic.hint.is_none() {
+                diagnostic.hint = Some("AWS SUN=1; 0 is Vixie/Spring numbering".to_owned());
             }
             if diagnostic.echo.is_some() {
                 diagnostic.echo = Some(crate::escape::escape_for_display(input).into_owned());
@@ -274,11 +354,17 @@ fn internal_diagnostic(why: &'static str) -> Diagnostic {
     Diagnostic::new(ErrorCode::InternalInvariant).arg("why", why)
 }
 
-fn e005(input: &str, found: usize) -> Diagnostic {
-    let hint = if found == 5 {
-        "looks like Vixie; Quartz needs seconds and `?`"
+fn e005(input: &str, found: usize, profile: QuartzProfile) -> Diagnostic {
+    let hint = if profile.seconds_field {
+        if found == 5 {
+            "looks like Vixie; Quartz needs seconds and `?`"
+        } else {
+            "Quartz needs 6 or 7 fields: second minute hour day-of-month month day-of-week [year]"
+        }
+    } else if found == 7 {
+        "AWS has no seconds field"
     } else {
-        "Quartz needs 6 or 7 fields: second minute hour day-of-month month day-of-week [year]"
+        "AWS needs 6 fields: minute hour day-of-month month day-of-week year"
     };
     Diagnostic::new(ErrorCode::WrongFieldCount)
         .span(whole_span(input))
@@ -288,7 +374,7 @@ fn e005(input: &str, found: usize) -> Diagnostic {
         .echo(input)
 }
 
-fn tokenize(input: &str) -> Result<Vec<Token>, Diagnostics> {
+fn tokenize(input: &str, profile: QuartzProfile) -> Result<Vec<Token>, Diagnostics> {
     let bytes = input.as_bytes();
     let len = bytes.len();
     let start = bytes
@@ -328,78 +414,163 @@ fn tokenize(input: &str) -> Result<Vec<Token>, Diagnostics> {
             end: u32::try_from(index).unwrap_or(u32::MAX),
         });
     }
-    if tokens.len() != 6 && tokens.len() != 7 {
-        return Err(Diagnostics::one(e005(input, tokens.len())));
+    if profile.seconds_field {
+        if tokens.len() != 6 && tokens.len() != 7 {
+            return Err(Diagnostics::one(e005(input, tokens.len(), profile)));
+        }
+    } else if tokens.len() != 6 {
+        return Err(Diagnostics::one(e005(input, tokens.len(), profile)));
     }
     Ok(tokens)
 }
 
-fn parse_upper(original: &str, upper: &str, opts: &ParseOptions) -> Result<Schedule, Diagnostics> {
-    let tokens = tokenize(upper)?;
-    let (head, year_token) = match tokens.as_slice() {
-        [first, second, third, fourth, fifth, sixth] => {
-            ([*first, *second, *third, *fourth, *fifth, *sixth], None)
-        }
-        [first, second, third, fourth, fifth, sixth, seventh] => (
-            [*first, *second, *third, *fourth, *fifth, *sixth],
-            Some(*seventh),
-        ),
-        _ => return Err(Diagnostics::one(e005(upper, tokens.len()))),
-    };
-    let [
-        seconds_token,
-        minutes_token,
-        hours_token,
-        day_of_month_token,
-        month_token,
-        weekday_token,
-    ] = head;
+#[expect(
+    clippy::too_many_lines,
+    reason = "INVARIANT: one parser body serves both the Quartz and AWS profiles; §18.1 requires one grammar"
+)]
+fn parse_profile_upper(
+    original: &str,
+    upper: &str,
+    opts: &ParseOptions,
+    profile: QuartzProfile,
+    dialect: Dialect,
+) -> Result<Schedule, Diagnostics> {
+    let tokens = tokenize(upper, profile)?;
     let mut errors = Vec::new();
-    let second = collect(
-        parse_plain_field(upper, seconds_token, QuartzField::Second),
-        &mut errors,
-    );
-    let minute = collect(
-        parse_plain_field(upper, minutes_token, QuartzField::Minute),
-        &mut errors,
-    );
-    let hour = collect(
-        parse_plain_field(upper, hours_token, QuartzField::Hour),
-        &mut errors,
-    );
-    let dom = collect(parse_dom_field(upper, day_of_month_token), &mut errors);
-    let month = collect(
-        parse_plain_field(upper, month_token, QuartzField::Month),
-        &mut errors,
-    );
-    let dow = collect(parse_dow_field(upper, weekday_token), &mut errors);
-    let year = match year_token {
-        Some(token) => collect(parse_year_field(upper, token), &mut errors),
-        None => Some(ParsedYear {
-            years: YearSpec::Any,
-            notes: vec![w003_note(whole_span(upper))],
-        }),
-    };
-    if !errors.is_empty() {
-        return Err(Diagnostics(errors));
+    if profile.year_field == YearField::Optional {
+        let (head, year_token) = match tokens.as_slice() {
+            [first, second, third, fourth, fifth, sixth] => {
+                ([*first, *second, *third, *fourth, *fifth, *sixth], None)
+            }
+            [first, second, third, fourth, fifth, sixth, seventh] => (
+                [*first, *second, *third, *fourth, *fifth, *sixth],
+                Some(*seventh),
+            ),
+            _ => return Err(Diagnostics::one(e005(upper, tokens.len(), profile))),
+        };
+        let [
+            seconds_token,
+            minutes_token,
+            hours_token,
+            day_of_month_token,
+            month_token,
+            weekday_token,
+        ] = head;
+        let second = collect(
+            parse_plain_field(upper, seconds_token, QuartzField::Second, profile),
+            &mut errors,
+        );
+        let minute = collect(
+            parse_plain_field(upper, minutes_token, QuartzField::Minute, profile),
+            &mut errors,
+        );
+        let hour = collect(
+            parse_plain_field(upper, hours_token, QuartzField::Hour, profile),
+            &mut errors,
+        );
+        let dom = collect(
+            parse_dom_field(upper, day_of_month_token, profile),
+            &mut errors,
+        );
+        let month = collect(
+            parse_plain_field(upper, month_token, QuartzField::Month, profile),
+            &mut errors,
+        );
+        let dow = collect(parse_dow_field(upper, weekday_token, profile), &mut errors);
+        let year = match year_token {
+            Some(token) => collect(parse_year_field(upper, token), &mut errors),
+            None => Some(ParsedYear {
+                years: YearSpec::Any,
+                notes: vec![w003_note(whole_span(upper))],
+            }),
+        };
+        if !errors.is_empty() {
+            return Err(Diagnostics(errors));
+        }
+        let (Some(second), Some(minute), Some(hour), Some(dom), Some(month), Some(dow), Some(year)) =
+            (second, minute, hour, dom, month, dow, year)
+        else {
+            return Err(Diagnostics::one(internal_diagnostic(
+                "missing field result",
+            )));
+        };
+        build_schedule(
+            original, upper, opts, profile, dialect, second, minute, hour, dom, month, dow, year,
+        )
+    } else {
+        let [
+            minutes_token,
+            hours_token,
+            day_of_month_token,
+            month_token,
+            weekday_token,
+            year_token,
+        ] = match tokens.as_slice() {
+            [first, second, third, fourth, fifth, sixth] => {
+                [*first, *second, *third, *fourth, *fifth, *sixth]
+            }
+            _ => return Err(Diagnostics::one(e005(upper, tokens.len(), profile))),
+        };
+        let minute = collect(
+            parse_plain_field(upper, minutes_token, QuartzField::Minute, profile),
+            &mut errors,
+        );
+        let hour = collect(
+            parse_plain_field(upper, hours_token, QuartzField::Hour, profile),
+            &mut errors,
+        );
+        let dom = collect(
+            parse_dom_field(upper, day_of_month_token, profile),
+            &mut errors,
+        );
+        let month = collect(
+            parse_plain_field(upper, month_token, QuartzField::Month, profile),
+            &mut errors,
+        );
+        let dow = collect(parse_dow_field(upper, weekday_token, profile), &mut errors);
+        let year = collect(parse_year_field(upper, year_token), &mut errors);
+        if !errors.is_empty() {
+            return Err(Diagnostics(errors));
+        }
+        let (Some(minute), Some(hour), Some(dom), Some(month), Some(dow), Some(year)) =
+            (minute, hour, dom, month, dow, year)
+        else {
+            return Err(Diagnostics::one(internal_diagnostic(
+                "missing field result",
+            )));
+        };
+        let zero = FieldOrigin {
+            first_char_star: false,
+            is_exact_star_or_q: false,
+            had_step_gt1: false,
+            robfig_star_bit: false,
+            text: Span { start: 0, end: 0 },
+        };
+        let second = ParsedPlain {
+            values: vec![0],
+            origin: zero,
+            notes: Vec::new(),
+        };
+        build_schedule(
+            original, upper, opts, profile, dialect, second, minute, hour, dom, month, dow, year,
+        )
     }
-    let (Some(second), Some(minute), Some(hour), Some(dom), Some(month), Some(dow), Some(year)) =
-        (second, minute, hour, dom, month, dow, year)
-    else {
-        return Err(Diagnostics::one(internal_diagnostic(
-            "missing field result",
-        )));
-    };
-    build_schedule(original, opts, second, minute, hour, dom, month, dow, year)
 }
 
 #[expect(
     clippy::too_many_arguments,
     reason = "INVARIANT: one argument per parsed field keeps the constructor explicit"
 )]
+#[expect(
+    clippy::too_many_lines,
+    reason = "INVARIANT: one schedule builder serves both the Quartz and AWS profiles; §18.1 requires one grammar"
+)]
 fn build_schedule(
     original: &str,
+    upper: &str,
     opts: &ParseOptions,
+    profile: QuartzProfile,
+    dialect: Dialect,
     second: ParsedPlain,
     minute: ParsedPlain,
     hour: ParsedPlain,
@@ -435,6 +606,18 @@ fn build_schedule(
     notes.extend(month.notes);
     notes.extend(weekday_notes);
     notes.extend(year.notes);
+    if dialect == Dialect::Aws {
+        // AWS has no Quartz JVM horizon note; every AWS schedule ends after 2199.
+        notes.retain(|note| note.lint != LintId::CP017);
+    }
+    let mut warnings = Vec::new();
+    if profile.step == StepPolicy::Warn
+        && upper
+            .split_ascii_whitespace()
+            .any(|field| field.contains('/') && (field.contains('*') || field.contains('-')))
+    {
+        warnings.push(WarningCode::AwsSyntaxUndocumented);
+    }
     let flags = SyntaxFlags {
         sec: second.origin,
         min: minute.origin,
@@ -446,22 +629,31 @@ fn build_schedule(
         tz_prefix: false,
         notes,
     };
+    let years = if dialect == Dialect::Aws {
+        match year.years {
+            YearSpec::Any => YearSpec::new_set(1970..=2199).map_err(Diagnostic::from)?,
+            specified @ YearSpec::Set(_) => specified,
+        }
+    } else {
+        year.years
+    };
     let calendar = CalendarSpec {
         seconds: crate::dialect_vixie::bits60(&second.values).map_err(Diagnostics::one)?,
         minutes: crate::dialect_vixie::bits60(&minute.values).map_err(Diagnostics::one)?,
         hours: crate::dialect_vixie::bits24(&hour.values).map_err(Diagnostics::one)?,
         day,
         months: crate::dialect_vixie::bits12(&month.values).map_err(Diagnostics::one)?,
-        years: year.years,
+        years,
         nondeterministic: false,
     };
     let schedule = Schedule {
-        dialect: Dialect::Quartz,
-        runtime: opts.runtime.unwrap_or(Runtime::Quartz),
+        dialect,
+        runtime: opts.runtime.unwrap_or_else(|| dialect.default_runtime()),
         trigger: Trigger::Calendar(calendar),
         flags,
         zone: opts.zone.clone(),
         source: original.to_string(),
+        warnings,
     };
     schedule.validate()?;
     Ok(schedule)
@@ -596,6 +788,13 @@ fn e032(input: &str, span: Span) -> Diagnostic {
     Diagnostic::new(ErrorCode::YearOutOfRange)
         .span(span)
         .hint("years 1970-2199")
+        .echo(input)
+}
+
+fn e038(input: &str, span: Span) -> Diagnostic {
+    Diagnostic::new(ErrorCode::AwsUndocumented)
+        .span(span)
+        .hint("AWS documents only `*/n`, `a-b/n` and single `L`/`nW`/`dL`/`d#k`; see MOD-06")
         .echo(input)
 }
 
@@ -835,12 +1034,19 @@ fn parse_star_item(
     token: Token,
     field: QuartzField,
     start: u32,
+    profile: QuartzProfile,
 ) -> Result<NumericItem, Diagnostic> {
     cursor.eat(b'*');
     let mut step = 1;
     let mut had_step = false;
     let mut step_span = None;
     if peek_is(cursor, token, b'/') {
+        if field == QuartzField::Dow && !profile.dow_step {
+            return Err(e038(
+                input,
+                nonempty(input, start, cursor.position().saturating_add(1)),
+            ));
+        }
         cursor.eat(b'/');
         let (value, span) = read_raw_step(input, cursor, token)?;
         step = value;
@@ -862,8 +1068,12 @@ fn parse_leading_step_item(
     cursor: &mut Cursor<'_>,
     token: Token,
     field: QuartzField,
+    profile: QuartzProfile,
 ) -> Result<NumericItem, Diagnostic> {
     let start = cursor.position();
+    if field == QuartzField::Dow && !profile.dow_step {
+        return Err(e038(input, nonempty(input, start, start.saturating_add(1))));
+    }
     cursor.eat(b'/');
     let (step, step_span) = read_raw_step(input, cursor, token)?;
     if !at_field_end(cursor, token) && cursor.peek() != Some(b',') {
@@ -935,11 +1145,21 @@ fn finish_numeric(
     field: QuartzField,
     left: Operand,
     item_start: u32,
+    profile: QuartzProfile,
 ) -> Result<NumericItem, Diagnostic> {
     // DIV-QZ-14: Quartz drops a step that follows a name; we refuse it instead.
     let right = parse_range_end(input, cursor, token, field.kind())?;
     let has_range = right.is_some();
     let (step, step_span) = parse_step_part(input, cursor, token)?;
+    if field == QuartzField::Dow && step.is_some() && !profile.dow_step {
+        return Err(e038(input, item_span(input, item_start, cursor.position())));
+    }
+    if field == QuartzField::Dom && !profile.w_in_list && peek_is(cursor, token, b'W') {
+        return Err(e038(
+            input,
+            item_span(input, item_start, cursor.position().saturating_add(1)),
+        ));
+    }
     if !at_field_end(cursor, token) && cursor.peek() != Some(b',') {
         return Err(trailing_error(input, cursor, token));
     }
@@ -986,6 +1206,7 @@ fn parse_plain_field(
     input: &str,
     token: Token,
     field: QuartzField,
+    profile: QuartzProfile,
 ) -> Result<ParsedPlain, Diagnostic> {
     // DIV-QZ-01: 99 and 98 are Quartz-internal sentinels; read_number refuses them.
     let text = field_text(input, token);
@@ -1001,7 +1222,7 @@ fn parse_plain_field(
             return Err(e007(input, cursor.position(), token));
         }
         let start = cursor.position();
-        let item = parse_plain_item(input, &mut cursor, token, field, start)?;
+        let item = parse_plain_item(input, &mut cursor, token, field, start, profile)?;
         values.extend(item.values);
         notes.extend(item.notes);
         had_step_gt1 |= item.step_gt1;
@@ -1029,10 +1250,11 @@ fn parse_plain_item(
     token: Token,
     field: QuartzField,
     start: u32,
+    profile: QuartzProfile,
 ) -> Result<NumericItem, Diagnostic> {
     match cursor.peek() {
-        Some(b'*') => parse_star_item(input, cursor, token, field, start),
-        Some(b'/') => parse_leading_step_item(input, cursor, token, field),
+        Some(b'*') => parse_star_item(input, cursor, token, field, start, profile),
+        Some(b'/') => parse_leading_step_item(input, cursor, token, field, profile),
         Some(b'?') => Err(question_or_junk(input, cursor, token, start)),
         Some(b'L' | b'W' | b'#') => {
             Err(e044(input, nonempty(input, start, start.saturating_add(1))))
@@ -1044,7 +1266,7 @@ fn parse_plain_item(
         Some(b',') | None => Err(e007(input, start, token)),
         Some(byte) if byte.is_ascii_digit() || byte.is_ascii_alphabetic() => {
             let left = read_operand(input, cursor, field.kind())?;
-            finish_numeric(input, cursor, token, field, left, start)
+            finish_numeric(input, cursor, token, field, left, start, profile)
         }
         Some(_) => Err(e006(
             input,
@@ -1059,13 +1281,26 @@ fn parse_dom_l(
     cursor: &mut Cursor<'_>,
     token: Token,
     start: u32,
+    profile: QuartzProfile,
 ) -> Result<DomItem, Diagnostic> {
     // DIV-QZ-10: Quartz reads L-W as LW; we ask for the offset with the LW hint.
     cursor.eat(b'L');
     let mut offset = 0u32;
     if peek_is(cursor, token, b'-') {
+        if !profile.dom_l_minus {
+            return Err(e038(
+                input,
+                item_span(input, start, cursor.position().saturating_add(1)),
+            ));
+        }
         cursor.eat(b'-');
         if peek_is(cursor, token, b'W') {
+            if !profile.dom_lw {
+                return Err(e038(
+                    input,
+                    item_span(input, start, cursor.position().saturating_add(1)),
+                ));
+            }
             let w_end = cursor.position().saturating_add(1);
             return Err(e030(input, item_span(input, start, w_end), "LW"));
         }
@@ -1076,6 +1311,12 @@ fn parse_dom_l(
         offset = value;
     }
     if peek_is(cursor, token, b'W') {
+        if !profile.dom_lw {
+            return Err(e038(
+                input,
+                item_span(input, start, cursor.position().saturating_add(1)),
+            ));
+        }
         cursor.eat(b'W');
         return Ok(DomItem::NearestWeekday(NearestWeekdayBase::LastMinus(
             u8::try_from(offset).unwrap_or(0),
@@ -1090,6 +1331,7 @@ fn parse_dom_item(
     input: &str,
     cursor: &mut Cursor<'_>,
     token: Token,
+    profile: QuartzProfile,
 ) -> Result<DomOutcome, Diagnostic> {
     let start = cursor.position();
     match cursor.peek() {
@@ -1099,16 +1341,18 @@ fn parse_dom_item(
             token,
             QuartzField::Dom,
             start,
+            profile,
         )?)),
         Some(b'/') => Ok(DomOutcome::Plain(parse_leading_step_item(
             input,
             cursor,
             token,
             QuartzField::Dom,
+            profile,
         )?)),
         Some(b'?') => Err(question_or_junk(input, cursor, token, start)),
         Some(b'L') => Ok(DomOutcome::Special(parse_dom_l(
-            input, cursor, token, start,
+            input, cursor, token, start, profile,
         )?)),
         Some(b'W' | b'#') => Err(e044(input, nonempty(input, start, start.saturating_add(1)))),
         Some(b'C') => Err(e020_c(
@@ -1116,7 +1360,9 @@ fn parse_dom_item(
             nonempty(input, start, start.saturating_add(1)),
         )),
         Some(b',') | None => Err(e007(input, start, token)),
-        Some(byte) if byte.is_ascii_digit() => parse_dom_number(input, cursor, token, start),
+        Some(byte) if byte.is_ascii_digit() => {
+            parse_dom_number(input, cursor, token, start, profile)
+        }
         Some(byte) if byte.is_ascii_alphabetic() => {
             cursor.read_name(&DOM)?;
             Err(e006(
@@ -1138,6 +1384,7 @@ fn parse_dom_number(
     cursor: &mut Cursor<'_>,
     token: Token,
     start: u32,
+    profile: QuartzProfile,
 ) -> Result<DomOutcome, Diagnostic> {
     let (raw, span) = cursor.read_number(&STEP, QUARTZ_NUM)?;
     if peek_is(cursor, token, b'W') {
@@ -1168,6 +1415,7 @@ fn parse_dom_number(
         QuartzField::Dom,
         left,
         start,
+        profile,
     )?))
 }
 
@@ -1195,7 +1443,15 @@ fn push_dom_values(
     Ok(())
 }
 
-fn parse_dom_field(input: &str, token: Token) -> Result<ParsedDom, Diagnostic> {
+#[expect(
+    clippy::too_many_lines,
+    reason = "INVARIANT: the day-of-month grammar keeps its list and special checks together for both profiles"
+)]
+fn parse_dom_field(
+    input: &str,
+    token: Token,
+    profile: QuartzProfile,
+) -> Result<ParsedDom, Diagnostic> {
     let text = field_text(input, token);
     let kind = day_kind(text);
     if kind == DayFieldKind::Question {
@@ -1219,7 +1475,7 @@ fn parse_dom_field(input: &str, token: Token) -> Result<ParsedDom, Diagnostic> {
             return Err(e007(input, cursor.position(), token));
         }
         let start = cursor.position();
-        match parse_dom_item(input, &mut cursor, token)? {
+        match parse_dom_item(input, &mut cursor, token, profile)? {
             DomOutcome::Plain(item) => {
                 let span = item_span(input, start, cursor.position());
                 push_dom_values(&mut items, &mut slot, &item.values, span)?;
@@ -1238,6 +1494,14 @@ fn parse_dom_field(input: &str, token: Token) -> Result<ParsedDom, Diagnostic> {
             continue;
         }
         return Err(trailing_error(input, &cursor, token));
+    }
+    if !profile.w_in_list
+        && items.len() > 1
+        && items
+            .iter()
+            .any(|item| matches!(item, DomItem::NearestWeekday(_)))
+    {
+        return Err(e038(input, token_span(token)));
     }
     if items.len() > 1 && items.iter().any(|item| !matches!(item, DomItem::Days(_))) {
         notes.push(ParseNote {
@@ -1384,6 +1648,7 @@ fn parse_dow_operand(
     cursor: &mut Cursor<'_>,
     token: Token,
     start: u32,
+    profile: QuartzProfile,
 ) -> Result<DowOutcome, Diagnostic> {
     let left = read_operand(input, cursor, &QUARTZ_DOW)?;
     if left.is_name && left.value > 7 {
@@ -1406,6 +1671,7 @@ fn parse_dow_operand(
         QuartzField::Dow,
         left,
         start,
+        profile,
     )?))
 }
 
@@ -1413,6 +1679,7 @@ fn parse_dow_item(
     input: &str,
     cursor: &mut Cursor<'_>,
     token: Token,
+    profile: QuartzProfile,
 ) -> Result<DowOutcome, Diagnostic> {
     let start = cursor.position();
     match cursor.peek() {
@@ -1422,18 +1689,20 @@ fn parse_dow_item(
             token,
             QuartzField::Dow,
             start,
+            profile,
         )?)),
         Some(b'/') => Ok(DowOutcome::Plain(parse_leading_step_item(
             input,
             cursor,
             token,
             QuartzField::Dow,
+            profile,
         )?)),
         Some(b'?') => Err(question_or_junk(input, cursor, token, start)),
         Some(b'L') => parse_dow_l(input, cursor, token),
         Some(b'W') => {
             if next_is_alpha(input, start) {
-                parse_dow_operand(input, cursor, token, start)
+                parse_dow_operand(input, cursor, token, start, profile)
             } else {
                 Err(e044(input, nonempty(input, start, start.saturating_add(1))))
             }
@@ -1445,7 +1714,7 @@ fn parse_dow_item(
         )),
         Some(b',') | None => Err(e007(input, start, token)),
         Some(byte) if byte.is_ascii_digit() || byte.is_ascii_alphabetic() => {
-            parse_dow_operand(input, cursor, token, start)
+            parse_dow_operand(input, cursor, token, start, profile)
         }
         Some(_) => Err(e006(
             input,
@@ -1484,7 +1753,11 @@ fn dow_after_item(
     Err(trailing_error(input, cursor, token))
 }
 
-fn parse_dow_field(input: &str, token: Token) -> Result<ParsedDow, Diagnostic> {
+fn parse_dow_field(
+    input: &str,
+    token: Token,
+    profile: QuartzProfile,
+) -> Result<ParsedDow, Diagnostic> {
     let text = field_text(input, token);
     let kind = day_kind(text);
     if kind == DayFieldKind::Question {
@@ -1509,7 +1782,7 @@ fn parse_dow_field(input: &str, token: Token) -> Result<ParsedDow, Diagnostic> {
         }
         let start = cursor.position();
         item_count = item_count.saturating_add(1);
-        let outcome = parse_dow_item(input, &mut cursor, token)?;
+        let outcome = parse_dow_item(input, &mut cursor, token, profile)?;
         let span = item_span(input, start, cursor.position());
         match outcome {
             DowOutcome::Plain(item) => {
@@ -1535,7 +1808,7 @@ fn parse_dow_field(input: &str, token: Token) -> Result<ParsedDow, Diagnostic> {
             break;
         }
     }
-    if (has_special || has_l_alone) && item_count > 1 {
+    if (has_special || has_l_alone) && item_count > 1 && !profile.hash_in_list {
         return Err(e028(input, token_span(token)));
     }
     Ok(ParsedDow {

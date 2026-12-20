@@ -500,7 +500,8 @@ fn t_16_008_policies_json_has_the_policies_v1_shape() {
             "k8s",
             "gha-tz",
             "quartz",
-            "systemd"
+            "systemd",
+            "eb-scheduler"
         ]
     );
     assert_eq!(rows[1]["gap"], "at-transition");

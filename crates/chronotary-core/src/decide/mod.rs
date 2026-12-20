@@ -150,7 +150,6 @@ pub fn decide_eq(
     ctx: &DecideCtx<'_>,
 ) -> Result<EqVerdict, Diagnostics> {
     refuse_pair(left, right, ctx.anchor)?;
-    check_supported_pair(left, right)?;
     let left_ctx = side_ctx(left, ctx, Side::Left)?;
     let right_ctx = side_ctx(right, ctx, Side::Right)?;
     if identical_ir(left, right, &left_ctx, &right_ctx) {
@@ -163,6 +162,14 @@ pub fn decide_eq(
     }
     if is_anchored(left) || is_anchored(right) {
         return Ok(anchored_eq(left, right, period_evidence(ctx.from)));
+    }
+    if is_once(left) || is_once(right) {
+        return Ok(EqVerdict {
+            equal: false,
+            evidence: once_evidence(),
+            witness: None,
+            notes: Vec::new(),
+        });
     }
     let scan = evaluate_relation(
         left,
@@ -197,13 +204,16 @@ pub fn decide_eq(
 }
 
 /// Decide whether the left schedule fires only when the right one fires.
+#[expect(
+    clippy::too_many_lines,
+    reason = "INVARIANT: the subset dispatcher handles anchored, once and calendar paths with the same refusal order"
+)]
 pub fn decide_subset(
     left: &Schedule,
     right: &Schedule,
     ctx: &DecideCtx<'_>,
 ) -> Result<SubsetVerdict, Diagnostics> {
     refuse_pair(left, right, ctx.anchor)?;
-    check_supported_pair(left, right)?;
     let left_ctx = side_ctx(left, ctx, Side::Left)?;
     let right_ctx = side_ctx(right, ctx, Side::Right)?;
     if identical_ir(left, right, &left_ctx, &right_ctx) {
@@ -227,6 +237,14 @@ pub fn decide_subset(
             subset: false,
             witness: None,
             evidence: anchored_evidence(),
+            notes: Vec::new(),
+        });
+    }
+    if is_once(left) || is_once(right) {
+        return Ok(SubsetVerdict {
+            subset: false,
+            witness: None,
+            evidence: once_evidence(),
             notes: Vec::new(),
         });
     }
@@ -269,12 +287,19 @@ pub fn decide_overlap(
     ctx: &DecideCtx<'_>,
 ) -> Result<OverlapVerdict, Diagnostics> {
     refuse_pair(left, right, ctx.anchor)?;
-    check_supported_pair(left, right)?;
     if is_anchored(left) || is_anchored(right) {
         return Ok(OverlapVerdict {
             overlap: false,
             first_common: None,
             evidence: anchored_evidence(),
+            notes: Vec::new(),
+        });
+    }
+    if is_once(left) || is_once(right) {
+        return Ok(OverlapVerdict {
+            overlap: false,
+            first_common: None,
+            evidence: once_evidence(),
             notes: Vec::new(),
         });
     }
@@ -315,7 +340,6 @@ pub fn decide_overlap(
 /// Decide whether a schedule ever fires at or after the domain start.
 pub fn decide_never(schedule: &Schedule, ctx: &DecideCtx<'_>) -> Result<NeverVerdict, Diagnostics> {
     check_refusal(schedule, ctx.anchor, None, true)?;
-    check_supported(schedule, None)?;
     let from = from_seconds(ctx.from)?;
     let evidence = period_evidence(ctx.from);
     match &schedule.trigger {
@@ -331,9 +355,47 @@ pub fn decide_never(schedule: &Schedule, ctx: &DecideCtx<'_>) -> Result<NeverVer
             })
         }
         Trigger::Calendar(calendar) => never_calendar(schedule, calendar, ctx, from, evidence),
-        Trigger::Reboot | Trigger::Once { .. } => {
-            Err(invariant_diagnostic("an unsupported trigger reached never"))
+        Trigger::Once { local } => {
+            let eval = EvalCtx::for_schedule(schedule, ctx.policies.left, ctx.anchor, ctx.limits)
+                .map_err(|diagnostics| tag_side(diagnostics, schedule, Side::Left))?;
+            match crate::occur::once_resolution(*local, &eval) {
+                crate::occur::OnceResolution::Single(instant) => {
+                    let never = instant < from;
+                    Ok(NeverVerdict {
+                        never,
+                        evidence: span_evidence(),
+                        first: if never {
+                            None
+                        } else {
+                            Some(timestamp(instant)?)
+                        },
+                    })
+                }
+                crate::occur::OnceResolution::RuntimeDependent {
+                    lower,
+                    upper,
+                    reason,
+                } => {
+                    if upper < from {
+                        return Ok(NeverVerdict {
+                            never: true,
+                            evidence: span_evidence(),
+                            first: None,
+                        });
+                    }
+                    let _ = lower;
+                    Ok(NeverVerdict {
+                        never: false,
+                        evidence: Evidence::RuntimeDependent {
+                            reason,
+                            policy_row: Some(eval.row().id),
+                        },
+                        first: None,
+                    })
+                }
+            }
         }
+        Trigger::Reboot => Err(invariant_diagnostic("an unsupported trigger reached never")),
     }
 }
 
@@ -420,7 +482,6 @@ fn zoned_never(
 /// Decide how often a schedule fires and how long its longest gap is.
 pub fn decide_rare(schedule: &Schedule, ctx: &DecideCtx<'_>) -> Result<RareVerdict, Diagnostics> {
     check_refusal(schedule, ctx.anchor, None, false)?;
-    check_supported(schedule, None)?;
     let from = from_seconds(ctx.from)?;
     match &schedule.trigger {
         Trigger::Anchored { .. } => Ok(RareVerdict {
@@ -430,9 +491,28 @@ pub fn decide_rare(schedule: &Schedule, ctx: &DecideCtx<'_>) -> Result<RareVerdi
             evidence: anchored_evidence(),
         }),
         Trigger::Calendar(calendar) => rare_calendar(schedule, calendar, ctx, from),
-        Trigger::Reboot | Trigger::Once { .. } => {
-            Err(invariant_diagnostic("an unsupported trigger reached rare"))
+        Trigger::Once { local } => {
+            let eval = EvalCtx::for_schedule(schedule, ctx.policies.left, ctx.anchor, ctx.limits)
+                .map_err(|diagnostics| tag_side(diagnostics, schedule, Side::Left))?;
+            match crate::occur::once_resolution(*local, &eval) {
+                crate::occur::OnceResolution::Single(instant) => Ok(RareVerdict {
+                    firings_per_400y: 0,
+                    next: (instant >= from).then(|| timestamp(instant)).transpose()?,
+                    longest_gap_days: 0,
+                    evidence: span_evidence(),
+                }),
+                crate::occur::OnceResolution::RuntimeDependent { reason, .. } => Ok(RareVerdict {
+                    firings_per_400y: 0,
+                    next: None,
+                    longest_gap_days: 0,
+                    evidence: Evidence::RuntimeDependent {
+                        reason,
+                        policy_row: Some(eval.row().id),
+                    },
+                }),
+            }
         }
+        Trigger::Reboot => Err(invariant_diagnostic("an unsupported trigger reached rare")),
     }
 }
 
@@ -803,11 +883,6 @@ fn refuse_pair(
     check_refusal(right, anchor, Some(Side::Right), false)
 }
 
-fn check_supported_pair(left: &Schedule, right: &Schedule) -> Result<(), Diagnostics> {
-    check_supported(left, Some(Side::Left))?;
-    check_supported(right, Some(Side::Right))
-}
-
 fn check_refusal(
     schedule: &Schedule,
     anchor: Option<Timestamp>,
@@ -829,18 +904,6 @@ fn check_refusal(
         diagnostic = diagnostic.hint("pass --anchor <instant> (creation time / StartDate)");
     }
     Err(Diagnostics::one(with_source(diagnostic, schedule, side)))
-}
-
-fn check_supported(schedule: &Schedule, side: Option<Side>) -> Result<(), Diagnostics> {
-    if matches!(schedule.trigger, Trigger::Once { .. }) {
-        let diagnostic = with_source(
-            Diagnostic::new(ErrorCode::DialectNotEnabled),
-            schedule,
-            side,
-        );
-        return Err(Diagnostics::one(diagnostic));
-    }
-    Ok(())
 }
 
 fn is_bounded(schedule: &Schedule) -> bool {
@@ -874,6 +937,17 @@ fn with_source(mut diagnostic: Diagnostic, schedule: &Schedule, side: Option<Sid
 
 fn is_anchored(schedule: &Schedule) -> bool {
     matches!(schedule.trigger, Trigger::Anchored { .. })
+}
+
+fn is_once(schedule: &Schedule) -> bool {
+    matches!(schedule.trigger, Trigger::Once { .. })
+}
+
+fn once_evidence() -> Evidence {
+    Evidence::RuntimeDependent {
+        reason: "at() comparisons are not documented by AWS".to_string(),
+        policy_row: Some("eb-scheduler"),
+    }
 }
 
 fn star_flags(flags: &SyntaxFlags) -> [(bool, bool, bool, bool); 6] {

@@ -1155,3 +1155,8 @@ This is a lane record, not a merge record. No push, merge, rebase, reset or tag.
 - **Not touched:** plan files, other lanes, tags, push, merge, rebase or reset. The
   Rust `croner` crate via an `xtask oracles` command was outside this Node-oracle
   task and is not added.
+
+## ST-2 — Node oracles merged (2026-12-20)
+
+- `oracles/node/` pins `cron-parser 5.10.7`, `croner 11.0.1` and `luxon 3.7.2`; both harnesses generated 13,312 committed answers each, all six query sets, matching the Python harnesses' `queries_sha256`.
+- `oracle_differential_parse` (4 tests) and the oracle fixture/claims suites pass; `oracle_fixtures` 3/3, `claims` 10/10, `readme_claims` 6/6; README now reports 6 foreign oracles over 71,060 answers (20,689 agree, 0 unruled, 19 earned rulings). Oracle test time in debug is ~341 s because it runs all six answer sets; release remains under 60 s.

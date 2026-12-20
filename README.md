@@ -262,7 +262,7 @@ Every capability below is a ledger claim in `specs/README-CLAIMS-LEDGER.md` (the
 The release page is <https://github.com/pal-123456789/chronotary/releases>. The first run of `cargo test` downloads crates; later runs are offline.
 
 ## Not shipped (STRETCH)
-The following are not shipped and no claim is made for them: Debian/Vixie4 quirks (runtime switches refused with E204), AWS EventBridge Tier B, Spring and systemd Tier C dialects (refused with E034), the LSP, the Node oracle harnesses, the playground heatmap/30-day timeline, and the P2/OVERDRIVE commands (`replay`, diff, `pin`, certificates and the overdrive items). The shipped surfaces refuse loudly; `translate` to an unshipped target returns E203/exit 8. The v1.0.0 tag, release assets, Pages and liveness dispatch are human actions, not shipped claims in this tree.
+The following are not shipped and no claim is made for them: Debian/Vixie4 quirks (runtime switches refused with E204), AWS EventBridge Tier B, Spring and systemd Tier C dialects (refused with E034), the LSP, the playground heatmap/30-day timeline, and the P2/OVERDRIVE commands (`replay`, diff, `pin`, certificates and the overdrive items). The shipped surfaces refuse loudly; `translate` to an unshipped target returns E203/exit 8. The v1.0.0 tag, release assets, Pages and liveness dispatch are human actions, not shipped claims in this tree.
 
 ---
 

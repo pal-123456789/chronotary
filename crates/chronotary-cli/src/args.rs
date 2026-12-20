@@ -306,6 +306,47 @@ pub(crate) struct TranslateArgs {
     pub(crate) to_tz: Option<String>,
 }
 
+/// Arguments of the `diff` command.
+#[derive(Args, Debug)]
+pub(crate) struct DiffArgs {
+    /// The left-hand expression.
+    #[arg(value_name = "A")]
+    pub(crate) left: String,
+    /// The right-hand expression.
+    #[arg(value_name = "B")]
+    pub(crate) right: String,
+    /// Dialect of both expressions unless overridden.
+    #[arg(long, value_enum, default_value = "vixie")]
+    pub(crate) dialect: DialectArg,
+    /// Runtime of both expressions unless overridden.
+    #[arg(long, value_enum)]
+    pub(crate) runtime: Option<RuntimeArg>,
+    /// Zone of both expressions unless overridden.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) tz: Option<String>,
+    /// Dialect of the left-hand expression.
+    #[arg(long, value_enum)]
+    pub(crate) left_dialect: Option<DialectArg>,
+    /// Runtime of the left-hand expression.
+    #[arg(long, value_enum)]
+    pub(crate) left_runtime: Option<RuntimeArg>,
+    /// Zone of the left-hand expression.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) left_tz: Option<String>,
+    /// Dialect of the right-hand expression.
+    #[arg(long, value_enum)]
+    pub(crate) right_dialect: Option<DialectArg>,
+    /// Runtime of the right-hand expression.
+    #[arg(long, value_enum)]
+    pub(crate) right_runtime: Option<RuntimeArg>,
+    /// Zone of the right-hand expression.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) right_tz: Option<String>,
+    /// Target dialect for synthesis (default: the right side's dialect).
+    #[arg(long, value_enum)]
+    pub(crate) to: Option<DialectArg>,
+}
+
 /// Arguments of the `lint` command.
 #[derive(Args, Debug)]
 pub(crate) struct LintArgs {
@@ -641,6 +682,8 @@ pub(crate) enum Command {
     Why(WhyArgs),
     /// Translate a schedule to another dialect, proving it equal or refusing.
     Translate(TranslateArgs),
+    /// Show exactly where two schedules differ and write each part back as cron.
+    Diff(DiffArgs),
 }
 
 /// The top-level command line.

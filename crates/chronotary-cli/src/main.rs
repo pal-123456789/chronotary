@@ -211,6 +211,7 @@ fn expression_slots(cli: &mut Cli) -> Vec<&mut String> {
         Command::Count(args) => vec![&mut args.schedule.expr],
         Command::Lint(args) => vec![&mut args.schedule.expr],
         Command::Translate(args) => vec![&mut args.expr],
+        Command::Diff(args) => vec![&mut args.left, &mut args.right],
         Command::Selftest(_)
         | Command::Demo(_)
         | Command::Version
@@ -327,6 +328,7 @@ fn dispatch(cli: &Cli, color: bool, out: &mut dyn Write, err: &mut dyn Write) ->
         Command::Translate(translate) => {
             commands::translate::run(translate, &cli.common, color, out, err)
         }
+        Command::Diff(diff) => commands::diff::run(diff, &cli.common, color, out, err),
     }
 }
 

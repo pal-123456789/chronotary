@@ -6,6 +6,7 @@ use serde::Serialize;
 
 use crate::decide::{Certification, EqVerdict, Evidence, NeverVerdict, Witness};
 use crate::dialect::{Dialect, Runtime};
+use crate::diff::{DiffPiece, DiffVerdict, Synthesis};
 use crate::error::{Diagnostic, Diagnostics, Severity};
 use crate::explain::Explanation;
 use crate::ir::Schedule;
@@ -1010,6 +1011,117 @@ impl TranslateOut {
     }
 }
 
+/// How one difference piece was synthesised, in a `diff/v1` document.
+#[derive(Serialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum DiffSynthOut {
+    /// One target line whose day set and time set equal the piece.
+    Expressed {
+        /// The rendered target line.
+        line: String,
+        /// The target dialect label.
+        dialect: &'static str,
+    },
+    /// No single line of the target dialect can express the piece.
+    NotSingleLine {
+        /// The target-scoped statement with its dates.
+        scope: String,
+    },
+    /// The piece's times are not a product of hours, minutes and seconds.
+    TimeNotProduct {
+        /// Two firing instants and the missing corner of the rectangle.
+        rect: Vec<WitnessOut>,
+    },
+}
+
+/// One difference piece in a `diff/v1` document.
+#[derive(Serialize)]
+pub struct DiffPieceOut {
+    /// Firings of this piece in one 400-year cycle.
+    pub firings_per_400y: u64,
+    /// How the piece was synthesised.
+    pub synth: DiffSynthOut,
+}
+
+/// The `chronotary/diff/v1` document.
+#[derive(Serialize)]
+pub struct DiffOut {
+    /// The schema id.
+    pub schema: &'static str,
+    /// The build version.
+    pub chronotary: String,
+    /// The tzdata release.
+    pub tzdata: &'static str,
+    /// The left-hand schedule.
+    pub left: SideOut,
+    /// The right-hand schedule.
+    pub right: SideOut,
+    /// Instants where only the left schedule fires.
+    pub left_only: Vec<DiffPieceOut>,
+    /// Instants where only the right schedule fires.
+    pub right_only: Vec<DiffPieceOut>,
+    /// The first difference at or after the domain start.
+    pub first: Option<WitnessOut>,
+    /// The exactness proof.
+    pub evidence: EvidenceOut,
+}
+
+impl DiffOut {
+    /// Build a `diff/v1` document from a core verdict and both sides.
+    pub fn from_verdict(
+        verdict: &DiffVerdict,
+        left: SideOut,
+        right: SideOut,
+        chronotary: &str,
+        all_text: bool,
+    ) -> Self {
+        Self {
+            schema: "chronotary/diff/v1",
+            chronotary: chronotary.to_string(),
+            tzdata: tzdata_version(),
+            left,
+            right,
+            left_only: verdict
+                .left_only
+                .iter()
+                .map(|piece| diff_piece_out(piece, all_text))
+                .collect(),
+            right_only: verdict
+                .right_only
+                .iter()
+                .map(|piece| diff_piece_out(piece, all_text))
+                .collect(),
+            first: verdict
+                .first
+                .as_ref()
+                .map(|witness| witness_json_from(witness, all_text)),
+            evidence: EvidenceOut::from_evidence(&verdict.evidence),
+        }
+    }
+}
+
+fn diff_piece_out(piece: &DiffPiece, all_text: bool) -> DiffPieceOut {
+    let synth = match &piece.synth {
+        Synthesis::Expressed { line, dialect } => DiffSynthOut::Expressed {
+            line: line.clone(),
+            dialect: dialect_label(*dialect),
+        },
+        Synthesis::NotSingleLine { scope } => DiffSynthOut::NotSingleLine {
+            scope: scope.clone(),
+        },
+        Synthesis::TimeNotProduct { rect } => DiffSynthOut::TimeNotProduct {
+            rect: rect
+                .iter()
+                .map(|witness| witness_json_from(witness, all_text))
+                .collect(),
+        },
+    };
+    DiffPieceOut {
+        firings_per_400y: piece.firings_per_400y,
+        synth,
+    }
+}
+
 fn refusal_reason_label(reason: &RefusalReason) -> &'static str {
     match reason {
         RefusalReason::TargetNotEnabled => "target_not_enabled",
@@ -1021,8 +1133,14 @@ fn refusal_reason_label(reason: &RefusalReason) -> &'static str {
 }
 
 fn witness_json(witness: &Witness) -> WitnessOut {
+    witness_json_from(witness, false)
+}
+
+fn witness_json_from(witness: &Witness, all_text: bool) -> WitnessOut {
     let (certified_by, certified_from) = match &witness.certified {
-        Certification::Certified { oracle } => (Some(*oracle), Some("ir")),
+        Certification::Certified { oracle } => {
+            (Some(*oracle), Some(if all_text { "text" } else { "ir" }))
+        }
         Certification::NotCertified => (None, None),
     };
     WitnessOut::new(

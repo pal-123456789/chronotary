@@ -5,8 +5,8 @@
 //! two readings agree; a mismatch is E902, and an unmodelled text is W010.
 
 use chronotary_core::json::{
-    AuditFieldOut, AuditOut, DecisionOut, NeverOut as JsonNeverOut, PairDecisionOut, RareOut,
-    SideOut as JsonSideOut, WitnessOut as JsonWitnessOut,
+    AuditFieldOut, AuditOut, DecisionOut, DiffOut as JsonDiffOut, NeverOut as JsonNeverOut,
+    PairDecisionOut, RareOut, SideOut as JsonSideOut, WitnessOut as JsonWitnessOut,
 };
 use chronotary_core::{
     Certification, DayCombine, DecideCtx, Diagnostic, Diagnostics, Dialect, DowItem, EngineBug,
@@ -234,6 +234,66 @@ impl DecideOut {
                 .with_audit(self.audit.as_ref().map(audit_field)),
             )),
         }
+    }
+}
+
+/// One semantic difference request.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DiffQuestion {
+    /// The left-hand schedule.
+    pub left: SideReq,
+    /// The right-hand schedule.
+    pub right: SideReq,
+    /// Target dialect for synthesis, or the right side's dialect when absent.
+    pub to: Option<Dialect>,
+}
+
+/// The result of one semantic difference request.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DiffOut {
+    /// The left or single side.
+    pub left: SideOut,
+    /// The right side.
+    pub right: SideOut,
+    /// The exact difference verdict.
+    pub verdict: chronotary_core::DiffVerdict,
+    /// Warnings that belong with the answer, such as W010.
+    pub warnings: Vec<Diagnostic>,
+    /// The cross-parse trace lines.
+    pub trace: Vec<String>,
+    all_text: bool,
+}
+
+impl DiffOut {
+    /// Build the `chronotary/diff/v1` document.
+    pub fn document(&self, chronotary: &str) -> Result<JsonDiffOut, Diagnostics> {
+        let left = JsonSideOut::new(
+            &self.left.expr,
+            self.left.dialect,
+            self.left.runtime,
+            &self.left.zone,
+        );
+        let right = JsonSideOut::new(
+            &self.right.expr,
+            self.right.dialect,
+            self.right.runtime,
+            &self.right.zone,
+        );
+        Ok(JsonDiffOut::from_verdict(
+            &self.verdict,
+            left,
+            right,
+            chronotary,
+            self.all_text,
+        ))
+    }
+
+    /// The first difference witness with its certification provenance.
+    pub fn first_witness(&self) -> Option<WitnessOut> {
+        self.verdict
+            .first
+            .as_ref()
+            .map(|witness| witness_out(witness, self.all_text))
     }
 }
 
@@ -1255,6 +1315,46 @@ fn local_cycle_day(seconds: i64, offset: i32) -> u32 {
     let local = seconds.saturating_add(i64::from(offset));
     let day = local.div_euclid(86_400).rem_euclid(146_097);
     u32::try_from(day).unwrap_or(0)
+}
+
+/// Answer one semantic difference question over UTC or a shared fixed offset.
+///
+/// Both expressions are cross-parsed exactly as a decision question is. A
+/// zoned side or two different fixed offsets is E206 from core.
+pub fn diff(q: &DiffQuestion, now: Timestamp, certify: bool) -> Result<DiffOut, Diagnostics> {
+    let left = parse_side(&q.left, Side::Left)?;
+    let right = parse_side(&q.right, Side::Right)?;
+    let left_runtime = q
+        .left
+        .runtime
+        .unwrap_or_else(|| q.left.dialect.default_runtime());
+    let right_runtime = q
+        .right
+        .runtime
+        .unwrap_or_else(|| q.right.dialect.default_runtime());
+    let left_check = check_side(&q.left, Side::Left, &left.schedule, left_runtime)?;
+    let right_check = check_side(&q.right, Side::Right, &right.schedule, right_runtime)?;
+    let (warnings, trace, all_text) = side_checks(left_check, Some(right_check));
+    let certifier = OracleCertifier;
+    let ctx = DecideCtx {
+        from: now,
+        certifier: if certify { Some(&certifier) } else { None },
+        limits: Limits::default(),
+        policies: Pair {
+            left: left.policy.as_ref().map(PolicySelection::row),
+            right: right.policy.as_ref().map(PolicySelection::row),
+        },
+        anchor: None,
+    };
+    let verdict = chronotary_core::diff(&left.schedule, &right.schedule, q.to, &ctx)?;
+    Ok(DiffOut {
+        left: side_out(&q.left, &left.schedule),
+        right: side_out(&q.right, &right.schedule),
+        verdict,
+        warnings,
+        trace,
+        all_text,
+    })
 }
 
 /// Explain one schedule in English, with its first traps and next N firings.

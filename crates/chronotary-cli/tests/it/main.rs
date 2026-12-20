@@ -6,6 +6,7 @@ mod cli_exit_codes;
 mod decide_cli;
 mod demo;
 mod determinism;
+mod diff_cli;
 mod edge_driver;
 mod engine_bugs;
 mod explain_why;

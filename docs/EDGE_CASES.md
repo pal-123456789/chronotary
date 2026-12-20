@@ -2,7 +2,7 @@
 
 Generated from `specs/EDGE-CASES-*.md`, `fixtures/edge/*.toml`, the `/// EC-...` doc comments in `crates/*/tests/` and `tests/tiers.toml`.
 The main table is the shipped catalogue; the appendix lists ids whose tier is not shipped and is not counted.
-Shipped ids: 435. Fixture rows: 397. Integration doc-linked ids: 148.
+Shipped ids: 459. Fixture rows: 411. Integration doc-linked ids: 164.
 
 | ID | Source | Case | Expected | Test |
 |---|---|---|---|---|
@@ -56,6 +56,12 @@ Shipped ids: 435. Fixture rows: 397. Integration doc-linked ids: 148.
 | EC-DEC-043 | MOD-10 | empty vs non-empty | not equal; witness = first firing of the non-empty side · hand | T-10-039 |
 | EC-DEC-048 | MOD-10 | `eq "0 9 * * 1-5" "0 10 * * 1-4"`: days and times both differ | not equal; witness 2026-12-21T09:00:00Z, left only; with `--audit` the same, exit 1 · hand (§18.3 B.5) | T-10-044 |
 | EC-DEC-051 | MOD-10 | (P1, A-47; wired in P-041b only if `catchup_starts` is merged) cronie NY `eq "0 * * * *" "0 0-23 * * *" --tz America/New_York --runtime cronie --now 2026-12-18T18:00:00Z` | NOT EQUAL, witness 2027-11-07T06:00:00Z, exit 1; stdout unchanged from EC-DEC-001; stderr W012 `right: cronie starts this job 2 times at 2027-03-14T07:00Z` (the range from `from` to the witness contains the spring gap, MOD-08.8) · foreign:cronie-57c2913 | T-10-001 |
+| EC-DEC-032 | MOD-12 | the worked diff: Quartz `0 0 9 ? * 1-5` vs vixie `0 9 * * 1-5` | left_only `0 9 * * 0` (20,871 per 400 y), right_only `0 9 * * 5` (20,871), first 2026-12-20T09:00:00Z · hand | T-12-042 |
+| EC-DEC-033 | MOD-12 | `diff "0,30 9-10 * * *" "0 9 * * *"` | left_only time piece {09:30, 10:00, 10:30} → TimeNotProduct with rectangle 09:30, 10:00, 09:00 · hand | T-12-043 |
+| EC-DEC-034 | MOD-12 | zoned input (`--tz America/New_York`) | E206, exit 8 · spec (A-26) | T-12-044 |
+| EC-DEC-035 | MOD-12 | `diff A A` | exit 0, no pieces, `first = None` · spec | T-12-045 |
+| EC-DEC-036 | MOD-12 | `diff "0 0 1 * *" "0 0 * * 1"` | left_only `0 0 */31 * 0,2-6` with the step-size note; right_only NotSingleLine: day 1 and Sunday are both missing · hand | T-12-046 |
+| EC-DEC-037 | MOD-12 | property: `diff(A, B)` pieces ∪ (A ∩ B) == A over the full cycle, via `oracle::audit` | holds · property | T-12-040 |
 | EC-DST-049 | MOD-08 | `--runtime debian` | accepted; a zoned job selects row `debian.sys` · spec | T-08-060 |
 | EC-GHA-001 | MOD-04 | gha | `30 5 * * 1-5` · ok, UTC, Or rule n/a (DOM `*`) | T-04-001 |
 | EC-GHA-002 | MOD-04 | gha | `20/15 * * * *` · minutes 20,35,50 (G9) | T-04-002 |
@@ -549,12 +555,6 @@ These ids are documented in the plan but not yet wired as fixture rows or integr
 | EC-DEC-026 | DEC | T-10-026 |
 | EC-DEC-027 | DEC | T-10-027 |
 | EC-DEC-028 | DEC | T-10-028 |
-| EC-DEC-032 | DEC | T-12-042 |
-| EC-DEC-033 | DEC | T-12-043 |
-| EC-DEC-034 | DEC | T-12-044 |
-| EC-DEC-035 | DEC | T-12-045 |
-| EC-DEC-036 | DEC | T-12-046 |
-| EC-DEC-037 | DEC | T-12-040 |
 | EC-DEC-038 | DEC | T-10-034 |
 | EC-DEC-039 | DEC | T-10-035 |
 | EC-DEC-040 | DEC | T-10-036 |

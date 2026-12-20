@@ -7,7 +7,7 @@ set -uo pipefail
 : "${GITHUB_OUTPUT:?}"
 
 # shellcheck disable=SC2086
-chronotary scan "$SCAN_PATH" --format sarif --output chronotary.sarif --fail-on "$FAIL_ON" ${EXTRA_ARGS:-}
+chronotary scan "$SCAN_PATH" --format sarif --output "${GITHUB_WORKSPACE:-.}/chronotary.sarif" --fail-on "$FAIL_ON" ${EXTRA_ARGS:-}
 code=$?
 echo "code=$code" >> "$GITHUB_OUTPUT"
 if [ "$code" -gt 1 ]; then

@@ -165,3 +165,16 @@ silence for Spring; the Spring translate target and the Quartz `d#k` showcase; t
 README shipped/not-shipped wording. No claim id was added: the plan has no Spring claim,
 and C-15 is ST-3 and stays unshipped. Verification output is in `docs/GATES.md`; this is
 a lane record, not a merge record.
+
+## P2-1 (lane 45, not merged)
+
+Lane 45 (base `70a4011`) implements the INN-10 DST replay (P2-1): core
+`crates/chronotary-core/src/replay.rs` with `ReplayAround`, `ReplayCell`, `ReplayRow`,
+`ReplayVerdict` and `replay()`; the CLI `replay EXPR --tz Z [--runtimes LIST]
+[--around next|YYYY-MM-DD]` with text and `chronotary/replay/v1` JSON output; the
+`W009` no-transition warning; T-13-040..044 and T-16-106; EC-DST-035..039 in the
+shipped catalogue; and claim C-37 shipped. The replay path is a pure composition of
+the transition cache, calendar day/time sets and `tz::resolve`; the first divergence
+is certified through the engine certifier. No wasm export was added because the P2-1
+scope names no wasm parity item. Verification output is in `docs/GATES.md`; this is a
+lane record, not a merge record.

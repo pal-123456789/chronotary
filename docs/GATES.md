@@ -1277,3 +1277,36 @@ This is a lane record, not a merge record.
   --workspace --no-deps --locked`, `check-deps`, `check-secrets`, `check-workflows`,
   `check-fixture-flips` and `check-history` are green. No fixture `expect` changed.
 - **Not touched:** plan files, other lanes, tags.
+
+## P2-1 DST replay (lane 45, unmerged)
+
+- **Base:** lane 45 at `70a4011`; target `D:\co26\target-lane45`. Implementation commits
+  `775347b` (core `replay()` and tests) and `618ccc0` (CLI `replay`, text/JSON and tests);
+  no push, merge, rebase, reset or tag.
+- **Core:** `crates/chronotary-core/src/replay.rs` adds `ReplayAround`, `ReplayCell`,
+  `ReplayRow`, `ReplayVerdict` and `replay()`. Transition selection uses
+  `TransitionCache`; affected walls come from the calendar day/time sets; every cell is
+  `tz::resolve` under the runtime's default row; `first_divergence` is the earliest
+  instant fired by one decided runtime and not another and is certified through the
+  injected `Certifier` (a mismatch is E900). No transition in two years returns W009.
+- **CLI:** `chronotary replay EXPR --tz Z [--runtimes LIST] [--around next|YYYY-MM-DD]`
+  prints the cited runtime rows, the wall table and `first divergence:`; JSON is
+  `chronotary/replay/v1` with the MOD-00 §8.2 key order. `--runtimes` accepts policy row
+  ids or runtime aliases; `--no-certify` leaves the witness uncertified.
+- **Tests:** T-13-040..044 and T-16-106 plus EC-DST-035..039 are covered by
+  `crates/chronotary-core/tests/it/replay.rs` (6 tests) and
+  `crates/chronotary-cli/tests/it/replay.rs` (4 tests); `t_16_106_replay_cli_json`
+  checks text, JSON, citations and the certified divergence. Claim C-37 is shipped in
+  `tests/claims.toml`; `meta_edge_catalogue` reports DST: 6 shipped, 1 fixture,
+  5 doc-linked, `fixture rows: 405, doc-linked: 164`.
+- **Release suite:** `cargo test --workspace --release --locked` green: 1356 passed,
+  0 failed (core 649 unit + 139 integration, CLI 28 + 293, engine 4 + 10, oracle 28 + 5,
+  scan 55 + 29, lsp 0 + 11, wasm 18, xtask 87).
+- **Docs markers:** `cargo xtask docs-check` refreshed 24 markers in `README.md`
+  (`test_count` 1356, `ec_count` 458); `cargo xtask docs-check --verify` is OK.
+- **Other checks:** `cargo fmt --all --check`, `cargo clippy --workspace --all-targets
+  --locked -- -D warnings`, `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+  --locked`, `check-deps`, `check-secrets`, `check-workflows`, `check-fixture-flips` and
+  `check-history` are green. No fixture `expect` changed.
+- **Not touched:** plan files, other lanes, tags, wasm exports (P2-1 names no wasm
+  parity item), and no existing test expectation was weakened.

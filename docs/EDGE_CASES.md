@@ -2,7 +2,7 @@
 
 Generated from `specs/EDGE-CASES-*.md`, `fixtures/edge/*.toml`, the `/// EC-...` doc comments in `crates/*/tests/` and `tests/tiers.toml`.
 The main table is the shipped catalogue; the appendix lists ids whose tier is not shipped and is not counted.
-Shipped ids: 435. Fixture rows: 397. Integration doc-linked ids: 148.
+Shipped ids: 440. Fixture rows: 405. Integration doc-linked ids: 164.
 
 | ID | Source | Case | Expected | Test |
 |---|---|---|---|---|
@@ -56,6 +56,11 @@ Shipped ids: 435. Fixture rows: 397. Integration doc-linked ids: 148.
 | EC-DEC-043 | MOD-10 | empty vs non-empty | not equal; witness = first firing of the non-empty side · hand | T-10-039 |
 | EC-DEC-048 | MOD-10 | `eq "0 9 * * 1-5" "0 10 * * 1-4"`: days and times both differ | not equal; witness 2026-12-21T09:00:00Z, left only; with `--audit` the same, exit 1 · hand (§18.3 B.5) | T-10-044 |
 | EC-DEC-051 | MOD-10 | (P1, A-47; wired in P-041b only if `catchup_starts` is merged) cronie NY `eq "0 * * * *" "0 0-23 * * *" --tz America/New_York --runtime cronie --now 2026-12-18T18:00:00Z` | NOT EQUAL, witness 2027-11-07T06:00:00Z, exit 1; stdout unchanged from EC-DEC-001; stderr W012 `right: cronie starts this job 2 times at 2027-03-14T07:00Z` (the range from `from` to the witness contains the spring gap, MOD-08.8) · foreign:cronie-57c2913 | T-10-001 |
+| EC-DST-035 | MOD-13 | the gap replay `30 2 * * *` in New York on 2027-03-14 | cells exactly as tabled; first divergence 07:00Z · iana + CIT rows | T-13-040 |
+| EC-DST-036 | MOD-13 | the fold replay `30 1 * * *` in New York on 2027-11-07 | cells exactly as tabled; first divergence 05:30Z · iana + CIT rows | T-13-041 |
+| EC-DST-037 | MOD-13 | `replay '0 12 * * *' --tz Asia/Tokyo` (no DST since 1951) | W009, exit 0 · iana | T-13-042 |
+| EC-DST-038 | MOD-13 | `replay '0 9 * * *' --tz America/New_York` | the rows are empty (09:00 is never in a gap/fold) -> "no affected runs"; first divergence none · hand | T-13-043 |
+| EC-DST-039 | MOD-13 | replay cells vs the MOD-17 DST truth table | holds for the 20 table zones · iana (truth table) | T-13-044 |
 | EC-DST-049 | MOD-08 | `--runtime debian` | accepted; a zoned job selects row `debian.sys` · spec | T-08-060 |
 | EC-GHA-001 | MOD-04 | gha | `30 5 * * 1-5` · ok, UTC, Or rule n/a (DOM `*`) | T-04-001 |
 | EC-GHA-002 | MOD-04 | gha | `20/15 * * * *` · minutes 20,35,50 (G9) | T-04-002 |
@@ -595,11 +600,6 @@ These ids are documented in the plan but not yet wired as fixture rows or integr
 | EC-DST-032 | DST | T-08-032 |
 | EC-DST-033 | DST | T-08-033 |
 | EC-DST-034 | DST | T-08-034 |
-| EC-DST-035 | DST | T-13-040 |
-| EC-DST-036 | DST | T-13-041 |
-| EC-DST-037 | DST | T-13-042 |
-| EC-DST-038 | DST | T-13-043 |
-| EC-DST-039 | DST | T-13-044 |
 | EC-DST-040 | DST | T-08-048 |
 | EC-DST-041 | DST | T-08-049 |
 | EC-DST-042 | DST | T-08-053 |

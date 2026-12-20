@@ -1,5 +1,6 @@
 //! `cargo xtask docs-check [--verify]`: rewrite `<!--V:name-->value<!--/V-->` markers.
 
+use crate::readme_check;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -782,6 +783,10 @@ pub fn run(args: &[String]) -> Result<ExitCode> {
         }
     };
     let root = repo_root();
+    let readme_code = readme_check::run(&[])?;
+    if readme_code != ExitCode::SUCCESS {
+        return Ok(readme_code);
+    }
     let values = match collect_values(&root) {
         Ok(values) => values,
         Err(problems) => return Ok(fail(&problems)),

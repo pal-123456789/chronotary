@@ -86,6 +86,33 @@ jobs:
       - run: cargo run --locked --release -p chronotary-cli -- selftest --hostile
       - run: cargo run --locked --release -p chronotary-cli -- demo
 
+  readme-first-screen:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: '1.98.0'
+      - name: clone the pushed commit into a fresh folder
+        run: |
+          set -euo pipefail
+          rm -rf "$RUNNER_TEMP/readme-clone"
+          git clone --no-hardlinks "$GITHUB_WORKSPACE" "$RUNNER_TEMP/readme-clone"
+          git -C "$RUNNER_TEMP/readme-clone" checkout --detach "$GITHUB_SHA"
+          test "$(git -C "$RUNNER_TEMP/readme-clone" rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: build xtask in a separate target directory
+        working-directory: ${{ runner.temp }}/readme-clone
+        run: cargo build --locked -p xtask --target-dir "$RUNNER_TEMP/readme-xtask-target"
+      - name: run the G-1 block from the fresh clone with an empty CARGO_TARGET_DIR
+        working-directory: ${{ runner.temp }}/readme-clone
+        run: |
+          set -euo pipefail
+          target="$RUNNER_TEMP/readme-first-screen-target"
+          rm -rf "$target"
+          mkdir -p "$target"
+          CARGO_TARGET_DIR="$target" "$RUNNER_TEMP/readme-xtask-target/debug/xtask" readme-check --first-screen
+
   deep:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest

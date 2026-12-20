@@ -699,6 +699,61 @@ fn deploy_smoke_problems(file: &str, workflow: &Workflow) -> Vec<String> {
     problems
 }
 
+fn readme_first_screen_problems(file: &str, workflow: &Workflow) -> Vec<String> {
+    if file != "ci.yml" {
+        return Vec::new();
+    }
+    let Some(job) = workflow
+        .jobs
+        .iter()
+        .find(|job| job.name == "readme-first-screen")
+    else {
+        return vec![format!(
+            "{file}: missing the readme-first-screen job (T-21-011)"
+        )];
+    };
+    let mut problems = Vec::new();
+    if !job.if_expr.contains("github.event_name == 'push'")
+        || !job.if_expr.contains("github.ref == 'refs/heads/main'")
+    {
+        problems.push(format!(
+            "{file} readme-first-screen: must run on pushes to main"
+        ));
+    }
+    if job
+        .steps
+        .iter()
+        .any(|step| step.uses.iter().any(|uses| uses.contains("rust-cache")))
+    {
+        problems.push(format!(
+            "{file} readme-first-screen: must not use a build cache"
+        ));
+    }
+    let runs = job
+        .steps
+        .iter()
+        .map(|step| step.run.as_str())
+        .collect::<Vec<_>>()
+        .join("\n");
+    if !runs.contains("git clone") || !runs.contains("$GITHUB_SHA") {
+        problems.push(format!(
+            "{file} readme-first-screen: must clone the pushed commit"
+        ));
+    }
+    if !runs.contains("readme-check --first-screen") {
+        problems.push(format!(
+            "{file} readme-first-screen: must run `readme-check --first-screen`"
+        ));
+    }
+    if !runs.contains("CARGO_TARGET_DIR") || !runs.contains("rm -rf") || !runs.contains("mkdir -p")
+    {
+        problems.push(format!(
+            "{file} readme-first-screen: must run with an empty CARGO_TARGET_DIR"
+        ));
+    }
+    problems
+}
+
 fn problems_for(file: &str, text: &str) -> Vec<String> {
     let workflow = parse_workflow(text);
     let mut problems = workflow_permission_problems(file, &workflow);
@@ -709,6 +764,7 @@ fn problems_for(file: &str, text: &str) -> Vec<String> {
     problems.extend(publish_problems(file, &workflow));
     problems.extend(release_leg_problems(file, text));
     problems.extend(deploy_smoke_problems(file, &workflow));
+    problems.extend(readme_first_screen_problems(file, &workflow));
     if file.ends_with("liveness.yml") {
         problems.extend(liveness_problems(file, &workflow, text));
     }
@@ -765,10 +821,11 @@ mod tests {
     use super::problems_for;
 
     const PINNED: &str = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1";
+    const README_FIRST_SCREEN_JOB: &str = "  readme-first-screen:\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          git clone --no-hardlinks \"$GITHUB_WORKSPACE\" \"$RUNNER_TEMP/readme-clone\"\n          git -C \"$RUNNER_TEMP/readme-clone\" checkout --detach \"$GITHUB_SHA\"\n          target=\"$RUNNER_TEMP/readme-first-screen-target\"\n          rm -rf \"$target\"\n          mkdir -p \"$target\"\n          CARGO_TARGET_DIR=\"$target\" \"$RUNNER_TEMP/readme-xtask-target/debug/xtask\" readme-check --first-screen\n";
 
     fn one_step(uses: &str) -> String {
         format!(
-            "name: ci\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: {uses}\n"
+            "name: ci\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: {uses}\n{README_FIRST_SCREEN_JOB}"
         )
     }
 
@@ -781,6 +838,7 @@ mod tests {
             text.push_str(line);
             text.push('\n');
         }
+        text.push_str(README_FIRST_SCREEN_JOB);
         text
     }
 
@@ -849,6 +907,50 @@ mod tests {
         );
     }
 
+    /// T-21-011: the first-screen job clones the pushed commit with an empty target and no cache.
+    #[test]
+    fn t_21_011_readme_first_screen_job_is_a_fresh_clone() {
+        let valid = pages_workflow();
+        assert!(
+            problems_for("ci.yml", valid).is_empty(),
+            "{:?}",
+            problems_for("ci.yml", valid)
+        );
+        let no_check = valid.replace(
+            "CARGO_TARGET_DIR=\"$target\" \"$RUNNER_TEMP/readme-xtask-target/debug/xtask\" readme-check --first-screen",
+            "echo skip",
+        );
+        let problems = problems_for("ci.yml", &no_check);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("must run `readme-check --first-screen`")),
+            "{problems:?}"
+        );
+        let no_clone = valid.replace(
+            "git clone --no-hardlinks \"$GITHUB_WORKSPACE\" \"$RUNNER_TEMP/readme-clone\"",
+            "echo skip",
+        );
+        let problems = problems_for("ci.yml", &no_clone);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("must clone the pushed commit")),
+            "{problems:?}"
+        );
+        let no_target = valid.replace(
+            "CARGO_TARGET_DIR=\"$target\" \"$RUNNER_TEMP/readme-xtask-target/debug/xtask\" readme-check --first-screen",
+            "echo skip",
+        );
+        let problems = problems_for("ci.yml", &no_target);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("empty CARGO_TARGET_DIR")),
+            "{problems:?}"
+        );
+    }
+
     /// A downloaded release archive must be checksum-verified before it is unpacked.
     #[test]
     fn t_20_020_extraction_requires_sha256sum_first() {
@@ -858,8 +960,10 @@ mod tests {
             "tar -xzf site-v1.0.0.tar.gz",
         ]);
         assert!(problems_for("ci.yml", &good).is_empty());
-        let later_step = "name: ci\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          sha256sum -c SHA256SUMS\n      - run: |\n          tar -xzf site-v1.0.0.tar.gz\n";
-        assert!(problems_for("ci.yml", later_step).is_empty());
+        let later_step = format!(
+            "name: ci\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          sha256sum -c SHA256SUMS\n      - run: |\n          tar -xzf site-v1.0.0.tar.gz\n{README_FIRST_SCREEN_JOB}"
+        );
+        assert!(problems_for("ci.yml", &later_step).is_empty());
         let bad = one_run(&[
             "gh release download v1.0.0",
             "tar -xzf site-v1.0.0.tar.gz",
@@ -928,6 +1032,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: echo selftest
+  readme-first-screen:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          git clone --no-hardlinks \"$GITHUB_WORKSPACE\" \"$RUNNER_TEMP/readme-clone\"
+          git -C \"$RUNNER_TEMP/readme-clone\" checkout --detach \"$GITHUB_SHA\"
+          target=\"$RUNNER_TEMP/readme-first-screen-target\"
+          rm -rf \"$target\"
+          mkdir -p \"$target\"
+          CARGO_TARGET_DIR=\"$target\" \"$RUNNER_TEMP/readme-xtask-target/debug/xtask\" readme-check --first-screen
   site:
     runs-on: ubuntu-latest
     steps:

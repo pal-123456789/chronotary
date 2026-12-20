@@ -4,7 +4,7 @@ A notary for cron: every answer about when a schedule fires comes with a proof o
 
 [![The playground answering "first Monday": the exact cron line, and the proof that Kubernetes has none](docs/assets/playground.png)](https://pal-123456789.github.io/chronotary/)
 
-<!--V:test_count-->1202<!--/V--> tests · <!--V:ec_count-->383<!--/V--> named edge cases · <!--V:oracle_count-->4<!--/V--> foreign oracles · mutation not recorded · 0 unsafe · [playground](https://pal-123456789.github.io/chronotary/) · [releases](https://github.com/pal-123456789/chronotary/releases)
+<!--V:test_count-->1211<!--/V--> tests · <!--V:ec_count-->383<!--/V--> named edge cases · <!--V:oracle_count-->4<!--/V--> foreign oracles · mutation not recorded · 0 unsafe · [playground](https://pal-123456789.github.io/chronotary/) · [releases](https://github.com/pal-123456789/chronotary/releases)
 
 ```text
 cargo test --workspace --locked                    # the whole suite, one command. Needs Rust >= 1.98 (rustup update stable); the first run downloads crates, later runs are offline
@@ -293,7 +293,7 @@ worktree.
 
 - `build.json` carries the version, tag, commit, CI run, tzdata, `wasm_sha256` and the
   content-addressed asset directory.
-- `facts.json` carries <!--V:test_count-->1202<!--/V--> tests, <!--V:ec_count-->383<!--/V-->
+- `facts.json` carries <!--V:test_count-->1211<!--/V--> tests, <!--V:ec_count-->383<!--/V-->
   named edge cases, evidence profile <!--V:evidence_profile-->hand=212, oracle=0, foreign=8, iana=2, spec=126, property=0<!--/V-->,
   <!--V:oracle_count-->4<!--/V--> foreign oracles over <!--V:oracle_lines-->44436<!--/V-->
   answers with <!--V:agree_unruled-->0<!--/V--> unruled mismatches. The values are
@@ -384,6 +384,7 @@ it to `v1.0.0`.
 
 The fourth row is a certified refusal rather than a UTC rewrite:
 
+<!--run exit=1 contains="2027-03-14"-->
 ```text
 $ chronotary translate "0 9 * * *" --from vixie --tz America/New_York --to gha --now 2026-12-18T18:00:00Z
 cannot translate: same text, different runtime behaviour

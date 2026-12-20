@@ -74,16 +74,28 @@ if [ "$served_commit" != "$EXPECTED_COMMIT" ]; then
   exit 1
 fi
 
-curl -fsS "$BASE_URL/build.json?cb=${RUN_ID}-final" -o "$tmp/served-build.json"
-cmp "$tmp/served-build.json" "$SITE_DIR/build.json" || {
-  echo "deploy-smoke: served build.json differs from the CI artifact"
+# A tag build has the same commit as main but a different tag/version in build.json,
+# so wait until the bytes, not only the commit, match the artifact.
+matched=0
+attempt=1
+while [ "$attempt" -le "$POLL_ATTEMPTS" ]; do
+  curl -fsS "$BASE_URL/build.json?cb=${RUN_ID}-final-${attempt}" -o "$tmp/served-build.json" || true
+  if cmp -s "$tmp/served-build.json" "$SITE_DIR/build.json"; then
+    curl -fsS "$BASE_URL/facts.json?cb=${RUN_ID}-final-${attempt}" -o "$tmp/served-facts.json" || true
+    if cmp -s "$tmp/served-facts.json" "$SITE_DIR/facts.json"; then
+      matched=1
+      break
+    fi
+  fi
+  if [ "$attempt" -lt "$POLL_ATTEMPTS" ]; then
+    sleep "$POLL_SECONDS"
+  fi
+  attempt=$((attempt + 1))
+done
+if [ "$matched" != "1" ]; then
+  echo "deploy-smoke: served build.json/facts.json differs from the CI artifact"
   exit 1
-}
-curl -fsS "$BASE_URL/facts.json?cb=${RUN_ID}-final" -o "$tmp/served-facts.json"
-cmp "$tmp/served-facts.json" "$SITE_DIR/facts.json" || {
-  echo "deploy-smoke: served facts.json differs from the CI artifact"
-  exit 1
-}
+fi
 
 asset_dir="$(jq -r .asset_dir "$SITE_DIR/build.json")"
 wasm_path="$asset_dir/chronotary_wasm_bg.wasm"

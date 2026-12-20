@@ -1049,3 +1049,54 @@ This is a lane record, not a merge record.
 - **Size:** `README.md` is 266 lines; the first screen through "One more" and the cronie fold sentence is 38 rendered lines. Six annotated `$ chronotary` blocks plus the three G-1 cargo lines; annotations are syntactically valid. `xtask readme-check` was not run (lane 33's job); the README commands changed only by adding the Kathmandu block and the fourth-row annotation, and their outputs were pasted from the real debug binary.
 - **Checks:** `cargo test -p chronotary-cli --test it readme_claims` → `5 passed; 0 failed`; `cargo run -p xtask -- docs-check --verify` → `xtask docs-check: OK`; `cargo test -p chronotary-core --test it meta_edge_catalogue` → `7 passed; 0 failed`. The requested `cargo test -p chronotary-cli --test it meta_edge_catalogue` matches 0 tests (the meta-test lives in `chronotary-core`), exit 0. No code changed, so no fmt/clippy run was needed.
 - **Not claimed:** no v1.0.0 tag, release assets, Pages deployment or liveness dispatch (P-045/P-046 human steps); no readme-check (lane 33) and no screenshot (lane 34) merge. P-045 is still open.
+
+## P-045a (lane 33) — executable README check and first-screen CI
+
+Lane base `058edef`; verification with `CARGO_TARGET_DIR=D:\co26\target-lane33`.
+This is a lane record, not a merge record.
+
+- **`cargo xtask readme-check`:** prints `xtask readme-check: OK (5 annotated blocks)`
+  on the current README. The new `xtask/src/readme_check.rs` parses
+  `<!--run exit=N [evidence=CLASS] [contains="TEXT"] [trimmed]-->` directly above a
+  fenced block whose first line starts with `$ chronotary `, splits the command with
+  no shell (double quotes, only `\"` escapes, single quotes without escapes, no
+  expansions), and asserts the exit code, the whole trimmed stdout, and `contains=`.
+  `trimmed` and `<details>` blocks check `contains=` only; dangling annotations and
+  unannotated `$ chronotary` blocks outside `<details>` fail with README line numbers.
+  T-21-012 (`EC-DOC-012`) and T-21-001 (`EC-DOC-001`, `EC-DOC-006`, `EC-DOC-007`)
+  unit tests are in the module; `docs-check --verify` now invokes the same check.
+- **`cargo xtask readme-check --first-screen --dry-run`:** prints
+  `xtask readme-check: OK (first-screen G-1 block matches; dry run)`. The first fenced
+  block under the test-count badge row is compared character for character with the
+  three G-1 lines.
+- **`cargo xtask readme-check --first-screen`:** prints
+  `xtask readme-check: OK (first-screen G-1 block; 3 commands passed)`. It extracts the
+  G-1 block, checks it, then runs the three lines (the `selftest` line's last line must
+  start with `selftest: OK`).
+- **Annotation correction:** the fourth-row `chronotary translate ... --to gha` block
+  (`README.md:387`) was missing its annotation; added
+  `<!--run exit=1 contains="2027-03-14"-->` above the fence. The block text was not
+  changed: the real stdout at `058edef` contains `2027-03-14T13:00:00Z`. No other README
+  block or claim was edited. `docs-check` refreshed the two `test_count` markers from
+  1202 to 1211 (9 new xtask tests).
+- **CI (`readme-first-screen`, T-21-011):** `.github/workflows/ci.yml` gains a push-to-main
+  ubuntu job with no build cache: it makes a fresh local `git clone` of the checked-out
+  commit (`$GITHUB_SHA`), builds xtask in a separate target directory, removes and
+  recreates an empty `CARGO_TARGET_DIR`, then runs the built xtask
+  `readme-check --first-screen` from the clone. A differing G-1 line or a failing line
+  fails the job with the README line number. `check-workflows` now validates this job and
+  prints `xtask check-workflows: OK`.
+- **Tests:** `cargo test -p xtask --locked` green (65 passed, 0 failed; 9 new tests).
+  `cargo test --workspace --release --locked` green: 1211 tests total (core 578 unit +
+  118 integration, CLI 28 unit + 284 integration, engine 4 + 10, oracle 28 + 5, scan
+  46 + 28, wasm 17, xtask 65), 0 failed. The first-screen run also executed the debug
+  `cargo test --workspace --locked`, `selftest` and `demo` lines through the G-1 block.
+- **Other checks:** `cargo fmt --all --check`, `cargo clippy --workspace --all-targets
+  --locked -- -D warnings`, `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+  --locked`, `cargo xtask check-deps`, `cargo xtask check-secrets`, `cargo xtask
+  check-workflows`, `cargo xtask check-fixture-flips` and `cargo xtask docs-check
+  --verify` (which prints `xtask readme-check: OK (5 annotated blocks)` then
+  `xtask docs-check: OK`) are green.
+- **Not touched:** plan files, other lanes, README final sections (only the missing
+  annotation and the computed markers), `docs/PLAN-STATUS.md` (the lane is not merged),
+  no push, merge, rebase, reset or tag.

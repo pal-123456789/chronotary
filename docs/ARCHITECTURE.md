@@ -635,3 +635,23 @@ it refuses, and which test proves each claim.
 - **Tests.** `crates/chronotary-lsp/tests/it/protocol.rs` runs the server in-process over
   `lsp_server::Connection::memory()`: T-22-001..010 (EC-LSP-001..010), plus a didChange
   and didSave test. Editor setup is in `docs/EDITORS.md`.
+
+## P2-1: DST replay (INN-10)
+
+- **Core.** `crates/chronotary-core/src/replay.rs` adds `ReplayAround`, `ReplayCell`,
+  `ReplayRow`, `ReplayVerdict` and `replay()`. It is pure composition: transition
+  selection uses `TransitionCache`, the affected walls come from the calendar day and
+  time sets, each cell is `tz::resolve` under the runtime's default policy row, and
+  `first_divergence` is the earliest instant fired by one decided runtime and not by
+  another. The witness is checked through the injected `Certifier`; a disagreement is
+  E900. No new DST semantics exist in this file.
+- **CLI.** `crates/chronotary-cli/src/commands/replay.rs` wires `replay EXPR --tz Z
+  [--runtimes LIST] [--around next|YYYY-MM-DD]`; `--runtimes` accepts policy row ids or
+  runtime aliases. Text output prints the zone, transition, cited runtime rows, the
+  wall table and `first divergence:`; JSON is `chronotary/replay/v1`. A zone without a
+  transition in two years returns W009 (exit 0). `--no-certify` leaves the divergence
+  uncertified.
+- **Tests.** `crates/chronotary-core/tests/it/replay.rs` covers EC-DST-035..039 and
+  T-13-040..044, including a 20-zone truth-table sweep; `crates/chronotary-cli/tests/it/replay.rs`
+  covers T-16-106 and the CLI fold, W009 and no-affected-run paths. `tests/claims.toml`
+  marks C-37 shipped and `docs/EDGE_CASES.md` lists the five EC rows.

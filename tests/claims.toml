@@ -356,7 +356,7 @@ tests = [
 [[claim]]
 id = "C-37"
 tier = "P2-1 (INN-10)"
-shipped = false
+shipped = true
 tests = [
     "t_13_040_replay_shows_four_runtimes_side_by_side",
     "t_13_041_replay_cites_policy_rows",

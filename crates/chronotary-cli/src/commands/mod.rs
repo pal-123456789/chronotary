@@ -11,6 +11,7 @@ pub(crate) mod overlap;
 pub(crate) mod parse;
 pub(crate) mod policies;
 pub(crate) mod rare;
+pub(crate) mod replay;
 pub(crate) mod scan;
 pub(crate) mod subset;
 pub(crate) mod translate;

@@ -60,6 +60,7 @@ pub mod limits;
 pub mod lint;
 pub mod occur;
 pub mod precheck;
+pub mod replay;
 pub mod span;
 pub(crate) mod synth;
 pub mod translate;
@@ -95,6 +96,7 @@ pub use occur::{
     next, next_with_reason, prev,
 };
 pub use precheck::precheck;
+pub use replay::{ReplayAround, ReplayCell, ReplayRow, ReplayVerdict, replay};
 pub use span::{Span, char_col, utf16_col};
 pub use synth::{Blocked, NoLine, NoLinePart};
 pub use translate::{RefusalReason, TranslateOutcome, translate};

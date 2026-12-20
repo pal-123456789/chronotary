@@ -19,6 +19,7 @@ stdin with `-` (4,097 bytes maximum, one trailing line break stripped).
 | `rare EXPR` | density per 400 years, next run and longest gap |
 | `translate EXPR --from D --to D` | proved dialect translation or a certified refusal |
 | `explain EXPR` / `why EXPR` | English sentence, traps, next runs and field trace |
+| `replay EXPR --tz Z` | one schedule through a DST transition under several runtimes, with the first divergence |
 | `lint EXPR` | the shipped CP rules with stable ids and help |
 | `scan PATH` | bounded repository scan with SARIF/JSON/text output |
 | `policies` | the shipped DST policy rows and citations |
@@ -67,3 +68,24 @@ generated in `docs/ERROR_CODES.md`; the lint ids are in `docs/LINT_RULES.md`.
 `--policy` accepts a shipped row id or `gap=skip|shift|at-transition|shift-back`
 with an optional `fold=first|second|both`. The synthetic what-if row is local and
 prints a note in text mode; real-runtime evidence strings are unchanged.
+
+## DST replay
+
+`chronotary replay EXPR --tz Z [--runtimes LIST] [--around next|YYYY-MM-DD]` shows one
+calendar schedule through a gap or fold under several runtimes side by side. `--tz` is
+required. `--runtimes` defaults to `cronie.sys,k8s,gha-tz,quartz`; each item is a policy
+row id from `policies` or a runtime alias such as `cronie`. `--around` defaults to
+`next`, the first offset transition at or after `--now`; a local date selects the
+transition touching that date. With `--format json` the document is
+`chronotary/replay/v1` with keys `schema`, `chronotary`, `tzdata`, `zone`, `transition`,
+`runtimes[{runtime, policy_row, citation}]`, `rows[{wall, class, cells[]}]` and
+`first_divergence`. A cell is `{"kind":"fires","at":[...]}`, `{"kind":"skipped"}`,
+`{"kind":"moved","to":"..."}`, `{"kind":"runtime_dependent","reason":"..."}` or
+`{"kind":"refused","reason":"..."}`; the row class is `gap` or `fold`. Text output
+prints the same table with `Moved -> HH:MMZ`, `Fires [...]`, `Skipped` and
+`RuntimeDependent (...)` cells, then `first divergence: <instant>` (or `none`) and the
+certifier line. A schedule with no affected wall time prints `no affected runs` and
+`first divergence: none`. When the zone has no transition within two years of `--now`,
+the command warns `W009` and exits 0. The first divergence is the earliest instant
+fired by one decided runtime and not by another; the oracle certifies that instant when
+certification is enabled (`--no-certify` leaves it uncertified).

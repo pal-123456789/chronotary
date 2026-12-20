@@ -194,7 +194,15 @@ fn parse_summary(stdout: &str) -> Result<Vec<SummaryRow>, String> {
     Ok(rows)
 }
 
-fn run_comparator(root: &Path) -> Result<String, String> {
+/// One completed P-015 comparator run, with stdout kept even on failure.
+pub(crate) struct ComparatorRun {
+    pub(crate) success: bool,
+    pub(crate) stdout: String,
+    pub(crate) stderr: String,
+}
+
+/// Run the P-015 comparator test and capture its output.
+pub(crate) fn run_comparator_raw(root: &Path) -> Result<ComparatorRun, String> {
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
     let output = Command::new(cargo)
         .args([
@@ -212,15 +220,25 @@ fn run_comparator(root: &Path) -> Result<String, String> {
         .current_dir(root)
         .output()
         .map_err(|error| format!("run the P-015 comparator test: {error}"))?;
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
+    let stdout = String::from_utf8(output.stdout)
+        .map_err(|error| format!("the comparator output is not UTF-8: {error}"))?;
+    let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+    Ok(ComparatorRun {
+        success: output.status.success(),
+        stdout,
+        stderr,
+    })
+}
+
+fn run_comparator(root: &Path) -> Result<String, String> {
+    let run = run_comparator_raw(root)?;
+    if !run.success {
         return Err(format!(
             "the P-015 comparator test failed:\n{}",
-            tail(stderr.trim(), 2_000)
+            tail(run.stderr.trim(), 2_000)
         ));
     }
-    String::from_utf8(output.stdout)
-        .map_err(|error| format!("the comparator output is not UTF-8: {error}"))
+    Ok(run.stdout)
 }
 
 fn tail(text: &str, limit: usize) -> &str {

@@ -71,6 +71,7 @@ jobs:
       - run: cargo xtask check-workflows
       - run: cargo xtask check-history
       - run: cargo xtask docs-check --verify
+      - run: cargo xtask agreement
       - run: cargo xtask check-fixture-flips
       - run: cargo xtask dogfood
 
@@ -162,7 +163,7 @@ jobs:
           cargo xtask wasm --site out/site
           cargo xtask facts --site out/site
           cargo xtask web-check out/site
-          printf 'main build\n' > out/notes.md
+          if [ -n "$CHRONOTARY_TAG" ]; then cargo xtask release-notes "$CHRONOTARY_TAG"; else echo "main build"; fi > out/notes.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site

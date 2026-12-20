@@ -847,10 +847,28 @@ fn print_report(report: &Report) {
     print_breakdown("ruled", &report.ruled);
     print_breakdown("not-computable", &report.not_computable);
     print_summaries(report);
+    print_agreement_cells(report);
     print_exits(report);
     println!("answer rows (manifest): {:?}", report.answered_rows);
     print_not_computable_samples(report);
     print_mismatches(report);
+}
+
+/// Machine-readable per-cell counts consumed by `cargo xtask agreement`.
+fn print_agreement_cells(report: &Report) {
+    for ((oracle, profile, set), bucket) in &report.table {
+        let unruled = bucket.mismatch.values().sum::<usize>();
+        let skipped = bucket.not_computable.values().sum::<usize>();
+        println!(
+            "agreement cell oracle={oracle} profile={profile} set={set} rows={} agree={} unruled={unruled} skipped={skipped}",
+            bucket.rows, bucket.agree
+        );
+        for (id, count) in &bucket.ruled {
+            println!(
+                "agreement excused oracle={oracle} profile={profile} set={set} id={id} count={count}"
+            );
+        }
+    }
 }
 
 fn print_table(report: &Report) {

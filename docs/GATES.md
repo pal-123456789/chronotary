@@ -4,7 +4,7 @@
 > submission docs, `readme-check`, the agreement matrix, release notes and the Action
 > `v1.0.0` tag-pin (see `git log -1` for the tip). All committed P0/P1 prompts through
 > P-045a are merged, together with P-032/P-032D/P-034/P-035/P-040/P-041/P-041b/P-042/
-> P-042b. The full suite is 1,232 tests; selftest 20,280 checks (60 cases, 20,000
+> P-042b. The full suite is 1,239 tests; selftest 20,280 checks (60 cases, 20,000
 > differential, 200 witnesses, 20 audit pairs, 90/90 hostile rows). Remaining: P-045
 > (v1.0.0 tag, release assets, Pages, liveness, human authorization), the human gates
 > P-043/P-044/P-046/P-047/P-047V/P-047S, the P-019 rare-DST note and the deferred P0
@@ -1026,7 +1026,7 @@ This is a lane record, not a merge record.
 
 ## P-035 — feature-freeze sweep (2026-12-20)
 
-- **Commands:** `cargo run --locked -p xtask -- test-all` exits 0: `fmt` OK, `clippy --workspace --all-targets --locked -- -D warnings` OK, `cargo test --workspace --release --locked` green (core 578+118, CLI 28+284, engine 4+10, oracle 28+5, scan 46+28, wasm 17, xtask 85; 1232 tests), `docs-check --verify` OK. `test-all` runs the four locked checks in MOD-20 section 8 order.
+- **Commands:** `cargo run --locked -p xtask -- test-all` exits 0: `fmt` OK, `clippy --workspace --all-targets --locked -- -D warnings` OK, `cargo test --workspace --release --locked` green (core 578+118, CLI 28+284, engine 4+10, oracle 28+5, scan 46+28, wasm 17, xtask 85; 1239 tests), `docs-check --verify` OK. `test-all` runs the four locked checks in MOD-20 section 8 order.
 - **Selftest / demo:** release `selftest` prints 60/60 cases, 20,000/20,000 differential, 200/200 witnesses, 20/20 audit pairs, `selftest: OK (20280 checks)`; `selftest --checks 200000` prints `selftest: OK (200280 checks)`; `selftest --hostile` prints 90/90 rows; `demo` exits 0 and scans the embedded trap repo at `20 files, 19 schedules, 22 findings (6 errors, 10 warnings, 6 notes); tzdata 2026f`.
 - **G-08 targeted tests:** `anti_laws` 3/3 (T-18-125..127), `fixture_evidence` 8/8 (T-18-140..144 and triangulation), `t_11_034_bridge_and_text_agree_on_generated_schedules` 1/1, `meta_edge_catalogue` 7/7, `readme_claims` 5/5. `check-fixture-flips`, `check-deps`, `check-history`, `check-workflows` all OK.
 - **Smell sweep:** `cargo xtask smells` exits 0 (warn-only); it reports 69 files over 400 lines and the unlisted test/helper files (P-033/P-041/P-042 additions and older engine/oracle test mains). No unlisted production file was added in P-035; the only new file is `xtask/src/test_all.rs`.
@@ -1101,3 +1101,10 @@ This is a lane record, not a merge record.
 - **Not touched:** plan files, other lanes, README final sections (only the missing
   annotation and the computed markers), `docs/PLAN-STATUS.md` (the lane is not merged),
   no push, merge, rebase, reset or tag.
+
+## INN-04 — bounded-exhaustive small scope (2026-12-20)
+
+- **Release run:** `cargo test --locked --release -p chronotary-core --test it small_scope` -> 7 passed; 16.86 s. Result: 1,579,682 strings, accepted 58,445, rejected 1,521,237, panics 0, set_disagreements 0, set_checks_skipped 572; 1,243 day rules over 146,097 days, day_disagreements 0; census 1,243 forms -> 1,091 classes. The debug run uses the deterministic 1-in-16 stripe.
+- **Caret fixes:** the exhaustive run found E006/E007/E014 spans pointing at the separator or zero-length at the field end. `cursor.rs`, `dialect_vixie.rs`, `dialect_k8s.rs` and `dialect_quartz.rs` now choose the last field byte when the token is at a separator; existing parser, edge-driver and hostile tests stay green. No fixture expectation changed.
+- **Wiring:** `tests/tiers.toml` INN-04 shipped = true; `tests/claims.toml` C-31 shipped = true; C-31 is in the README; `docs/EDGE_CASES.md` has EC-TST-016..018 in the main table; the deep CI job runs `small_scope`; markers `small_scope_strings`, `day_rules` and `census_classes` are refreshed by `cargo xtask docs-check` from `target/chronotary/small_scope.json` (or the existing values on a CI xtask job that has not run the test).
+- **Remaining:** `audit_minute_sweep` (T-18-150) is still pending; mutation score is still not recorded.

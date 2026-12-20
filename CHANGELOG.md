@@ -10,7 +10,7 @@ tag yet and no release assets are published. Dates are the 72-hour build window
 submission docs at `058edef`; every committed P0/P1 prompt through P-042b is merged,
 together with P-032, P-032D, P-033, P-034, P-035, P-040, P-041, P-041b, P-042 and P-042b.
 The P-045a README/docs audit is complete in lane 35 (pending merge). The full suite is
-1,232 tests; the selftest is 60/60 cases, 20,000/20,000 differential checks, 200/200
+1,239 tests; the selftest is 60/60 cases, 20,000/20,000 differential checks, 200/200
 witnesses, 20/20 audit pairs and 90/90 hostile rows (20,280 checks; 285 with
 `--checks 5`). The trap repo reports 22 P0+P1 findings. **P-035's freeze sweep is done**:
 `cargo xtask test-all` is added and green; the G-08 targeted tests pass. **Still open:**
@@ -319,7 +319,7 @@ commits. The lane-base wording below is historical.
 
 - Added `cargo xtask test-all` (`xtask/src/test_all.rs`): fmt, clippy with `-D
   warnings`, the release workspace suite and `docs-check --verify`; it exits 0 on the
-  merged tree. The release suite is 1,232 tests (core 578+118, CLI 28+284, engine
+  merged tree. The release suite is 1,239 tests (core 578+118, CLI 28+284, engine
   4+10, oracle 28+5, scan 46+28, wasm 17, xtask 85).
 - G-08 targeted checks: T-18-125..127 anti-laws 3/3; T-18-140..144 evidence checks
   8/8; T-11-034 `bridge_vs_text` 1/1; meta-test 7/7; readme claims 5/5;
@@ -333,3 +333,10 @@ commits. The lane-base wording below is historical.
 - Open G-08 evidence (not hidden): the mutation score is not recorded (the manual
   shard run is affected by runner shutdowns) and the deferred P0 fixture wiring remains
   (P-033 records 527; the current deferred table lists 522).
+
+## INN-04 — bounded-exhaustive small scope (2026-12-20)
+
+- `crates/chronotary-core/tests/it/small_scope.rs` (T-18-130..136, EC-TST-016..018), Tiers/INN-04 and claim C-31 shipped; release 16.9 s, 1,579,682 strings, 1,243 day rules, 1,091 census classes, 0 panics and 0 set/day disagreements.
+- Parser caret spans for E006/E007/E014 now stay inside the field when the token is at a separator; existing parser, edge and hostile suites remain green.
+- The deep CI job runs `small_scope`; the README/`docs/TESTING.md` markers `small_scope_strings`, `day_rules` and `census_classes` are generated.
+- `audit_minute_sweep` and the mutation score remain open.

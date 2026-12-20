@@ -7,7 +7,7 @@
 P0 = { shipped = true }
 P1-playground = { shipped = true }
 INN-03 = { shipped = false }            # P-041 audit/timing/selftest audit group
-INN-04 = { shipped = false }            # P1 small scope
+INN-04 = { shipped = true }             # P1 small scope
 INN-05 = { shipped = true }             # evidence lint, triangulation and area floor
 ST-3 = { shipped = false }              # EventBridge (Tier B)
 ST-6 = { shipped = false }              # Spring

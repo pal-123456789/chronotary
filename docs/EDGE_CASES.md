@@ -389,6 +389,9 @@ Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
 | EC-CLI-046 | MOD-16 | stdin with one trailing line break | exactly one trailing `\n` or `\r\n` stripped · hand | T-16-122 |
 | EC-CLI-047 | MOD-16 | terminal on stdin | refused with exit 64 and the pipe hint · hand | T-16-122 |
 | EC-ORA-021 | MOD-11 | Quartz L/W audit rows | W010 on the Quartz side; audited 146097 days · spec | T-11-040/041 |
+| EC-TST-016 | INN-04 | MOD-18 | INN-04: every field string of length 1..4 over the documented alphabet, each Tier-A dialect | no panic; refused with a code and a caret inside the field, or the same value set as the oracle text parser · property |
+| EC-TST-017 | INN-04 | MOD-18 | INN-04: every DOM × DOW × month atom combination | bit-equal to the oracle 146,097-day set · property |
+| EC-TST-018 | INN-04 | MOD-18 | INN-04: census of equal day sets | `eq` says equal inside each class and not equal between neighbours · property |
 
 ## Planned, not shipped (not counted)
 
@@ -444,9 +447,6 @@ Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
 | EC-SD-013 | ST-7 | MOD-06 | `%H:00` | E056 |
 | EC-SP-001 | ST-6 | MOD-05 | spring `0 0 0 31W * *` | skips months where the 31st is a Sunday |
 | EC-SP-006 | ST-6 | MOD-05 | spring DOW `*/2` | MON, WED, FRI, SUN |
-| EC-TST-016 | INN-04 | MOD-18 | INN-04: every field string of length 1..4 over the documented alphabet, each Tier-A dialect | no panic; refused with a code and a caret inside the field, or the same value set as the oracle text parser · property |
-| EC-TST-017 | INN-04 | MOD-18 | INN-04: every DOM × DOW × month atom combination | bit-equal to the oracle 146,097-day set · property |
-| EC-TST-018 | INN-04 | MOD-18 | INN-04: census of equal day sets | `eq` says equal inside each class and not equal between neighbours · property |
 | EC-XRT-001 | ST-3+ST-7 | MOD-06 | eq: eb-scheduler `cron(30 1 * * ? *)` vs systemd `*-*-* 01:30` both America/New_York | **not equal**; certified witness 2027-11-07T05:30Z (systemd fires, AWS doesn't) |
 
 ## Deferred fixture wiring (P0, not counted in this tree)

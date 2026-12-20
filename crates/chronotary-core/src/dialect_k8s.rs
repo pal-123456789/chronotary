@@ -838,7 +838,7 @@ fn parse_value(
 ) -> Result<u32, Diagnostic> {
     let text = field_text(input, window);
     if text.is_empty() {
-        return Err(malformed(input, nonempty(field_span(window))));
+        return Err(malformed(input, nonempty(input, field_span(window))));
     }
     let first = text.as_bytes().first().copied();
     match first {
@@ -852,7 +852,7 @@ fn parse_value(
         }
         Some(byte) if byte.is_ascii_digit() => read_number_segment(input, window, bounds),
         Some(byte) if byte.is_ascii_alphabetic() => read_name_segment(input, window, bounds),
-        _ => Err(malformed(input, nonempty(field_span(window)))),
+        _ => Err(malformed(input, nonempty(input, field_span(window)))),
     }
 }
 
@@ -875,7 +875,7 @@ fn read_number_segment(
     let mut cursor = Cursor::new(input, window.start);
     let (value, _) = cursor.read_number(&number_kind(bounds), ROBFIG_NUM)?;
     if cursor.position() != window.end {
-        return Err(malformed(input, nonempty(field_span(window))));
+        return Err(malformed(input, nonempty(input, field_span(window))));
     }
     Ok(value)
 }
@@ -883,10 +883,10 @@ fn read_number_segment(
 fn read_name_segment(input: &str, window: RobfigField, bounds: &Bounds) -> Result<u32, Diagnostic> {
     let mut cursor = Cursor::new(input, window.start);
     let Some((value, _)) = cursor.read_name(&bounds.kind)? else {
-        return Err(malformed(input, nonempty(field_span(window))));
+        return Err(malformed(input, nonempty(input, field_span(window))));
     };
     if cursor.position() != window.end {
-        return Err(malformed(input, nonempty(field_span(window))));
+        return Err(malformed(input, nonempty(input, field_span(window))));
     }
     Ok(u32::from(value))
 }
@@ -898,7 +898,7 @@ fn parse_step_text(
 ) -> Result<u32, Diagnostic> {
     let text = field_text(input, window);
     if text.is_empty() {
-        return Err(malformed(input, nonempty(field_span(window))));
+        return Err(malformed(input, nonempty(input, field_span(window))));
     }
     match text.as_bytes().first().copied() {
         Some(b'-') => Err(malformed(input, field_span(window))),
@@ -914,7 +914,7 @@ fn parse_step_text(
             let mut cursor = Cursor::new(input, window.start);
             let (step, _) = cursor.read_number(&STEP, ROBFIG_NUM)?;
             if cursor.position() != window.end {
-                return Err(malformed(input, nonempty(field_span(window))));
+                return Err(malformed(input, nonempty(input, field_span(window))));
             }
             Ok(step)
         }
@@ -988,13 +988,23 @@ fn out_of_range(input: &str, span: Span, bounds: &Bounds, value: u32) -> Diagnos
 
 fn malformed(input: &str, span: Span) -> Diagnostic {
     Diagnostic::new(ErrorCode::MalformedRange)
-        .span(nonempty(span))
+        .span(nonempty(input, span))
         .echo(input)
 }
 
-fn nonempty(span: Span) -> Span {
+fn nonempty(input: &str, span: Span) -> Span {
     if span.end > span.start {
-        span
+        return span;
+    }
+    let at_separator = input
+        .as_bytes()
+        .get(usize::try_from(span.start).unwrap_or(usize::MAX))
+        .is_none_or(|byte| matches!(byte, b' ' | b'\t' | b'\n' | b'\r'));
+    if span.start > 0 && at_separator {
+        Span {
+            start: span.start.saturating_sub(1),
+            end: span.start,
+        }
     } else {
         Span {
             start: span.start,

@@ -11,8 +11,10 @@ use std::process::{Command, ExitCode};
 const USAGE: &str = "usage: cargo xtask docs-check [--verify] [--mutants FILE]";
 const MARKER_OPEN: &str = "<!--V:";
 const MARKER_CLOSE: &str = "<!--/V-->";
-const MARKER_NAMES: [&str; 11] = [
+const MARKER_NAMES: [&str; 14] = [
     "agree_unruled",
+    "census_classes",
+    "day_rules",
     "div_count",
     "ec_count",
     "ec_fixture_rows",
@@ -22,6 +24,7 @@ const MARKER_NAMES: [&str; 11] = [
     "oracle_names",
     "oracle_lines",
     "oracle_table",
+    "small_scope_strings",
     "test_count",
 ];
 
@@ -551,6 +554,80 @@ fn count_test_lines(text: &str) -> usize {
         .count()
 }
 
+/// Reads a marker that is already present in README or docs/TESTING.md.
+fn existing_marker(root: &Path, name: &str) -> Option<String> {
+    for relative in ["README.md", "docs/TESTING.md"] {
+        let Ok(text) = std::fs::read_to_string(root.join(relative)) else {
+            continue;
+        };
+        let open = format!("<!--V:{name}-->");
+        let Some(start) = text.find(&open) else {
+            continue;
+        };
+        let after = &text[start + open.len()..];
+        let Some(end) = after.find("<!--/V-->") else {
+            continue;
+        };
+        return Some(after[..end].to_owned());
+    }
+    None
+}
+
+/// The three small-scope counts, from `target/chronotary/small_scope.json`.
+///
+/// A machine that has not run the small-scope test yet (the CI xtask job) keeps
+/// the markers already in README/TESTING.md; when the result file exists it is
+/// the single source. A malformed or partial result file is an error.
+fn small_scope_values(root: &Path) -> Result<BTreeMap<String, String>, String> {
+    let target = match std::env::var_os("CARGO_TARGET_DIR") {
+        Some(value) if !value.is_empty() => PathBuf::from(value),
+        _ => root.join("target"),
+    };
+    let target = if target.is_absolute() {
+        target
+    } else {
+        root.join(target)
+    };
+    let path = target.join("chronotary/small_scope.json");
+    if !path.is_file() {
+        let mut values = BTreeMap::new();
+        for marker in ["small_scope_strings", "day_rules", "census_classes"] {
+            let value = existing_marker(root, marker).ok_or_else(|| {
+                format!(
+                    "{}: missing and README/docs has no {marker} marker",
+                    path.display()
+                )
+            })?;
+            values.insert(marker.to_string(), value);
+        }
+        return Ok(values);
+    }
+    let text =
+        std::fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+    let value: serde_json::Value = serde_json::from_str(&text)
+        .map_err(|error| format!("{}: invalid JSON: {error}", path.display()))?;
+    if value.get("schema").and_then(serde_json::Value::as_str) != Some("chronotary/small-scope/v1")
+    {
+        return Err(format!(
+            "{}: schema is not chronotary/small-scope/v1",
+            path.display()
+        ));
+    }
+    let mut values = BTreeMap::new();
+    for (key, marker) in [
+        ("strings", "small_scope_strings"),
+        ("day_rules", "day_rules"),
+        ("census_classes", "census_classes"),
+    ] {
+        let number = value
+            .get(key)
+            .and_then(serde_json::Value::as_u64)
+            .ok_or_else(|| format!("{}: missing numeric {key}", path.display()))?;
+        values.insert(marker.to_string(), number.to_string());
+    }
+    Ok(values)
+}
+
 /// Collects every marker value and the oracle rows used by `facts.json`.
 pub(crate) fn collect_all(root: &Path) -> Result<Collected, Vec<String>> {
     let mut values = BTreeMap::new();
@@ -570,6 +647,10 @@ pub(crate) fn collect_all(root: &Path) -> Result<Collected, Vec<String>> {
             }
             Err(message) => problems.push(message),
         }
+    }
+    match small_scope_values(root) {
+        Ok(result) => values.extend(result),
+        Err(message) => problems.push(message),
     }
     match run_comparator(root) {
         Ok(stdout) => match oracle_result(root, &stdout) {

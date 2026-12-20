@@ -18,7 +18,7 @@ P-033 (`f2c010d`), the docs refresh and the P-045a submission docs at `058edef`;
 
 - **Merged and verified:** every committed P0/P1 prompt through **P-042b**, plus P-032,
   P-032D, P-033, P-034, P-035, P-040, P-041 and P-041b. The current full suite is
-  **1,232 tests** (core 578+118, CLI 28+284, engine 4+10, oracle 28+5, scan 46+28,
+  **1,239 tests** (core 578+118, CLI 28+284, engine 4+10, oracle 28+5, scan 46+28,
   wasm 17, xtask 85). The full selftest is 60/60 cases, 20,000/20,000 differential
   checks, 200/200 witnesses, 20/20 audit pairs and 90/90 hostile rows (`20,280` checks;
   `--checks 5` gives 285). CI for the P-033 code/docs tip `8be05b9` is green; the later
@@ -216,3 +216,11 @@ after clippy at every step (§2 step 2). The human repeats the sweep by hand at 
 ## 6. When you are unsure
 
 Prefer refusing with a named code, printing `runtime-dependent`, and asking the human, over guessing. Silent best effort is a bug in this project.
+
+## INN-04 status addendum (2026-12-20)
+
+`small_scope` (P1, INN-04) is merged and shipped: T-18-130..136 pass in release in
+16.9 s (1,579,682 strings, 1,243 day rules, 1,091 census classes), C-31 is true in
+the claims ledger and the parser caret fixes are in `cursor.rs` / `dialect_*.rs`.
+`audit_minute_sweep` and the mutation score remain open; the P0 fixture deferral is
+still documented in `docs/EDGE_CASES.md`.

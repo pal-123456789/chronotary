@@ -58,6 +58,30 @@ impl<'a> Cursor<'a> {
         self.pos
     }
 
+    /// A non-empty span at the current token, staying inside the field at a separator.
+    fn nonempty_span(&self, start: u32) -> Span {
+        let span = self.span_from(start);
+        if span.end > span.start {
+            return span;
+        }
+        let at_separator = self
+            .input
+            .as_bytes()
+            .get(usize::try_from(start).unwrap_or(usize::MAX))
+            .is_none_or(|byte| matches!(byte, b' ' | b'\t' | b'\n' | b'\r'));
+        if start > 0 && at_separator {
+            Span {
+                start: start.saturating_sub(1),
+                end: start,
+            }
+        } else {
+            Span {
+                start,
+                end: start.saturating_add(1),
+            }
+        }
+    }
+
     /// Read a checked number for one field.
     pub(crate) fn read_number(
         &mut self,
@@ -90,7 +114,7 @@ impl<'a> Cursor<'a> {
             self.pos = self.pos.saturating_add(1);
         }
         if digits == 0 {
-            let span = self.span_from(start);
+            let span = self.nonempty_span(start);
             return Err(Diagnostic::new(ErrorCode::TrailingGarbage)
                 .span(span)
                 .arg("text", "expected a number")

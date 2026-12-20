@@ -71,9 +71,18 @@ beside it. The workflow is nightly/manual; no mutation score is claimed until a 
 completes and its outcome is recorded. A surviving mutant needs a test or an
 explanation in this file of why it is equivalent.
 
-## Not in this tree
+## small_scope (INN-04)
 
-INN-04's bounded-exhaustive `small_scope` test and the `audit_minute_sweep` deep
-check are not built; the deep job names them as pending. `cargo xtask test-all`
-still checks the complete current suite. The audit group, hostile suite, meta-test
-and claims ledger are built and run by default.
+`crates/chronotary-core/tests/it/small_scope.rs` enumerates every single-field
+string of length 1..4 over the documented alphabets (`0123456789*,-/` for numeric
+fields, `ABCDEFGJLMNOPRSTUVYabcdefgjlmnoprstuvy` for month names and
+`ADEFHIMNORSTUWadefhimnorstuw` for weekday names) in each Tier-A dialect; DOM ×
+DOW × month atoms are compared against the oracle over all 146,097 days, and the
+equal-day-set census checks `eq` inside classes and between neighbours. Release
+runs the exhaustive set in under 20 seconds; debug uses the deterministic 1-in-16
+stripe via `full_run()`. The result is `target/chronotary/small_scope.json`:
+<!--V:small_scope_strings-->1579682<!--/V--> strings, <!--V:day_rules-->1243<!--/V-->
+day rules over 146,097 days and <!--V:census_classes-->1091<!--/V--> census classes;
+failures, if any, are written to `target/chronotary/small_scope_failures.txt`.
+The `audit_minute_sweep` deep check is still pending. The audit group, hostile
+suite, meta-test and claims ledger run by default.

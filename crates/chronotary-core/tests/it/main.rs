@@ -35,5 +35,6 @@ mod policy_rows;
 mod properties;
 mod props;
 mod quartz_next;
+mod small_scope;
 mod support_matrix;
 mod zoned;

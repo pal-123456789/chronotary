@@ -220,9 +220,21 @@ fn nonempty(input: &str, start: u32, end: u32) -> Span {
     let len = u32::try_from(input.len()).unwrap_or(u32::MAX);
     let start = start.min(len);
     let end = end.min(len);
+    let byte = input
+        .as_bytes()
+        .get(usize::try_from(start).unwrap_or(usize::MAX))
+        .copied();
+    let at_separator = byte.is_none_or(|byte| matches!(byte, b' ' | b'\t' | b'\n' | b'\r'));
     if end > start {
-        Span { start, end }
-    } else if start < len {
+        if end == start.saturating_add(1) && at_separator && start > 0 {
+            Span {
+                start: start.saturating_sub(1),
+                end: start,
+            }
+        } else {
+            Span { start, end }
+        }
+    } else if start < len && !at_separator {
         Span {
             start,
             end: start.saturating_add(1),
@@ -524,7 +536,7 @@ fn make_origin(text: &str, token: Token, had_step_gt1: bool) -> FieldOrigin {
 
 fn e006(input: &str, span: Span, text: &str) -> Diagnostic {
     Diagnostic::new(ErrorCode::TrailingGarbage)
-        .span(span)
+        .span(nonempty(input, span.start, span.end))
         .arg("text", text)
         .echo(input)
 }

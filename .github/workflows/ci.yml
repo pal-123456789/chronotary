@@ -127,10 +127,10 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo test --workspace --release --locked
       - run: cargo run --locked --release -p chronotary-cli -- selftest --checks 200000
+      - run: cargo test --locked --release -p chronotary-core --test it small_scope
       - name: Record the deep-suite status
         run: |
-          echo "deep: bridge_vs_text (T-11-034) is covered by the release suite above"
-          echo "pending: small_scope (INN-04) is not in this build"
+          echo "deep: bridge_vs_text (T-11-034), small_scope (INN-04) and the audit group are in the release suite above"
           echo "pending: audit_minute_sweep (T-18-150) is not in this build"
 
   site:

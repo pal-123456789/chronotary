@@ -288,7 +288,7 @@ tests = [
 [[claim]]
 id = "C-31"
 tier = "P1 (INN-04)"
-shipped = false
+shipped = true
 tests = [
     "t_18_130_small_scope_field_strings_never_panic",
     "t_18_132_small_scope_refusals_have_carets",

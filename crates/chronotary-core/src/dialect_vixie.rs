@@ -839,14 +839,14 @@ fn convert_name_error(
 
 pub(crate) fn e006_step(input: &str, cursor: &Cursor<'_>, start: u32) -> Diagnostic {
     Diagnostic::new(ErrorCode::TrailingGarbage)
-        .span(caret_span(cursor, start))
+        .span(caret_span(input, cursor, start))
         .arg("text", "expected a step")
         .echo(input)
 }
 
 pub(crate) fn empty_item(input: &str, cursor: &Cursor<'_>, start: u32) -> Diagnostic {
     Diagnostic::new(ErrorCode::EmptyElement)
-        .span(caret_span(cursor, start))
+        .span(caret_span(input, cursor, start))
         .echo(input)
 }
 
@@ -858,23 +858,30 @@ pub(crate) fn e012(input: &str, cursor: &Cursor<'_>, start: u32) -> Diagnostic {
 
 pub(crate) fn e014(input: &str, cursor: &Cursor<'_>, start: u32) -> Diagnostic {
     Diagnostic::new(ErrorCode::MalformedRange)
-        .span(caret_span(cursor, start))
+        .span(caret_span(input, cursor, start))
         .echo(input)
 }
 
 /// A caret at a field end points at the last field byte instead of the separator.
-fn caret_span(cursor: &Cursor<'_>, start: u32) -> Span {
+fn caret_span(input: &str, cursor: &Cursor<'_>, start: u32) -> Span {
     let span = cursor.span_from(start);
     if span.end > span.start {
         return span;
     }
-    if start > 0 {
+    let at_separator = input
+        .as_bytes()
+        .get(usize::try_from(start).unwrap_or(usize::MAX))
+        .is_none_or(|byte| matches!(byte, b' ' | b'\t' | b'\n' | b'\r'));
+    if start > 0 && at_separator {
         Span {
-            start: start - 1,
+            start: start.saturating_sub(1),
             end: start,
         }
     } else {
-        Span { start: 0, end: 1 }
+        Span {
+            start,
+            end: start.saturating_add(1),
+        }
     }
 }
 

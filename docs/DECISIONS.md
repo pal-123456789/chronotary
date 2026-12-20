@@ -1712,3 +1712,43 @@ parser, edge-driver and hostile suites pass.
   certify from text with no W010; W010 remains for genuinely unmodelled inputs such as
   `@reboot` and zone prefixes. C-30/C-31 wording is unchanged and now matches the
   implemented coverage; the README markers are refreshed by docs-check.
+
+## P2-8 (2026-12-21): deploy-smoke Node parity and the three-OS Action matrix
+
+- **Deploy-smoke Node parity.** `.github/scripts/deploy-smoke-parity.mjs` runs under
+  Node 24 (it refuses any other major). It fetches the served `build.json`, the
+  content-addressed `chronotary_wasm.js` glue and `chronotary_wasm_bg.wasm`, checks the
+  served wasm SHA-256 against `build.json`, initialises the module with `initSync`, and
+  runs the six binding playground examples (seven wasm calls, because example 5
+  explains both boxes). Each response is compared byte for byte with the CLI JSON from
+  the same commit; the CLI is built from the same checkout with the site's
+  `CHRONOTARY_VERSION` so the `chronotary` field agrees on tag builds as well as on
+  `main`. The script passes `--no-config` and the demo clock
+  `--now 2026-12-18T18:00:00Z`; it also checks the wasm `version()` against
+  `build.json`. The existing `.github/scripts/deploy-smoke.sh` checks are unchanged.
+  `ci.yml` sets up Node 24 with `actions/setup-node` pinned to
+  `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` (v7.2.0), builds `chronotary-cli`, and
+  runs the parity script after the smoke script.
+- **Lint JSON parity fix exposed by the new check.** The wasm `lint` document lacked
+  the CLI's `span.col_utf16` and `span.col_char` fields. `chronotary-core`'s
+  `LintFindingOut` now emits `LintSpanOut` with all four span fields and
+  `LintOut::from_findings` takes the source expression; the CLI writer was already
+  emitting those fields, so the two documents now agree byte for byte. Six new tests
+  in `crates/chronotary-cli/tests/it/wasm_parity.rs` pin the six playground examples.
+- **Action end-to-end matrix.** `ci.yml` gains `action-e2e`, a matrix job on
+  `ubuntu-latest`, `windows-latest` and `macos-latest` that runs the repository's own
+  composite Action with `uses: ./` against the published `v1.0.1` release, scans
+  `examples/clean-repo` with `upload-sarif: false`, and then checks that
+  `chronotary.sarif` is a non-empty SARIF 2.1.0 report and that the job summary carries
+  the text report. `action.yml` resolves
+  `github.action_repository || github.repository` in the download step so the same
+  manifest works as a published action and as a local checkout; the shell test suite
+  checks that fallback. No secret or write permission is added.
+- **Workflow guard tests.** `xtask/src/check_workflows.rs` now requires the Node 24
+  setup, the same-commit CLI build, the site's `CHRONOTARY_VERSION`, the parity step
+  and the three-OS `action-e2e` matrix (local `uses: ./`, explicit `version:`,
+  `upload-sarif: false`, and checks for the SARIF report and job summary). Two new
+  tests pin those rules.
+- **No claims flipped.** P2-8 assigns no claim id; `tests/claims.toml` and
+  `tests/tiers.toml` are untouched, no fixture `expect` changed, and no plan file,
+  tag, push, merge, rebase or reset is touched.

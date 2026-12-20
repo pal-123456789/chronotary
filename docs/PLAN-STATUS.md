@@ -235,3 +235,26 @@ Vixie, with a regression unit test. C-36 wording is unchanged (still the three A
 rows); no new claim id, EC id, fixture `expect`, plan file, tag, push, merge, rebase
 or reset is touched. Verification output is in `docs/GATES.md`; this is a lane record,
 not a merge record.
+
+## P2-8 (lane 53, not merged)
+
+Lane 53 (base `24f5907`) implements the INN-07 P2 extras: deploy-smoke Node 24 parity
+and the `action-e2e` matrix on Linux, Windows and macOS. The new
+`.github/scripts/deploy-smoke-parity.mjs` fetches the served `build.json`, wasm-bindgen
+glue and wasm, checks the served wasm hash, loads the module with `initSync`, runs the
+six playground examples (seven wasm calls) and compares each JSON document byte for
+byte with the CLI from the same commit. The `deploy-smoke` job sets up Node 24 with
+`actions/setup-node`, builds `chronotary-cli` with the site's `CHRONOTARY_VERSION`, and
+runs the parity script after the existing smoke script. The new `action-e2e` job runs
+the local composite Action (`uses: ./`) against the published `v1.0.1` release on
+`ubuntu-latest`, `windows-latest` and `macos-latest` with `upload-sarif: false`, then
+checks the SARIF report and job summary; `action.yml` falls back to
+`github.repository` when `github.action_repository` is empty. The parity check exposed
+a missing `span.col_utf16`/`span.col_char` in the wasm lint document; core
+`LintFindingOut` now emits `LintSpanOut` with all four span fields and
+`LintOut::from_findings` takes the source, and six tests in
+`crates/chronotary-cli/tests/it/wasm_parity.rs` pin the six examples. Two
+`check_workflows` tests enforce the Node 24 setup, the same-commit CLI build, the
+parity step and the three-OS matrix. No claim id, EC id, fixture `expect`, plan file,
+tag, push, merge, rebase or reset is touched. Verification output is in
+`docs/GATES.md`; this is a lane record, not a merge record.

@@ -1525,3 +1525,42 @@ This is a lane record, not a merge record.
   `check-fixture-flips`, `check-history` and `docs-check --verify` are green.
 - **Not touched:** plan files, tags, push, merge, rebase, reset, `tests/claims.toml`,
   `fixtures/edge/*.toml` or existing test expectations.
+
+## P2-8 (lane 53, unmerged) — deploy-smoke Node 24 parity and the three-OS Action matrix
+
+- **Base:** lane 53 at `24f5907`; target `D:\co26\target-lane53`. No push, merge,
+  rebase, reset or tag.
+- **Node parity script:** `.github/scripts/deploy-smoke-parity.mjs` fetches the served
+  `build.json`, glue and wasm, verifies the wasm SHA-256, calls `initSync`, and runs the
+  six playground examples (seven wasm calls). It refuses a Node major other than 24,
+  checks the wasm `version()` against `build.json`, and compares each response with
+  the CLI JSON from the same commit.
+- **Node parity (local, built site):** built `out/site` with
+  `CHRONOTARY_VERSION=0.1.0 cargo xtask wasm --site out/site` (asset dir
+  `b/e635cdc9425bdf3e`), generated `facts` and ran `web-check`; served the site over
+  local HTTP and ran
+  `node .github/scripts/deploy-smoke-parity.mjs --base-url http://127.0.0.1:8765 --cli D:\co26\target-lane53\release\chronotary.exe`
+  -> `deploy-smoke parity: OK (6 demo examples, 7 wasm calls match the CLI JSON byte
+  for byte; commit 24f5907cecbc361942a44aa2a90b7c9bb13a08ec)`.
+- **deploy-smoke (local):** WSL `bash .github/scripts/deploy-smoke.sh` against the
+  served `out/site` (headless Edge, `DEPLOY_SMOKE_LOCAL=1`) printed the six
+  `sha256sum -c` OK lines and `deploy-smoke: OK (commit
+  24f5907cecbc361942a44aa2a90b7c9bb13a08ec, http://localhost:8766)`.
+- **Action shell tests:** `bash scripts/action-test.sh` -> T-20-023, T-20-008, macOS
+  assets in SHA256SUMS, T-20-004, T-20-005, local action repository fallback; `action
+  shell tests: OK`.
+- **Release suite:** `cargo test --workspace --release --locked` -> **1,421 passed, 0
+  failed** (CLI 30+319, core 657+144, engine 7+10, LSP 0+11, oracle 28+8, scan 55+29,
+  verify 2+13, wasm 18, xtask 90, doc-tests 0). The six new CLI/wasm parity tests and
+  the two new workflow-guard tests are included.
+- **Docs markers:** `cargo xtask docs-check` refreshed `test_count` to 1421 in
+  `README.md`; `ec_count` stays 480. No claim, tier or fixture `expect` changed.
+- **Checks:** `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets
+  --locked -- -D warnings`, `RUSTDOCFLAGS="-D warnings" cargo doc --workspace
+  --no-deps --locked`, `cargo xtask check-deps`, `check-secrets`, `check-workflows`,
+  `check-fixture-flips`, `check-history` and `docs-check --verify` are green.
+- **Not run from the lane:** the live GitHub Actions run of `deploy-smoke` and the
+  three-OS `action-e2e` matrix needs a push; the job structure is enforced by
+  `cargo xtask check-workflows` and the shell tests.
+- **Not touched:** plan files, tags, push, merge, rebase, reset, `tests/claims.toml`,
+  `tests/tiers.toml`, `fixtures/edge/*.toml` or existing test expectations.

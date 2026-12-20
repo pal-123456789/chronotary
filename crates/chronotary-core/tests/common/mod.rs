@@ -19,6 +19,7 @@ use chronotary_oracle::fires_at;
 use chronotary_oracle::text::{ODialect, parse_text};
 use chronotary_oracle::{OZone, OracleError};
 use jiff::Timestamp;
+use proptest::prelude::*;
 use serde::Deserialize;
 
 /// One edge fixture row. `deny_unknown_fields` makes the loader strict.
@@ -1565,4 +1566,127 @@ pub fn failure_block(located: &LocatedCase, failure: &CaseFailure) -> String {
         why = failure.derivation,
         source = case.source.as_deref().unwrap_or(""),
     )
+}
+
+/// One Gregorian 400-year cycle in whole seconds (146,097 days).
+pub const CYCLE_SECONDS: i64 = 146_097 * 86_400;
+
+fn arb_field(lo: u8, hi: u8, allow_steps: bool) -> BoxedStrategy<String> {
+    let scalar = (lo..=hi).prop_map(|value| value.to_string());
+    let range = (lo..=hi, lo..=hi).prop_map(|(left, right)| {
+        let (low, high) = if left <= right {
+            (left, right)
+        } else {
+            (right, left)
+        };
+        format!("{low}-{high}")
+    });
+    let list = prop::collection::vec(scalar.clone(), 2..=4).prop_map(|items| items.join(","));
+    if allow_steps {
+        let star_step = (1u8..=hi - lo).prop_map(|step| format!("*/{step}"));
+        let range_step = (lo..=hi, lo..=hi, 1u8..=hi - lo).prop_map(|(left, right, step)| {
+            let (low, high) = if left <= right {
+                (left, right)
+            } else {
+                (right, left)
+            };
+            format!("{low}-{high}/{step}")
+        });
+        prop_oneof![
+            30 => Just("*".to_string()),
+            30 => scalar,
+            20 => range,
+            10 => list,
+            5 => star_step,
+            5 => range_step,
+        ]
+        .boxed()
+    } else {
+        prop_oneof![
+            30 => Just("*".to_string()),
+            30 => scalar,
+            20 => range,
+            20 => list,
+        ]
+        .boxed()
+    }
+}
+
+fn arb_cron5(dow_hi: u8, allow_steps: bool) -> BoxedStrategy<String> {
+    (
+        arb_field(0, 59, allow_steps),
+        arb_field(0, 23, allow_steps),
+        arb_field(1, 31, false),
+        arb_field(1, 12, false),
+        arb_field(0, dow_hi, false),
+    )
+        .prop_map(|(minute, hour, dom, month, dow)| format!("{minute} {hour} {dom} {month} {dow}"))
+        .boxed()
+}
+
+fn arb_quartz6() -> BoxedStrategy<String> {
+    (
+        arb_field(0, 59, true),
+        arb_field(0, 23, true),
+        arb_field(1, 31, false),
+        arb_field(1, 12, false),
+        arb_field(1, 7, false),
+        any::<bool>(),
+    )
+        .prop_map(|(minute, hour, dom, month, dow, dom_question)| {
+            let (dom, dow) = if dom_question {
+                ("?".to_string(), dow)
+            } else {
+                (dom, "?".to_string())
+            };
+            format!("0 {minute} {hour} {dom} {month} {dow}")
+        })
+        .boxed()
+}
+
+fn arb_spring6() -> BoxedStrategy<String> {
+    (
+        arb_field(0, 59, true),
+        arb_field(0, 23, true),
+        arb_field(1, 31, false),
+        arb_field(1, 12, false),
+        arb_field(0, 6, false),
+    )
+        .prop_map(|(minute, hour, dom, month, dow)| {
+            format!("0 {minute} {hour} {dom} {month} {dow}")
+        })
+        .boxed()
+}
+
+/// A valid plain schedule text for `dialect`, for the metamorphic laws.
+///
+/// The generator uses numeric fields, no macros and no Quartz specials. The
+/// seconds-first dialects keep second 0; DOM and DOW carry no steps, so the
+/// name/number and embedding rewrites stay inside each dialect's grammar.
+pub fn arb_expr(dialect: Dialect) -> BoxedStrategy<String> {
+    match dialect {
+        Dialect::Vixie | Dialect::Gha | Dialect::K8s => arb_cron5(6, true),
+        Dialect::Posix => arb_cron5(6, false),
+        Dialect::Quartz => arb_quartz6(),
+        Dialect::Spring => arb_spring6(),
+        Dialect::Aws => Just("cron(0 0 1 1 ? 2027)".to_string()).boxed(),
+        Dialect::Systemd => Just("*-*-* 00:00:00".to_string()).boxed(),
+    }
+}
+
+/// A short half-open UTC window `[from, to)` at or after 2200-01-01.
+///
+/// MR-07 needs 2200 and later because that is where the tzdb tail rules make
+/// zoned fire sets repeat with the Gregorian calendar.
+pub fn arb_window() -> BoxedStrategy<(Timestamp, Timestamp)> {
+    let start = 7_258_118_400i64; // 2200-01-01T00:00:00Z
+    let end = 10_413_792_000i64; // 2300-01-01T00:00:00Z
+    (start..end, 1i64..=31)
+        .prop_map(|(from, days)| {
+            let from = Timestamp::from_second(from).expect("window start is in range");
+            let to = Timestamp::from_second(from.as_second() + days * 86_400)
+                .expect("window end is in range");
+            (from, to)
+        })
+        .boxed()
 }

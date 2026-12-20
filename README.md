@@ -4,7 +4,7 @@ A notary for cron: every answer about when a schedule fires comes with a proof o
 
 [![The playground answering "first Monday": the exact cron line, and the proof that Kubernetes has none](docs/assets/playground.png)](https://pal-123456789.github.io/chronotary/)
 
-<!--V:test_count-->1408<!--/V--> tests · <!--V:ec_count-->482<!--/V--> named edge cases · <!--V:oracle_count-->6<!--/V--> foreign oracles · mutation not recorded · 0 unsafe · [playground](https://pal-123456789.github.io/chronotary/) · [verify](https://pal-123456789.github.io/chronotary/verify.html) · [releases](https://github.com/pal-123456789/chronotary/releases) · [![liveness](https://github.com/pal-123456789/chronotary/actions/workflows/liveness.yml/badge.svg?branch=main)](https://github.com/pal-123456789/chronotary/actions/workflows/liveness.yml)
+<!--V:test_count-->1412<!--/V--> tests · <!--V:ec_count-->482<!--/V--> named edge cases · <!--V:oracle_count-->6<!--/V--> foreign oracles · mutation not recorded · 0 unsafe · [playground](https://pal-123456789.github.io/chronotary/) · [verify](https://pal-123456789.github.io/chronotary/verify.html) · [releases](https://github.com/pal-123456789/chronotary/releases) · [![liveness](https://github.com/pal-123456789/chronotary/actions/workflows/liveness.yml/badge.svg?branch=main)](https://github.com/pal-123456789/chronotary/actions/workflows/liveness.yml)
 
 ```text
 cargo test --workspace --locked                    # the whole suite, one command. Needs Rust >= 1.98 (rustup update stable); the first run downloads crates, later runs are offline
@@ -260,7 +260,7 @@ Build the server with `cargo install --path crates/chronotary-lsp --locked`, the
 - Playground: <https://pal-123456789.github.io/chronotary/> (auto-runs example 1 with the demo clock).
 - Verify: <https://pal-123456789.github.io/chronotary/verify.html> recomputes the served WASM SHA-256 and compares it with `build.json`; `facts.json` records the same CI run's measurements.
 - Releases: <https://github.com/pal-123456789/chronotary/releases>; the liveness badge is in the first-screen badge row. The v1.0.0 tag and its assets are the human P-045 steps and are not claimed here.
-- Status: this tree includes P-035, P-045a, `readme-check`, the agreement matrix, release notes, the P2-6 certificates (`--emit-cert`, `chronotary-verify`), the P2-5 `pin` command, and all merged prompts through P-042b; P-045 (v1.0.0 tag, release assets, Pages, liveness) and the human gates remain open and are not claimed.
+- Status: this tree includes P-035, P-045a, `readme-check`, the agreement matrix, release notes, the P2-1 `replay`, P2-2 `diff`, P2-4 metamorphic law tests, P2-5 `pin`, P2-6 certificates (`--emit-cert`, `chronotary-verify`), P2-7 Quartz text specials and all merged prompts through P-042b; P-045 (v1.0.0 tag, release assets, Pages, liveness) and the human gates remain open and are not claimed.
 
 ## No Rust here?
 1. **Codespaces:** open the repository, then `cargo test --workspace --locked`.

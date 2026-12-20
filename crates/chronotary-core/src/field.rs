@@ -1,5 +1,6 @@
 //! Field kinds shared by every dialect grammar.
 
+use crate::cursor::Cursor;
 use crate::error::ErrorCode;
 
 /// How the shared cursor reads and range-checks one field.
@@ -83,3 +84,20 @@ pub(crate) const DOW_POSIX: FieldKind = FieldKind {
     name_base: 0,
     below_lo: ErrorCode::OutOfRange,
 };
+
+/// Whether a three-or-more-letter name token starts at the cursor.
+///
+/// WED begins with W, so the name path must run before the single-letter
+/// Quartz W check; otherwise a valid uppercase weekday is refused (EC-VIX-014).
+pub(crate) fn starts_name_candidate(input: &str, cursor: &Cursor<'_>, kind: &FieldKind) -> bool {
+    if kind.names.is_empty() {
+        return false;
+    }
+    let start = usize::try_from(cursor.position()).unwrap_or(usize::MAX);
+    let bytes = input.as_bytes();
+    (0..3).all(|offset| {
+        bytes
+            .get(start.saturating_add(offset))
+            .is_some_and(u8::is_ascii_alphabetic)
+    })
+}

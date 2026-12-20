@@ -34,6 +34,7 @@ mod policy_cells;
 mod policy_rows;
 mod properties;
 mod props;
+mod props_metamorphic;
 mod quartz_next;
 mod replay;
 mod small_scope;

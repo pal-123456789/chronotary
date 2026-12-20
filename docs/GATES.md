@@ -1,13 +1,14 @@
 # Gates
 
-> **Current status (2026-12-20, lane 35):** `main` includes P-033 (`f2c010d`), the docs refresh and the P-045a submission docs at `058edef` (see `git log -1` for the tip). All committed
-> P0/P1 prompts through P-042b are merged, together with P-032/P-032D/P-033/P-034/P-035/
-> P-040/P-041/P-041b/P-042/P-042b. The full suite is 1,232 tests; selftest 20,280 checks
-> (60 cases, 20,000 differential, 200 witnesses, 20 audit pairs, 90/90 hostile rows).
-> The P-045a README/docs audit is complete in lane 35 (pending merge). Remaining: P-045
-> (v1.0.0 tag, release notes, Pages, liveness), the human gates
-> P-043/P-044/P-046/P-047/P-047V/P-047S, the P-019 rare-DST note and the 527 deferred
-> P0 fixture ids. Mutation runs are nightly/manual only. "Lane N", "awaiting merge" and
+> **Current status (2026-12-20):** `main` includes P-033 (`f2c010d`), P-035, the P-045a
+> submission docs, `readme-check`, the agreement matrix, release notes and the Action
+> `v1.0.0` tag-pin (see `git log -1` for the tip). All committed P0/P1 prompts through
+> P-045a are merged, together with P-032/P-032D/P-034/P-035/P-040/P-041/P-041b/P-042/
+> P-042b. The full suite is 1,232 tests; selftest 20,280 checks (60 cases, 20,000
+> differential, 200 witnesses, 20 audit pairs, 90/90 hostile rows). Remaining: P-045
+> (v1.0.0 tag, release assets, Pages, liveness, human authorization), the human gates
+> P-043/P-044/P-046/P-047/P-047V/P-047S, the P-019 rare-DST note and the deferred P0
+> fixture ids. Mutation runs are nightly/manual only. "Lane N", "awaiting merge" and
 > "absent on this base" wording below is historical lane evidence; the current merge
 > status is in README.md and docs/PLAN-STATUS.md.
 

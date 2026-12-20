@@ -2,7 +2,7 @@
 
 Generated from `specs/EDGE-CASES-*.md`, `fixtures/edge/*.toml`, the `/// EC-...` doc comments in `crates/*/tests/` and `tests/tiers.toml`.
 The main table is the shipped catalogue; the appendix lists ids whose tier is not shipped and is not counted.
-Shipped ids: 440. Fixture rows: 405. Integration doc-linked ids: 164.
+Shipped ids: 461. Fixture rows: 405. Integration doc-linked ids: 167.
 
 | ID | Source | Case | Expected | Test |
 |---|---|---|---|---|
@@ -435,8 +435,11 @@ Shipped ids: 440. Fixture rows: 405. Integration doc-linked ids: 164.
 | EC-CLI-045 | MOD-16 | 4,097-byte stdin and empty stdin | E002 exit 6 / E001 exit 2 · hand | T-16-122 |
 | EC-CLI-046 | MOD-16 | stdin with one trailing line break | exactly one trailing `\n` or `\r\n` stripped · hand | T-16-122 |
 | EC-CLI-047 | MOD-16 | terminal on stdin | refused with exit 64 and the pipe hint · hand | T-16-122 |
-| EC-ORA-021 | MOD-11 | Quartz L/W audit rows | W010 on the Quartz side; audited 146097 days · spec | T-11-040/041 |
-| EC-TST-016 | INN-04 | MOD-18 | INN-04: every field string of length 1..4 over the documented alphabet, each Tier-A dialect | no panic; refused with a code and a caret inside the field, or the same value set as the oracle text parser · property |
+| EC-ORA-021 | MOD-11 | Quartz L/W audit rows | no W010; the L/W pairs are certified from the text oracle; audited 146097 days · spec | T-16-100; T-16-125/126 |
+| EC-ORA-043 | MOD-11 | Quartz `L`, `L-n`, `LW`, `L-nW`, `nW` day-of-month specials in the text oracle | parsed as ODom and matches the hand dates · spec (R-03 2.3) | T-11-058 |
+| EC-ORA-044 | MOD-11 | Quartz `L`, `dL`, `d#k` day-of-week specials | parsed as ODow; L alone is Saturday · spec (R-03 2.3) | T-11-059 |
+| EC-ORA-045 | MOD-11 | Quartz `L-31`, `L-W`, `0W`, `6#6`, `6#3,2`, `1-5L` | still refused · spec (R-03 4.2) | T-11-060 |
+| EC-TST-016 | INN-04 | MOD-18 | INN-04: every field string of length 1..4 over the documented alphabet, each Tier-A dialect | no panic; refused with a code and a caret inside the field, or the same value set as the oracle text parser, with no oracle skip · property |
 | EC-TST-017 | INN-04 | MOD-18 | INN-04: every DOM × DOW × month atom combination | bit-equal to the oracle 146,097-day set · property |
 | EC-TST-018 | INN-04 | MOD-18 | INN-04: census of equal day sets | `eq` says equal inside each class and not equal between neighbours · property |
 | EC-XRT-001 | ST-3+ST-7 | MOD-06 | eq: eb-scheduler `cron(30 1 * * ? *)` vs systemd `*-*-* 01:30` both America/New_York | **not equal**; certified witness 2027-11-07T05:30Z (systemd fires, AWS doesn't) · spec | T-06-050 |

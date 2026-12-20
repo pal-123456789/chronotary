@@ -78,12 +78,13 @@ The plan's certification paragraph, carried here as required by the oracle modul
 In this merged tree the text-level parser **is** present (P-016T): the oracle crate
 contains the clean-room parser written from R-01/R-02/R-03, and `engine::ask`
 cross-parses each side before the decider runs. An agreeing text parse makes the
-witness `certified_from: "text"`. When the oracle does not model a construct (for
-example `@reboot`, a zone prefix, or a Quartz special rejected by the text parser), the
-engine emits `W010` and certifies through the bridge IR with `certified_from: "ir"`;
-that fallback is labelled, not hidden. A text/bridge mismatch is `E902` with exit 7,
-not a certified witness. The executable checks are `T-11-034`, `T-11-035`,
-`T-11-036` and `T-11-037`.
+witness `certified_from: "text"`. The Quartz day specials (`L`, `L-n`, `LW`,
+`L-nW`, `nW` in day-of-month; `L`, `dL`, `d#k` in day-of-week) are read by the text
+parser (P2-7). When the oracle does not model a construct (for example `@reboot` or
+a zone prefix), the engine emits `W010` and certifies through the bridge IR with
+`certified_from: "ir"`; that fallback is labelled, not hidden. A text/bridge
+mismatch is `E902` with exit 7, not a certified witness. The executable checks are
+`T-11-034`, `T-11-035`, `T-11-036`, `T-11-037` and `T-11-058`..`T-11-060`.
 
 Certification still has two shared inputs, and this file must not overstate its reach:
 
@@ -192,10 +193,11 @@ The audit still trusts, and this file must not overstate:
 - **The parsed schedule.** The audit receives the bridge `OracleSchedule` from core's
   parse. The text cross-parse has already run: when it agrees, the text and bridge
   readings are identical; when the text oracle rejects a construct (for example
-  Quartz `L`, `W` or `#` before P2-7), the engine has already emitted `W010` and the
-  witness is labelled `certified_from: "ir"`. The audit therefore re-derives the
-  evaluation of that schedule, not the reading of the text. `T-16-125` and the
-  Quartz `L`/`W` audit test pin the W010 label on this path.
+  `@reboot` or a zone prefix), the engine has already emitted `W010` and the witness
+  is labelled `certified_from: "ir"`. The audit therefore re-derives the evaluation of
+  that schedule, not the reading of the text. `T-16-125` and `T-16-126` now pin the
+  text certification of the Quartz `MON#1` input, and `T-16-100` pins the Quartz
+  `L`/`W` audit pairs with no W010.
 - **The shared calendar assumption.** Both sides use the 400-year Gregorian period
   (Theorem 1); the audit JSON states `shared_assumptions: ["400-year Gregorian
   period"]`.

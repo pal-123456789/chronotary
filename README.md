@@ -1,68 +1,91 @@
-# Chronotary
+# Chronotary · Code Olympics Winter 2026 · Discipline: PRECISION
 
-**Code Olympics Winter 2026 · Discipline: PRECISION**
+A notary for cron: every answer about when a schedule fires comes with a proof or a certified counterexample.
 
-Chronotary is being built as a notary for cron: an answer about when a schedule fires
-should come with a proof, a certified counterexample, or an honest "I cannot decide".
+[![The playground answering "first Monday": the exact cron line, and the proof that Kubernetes has none](docs/assets/playground.png)](https://pal-123456789.github.io/chronotary/)
 
-> **Current checkpoint, 2026-12-20; not the final submission README.** `main` includes P-033 (`f2c010d`)
-> plus the docs refresh and is pushed to `origin/main` (see `git log -1` for the tip). All committed P0/P1 prompts through **P-033**
-> are merged, together with P-032, P-032D, P-034, P-040, P-041, P-041b, P-042 and
-> P-042b. The merged tree measures **1,202 tests**: core 578 unit + 118 integration,
-> CLI 28 + 284, engine 4 + 10, oracle 28 + 5, scan 46 + 28, wasm 17, xtask 56. The
-> selftest is 60/60 cases, 20,000/20,000 differential checks, 200/200 certified
-> witnesses, 20/20 audit pairs and 90/90 hostile rows (`20,280` checks; `--checks 5`
-> gives 285). The trap repo reports 22 P0+P1 findings. **P-035's freeze sweep is done**
-> (`cargo xtask test-all` green, 1,202-test release suite, selftest 20,280, hostile
-> 90/90, demo and the G-08 targeted tests); its open G-08 evidence is the mutation
-> score (runner shutdowns) and the 527 documented P0 fixture ids still deferred in
-> `docs/EDGE_CASES.md`. **Still open:** P-045a/P-045 (final submission, release and
-> human tag), the human gates P-043/P-044/P-046/P-047/P-047V/P-047S, and the P-019
-> rare-DST note. The mutation workflow is nightly/manual only; no mutation score is
-> claimed. The P-016T wasm follow-up is closed by P-040; the P-042 live Pages smoke
-> remains a human deployment step. The final judge path, screenshots and measured
-> submission claims are completed at P-045a.
-
-## Run the tests
-
-The first block is the exact judge path (three commands):
+<!--V:test_count-->1202<!--/V--> tests · <!--V:ec_count-->383<!--/V--> named edge cases · <!--V:oracle_count-->4<!--/V--> foreign oracles · mutation not recorded · 0 unsafe · [playground](https://pal-123456789.github.io/chronotary/) · [releases](https://github.com/pal-123456789/chronotary/releases)
 
 ```text
 cargo test --workspace --locked                    # the whole suite, one command. Needs Rust >= 1.98 (rustup update stable); the first run downloads crates, later runs are offline
 cargo run --locked -p chronotary-cli -- selftest   # the judge set + a differential against the independent oracle, inside the binary
 cargo run --locked -p chronotary-cli -- demo       # the guided tour, fixed clock 2026-12-18T18:00:00Z
 ```
-Debug builds run 10 % of the differential lines and 1 in 16 small-scope strings; `cargo test --workspace --release --locked` runs every line.
+Debug builds run 10 % of the differential lines and 1 in 16 small-scope strings; `cargo test --workspace --release --locked` runs every line (C-31, C-33, C-40).
 To type `chronotary` as in the rest of this page: `cargo install --path crates/chronotary-cli --locked`, or use a release binary.
+[No Rust here? Codespaces, Docker or a binary](#no-rust-here)
 
-The other locked checks are:
+## You wrote 'first Monday'. Cron disagrees. [C-45]
+
+`0 9 1-7 * 1` runs on 124 days in 2027, not 12: cron runs it when the day of month OR the weekday matches (`chronotary lint`, CP028).
+<!--run exit=0 contains="*/31,2-7"-->
+```text
+$ chronotary translate "0 0 9 ? * MON#1" --from quartz --to vixie --now 2026-12-18T18:00:00Z
+vixie:  0 9 */31,2-7 * 1
+proof: equal - exact (period proof; tzdata 2026f; from 2026-12-18T18:00Z)
+note:  cronie reads */31 as day 1 and logs "Step size 31 higher than possible maximum of 30"
+```
+<!--run exit=1 contains="2026-12-21"-->
+```text
+$ chronotary translate "0 0 9 ? * MON#1" --from quartz --to k8s --now 2026-12-18T18:00:00Z
+cannot translate: no single Kubernetes cron line can say this
+counterexample: 2026-12-21T09:00:00Z (Monday 21st): the rewrite fires, the source does not (certified by chronotary-oracle (tz-rs 0.7.3, tzdata 2026f))
+no single Kubernetes cron line can say this
+  it runs on Mon 2027-01-04, so a line must contain "day 4" or "Monday"
+  "day 4" would also run on Thu 2027-02-04
+  "Monday" would also run on Mon 2026-12-21
+every date above was re-checked by chronotary-oracle
+```
+
+## Point it at a repo
+
+<!--run exit=1 trimmed contains="CP009"-->
+```text
+$ chronotary scan examples/trap-repo --now 2026-12-18T18:00:00Z
+.github/workflows/backup.yml:4:14  warning  CP021  01:30 on 2027-11-07 is in a fold; gha does not document what happens (row gha-tz): runtime-dependent.
+    help: Avoid local times in DST transition hours.
+.github/workflows/poll.yml:4:14  error  CP007  runs 3 min apart at 2026-12-18T18:00:00Z -> 2026-12-18T18:03:00Z; GitHub's minimum interval is 5 minutes.
+.github/workflows/yearly.yml:4:14  error  CP005  never fires: exact (period proof).
+deploy/k8s/cleanup-cronjob.yaml:6:14  warning  CP009  CronJob "cleanup" has no spec.timeZone: it runs in kube-controller-manager's local time zone.
+...
+20 files, 19 schedules, 22 findings (6 errors, 10 warnings, 6 notes); tzdata 2026f
+```
+
+## One more [C-02]
+
+<!--run exit=1 evidence=exact contains="2027-11-07 01:00 EST"-->
+```text
+$ chronotary eq "0 * * * *" "0 0-23 * * *" --tz America/New_York --runtime cronie --now 2026-12-18T18:00:00Z
+NOT EQUAL
+evidence: exact (period proof; tzdata 2026f; from 2026-12-18T18:00Z)
+witness:  2027-11-07 01:00 EST (2027-11-07T06:00:00Z)  left fires, right does not
+          certified by chronotary-oracle (tz-rs 0.7.3, tzdata 2026f)
+```
+cronie runs a job with a `*` hour on both passes of the repeated hour; with `0-23` it is a fixed job, which runs once in that hour. (`eq` compares start times; in March cronie also starts the fixed job twice, 10 s apart: see Limits, W012.)
+
+## Other locked checks
 
 ```text
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo fmt --all --check
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
+cargo run --locked -p xtask -- test-all
 cargo run --locked -p xtask -- check-deps
 cargo run --locked -p xtask -- check-history
+cargo run --locked -p xtask -- check-secrets
 cargo run --locked -p xtask -- docs-check --verify
 cargo run --locked -p xtask -- dogfood
 cargo run --locked -p xtask -- smells
 ```
 
-The seeded oracle-query set is regenerated with:
+## No Rust here?
 
-```text
-cargo run --locked -p xtask -- gen-queries
-```
+1. **Codespaces:** open the repository, then `cargo test --workspace --locked`.
+2. **Docker:** `docker run --rm -v "${PWD}:/w" -w /w -e CARGO_TARGET_DIR=/tmp/t rust:1.98 cargo test --workspace --locked` (PowerShell or bash; in cmd.exe write `%cd%` instead of `${PWD}`).
+3. **Windows with Rust:** install the Visual Studio C++ Build Tools (the linker), then use the G-1 block above.
+4. **A binary:** download the release asset for your OS, verify `SHA256SUMS`, then run `./chronotary` (or `.\chronotary.exe` on Windows) from the extracted folder; the binary is not on PATH.
 
-At the current checkpoint the measured test run is: 578 core, 118 core integration, 28 + 5
-oracle, 4 + 10 engine, 17 wasm, 46 scan unit + 28 scan integration, 56 xtask, 28 CLI unit and 284 CLI integration tests (1202 total); the CLI driver
-runs 167 parse fixture rows (106 in `parse.toml` and 61 in `quartz.toml`) and the P-008
-slice adds 8 decide rows plus the lint/translate fixture rows. The selftest is 60/60 cases,
-20,000/20,000 differential checks, 200/200 certified witnesses and 20/20 audit pairs:
-`selftest: OK (20280 checks)`; `--checks 5` gives 285 checks and `--checks 0` gives 280.
-The generated registry has 72 error codes and 12 warning codes. The
-P-012 query set adds 13,312 generated rows; its SplitMix64 vector is one of the four
-xtask tests. Commands and gate records are in [docs/GATES.md](docs/GATES.md).
+The release page is <https://github.com/pal-123456789/chronotary/releases>. The first run of `cargo test` downloads crates; later runs are offline.
 
 ## Current checkpoint
 

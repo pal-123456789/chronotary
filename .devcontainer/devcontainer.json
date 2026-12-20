@@ -1,0 +1,5 @@
+{
+  "name": "chronotary",
+  "image": "mcr.microsoft.com/devcontainers/rust:1-bookworm",
+  "postCreateCommand": "cargo fetch --locked"
+}

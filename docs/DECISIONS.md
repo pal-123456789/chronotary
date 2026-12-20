@@ -1505,6 +1505,8 @@ parser, edge-driver and hostile suites pass.
   line does not name the tag. The compile-time `CHRONOTARY_VERSION` override (used by
   the release and tag-site jobs, with the package version as the local default) lands
   before v1.0.0.
-- The public `chronotary-trap-demo` repository and its Action run (CK-20-4) have not
-  been created; the Action consumer snippet uses the future v1.0.0 tag. The queue is
-  opened with this documented gap.
+- The public `chronotary-trap-demo` repository was created with the trap example and
+  a `chronotary-scan` workflow; it passes using the fixed Action manifest at commit
+  `ba421ba` (the v0.9.0 Action manifest had an unquoted colon in the SARIF notice and
+  could not load). The workflow pins `version: v0.9.0` and will move to `@v1.0.0` after
+  the final tag (CK-20-4).

@@ -726,7 +726,7 @@ fn offset_text(seconds: i32) -> String {
 }
 
 /// A compact one-line rendering of the trace steps, used by the E900 message.
-pub(crate) fn steps_text(trace: &WhyTrace) -> String {
+pub fn steps_text(trace: &WhyTrace) -> String {
     let mut parts = Vec::new();
     for step in &trace.steps {
         match step {

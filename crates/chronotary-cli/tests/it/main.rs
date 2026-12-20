@@ -15,6 +15,7 @@ mod hostile;
 mod json_shape;
 mod lint_cli;
 mod occurrences;
+mod pin_cli;
 mod readme_claims;
 mod replay;
 mod scan_cli;

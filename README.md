@@ -4,7 +4,7 @@ A notary for cron: every answer about when a schedule fires comes with a proof o
 
 [![The playground answering "first Monday": the exact cron line, and the proof that Kubernetes has none](docs/assets/playground.png)](https://pal-123456789.github.io/chronotary/)
 
-<!--V:test_count-->1407<!--/V--> tests · <!--V:ec_count-->470<!--/V--> named edge cases · <!--V:oracle_count-->6<!--/V--> foreign oracles · mutation not recorded · 0 unsafe · [playground](https://pal-123456789.github.io/chronotary/) · [verify](https://pal-123456789.github.io/chronotary/verify.html) · [releases](https://github.com/pal-123456789/chronotary/releases) · [![liveness](https://github.com/pal-123456789/chronotary/actions/workflows/liveness.yml/badge.svg?branch=main)](https://github.com/pal-123456789/chronotary/actions/workflows/liveness.yml)
+<!--V:test_count-->1408<!--/V--> tests · <!--V:ec_count-->482<!--/V--> named edge cases · <!--V:oracle_count-->6<!--/V--> foreign oracles · mutation not recorded · 0 unsafe · [playground](https://pal-123456789.github.io/chronotary/) · [verify](https://pal-123456789.github.io/chronotary/verify.html) · [releases](https://github.com/pal-123456789/chronotary/releases) · [![liveness](https://github.com/pal-123456789/chronotary/actions/workflows/liveness.yml/badge.svg?branch=main)](https://github.com/pal-123456789/chronotary/actions/workflows/liveness.yml)
 
 ```text
 cargo test --workspace --locked                    # the whole suite, one command. Needs Rust >= 1.98 (rustup update stable); the first run downloads crates, later runs are offline
@@ -89,6 +89,7 @@ hint: GitHub Actions runs cron in UTC; set `timezone:` in the workflow or pass `
 | why | `chronotary why "30 2 * * *" --tz America/New_York --at 2027-03-14T07:30:00Z` | the runtime's cited DST rule [C-18] |
 | replay | `chronotary replay "30 1 * * *" --tz America/New_York --runtimes cronie,k8s,gha-tz,quartz --around 2027-11-07 --now 2026-12-18T18:00:00Z` | one schedule through a DST fold under four runtimes, each column citing its policy row; first divergence 2027-11-07T05:30:00Z [C-37] |
 | diff | `chronotary diff --left-dialect quartz "0 0 9 ? * 1-5" "0 9 * * 1-5" --now 2026-12-18T18:00:00Z` | `left_only: 0 9 * * 0`, `right_only: 0 9 * * 5`, first difference 2026-12-20T09:00:00Z [C-38] |
+| pin | `chronotary pin "0 9 * * 1-5" --tz America/New_York --runtime cronie --at 2027-01-04T14:00:00Z --id EC-JDG-001` | one TOML `[[case]]` row for `fixtures/edge/judges.toml`, printed only when core `why` and the oracle `fires_at` agree; a disagreement is E900, exit 7, no row [C-32] |
 | translate | `chronotary translate "0 0 9 ? * MON#1" --from quartz --to vixie --now 2026-12-18T18:00:00Z` | proved equal or refused with a certified witness [C-09] |
 | lint | `chronotary lint "0 9 1-7 * 1" --now 2026-12-18T18:00:00Z` | CP028, exit 1; 28 shipped rules (P0 + P1 + CP014/CP015 + CP019) [C-19] |
 | scan | `chronotary scan examples/trap-repo --now 2026-12-18T18:00:00Z` | CP/SC findings, exit 1 on findings |
@@ -124,7 +125,7 @@ answers (agree <!--V:oracle_agree-->20689<!--/V-->, unruled mismatch <!--V:agree
 | **total** | 71060 | 20689 | 4783 | 0 | 45588 |
 <!--/V-->
 
-Then the independent oracle crate: it shares no code and no time-zone library with the core [C-08], and re-checks every counterexample before it is printed [C-02]. [docs/SOUNDNESS.md](docs/SOUNDNESS.md) says what it does and does not re-check. The DST table comes from IANA via `zic`, the edge-case catalogue is <!--V:ec_count-->470<!--/V--> named cases with <!--V:ec_fixture_rows-->411<!--/V--> data rows [C-24] and evidence profile <!--V:evidence_profile-->hand=216, oracle=0, foreign=8, iana=2, spec=184, property=1<!--/V--> [C-32]. Mutation testing is scoped to the calendar, decider, occurrence, `tz/resolve.rs` and the dialect parsers, with formula `caught / (caught + missed + timeout)`; the workflow is nightly/manual and no mutation score is claimed until a run completes ([docs/TESTING.md](docs/TESTING.md)).
+Then the independent oracle crate: it shares no code and no time-zone library with the core [C-08], and re-checks every counterexample before it is printed [C-02]. [docs/SOUNDNESS.md](docs/SOUNDNESS.md) says what it does and does not re-check. The DST table comes from IANA via `zic`, the edge-case catalogue is <!--V:ec_count-->482<!--/V--> named cases with <!--V:ec_fixture_rows-->411<!--/V--> data rows [C-24] and evidence profile <!--V:evidence_profile-->hand=216, oracle=0, foreign=8, iana=2, spec=184, property=1<!--/V--> [C-32]. Mutation testing is scoped to the calendar, decider, occurrence, `tz/resolve.rs` and the dialect parsers, with formula `caught / (caught + missed + timeout)`; the workflow is nightly/manual and no mutation score is claimed until a run completes ([docs/TESTING.md](docs/TESTING.md)).
 
 ## Hostile input
 The four classes of the brief, three examples each (input, code, exit):
@@ -176,7 +177,8 @@ Executable documentation is prior art (trycmd, cram), never claimed as new; CI h
 
 ## What works now
 - **Parsers and core:** vixie/cronie, Debian and vixie4 runtimes, strict POSIX, GHA, robfig/Kubernetes, Quartz, Spring, AWS EventBridge and systemd `OnCalendar=`; Hinnant calendar, 400-year cycle, 146,097-bit DaySet, bundled zones, transition cache, gap/fold classes and the independent oracle with its 146,097-day audit.
-- **Commands and reports:** `parse`, `next`/`prev`/`list`/`count`, `eq`/`overlap`/`subset`/`never`/`rare` (with `--audit`), `translate`, `explain`/`why`, `replay`, `lint`, `scan`, `policies`, `selftest`, `demo`, `version`; 28 shipped CP rules (P0 + P1 + CP014/CP015 + CP019), SC rules, the silence matrix, JSON/SARIF/caret output and the composite Action.
+- **Commands and reports:** `parse`, `next`/`prev`/`list`/`count`, `eq`/`overlap`/`subset`/`never`/`rare` (with `--audit`), `translate`, `explain`/`why`, `replay`, `diff`, `pin`, `lint`, `scan`, `policies`, `selftest`, `demo`, `version`; 28 shipped CP rules (P0 + P1 + CP014/CP015 + CP019), SC rules, the silence matrix, JSON/SARIF/caret output and the composite Action.
+- **Pin a judge case:** `chronotary pin EXPR --at T --id EC-JDG-nnn` prints one TOML `[[case]]` row for `fixtures/edge/judges.toml` only when core `why` and the independent oracle's `fires_at` agree; a disagreement is E900, exit 7, and prints no row. It never writes files [C-32].
 - **Certificates:** `--emit-cert FILE` on `eq`, `subset` and `never` writes a `chronotary/cert/v1` file for UTC or one fixed offset (a zoned question or a side the oracle cannot read refuses with E207, exit 8); the separate `chronotary-verify` binary re-checks the file using only `chronotary-oracle` and exits 0 verified, 1 rejected, 64 bad file or usage, 66 missing file.
 - **Wasm, playground and checks:** `version`, `decide`, `explain`, `lint`, `translate` and `occurrences` over the certified engine; the offline playground with the 30-day firing timeline and 24x7 heatmap and the verify page; `xtask check-deps`, `check-history`, `check-secrets`, `docs-check`, `dogfood`, `facts`, `smells`, `gen-queries`, `check-workflows`, `check-fixture-flips`, `mutants-summary`, `wasm`, `web-check`, `test-all`; 72 errors + 12 warnings in [docs/ERROR_CODES.md](docs/ERROR_CODES.md).
 
@@ -238,7 +240,7 @@ Every capability below is a ledger claim in `specs/README-CLAIMS-LEDGER.md` (the
 - [C-17] Cron reads `0 0 13 * 5` as the 13th OR any Friday: 24,983 days per 400 years, not the 688 Friday-the-13ths people expect; `rare` and lint CP028 say so. [C-18] `why` explains every fire or no-fire with the runtime's cited DST rule.
 - [C-19] Every lint rule has a firing fixture and a silence fixture. [C-20] The GitHub Actions 5-minute minimum is decided over the whole schedule. Example: `0,10,12 9 15 * *` runs twice within 2 minutes; a check that looks only at the first two runs misses it.
 - [C-21] SARIF output that GitHub code scanning accepts. [C-22] Hostile repositories (YAML bombs, symlink loops, ANSI in values) never crash the scanner.
-- [C-23] One binary, no runtime dependencies, works offline. [C-24] <!--V:ec_count-->470<!--/V--> named edge cases (generated); a meta-test fails if a case has no test or a test names an unknown case; <!--V:ec_fixture_rows-->411<!--/V--> of them are data rows checked against their written expected value.
+- [C-23] One binary, no runtime dependencies, works offline. [C-24] <!--V:ec_count-->482<!--/V--> named edge cases (generated); a meta-test fails if a case has no test or a test names an unknown case; <!--V:ec_fixture_rows-->411<!--/V--> of them are data rows checked against their written expected value.
 - [C-25] Every unsupported construct in every dialect is refused with a named code (support matrix). [C-26] The browser playground runs the same core as the CLI, locally.
 - [C-27] Every number in this README is regenerated by `cargo xtask docs-check` in CI. [C-28] Diagnostics in your editor appear at the same positions as code scanning: the `chronotary-lsp` binary speaks LSP 3.17 over stdio and republishes the scanner's CP/SC findings with UTF-16 ranges. [C-30] Counterexamples are certified from your original text: a second, independently written parser inside the oracle re-reads every expression, and if it disagrees with the main parser Chronotary stops with exit 7 instead of answering.
 - [C-29] In UTC and fixed offsets, every equal, subset, overlap, never and rare answer can be re-derived with `--audit`: the independent oracle recomputes all 146,097 days of the 400-year cycle with its own calendar code and must agree, or Chronotary exits 7; zoned answers are labelled `zoned: not audited`. Among surveyed tools, none independently re-checks its positive answers.
@@ -258,7 +260,7 @@ Build the server with `cargo install --path crates/chronotary-lsp --locked`, the
 - Playground: <https://pal-123456789.github.io/chronotary/> (auto-runs example 1 with the demo clock).
 - Verify: <https://pal-123456789.github.io/chronotary/verify.html> recomputes the served WASM SHA-256 and compares it with `build.json`; `facts.json` records the same CI run's measurements.
 - Releases: <https://github.com/pal-123456789/chronotary/releases>; the liveness badge is in the first-screen badge row. The v1.0.0 tag and its assets are the human P-045 steps and are not claimed here.
-- Status: this tree includes P-035, P-045a, `readme-check`, the agreement matrix, release notes, the P2-6 certificates (`--emit-cert`, `chronotary-verify`), and all merged prompts through P-042b; P-045 (v1.0.0 tag, release assets, Pages, liveness) and the human gates remain open and are not claimed.
+- Status: this tree includes P-035, P-045a, `readme-check`, the agreement matrix, release notes, the P2-6 certificates (`--emit-cert`, `chronotary-verify`), the P2-5 `pin` command, and all merged prompts through P-042b; P-045 (v1.0.0 tag, release assets, Pages, liveness) and the human gates remain open and are not claimed.
 
 ## No Rust here?
 1. **Codespaces:** open the repository, then `cargo test --workspace --locked`.
@@ -271,7 +273,7 @@ Build the server with `cargo install --path crates/chronotary-lsp --locked`, the
 The release page is <https://github.com/pal-123456789/chronotary/releases>. The first run of `cargo test` downloads crates; later runs are offline.
 
 ## Not shipped (STRETCH)
-The following are not shipped and no claim is made for them: the remaining P2/OVERDRIVE commands (`pin` and the overdrive items). All six dialects and runtimes, Debian/Vixie4, AWS EventBridge, Spring, systemd, `replay`, `diff`, the LSP, the certificates (`--emit-cert` and `chronotary-verify`) and the playground timeline/heatmap ship. Translation into AWS remains an unshipped target. The shipped surfaces refuse loudly; `translate` to an unshipped target returns E203/exit 8. The v1.0.0 tag, release assets, Pages and liveness dispatch are human actions, not shipped claims in this tree.
+The following are not shipped and no claim is made for them: the remaining P2 additions not named on this page and the OVERDRIVE items. All six dialects and runtimes, Debian/Vixie4, AWS EventBridge, Spring, systemd, `replay`, `diff`, `pin`, the LSP, the certificates (`--emit-cert` and `chronotary-verify`) and the playground timeline/heatmap ship. Translation into AWS remains an unshipped target. The shipped surfaces refuse loudly; `translate` to an unshipped target returns E203/exit 8. The v1.0.0 tag, release assets, Pages and liveness dispatch are human actions, not shipped claims in this tree.
 
 ---
 

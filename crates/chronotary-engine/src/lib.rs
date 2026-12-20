@@ -7,8 +7,8 @@ pub mod bridge;
 pub mod textcheck;
 
 pub use ask::{
-    CertifiedFrom, DecideOut, PairQuestion, Question, SideOut, SideReq, WitnessOut, decide,
-    oracle_dialect,
+    CertifiedFrom, DecideOut, PairQuestion, PinOut, PinQuestion, Question, SideOut, SideReq,
+    WitnessOut, decide, oracle_dialect, pin,
 };
 pub use bridge::{OracleCertifier, to_oracle};
 pub use textcheck::{CrossParse, cross_parse};

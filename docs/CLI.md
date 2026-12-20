@@ -20,6 +20,7 @@ stdin with `-` (4,097 bytes maximum, one trailing line break stripped).
 | `rare EXPR` | density per 400 years, next run and longest gap |
 | `translate EXPR --from D --to D` | proved dialect translation or a certified refusal |
 | `diff A B` | exact set difference; each part is written back as a cron line when one line can express it |
+| `pin EXPR --at T --id EC-JDG-nnn` | one TOML `[[case]]` row for `fixtures/edge/judges.toml`, printed only when core `why` and the oracle agree; never writes files |
 | `explain EXPR` / `why EXPR` | English sentence, traps, next runs and field trace |
 | `replay EXPR --tz Z` | one schedule through a DST transition under several runtimes, with the first divergence |
 | `lint EXPR` | the shipped CP rules with stable ids and help |
@@ -48,6 +49,22 @@ without the flag. A zoned side, two different fixed offsets, or text the oracle
 cannot read refuses with E207, exit 8, and writes no file. The flag exists only on
 those three commands; elsewhere clap reports a usage error, exit 64.
 
+## Pinning a judge row
+
+`chronotary pin EXPR --at T --id EC-JDG-nnn [--dialect D] [--runtime R] [--tz Z]`
+runs core `why` and the independent oracle's `fires_at`. It prints one TOML
+`[[case]]` row in the `why` schema only when they agree: `op = "why"`, the effective
+`dialect`, `runtime` and `tz`, `at` as UTC, `expect = { fired = true|false }`,
+`evidence = "oracle"`, `source = "oracle:chronotary-oracle"` and a derivation that
+names the policy row. `--id` must be `EC-JDG-` plus exactly three digits (clap value
+parser, exit 64). Exit 0 prints the row; parse, zone and instant errors keep exits
+2, 4 and 5; E200–E202 exit 8; a runtime-dependent instant is E205, exit 8; a
+disagreement is E900, exit 7, with both traces in the diagnostic and no row on
+stdout. `--format json` emits `chronotary/pin/v1` with keys `schema`, `chronotary`,
+`tzdata`, `command`, `row` (the same TOML text) and `agree`; `command` is `pin`
+followed by the arguments as given with the expression double-quoted. `pin` never
+writes files; the human appends the row to `fixtures/edge/judges.toml`.
+
 ## Certificate checker (`chronotary-verify`)
 
 `chronotary-verify CERT` (or `chronotary-verify -` for stdin) re-checks a
@@ -74,7 +91,7 @@ schema or an unknown key prints `error: not a chronotary/cert/v1 file` and exits
 | 5 | bad time, zone or clock input |
 | 6 | resource/input cap (for example E002, E009, E120) |
 | 7 | internal, certification or audit failure (E900, E902, E903) |
-| 8 | runtime-dependent question under `--strict` (E205) or a certificate refusal (E207) |
+| 8 | runtime-dependent question (E205, also under `--strict`) or a certificate refusal (E207) |
 | 9 | UNDECIDED: runtime-dependent verdict without `--strict` |
 | 64 | usage, configuration, missing required argument or a bad certificate file |
 | 66 | scan path missing (E300) or missing certificate file |

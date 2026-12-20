@@ -717,3 +717,34 @@ it refuses, and which test proves each claim.
   inputs and the cronie AND / not-single-line case. CLI tests are in
   `crates/chronotary-cli/tests/it/diff_cli.rs`; fixtures EC-DEC-032..037 live in
   `fixtures/edge/decide.toml` with the `diff` driver op.
+
+## P2-5: judge pin (INN-05)
+
+- **Engine.** `chronotary-engine/src/ask.rs` adds `PinQuestion`, `PinOut` and
+  `ask::pin`. It parses the schedule, builds core `EvalCtx` with the runtime's
+  default policy row, runs core `why` and asks the independent certifier
+  `fires_at` at the same instant. Only when the two booleans agree does it build
+  the TOML row (`op = "why"`, `evidence = "oracle"`,
+  `source = "oracle:chronotary-oracle"`, and a derivation naming the policy row).
+  A disagreement is E900/exit 7 with the core `why` steps and the oracle trace;
+  an oracle runtime-dependent fold is E205/exit 8. Core `why::steps_text` is
+  re-exported for that trace. The row is never written to disk.
+- **CLI.** `crates/chronotary-cli/src/commands/pin.rs` validates the instant,
+  requires `--id` to be `EC-JDG-` plus three digits, prints the row in text mode or
+  `chronotary/pin/v1` in JSON mode (`schema`, `chronotary`, `tzdata`, `command`,
+  `row`, `agree`), and rebuilds `command` from argv with the expression in double
+  quotes. Exit 0 prints the row, 2/4/5 keep parse/zone/instant errors, 8 covers
+  E200–E202 and E205, and 7 is E900. The command is registered with the shared
+  config defaults and stdin expression slot, and a debug-only
+  `CHRONOTARY_TEST_PIN_SHIFT` hook flips the oracle for the E900 test.
+- **Judge fixture behavior.** The printed row is a complete edge row with
+  `evidence = "oracle"`; it also loads in `fixtures/edge/judges.toml`, where
+  `derivation`, `source` and `evidence` stay optional but are checked when present
+  (A-41/DM-12). The testkit zone lookup accepts fixed offsets so a pinned
+  `--tz +HH:MM` row passes the same driver.
+- **Tests.** `crates/chronotary-cli/tests/it/pin_cli.rs` covers T-16-110..114
+  (EC-CLI-025..029): the first worked row byte for byte, the cronie gap vs k8s skip
+  rows, every printed row loaded by the MOD-18 driver, the id parser and the
+  injected E900 path; it also checks the JSON document and that no files are
+  written. Engine unit tests cover the exact row, a lying-certifier E900 and the
+  runtime-dependent E205 path.

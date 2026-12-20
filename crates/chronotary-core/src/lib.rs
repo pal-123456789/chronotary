@@ -110,4 +110,4 @@ pub use tz::{
     repeated_start_warning, resolve, row, transition_local_date, tzdata_version,
     weekday_forward_bug,
 };
-pub use why::{Field, WhyStep, WhyTrace, why};
+pub use why::{Field, WhyStep, WhyTrace, steps_text, why};

@@ -350,6 +350,41 @@ pub(crate) struct DiffArgs {
     pub(crate) to: Option<DialectArg>,
 }
 
+/// Arguments of the `pin` command.
+#[derive(Args, Debug)]
+pub(crate) struct PinArgs {
+    /// The schedule expression.
+    #[arg(value_name = "EXPR")]
+    pub(crate) expr: String,
+    /// The instant to pin; it must carry Z or an offset.
+    #[arg(long, value_name = "INSTANT")]
+    pub(crate) at: String,
+    /// The judge case id: EC-JDG- followed by exactly 3 digits.
+    #[arg(long, value_name = "ID", value_parser = parse_judge_id)]
+    pub(crate) id: String,
+    /// Dialect of the expression.
+    #[arg(long, value_enum, default_value = "vixie")]
+    pub(crate) dialect: DialectArg,
+    /// Runtime of the expression.
+    #[arg(long, value_enum)]
+    pub(crate) runtime: Option<RuntimeArg>,
+    /// Zone of the expression.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) tz: Option<String>,
+}
+
+/// Validate a judge case id: `EC-JDG-` plus exactly three digits.
+fn parse_judge_id(text: &str) -> Result<String, String> {
+    let Some(digits) = text.strip_prefix("EC-JDG-") else {
+        return Err("id must be EC-JDG- followed by exactly 3 digits".to_string());
+    };
+    if digits.len() == 3 && digits.bytes().all(|byte| byte.is_ascii_digit()) {
+        Ok(text.to_string())
+    } else {
+        Err("id must be EC-JDG- followed by exactly 3 digits".to_string())
+    }
+}
+
 /// Arguments of the `lint` command.
 #[derive(Args, Debug)]
 pub(crate) struct LintArgs {
@@ -722,6 +757,8 @@ pub(crate) enum Command {
     Translate(TranslateArgs),
     /// Show exactly where two schedules differ and write each part back as cron.
     Diff(DiffArgs),
+    /// Print one judge fixture row when core and the independent oracle agree.
+    Pin(PinArgs),
 }
 
 /// The top-level command line.

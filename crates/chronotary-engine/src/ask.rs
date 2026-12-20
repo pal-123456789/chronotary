@@ -9,12 +9,13 @@ use chronotary_core::json::{
     PairDecisionOut, RareOut, SideOut as JsonSideOut, WitnessOut as JsonWitnessOut,
 };
 use chronotary_core::{
-    Certification, DayCombine, DecideCtx, Diagnostic, Diagnostics, Dialect, DowItem, EngineBug,
-    ErrorCode, Evidence, Limits, Pair, ParseOptions, PolicySelection, Runtime, Schedule, Side,
-    Trigger, WarningCode, Weekday, Witness, ZoneRef, ZoneSpec, catchup_transition_in,
-    changeover_bug_in, changeover_warning, decide_eq, decide_never, decide_overlap, decide_rare,
-    decide_subset, escape_for_display, parse, parse_policy, repeated_start_warning,
-    transition_local_date, tz::lookup, weekday_forward_bug,
+    Certification, Certifier, CertifyError, DayCombine, DecideCtx, Diagnostic, Diagnostics,
+    Dialect, DowItem, EngineBug, ErrorCode, EvalCtx, Evidence, Limits, Pair, ParseOptions,
+    PolicySelection, Runtime, Schedule, Side, Trigger, WarningCode, Weekday, WhyTrace, Witness,
+    ZoneRef, ZoneSpec, catchup_transition_in, changeover_bug_in, changeover_warning, decide_eq,
+    decide_never, decide_overlap, decide_rare, decide_subset, escape_for_display, parse,
+    parse_policy, repeated_start_warning, steps_text, transition_local_date, tz::lookup,
+    weekday_forward_bug, why,
 };
 use chronotary_oracle::text::ODialect;
 use chronotary_oracle::{AuditRelation, OCombine, ODom, ODow, OracleSchedule, relate};
@@ -295,6 +296,247 @@ impl DiffOut {
             .as_ref()
             .map(|witness| witness_out(witness, self.all_text))
     }
+}
+
+/// The oracle id printed in the row source and derivation.
+const PIN_ORACLE_ID: &str = "chronotary-oracle";
+/// The pinned versions printed in the row derivation.
+const PIN_ORACLE_DETAIL: &str = "tz-rs 0.7.3, tzdata 2026f";
+
+/// One pin request: a judge case id, a schedule and the instant to pin.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PinQuestion {
+    /// The judge case id (`EC-JDG-nnn`).
+    pub id: String,
+    /// The schedule to pin.
+    pub side: SideReq,
+    /// The instant whose firing is pinned.
+    pub at: Timestamp,
+}
+
+/// The result of a pin request that core and the oracle agree on.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PinOut {
+    /// The judge case id.
+    pub id: String,
+    /// The schedule text as supplied.
+    pub expr: String,
+    /// The effective dialect.
+    pub dialect: Dialect,
+    /// The effective runtime.
+    pub runtime: Runtime,
+    /// The effective zone label.
+    pub tz: String,
+    /// The pinned instant.
+    pub at: Timestamp,
+    /// Whether the schedule fires at the instant.
+    pub fired: bool,
+    /// The TOML `[[case]]` row, newline-separated without a trailing newline.
+    pub row: String,
+}
+
+/// Answer one pin request with core `why` and the independent oracle.
+///
+/// The row is built only when the two agree. Any disagreement is E900, and an
+/// oracle that cannot answer (runtime-dependent fold, unmodelled construct)
+/// refuses instead of printing a row.
+pub fn pin(q: &PinQuestion) -> Result<PinOut, Diagnostics> {
+    pin_with_certifier(q, &OracleCertifier)
+}
+
+/// Test hook: like [`pin`], but a certifier that flips the oracle answer makes
+/// the deliberate disagreement reach the E900 path.
+#[cfg(debug_assertions)]
+#[doc(hidden)]
+pub fn pin_with_lying_oracle(q: &PinQuestion) -> Result<PinOut, Diagnostics> {
+    pin_with_certifier(q, &LyingOracle)
+}
+
+#[cfg(debug_assertions)]
+struct LyingOracle;
+
+#[cfg(debug_assertions)]
+impl Certifier for LyingOracle {
+    fn fires_at(
+        &self,
+        s: &Schedule,
+        zone: &ZoneSpec,
+        row_id: &str,
+        instant: i64,
+    ) -> Result<bool, CertifyError> {
+        OracleCertifier
+            .fires_at(s, zone, row_id, instant)
+            .map(|fired| !fired)
+    }
+
+    fn explain_at(&self, s: &Schedule, zone: &ZoneSpec, row_id: &str, instant: i64) -> String {
+        format!(
+            "{} (injected disagreement)",
+            OracleCertifier.explain_at(s, zone, row_id, instant)
+        )
+    }
+
+    fn name(&self) -> &'static str {
+        OracleCertifier.name()
+    }
+}
+
+fn pin_with_certifier(q: &PinQuestion, certifier: &dyn Certifier) -> Result<PinOut, Diagnostics> {
+    let parsed = parse_side(&q.side, Side::Left)?;
+    let schedule = parsed.schedule;
+    let ctx = EvalCtx::for_schedule(&schedule, None, None, Limits::default())?;
+    let trace = why(&schedule, q.at, &ctx)?;
+    let zone = ctx.zone().spec().clone();
+    let row_id = ctx.row().id;
+    let fired = trace.fired;
+    match certifier.fires_at(&schedule, &zone, row_id, q.at.as_second()) {
+        Ok(oracle_fired) if oracle_fired == fired => {
+            let tz = chronotary_core::json::zone_label(&zone);
+            let row = pin_row(
+                q,
+                chronotary_core::json::dialect_label(schedule.dialect),
+                chronotary_core::json::runtime_label(schedule.runtime),
+                &tz,
+                row_id,
+                fired,
+            );
+            Ok(PinOut {
+                id: q.id.clone(),
+                expr: q.side.expr.clone(),
+                dialect: schedule.dialect,
+                runtime: schedule.runtime,
+                tz,
+                at: q.at,
+                fired,
+                row,
+            })
+        }
+        Ok(oracle_fired) => Err(pin_disagreement(
+            q,
+            &trace,
+            oracle_fired,
+            &schedule,
+            &zone,
+            row_id,
+            certifier,
+        )),
+        Err(CertifyError::RuntimeDependent { row }) => Err(pin_runtime_dependent(row)),
+        Err(error) => Err(pin_oracle_unavailable(
+            q, &trace, &error, &schedule, &zone, row_id, certifier,
+        )),
+    }
+}
+
+fn toml_string(value: &str) -> String {
+    let mut out = String::with_capacity(value.len() + 2);
+    out.push('"');
+    for character in value.chars() {
+        match character {
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            other if other.is_control() => {
+                use std::fmt::Write as _;
+                let _ = write!(out, "\\u{:04X}", u32::from(other));
+            }
+            other => out.push(other),
+        }
+    }
+    out.push('"');
+    out
+}
+
+fn pin_row(
+    q: &PinQuestion,
+    dialect: &'static str,
+    runtime: &'static str,
+    tz: &str,
+    row_id: &str,
+    fired: bool,
+) -> String {
+    let derivation = format!(
+        "{PIN_ORACLE_ID} fires_at = {fired} ({PIN_ORACLE_DETAIL}, row {row_id}); core why agrees"
+    );
+    [
+        "[[case]]".to_string(),
+        format!("id = {}", toml_string(&q.id)),
+        "op = \"why\"".to_string(),
+        format!("expr = {}", toml_string(&q.side.expr)),
+        format!("dialect = {}", toml_string(dialect)),
+        format!("runtime = {}", toml_string(runtime)),
+        format!("tz = {}", toml_string(tz)),
+        format!("at = {}", toml_string(&q.at.to_string())),
+        format!("expect = {{ fired = {fired} }}"),
+        "evidence = \"oracle\"".to_string(),
+        format!(
+            "source = {}",
+            toml_string(&format!("oracle:{PIN_ORACLE_ID}"))
+        ),
+        format!("derivation = {}", toml_string(&derivation)),
+    ]
+    .join("\n")
+}
+
+fn pin_disagreement(
+    q: &PinQuestion,
+    trace: &WhyTrace,
+    oracle_fired: bool,
+    schedule: &Schedule,
+    zone: &ZoneSpec,
+    row_id: &str,
+    certifier: &dyn Certifier,
+) -> Diagnostics {
+    let at = q.at;
+    let message = format!(
+        "internal model mismatch at {at}: the oracle disagrees with core why\n\
+         core why: fired={}; {}\n\
+         oracle: fires_at={oracle_fired}; {}",
+        trace.fired,
+        steps_text(trace),
+        certifier.explain_at(schedule, zone, row_id, at.as_second()),
+    );
+    let mut diagnostic = Diagnostic::new(ErrorCode::InternalModelMismatch);
+    diagnostic.message = message;
+    diagnostic.hint =
+        Some("do not append this row; please report the expression and instant".to_string());
+    Diagnostics::one(diagnostic)
+}
+
+fn pin_oracle_unavailable(
+    q: &PinQuestion,
+    trace: &WhyTrace,
+    error: &CertifyError,
+    schedule: &Schedule,
+    zone: &ZoneSpec,
+    row_id: &str,
+    certifier: &dyn Certifier,
+) -> Diagnostics {
+    let at = q.at;
+    let message = format!(
+        "internal model mismatch at {at}: the oracle cannot check this schedule ({error})\n\
+         core why: fired={}; {}\n\
+         oracle: fires_at unavailable; {}",
+        trace.fired,
+        steps_text(trace),
+        certifier.explain_at(schedule, zone, row_id, at.as_second()),
+    );
+    let mut diagnostic = Diagnostic::new(ErrorCode::InternalModelMismatch);
+    diagnostic.message = message;
+    diagnostic.hint =
+        Some("do not append this row; pin prints a row only when the oracle agrees".to_string());
+    Diagnostics::one(diagnostic)
+}
+
+fn pin_runtime_dependent(row: &str) -> Diagnostics {
+    let mut diagnostic = Diagnostic::new(ErrorCode::QuestionRuntimeDependent);
+    diagnostic.message = format!("the oracle leaves this instant to the runtime (row {row})");
+    diagnostic.hint = Some(
+        "pin prints a row only when core and the oracle agree; this instant has no single answer"
+            .to_string(),
+    );
+    Diagnostics::one(diagnostic)
 }
 
 fn audit_field(report: &AuditReport) -> AuditFieldOut {
@@ -1434,6 +1676,124 @@ mod tests {
         );
         assert!(diagnostic.message.contains("bridge IR"));
         assert!(diagnostic.message.contains("text IR"));
+    }
+
+    fn pin_question(
+        expr: &str,
+        dialect: Dialect,
+        runtime: Runtime,
+        tz: &str,
+        at: &str,
+    ) -> PinQuestion {
+        PinQuestion {
+            id: "EC-JDG-001".to_string(),
+            side: SideReq {
+                expr: expr.to_string(),
+                dialect,
+                runtime: Some(runtime),
+                tz: Some(tz.to_string()),
+                policy: None,
+            },
+            at: at.parse().expect("pin instant"),
+        }
+    }
+
+    /// The first worked pin prints the documented row byte for byte.
+    #[test]
+    fn pin_prints_the_worked_row() {
+        let q = pin_question(
+            "0 9 * * 1-5",
+            Dialect::Vixie,
+            Runtime::Cronie,
+            "America/New_York",
+            "2027-01-04T14:00:00Z",
+        );
+        let out = pin(&q).expect("the worked pin must agree");
+        assert!(out.fired);
+        assert_eq!(
+            out.row,
+            "[[case]]\n\
+             id = \"EC-JDG-001\"\n\
+             op = \"why\"\n\
+             expr = \"0 9 * * 1-5\"\n\
+             dialect = \"vixie\"\n\
+             runtime = \"cronie\"\n\
+             tz = \"America/New_York\"\n\
+             at = \"2027-01-04T14:00:00Z\"\n\
+             expect = { fired = true }\n\
+             evidence = \"oracle\"\n\
+             source = \"oracle:chronotary-oracle\"\n\
+             derivation = \"chronotary-oracle fires_at = true (tz-rs 0.7.3, tzdata 2026f, row cronie.sys); core why agrees\""
+        );
+    }
+
+    struct AlwaysFalse;
+
+    impl Certifier for AlwaysFalse {
+        fn fires_at(
+            &self,
+            _s: &Schedule,
+            _zone: &ZoneSpec,
+            _row_id: &str,
+            _instant: i64,
+        ) -> Result<bool, CertifyError> {
+            Ok(false)
+        }
+
+        fn explain_at(
+            &self,
+            _s: &Schedule,
+            _zone: &ZoneSpec,
+            _row_id: &str,
+            _instant: i64,
+        ) -> String {
+            "oracle says no".to_string()
+        }
+
+        fn name(&self) -> &'static str {
+            "always-false"
+        }
+    }
+
+    /// A certifier that disagrees with core `why` makes pin return E900 with both traces.
+    #[test]
+    fn pin_disagreement_is_e900_with_both_traces() {
+        let q = pin_question(
+            "0 9 * * 1-5",
+            Dialect::Vixie,
+            Runtime::Cronie,
+            "America/New_York",
+            "2027-01-04T14:00:00Z",
+        );
+        let error = pin_with_certifier(&q, &AlwaysFalse).expect_err("a disagreement must be E900");
+        let diagnostic = error.0.first().expect("one diagnostic");
+        assert_eq!(diagnostic.code, ErrorCode::InternalModelMismatch.into());
+        assert_eq!(
+            diagnostic.code.exit_class(),
+            chronotary_core::ExitClass::InternalMismatch
+        );
+        assert!(diagnostic.message.contains("core why: fired=true"));
+        assert!(diagnostic.message.contains("oracle: fires_at=false"));
+        assert!(diagnostic.message.contains("oracle says no"));
+    }
+
+    /// A runtime-dependent fold is E205, never a printed row.
+    #[test]
+    fn pin_runtime_dependent_fold_is_e205() {
+        let q = pin_question(
+            "30 1 * * *",
+            Dialect::Gha,
+            Runtime::Gha,
+            "America/New_York",
+            "2027-11-07T05:30:00Z",
+        );
+        let error = pin(&q).expect_err("the GHA fold is runtime-dependent");
+        let diagnostic = error.0.first().expect("one diagnostic");
+        assert_eq!(diagnostic.code, ErrorCode::QuestionRuntimeDependent.into());
+        assert_eq!(
+            diagnostic.code.exit_class(),
+            chronotary_core::ExitClass::Refused
+        );
     }
 
     /// An unmodelled text must be W010 and fall back to the bridge IR.

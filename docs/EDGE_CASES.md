@@ -2,7 +2,7 @@
 
 Generated from `specs/EDGE-CASES-*.md`, `fixtures/edge/*.toml`, the `/// EC-...` doc comments in `crates/*/tests/` and `tests/tiers.toml`.
 The main table is the shipped catalogue; the appendix lists ids whose tier is not shipped and is not counted.
-Shipped ids: 482. Fixture rows: 411. Integration doc-linked ids: 182.
+Shipped ids: 485. Fixture rows: 411. Integration doc-linked ids: 188.
 
 | ID | Source | Case | Expected | Test |
 |---|---|---|---|---|
@@ -72,6 +72,9 @@ Shipped ids: 482. Fixture rows: 411. Integration doc-linked ids: 182.
 | EC-DEC-035 | MOD-12 | `diff A A` | exit 0, no pieces, `first = None` · spec | T-12-045 |
 | EC-DEC-036 | MOD-12 | `diff "0 0 1 * *" "0 0 * * 1"` | left_only `0 0 */31 * 0,2-6` with the step-size note; right_only NotSingleLine: day 1 and Sunday are both missing · hand | T-12-046 |
 | EC-DEC-037 | MOD-12 | property: `diff(A, B)` pieces ∪ (A ∩ B) == A over the full cycle, via `oracle::audit` | holds · property | T-12-040 |
+| EC-DOC-005 | MOD-21 | an annotated block whose command exits 0 when `exit=1` is declared | the test fails, naming the README line · spec | T-21-005 |
+| EC-DOC-006 | MOD-21 | an annotation not followed by a `$ chronotary` block | the test fails ("dangling annotation") · spec | T-21-006 |
+| EC-DOC-007 | MOD-21 | a `$ chronotary` block without an annotation | allowed only inside `<details>` (illustrative output); elsewhere it fails · spec | T-21-007 |
 | EC-DST-049 | MOD-08 | `--runtime debian` | accepted; a zoned job selects row `debian.sys` · spec | T-08-060 |
 | EC-GHA-001 | MOD-04 | gha | `30 5 * * 1-5` · ok, UTC, Or rule n/a (DOM `*`) | T-04-001 |
 | EC-GHA-002 | MOD-04 | gha | `20/15 * * * *` · minutes 20,35,50 (G9) | T-04-002 |
@@ -585,9 +588,6 @@ These ids are documented in the plan but not yet wired as fixture rows or integr
 | EC-DOC-002 | DOC | T-21-002 |
 | EC-DOC-003 | DOC | T-18-202 |
 | EC-DOC-004 | DOC | T-21-004 |
-| EC-DOC-005 | DOC | T-21-005 |
-| EC-DOC-006 | DOC | T-21-006 |
-| EC-DOC-007 | DOC | T-21-007 |
 | EC-DOC-008 | DOC | T-21-009 |
 | EC-DOC-009 | DOC | T-21-010 |
 | EC-DOC-010 | DOC | T-20-003 |

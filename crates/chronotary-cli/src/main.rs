@@ -54,7 +54,7 @@ pub(crate) fn version_string() -> &'static str {
         .get_or_init(|| {
             format!(
                 "{} (tzdata {}; jiff {}; tz-rs {}; commit {})",
-                env!("CARGO_PKG_VERSION"),
+                chronotary_core::VERSION,
                 jiff_tzdb::VERSION,
                 JIFF_VERSION,
                 TZ_RS_VERSION,
@@ -401,7 +401,7 @@ mod tests {
     #[test]
     fn t_16_015_version_line_names_tzdata_and_pinned_versions() {
         let line = version_line();
-        assert!(line.starts_with(&format!("chronotary {}", env!("CARGO_PKG_VERSION"))));
+        assert!(line.starts_with(&format!("chronotary {}", chronotary_core::VERSION)));
         assert!(line.contains(&format!("tzdata {}", jiff_tzdb::VERSION)));
         assert!(line.contains("jiff 1.1.0"));
         assert!(line.contains("tz-rs 0.7.3"));

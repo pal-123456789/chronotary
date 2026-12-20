@@ -157,6 +157,7 @@ jobs:
       - name: build and web-check
         env:
           CHRONOTARY_TAG: "${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}"
+          CHRONOTARY_VERSION: "${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '0.1.0' }}"
           CHRONOTARY_RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
         run: |
           set -euo pipefail

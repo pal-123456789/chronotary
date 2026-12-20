@@ -21,6 +21,12 @@
     )
 )]
 
+/// The build version: `CHRONOTARY_VERSION` at compile time, else the package version.
+pub const VERSION: &str = match option_env!("CHRONOTARY_VERSION") {
+    Some(value) => value,
+    None => env!("CARGO_PKG_VERSION"),
+};
+
 mod dialect_gha;
 mod dialect_k8s;
 mod dialect_quartz;

@@ -1502,7 +1502,9 @@ parser, edge-driver and hostile suites pass.
   exhaustive); verify.html/playground are live from main.
 - **Deviation:** the v0.9.0 release binary reports the Cargo package version `0.1.0`,
   not the tag `0.9.0`; `liveness.yml` now accepts the release commit when the version
-  line does not name the tag. The tag-version override must land before v1.0.0.
+  line does not name the tag. The compile-time `CHRONOTARY_VERSION` override (used by
+  the release and tag-site jobs, with the package version as the local default) lands
+  before v1.0.0.
 - The public `chronotary-trap-demo` repository and its Action run (CK-20-4) have not
   been created; the Action consumer snippet uses the future v1.0.0 tag. The queue is
   opened with this documented gap.

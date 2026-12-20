@@ -303,7 +303,7 @@ pub(crate) fn run(args: &SelftestArgs, common: &CommonOpts, out: &mut dyn Write)
         Format::Json | Format::Sarif => {
             let document = SelftestDocument {
                 schema: "chronotary/selftest/v1",
-                chronotary: env!("CARGO_PKG_VERSION"),
+                chronotary: chronotary_core::VERSION,
                 tzdata: jiff_tzdb::VERSION,
                 seed: format!("0x{seed:X}"),
                 cases_run: report.cases_run,
@@ -401,7 +401,7 @@ fn write_text(out: &mut dyn Write, seed: u64, checks: usize, report: &Evaluation
     let _ = writeln!(
         out,
         "chronotary {}; tzdata {} (jiff-tzdb) = {} (tzdb_data)",
-        env!("CARGO_PKG_VERSION"),
+        chronotary_core::VERSION,
         jiff_tzdb::VERSION,
         tzdb_data::VERSION
     );

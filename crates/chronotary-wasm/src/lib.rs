@@ -39,7 +39,7 @@ const FALLBACK_ERROR: &str = "{\"error\":{\"code\":\"E901\",\"name\":\"INTERNAL_
 #[wasm_bindgen]
 pub fn version() -> String {
     let document = VersionOut::new(
-        env!("CARGO_PKG_VERSION"),
+        chronotary_core::VERSION,
         JIFF_VERSION,
         TZ_RS_VERSION,
         chronotary_core::tzdata_version(),
@@ -108,7 +108,7 @@ fn decide_request(request: &DecideReq) -> Result<DecisionOut, Diagnostics> {
     // WHY: now comes from JavaScript; the core never reads a clock.
     let now = timestamp_from_ms(request.now_ms)?;
     let outcome = chronotary_engine::ask::decide(&question, now, true)?;
-    outcome.document(env!("CARGO_PKG_VERSION"))
+    outcome.document(chronotary_core::VERSION)
 }
 
 fn question_for(request: &DecideReq) -> Result<PairQuestion, Diagnostics> {
@@ -162,7 +162,7 @@ fn lint_request(request: &LintReq) -> Result<LintOut, Diagnostics> {
     let meta = SourceMeta::default();
     let mut ctx = LintCtx::for_schedule(&schedule, None, now, &meta)?;
     let findings = chronotary_core::lint::lint(&schedule, &mut ctx)?;
-    Ok(LintOut::from_findings(&findings, env!("CARGO_PKG_VERSION")))
+    Ok(LintOut::from_findings(&findings, chronotary_core::VERSION))
 }
 
 fn translate_request(request: &TranslateReq) -> Result<TranslateOut, Diagnostics> {
@@ -207,7 +207,7 @@ fn translate_request(request: &TranslateReq) -> Result<TranslateOut, Diagnostics
         request.from,
         request.to,
         &source.source,
-        env!("CARGO_PKG_VERSION"),
+        chronotary_core::VERSION,
     ))
 }
 
@@ -241,7 +241,7 @@ fn occurrences_request(request: &OccurrencesReq) -> Result<OccurrencesOut, Diagn
         ctx.row().id,
         &occurrences,
         truncated,
-        env!("CARGO_PKG_VERSION"),
+        chronotary_core::VERSION,
     ))
 }
 
@@ -592,7 +592,7 @@ mod tests {
     fn version_json_reports_the_pinned_metadata() {
         let value = parsed(&version());
         assert_eq!(value["schema"], "chronotary/version/v1");
-        assert_eq!(value["chronotary"], env!("CARGO_PKG_VERSION"));
+        assert_eq!(value["chronotary"], chronotary_core::VERSION);
         assert_eq!(value["tzdata"], "2026f");
         assert_eq!(value["jiff"], "1.1.0");
         assert_eq!(value["tz_rs"], "0.7.3");

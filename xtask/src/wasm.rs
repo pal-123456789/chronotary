@@ -107,7 +107,7 @@ fn build(root: &Path, site_dir: &Path) -> Result<()> {
     fs::write(site_dir.join("_headers"), headers_text()).context("write the site _headers file")?;
     let build = BuildJson {
         schema: "chronotary/build/v1",
-        chronotary: env!("CARGO_PKG_VERSION"),
+        chronotary: chronotary_core::VERSION,
         tag: std::env::var("CHRONOTARY_TAG").unwrap_or_default(),
         commit,
         run_url: std::env::var("CHRONOTARY_RUN_URL").unwrap_or_default(),

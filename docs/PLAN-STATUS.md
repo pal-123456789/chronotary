@@ -235,3 +235,19 @@ Vixie, with a regression unit test. C-36 wording is unchanged (still the three A
 rows); no new claim id, EC id, fixture `expect`, plan file, tag, push, merge, rebase
 or reset is touched. Verification output is in `docs/GATES.md`; this is a lane record,
 not a merge record.
+
+## P2-3 (lane 52, not merged)
+
+Lane 52 (base `24f5907`) implements the INN-12 executable README (P2-3) in
+`crates/chronotary-cli/tests/it/readme_commands.rs`. T-21-005 runs every annotated
+README command and asserts its documented exit code and output (EC-DOC-005);
+T-21-006 covers dangling annotations and real exit-code mismatches (EC-DOC-006);
+T-21-007 rejects unannotated `$ chronotary` blocks outside `<details>` and checks
+`contains=` for trimmed/details blocks (EC-DOC-007); T-21-008 runs every annotated
+command twice with identical stdout and checks the `evidence=` class against the
+`evidence:` line. The parser follows the MOD-21 §18.2 double-quote splitter and
+block rules; `xtask readme-check` and `readme_claims` are unchanged. Claim C-39 is
+shipped in `tests/claims.toml`, the README carries the ledger wording, and
+EC-DOC-005..007 moved from the deferred table to the shipped catalogue (483
+shipped ids, 411 fixture rows, 188 doc-linked). Verification output is in
+`docs/GATES.md`; this is a lane record, not a merge record.

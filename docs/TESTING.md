@@ -14,6 +14,7 @@ comes from a derivation, an oracle or a specification, never from pasting output
 | Oracle differential | `crates/chronotary-core/tests/it/oracle_differential*.rs` | core vs the independent oracle over committed answers |
 | Meta-test | `crates/chronotary-core/tests/it/meta_edge_catalogue.rs` | every shipped edge id has a test and every test names a known id |
 | Claims | `tests/claims.toml`, CLI `readme_claims.rs` | each README claim names live tests and unshipped claims are absent |
+| Executable README | `crates/chronotary-cli/tests/it/readme_commands.rs` | every annotated README command returns its documented exit code and output, with its evidence class and determinism (T-21-005..008) |
 | LSP protocol | `crates/chronotary-lsp/tests/it/protocol.rs` | the in-memory language server over `Connection::memory()`: diagnostics, hover, actions and limits |
 
 ## How to run each layer
@@ -26,6 +27,7 @@ cargo run --locked -p chronotary-cli -- selftest --hostile
 cargo run --locked -p chronotary-cli -- selftest --checks 200000
 cargo test -p chronotary-core --test it meta_edge_catalogue
 cargo test -p chronotary-cli --test it readme_claims
+cargo test -p chronotary-cli --test it readme_commands
 cargo xtask test-all                               # fmt, clippy, release suite, docs-check
 ```
 
@@ -126,3 +128,17 @@ rewrite text, never the IR:
 Each law has a 30% vacuity floor on cases that actually exercise the rewrite. C-36
 still names the three AM anti-law rows EC-DEC-029..031; P2-4 adds law tests, not a
 new claim.
+
+## Executable README (P2-3, INN-12)
+
+`crates/chronotary-cli/tests/it/readme_commands.rs` holds T-21-005..008
+(EC-DOC-005..007). Every fenced block in `README.md` whose first line is
+`$ chronotary ...` and that carries a
+`<!--run exit=N [evidence=CLASS] [contains="TEXT"] [trimmed]-->` annotation on the
+line directly above is run directly, with the double-quote shell-words splitter
+and no shell. The test asserts the exit code, the whole stdout (trailing
+whitespace trimmed), `contains=` for `trimmed` or `<details>` blocks, and the
+`evidence:` class word when `evidence=` is present. T-21-008 runs every annotated
+command twice and compares stdout and exit code. A dangling annotation, or an
+unannotated `$ chronotary` block outside `<details>`, fails naming the README
+line. Executable documentation is prior art (trycmd, cram), never claimed as new.

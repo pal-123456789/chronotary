@@ -17,6 +17,7 @@ mod lint_cli;
 mod occurrences;
 mod pin_cli;
 mod readme_claims;
+mod readme_commands;
 mod replay;
 mod scan_cli;
 mod selftest_cli;

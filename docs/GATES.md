@@ -1525,3 +1525,44 @@ This is a lane record, not a merge record.
   `check-fixture-flips`, `check-history` and `docs-check --verify` are green.
 - **Not touched:** plan files, tags, push, merge, rebase, reset, `tests/claims.toml`,
   `fixtures/edge/*.toml` or existing test expectations.
+
+## P2-3 executable README (lane 52, unmerged)
+
+- **Base:** lane 52 at `24f5907`; target `D:\co26\target-lane52`. Implementation commit
+  `c146955` adds `crates/chronotary-cli/tests/it/readme_commands.rs` and moves
+  EC-DOC-005..007 into the shipped catalogue; the following docs commit ships C-39.
+  No push, merge, rebase, reset or tag.
+- **Runner:** the test parses README.md with the MOD-21 §18.2 grammar
+  (`<!--run exit=N [evidence=CLASS] [contains="TEXT"] [trimmed]-->` directly above a
+  `$ chronotary` block), splits arguments with double-quote grouping (`\"` the only
+  escape, `*`/`$`/`~` literal) and runs the built binary directly, never through a
+  shell. T-21-005 runs every annotated README command and checks its exit code and
+  whole stdout (trailing whitespace trimmed; `contains=` only for `trimmed` or
+  `<details>` blocks) and covers EC-DOC-005 with a wrong declared exit naming the
+  README line. T-21-006 covers dangling annotations and real non-zero exit codes
+  (EC-DOC-006). T-21-007 rejects an unannotated `$ chronotary` block outside
+  `<details>` and checks `contains=` substring behaviour (EC-DOC-007). T-21-008 runs
+  every annotated command twice, compares stdout and exit code, and checks the
+  `evidence=` class against the `evidence:` line (mismatch named by README line).
+- **Tests:** `cargo test -p chronotary-cli --test it readme_commands --locked` -> 4
+  passed; `readme_claims` -> 7 passed; `meta_edge_catalogue` -> 7 passed with
+  `DOC: 3 shipped, 0 fixture, 3 doc-linked` and `fixture rows: 411, doc-linked: 188`.
+  EC-DOC-005..007 left the deferred table; the catalogue header now reads 483 shipped
+  ids, 411 fixture rows and 188 doc-linked ids.
+- **Release suite:** `cargo test --workspace --release --locked` -> **1,417 passed,
+  0 failed** (CLI 30 unit + 317 integration, core 657 + 144, engine 7 + 10, oracle
+  28 + 8, scan 55 + 29, verify 2 + 13, wasm 18, lsp 0 + 11, xtask 88, doc-tests 0).
+- **Docs markers:** `cargo xtask docs-check` refreshed `test_count` 1417 and
+  `ec_count` 483 in `README.md`; `ec_fixture_rows` stays 411 and the evidence profile
+  is unchanged. `tests/claims.toml` C-39 is shipped with the four exact fn names and
+  the README carries the ledger wording under `[C-39]`; `readme_commands` is listed
+  in README status/Not shipped and `docs/TESTING.md`.
+- **Checks:** `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets
+  --locked -- -D warnings`, `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+  --locked`, `cargo xtask check-workflows`, `check-secrets`, `check-deps`,
+  `check-fixture-flips`, `check-history` (311 commits; historical conventional-subject
+  warnings only) and `docs-check --verify` (`readme-check: OK (6 annotated blocks)`
+  then `xtask docs-check: OK`) are green.
+- **Not touched:** plan files, tags, push, merge, rebase, reset, fixture `expect`
+  values, existing xtask/readme-check assertions and existing test expectations; no
+  existing assertion was weakened.

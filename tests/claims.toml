@@ -380,7 +380,7 @@ tests = [
 [[claim]]
 id = "C-39"
 tier = "P2-3 (INN-12)"
-shipped = false
+shipped = true
 tests = [
     "t_21_005_readme_commands_run",
     "t_21_006_readme_exit_codes",

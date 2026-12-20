@@ -107,7 +107,12 @@ pub(crate) enum Tried {
 fn target_shipped(to: Dialect) -> bool {
     matches!(
         to,
-        Dialect::Vixie | Dialect::Posix | Dialect::Gha | Dialect::K8s | Dialect::Quartz
+        Dialect::Vixie
+            | Dialect::Posix
+            | Dialect::Gha
+            | Dialect::K8s
+            | Dialect::Quartz
+            | Dialect::Systemd
     )
 }
 
@@ -242,6 +247,9 @@ fn can_synthesize(calendar: &CalendarSpec, to: Dialect) -> bool {
     }
     if to == Dialect::Quartz {
         return true;
+    }
+    if to == Dialect::Systemd {
+        return false;
     }
     calendar.seconds.count() == 1 && calendar.seconds.contains(0)
 }

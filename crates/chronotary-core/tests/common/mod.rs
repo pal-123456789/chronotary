@@ -317,7 +317,7 @@ impl Certifier for TextCertifier {
 
 fn has_citation(text: &str) -> bool {
     [
-        "CIT-", "DIV-", "R-01", "R-02", "R-03", "R-05", "R-06", "R-07", "R-08",
+        "CIT-", "DIV-", "R-01", "R-02", "R-03", "R-04", "R-05", "R-06", "R-07", "R-08",
     ]
     .iter()
     .any(|prefix| text.contains(prefix))
@@ -1106,6 +1106,16 @@ fn meta_of(case: &Case) -> SourceMeta {
     }
     if let Some(command) = value.get("command").and_then(toml::Value::as_str) {
         meta.command = Some(command.to_owned());
+    }
+    if let Some(options) = value.get("timer_options").and_then(toml::Value::as_array) {
+        for item in options {
+            if let Some(text) = item.as_str()
+                && let Some((key, option_value)) = text.split_once('=')
+            {
+                meta.timer_options
+                    .push((key.trim().to_owned(), option_value.trim().to_owned()));
+            }
+        }
     }
     meta
 }

@@ -418,4 +418,5 @@ The citation ids used by the DST policy table in `crates/chronotary-core/src/tz/
 | CIT-GHA-05 | GitHub docs for `timezone:` ("advance to the next valid time") |
 | CIT-QUARTZ-10 | R-03 D-QZ-10, §2.9 |
 | CIT-AWS-02 | R-04 D-R04-02 |
+| CIT-SYSTEMD-01 | R-04 D-R04-07 and §4.6: systemd skips gaps and fires the first (earlier) fold instance |
 | CIT-TZ-01 | tzdata `backward` links, generated as the 146-row W004 table |

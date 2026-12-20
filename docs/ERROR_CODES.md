@@ -100,12 +100,12 @@ code is present here and carries a name, an exit class and a template.
 
 ## STRETCH codes (A-16)
 
-E024 (vixie4 `$`), E035-E039 and E050 (Tier B = ST-3), and E039 and E051-E056
-(Tier C = ST-7) stay registered and documented, but are emitted only after their
-STRETCH item ships. Until then the dialect or runtime is refused earlier with E034
-or E204, so these codes cannot appear in output. The cronie refusal of `$`
-(EC-VIX-029) is a separate committed P0 parse refusal; the vixie4 acceptance
-remains ST-4.
+E024 (vixie4 `$`), E035-E038 and E050 (Tier B = ST-3) stay registered and
+documented, but are emitted only after their STRETCH item ships. E039 and
+E051-E056 ship with the systemd subset (Tier C = ST-7). Until an item ships, its
+dialect or runtime is refused earlier with E034 or E204, so its codes cannot
+appear in output. The cronie refusal of `$` (EC-VIX-029) is a separate committed
+P0 parse refusal; the vixie4 acceptance remains ST-4.
 
 ## Reserved warning ranges
 

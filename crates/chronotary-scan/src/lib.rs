@@ -655,11 +655,11 @@ fn extract_for(
         SourceKind::Crontab | SourceKind::CronD => {
             extract::crontab::extract_crontab_inner(text, rel, classified.system_tab)
         }
+        SourceKind::Timer => extract::systemd::extract_systemd(text, rel),
         SourceKind::Expression
         | SourceKind::Terraform
         | SourceKind::Sam
-        | SourceKind::Serverless
-        | SourceKind::Timer => Extraction::default(),
+        | SourceKind::Serverless => Extraction::default(),
     }
 }
 
@@ -682,10 +682,11 @@ fn process_schedules(
         };
         match parse(&extracted.expr, &parse_options) {
             Err(diagnostics) => {
+                let rule = parse_error_rule(kind);
                 for diagnostic in diagnostics.0 {
                     parts
                         .drafts
-                        .push(parse_error_draft(&extracted, &diagnostic));
+                        .push(parse_error_draft(&extracted, &diagnostic, rule));
                 }
             }
             Ok(schedule) => {
@@ -727,6 +728,14 @@ fn process_schedules(
         }
     }
     Ok(())
+}
+
+fn parse_error_rule(kind: SourceKind) -> &'static str {
+    if kind == SourceKind::Timer {
+        "SC009"
+    } else {
+        "SC008"
+    }
 }
 
 fn earlier_peers(
@@ -876,6 +885,7 @@ fn lint_message(finding: &LintFinding) -> String {
 fn parse_error_draft(
     extracted: &Extracted,
     diagnostic: &chronotary_core::Diagnostic,
+    rule: &'static str,
 ) -> FindingDraft {
     let expr = &extracted.expr;
     let span = diagnostic.span.unwrap_or_else(|| Span {
@@ -898,7 +908,7 @@ fn parse_error_draft(
         message.push_str(echo);
     }
     let mut draft = FindingDraft::at(
-        "SC008",
+        rule,
         extracted.line,
         start_col,
         extracted.line,
@@ -961,12 +971,12 @@ fn kind_origin(kind: Option<SourceKind>) -> (Option<Dialect>, Option<Runtime>) {
         Some(SourceKind::Crontab | SourceKind::CronD) => {
             (Some(Dialect::Vixie), Some(Runtime::Cronie))
         }
+        Some(SourceKind::Timer) => (Some(Dialect::Systemd), Some(Runtime::Systemd)),
         Some(
             SourceKind::Expression
             | SourceKind::Terraform
             | SourceKind::Sam
-            | SourceKind::Serverless
-            | SourceKind::Timer,
+            | SourceKind::Serverless,
         )
         | None => (None, None),
     }

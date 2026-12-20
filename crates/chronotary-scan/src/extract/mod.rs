@@ -3,6 +3,7 @@
 pub(crate) mod crontab;
 pub(crate) mod gha;
 pub(crate) mod k8s;
+pub(crate) mod systemd;
 
 use chronotary_core::{Dialect, Runtime, ZoneSource, ZoneSpec};
 use serde::de::{self, MapAccess, SeqAccess, Visitor};

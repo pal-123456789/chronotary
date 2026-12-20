@@ -139,7 +139,7 @@ table. The decision-relevant refusals in this tree are:
 |---|---|---|
 | IANA-zone `eq`/`never` (and core `overlap`/`subset`) | `E101`, exit 4, until P-019 | `a_zoned_schedule_is_refused_until_the_zoned_decider_exists`; `zoned_eq_is_refused_with_e101_until_the_zoned_decider_lands` |
 | `@reboot` in a time decision | `E201`, exit 8, with the side and echo | `t_10_024_*` |
-| A dialect whose parser is not enabled (`aws`, `spring`, `systemd`) | `E034` | parser dispatch tests; those dialects are not shipped in this lane |
+| A dialect whose parser is not enabled (`aws`, `spring`) | `E034` | parser dispatch tests; those dialects are not shipped in this lane |
 | An unshipped runtime (`debian`, `vixie4`) | `E204` | `EC-VIX-042`; runtime-switch tests |
 | Text oracle does not model a construct | `W010`, `certified_from: "ir"`, still certified through the bridge | `T-11-037` |
 | Text/bridge disagreement | `E902`, exit 7, both field sets printed | `T-11-036`; `t_11_036_*` |

@@ -59,6 +59,12 @@ fn write_json(result: &ExplainOut, out: &mut dyn Write) {
 }
 
 fn write_text(prepared: &Prepared, result: &ExplainOut, out: &mut dyn Write) {
+    if prepared.dialect == chronotary_core::Dialect::Systemd
+        && let Ok(normal) =
+            chronotary_core::to_dialect_text(&prepared.schedule, chronotary_core::Dialect::Systemd)
+    {
+        let _ = writeln!(out, "normal form: {normal}");
+    }
     let zone = prepared
         .schedule
         .zone

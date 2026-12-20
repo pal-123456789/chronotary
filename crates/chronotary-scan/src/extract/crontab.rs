@@ -180,6 +180,7 @@ impl<'a> CrontabExtractor<'a> {
             k8s_deadline: None,
             k8s_concurrency_policy: None,
             crontab_env: self.env.clone(),
+            timer_options: Vec::new(),
             line_ending: self.line_ending,
             final_newline: self.final_newline,
             file_name: file_name(self.rel),

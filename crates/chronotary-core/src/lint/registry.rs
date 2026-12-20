@@ -10,9 +10,9 @@ use super::rules::{
     cp006_rare_fires, cp007_gha_min_interval, cp008_gha_top_of_hour, cp009_k8s_no_timezone,
     cp010_k8s_tz_in_schedule, cp011_month_end_skip, cp012_weekday_numbering_paste, cp013_collision,
     cp016_robfig_quirk_accepted, cp017_quartz_year_horizon, cp018_nondeterministic_field,
-    cp020_anchor_dependent, cp021_dst_runtime_dependent, cp022_crontab_format,
-    cp023_percent_in_command, cp024_k8s_starting_deadline, cp026_hours_not_minutes,
-    cp027_uneven_step, cp028_either_day_trap, cp029_k8s_concurrency_allow,
+    cp019_systemd_timer_jitter, cp020_anchor_dependent, cp021_dst_runtime_dependent,
+    cp022_crontab_format, cp023_percent_in_command, cp024_k8s_starting_deadline,
+    cp026_hours_not_minutes, cp027_uneven_step, cp028_either_day_trap, cp029_k8s_concurrency_allow,
 };
 use super::{Confidence, LintCtx, LintFinding};
 
@@ -273,6 +273,18 @@ pub(crate) const RULES: &[RuleSpec] = &[
         help: "Remove the randomness if exact times matter.",
         area: "crontab",
         check: cp018_nondeterministic_field::check,
+    },
+    RuleSpec {
+        id: LintId::CP019,
+        slug: "systemd-timer-jitter",
+        kind: RuleKind::Cited,
+        severity: Severity::Note,
+        confidence: Confidence::High,
+        summary: "systemd timer adds randomized delay or accuracy slack",
+        full: "RandomizedDelaySec, RandomizedOffsetSec and AccuracySec shift real run times.",
+        help: "Set AccuracySec=1s if exact times matter.",
+        area: "portability",
+        check: cp019_systemd_timer_jitter::check,
     },
     RuleSpec {
         id: LintId::CP020,

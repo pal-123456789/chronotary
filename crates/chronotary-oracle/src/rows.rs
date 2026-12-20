@@ -130,6 +130,18 @@ pub const ROWS: &[PolicyRow] = &[
         fold_threshold_minutes: None,
         citations: &["CIT-QUARTZ-10"],
     },
+    PolicyRow {
+        id: "systemd",
+        runtime: "Systemd",
+        gap_small: Some(GapPolicy::Skip),
+        gap_large: Some(GapPolicy::Skip),
+        threshold_minutes: None,
+        gap_wildcard: None,
+        fold: Some(FoldPolicy::First),
+        fold_large: None,
+        fold_threshold_minutes: None,
+        citations: &["CIT-SYSTEMD-01"],
+    },
 ];
 
 /// Looks up one row by its id.

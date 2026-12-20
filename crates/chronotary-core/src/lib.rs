@@ -30,6 +30,7 @@ pub const VERSION: &str = match option_env!("CHRONOTARY_VERSION") {
 mod dialect_gha;
 mod dialect_k8s;
 mod dialect_quartz;
+mod dialect_systemd;
 mod dialect_vixie;
 mod english;
 

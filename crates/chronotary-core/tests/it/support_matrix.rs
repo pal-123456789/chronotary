@@ -91,6 +91,9 @@ fn example_for(construct: &str, dialect: &str) -> &'static str {
             "* * * * *"
         };
     }
+    if dialect == "systemd" {
+        return systemd_example_for(construct).unwrap_or("*-*-*");
+    }
     if construct.starts_with("`*`") {
         return if quartz { "* * * * * ?" } else { "* * * * *" };
     }
@@ -201,6 +204,38 @@ fn example_for(construct: &str, dialect: &str) -> &'static str {
         return if quartz { "0 0 0 1 * 1" } else { "0 0 1 * 1" };
     }
     "* * * * *"
+}
+
+/// The minimal systemd `OnCalendar=` spec that exercises one matrix construct.
+fn systemd_example_for(construct: &str) -> Option<&'static str> {
+    if construct.starts_with("`*`") {
+        return Some("*-*-*");
+    }
+    if construct.starts_with("`a-b`") {
+        return Some("*-*-1..5");
+    }
+    if construct.starts_with("`/n`") {
+        return Some("*-*-* 00/15:00");
+    }
+    if construct.starts_with("list") {
+        return Some("*-*-1,15");
+    }
+    if construct.starts_with("names") {
+        return Some("Mon");
+    }
+    if construct.starts_with("year field") {
+        return Some("2027-01-01");
+    }
+    if construct.starts_with("seconds field") {
+        return Some("*-*-* 00:00:05");
+    }
+    if construct.starts_with("`@daily`") {
+        return Some("daily");
+    }
+    if construct.starts_with("DOM and DOW") {
+        return Some("Sat *-*-1..7 18:00");
+    }
+    None
 }
 
 fn first_ecode(text: &str) -> Option<String> {

@@ -875,3 +875,33 @@ fn t_18_116_scanner_never_panics_on_random_yaml_like_text() {
         let _ = scan(&tree.root, &ScanOptions::default(), None);
     }
 }
+
+/// `.timer` files are extracted, an invalid `OnCalendar` line is SC009, and jitter is CP019.
+#[test]
+fn timer_files_extract_oncalendar_report_sc009_and_cp019() {
+    let tree = TempTree::new("timer");
+    tree.write(
+        "deploy/demo.timer",
+        "[Timer]\nOnCalendar=Mon..Fri 09:00\nRandomizedDelaySec=1h\nOnCalendar=not a spec\n",
+    );
+    let report = scan_temp(&tree);
+    assert_eq!(report.stats.schedules_found, 1);
+    assert_eq!(rules(&report), vec!["CP019", "SC009"]);
+    let file = report
+        .files
+        .iter()
+        .find(|file| file.path == "deploy/demo.timer")
+        .expect("timer file report");
+    assert_eq!(file.kind, Some(chronotary_scan::SourceKind::Timer));
+    let schedule = file.schedules.first().expect("extracted schedule");
+    assert_eq!(schedule.dialect, Dialect::Systemd);
+    assert_eq!(schedule.runtime, Runtime::Systemd);
+    assert_eq!(schedule.line, 2);
+    assert_eq!(schedule.col, 12);
+    let invalid = file
+        .findings
+        .iter()
+        .find(|finding| finding.rule == "SC009")
+        .expect("invalid OnCalendar finding");
+    assert_eq!(invalid.line, 4);
+}

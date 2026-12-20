@@ -87,6 +87,19 @@ evidence = "spec"
 derivation = "Quartz skips a nonexistent wall time and fires the second occurrence of a repeated one (CIT-QUARTZ-10; MOD-08 18.5)."
 source = "CIT-QUARTZ-10"
 
+[[row]]
+id = "systemd"
+runtime = "systemd"
+gap_small = "skip"
+gap_wildcard = "none"
+gap_large = "skip"
+fold = "first"
+fold_large = "none"
+citations = ["CIT-SYSTEMD-01"]
+evidence = "spec"
+derivation = "systemd skips a nonexistent wall time and fires the first occurrence of a repeated one (CIT-SYSTEMD-01; R-04 section 4.6)."
+source = "CIT-SYSTEMD-01"
+
 [[case]]
 id = "P017-001"
 row = "utc"
@@ -724,3 +737,29 @@ note = "fold_second"
 evidence = "iana"
 source = "R-05-2.6.2"
 derivation = "Casablanca fold T = 2026-09-20T01:00Z, +01:00 -> +00:00 (R-05 2.6.2); Quartz Second = w - o1 = 01:30 - 0 = 01:30Z."
+
+[[case]]
+id = "P017-046"
+row = "systemd"
+zone = "America/New_York"
+wall = "2027-03-14T02:30:00"
+class = "fixed"
+cell = "gap_small"
+result = "none"
+evidence = "iana"
+source = "CIT-SYSTEMD-01"
+derivation = "New York jumps 02:00 -> 03:00 on 2027-03-14, so 02:30 does not exist; the systemd row skips the slot (CIT-SYSTEMD-01)."
+
+[[case]]
+id = "P017-047"
+row = "systemd"
+zone = "America/New_York"
+wall = "2027-11-07T01:30:00"
+class = "fixed"
+cell = "fold_small"
+result = "one"
+instants = ["2027-11-07T05:30:00Z"]
+note = "fold_first"
+evidence = "iana"
+source = "CIT-SYSTEMD-01"
+derivation = "New York repeats 01:00-02:00 on 2027-11-07; the first 01:30 is EDT (-04:00), so 01:30 + 4 h = 05:30Z (CIT-SYSTEMD-01)."

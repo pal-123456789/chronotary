@@ -98,9 +98,9 @@ fn t_12_050_translate_first_monday_to_k8s_refuses_with_three_dates() {
     assert!(text.contains("every date above was re-checked by chronotary-oracle"));
 }
 
-/// EC-TR-015: a STRETCH target is E203 with exit 8 and nothing on stdout.
+/// EC-TR-015: the shipped systemd target is proved equal and printed in normal form.
 #[test]
-fn t_12_015_translate_to_systemd_is_e203_exit_eight() {
+fn t_12_015_translate_to_systemd_is_proved_exit_zero() {
     let output = run(&[
         "translate",
         "--from",
@@ -111,13 +111,14 @@ fn t_12_015_translate_to_systemd_is_e203_exit_eight() {
         "--now",
         "2026-12-18T18:00:00Z",
     ]);
-    assert_eq!(status(&output), Some(8));
-    assert!(output.stdout.is_empty(), "stdout was {:?}", stdout(&output));
+    assert_eq!(status(&output), Some(0), "stderr was {:?}", stderr(&output));
+    let text = stdout(&output);
     assert!(
-        stderr(&output).contains("E203"),
-        "stderr was {:?}",
-        stderr(&output)
+        text.contains("systemd:  *-*-* 09:00:00"),
+        "stdout was {text:?}"
     );
+    assert!(text.contains("proof: equal"), "stdout was {text:?}");
+    assert!(!stderr(&output).contains("E203"));
 }
 
 /// EC-TR-040: a refusal JSON carries one part per Quartz day form and its dates.

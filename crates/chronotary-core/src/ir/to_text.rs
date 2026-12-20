@@ -1,5 +1,7 @@
 //! Write the schedule IR back as text in a target dialect.
 
+use std::fmt::Write as _;
+
 use super::bits::{Bits7, Bits12, Bits24, Bits31, Bits60};
 use super::day::{DayCombine, DayRule, DomItem, DowItem, NearestWeekdayBase, Weekday};
 use super::{CalendarSpec, Schedule, Trigger, YearSpec, weekday_to_dialect};
@@ -70,10 +72,288 @@ pub fn to_dialect_text(schedule: &Schedule, to: Dialect) -> Result<String, Rende
         Dialect::Posix => render_five_field(schedule, calendar, to, FiveKind::Posix),
         Dialect::K8s => render_five_field(schedule, calendar, to, FiveKind::Robfig),
         Dialect::Quartz => render_quartz(calendar),
-        Dialect::Aws | Dialect::Spring | Dialect::Systemd => Err(RenderError::Unsupported {
+        Dialect::Systemd => render_systemd(schedule, calendar),
+        Dialect::Aws | Dialect::Spring => Err(RenderError::Unsupported {
             construct: "dialect",
         }),
     }
+}
+
+struct SystemdDay {
+    weekdays: Option<String>,
+    day: String,
+    end_of_month: bool,
+}
+
+fn render_systemd(schedule: &Schedule, calendar: &CalendarSpec) -> Result<String, RenderError> {
+    let day = render_systemd_day(&calendar.day)?;
+    let year = render_systemd_years(&calendar.years)?;
+    let month = render_systemd_field(&values12(calendar.months), 2, 1, 12, false)?;
+    let hour = render_systemd_field(&values24(calendar.hours), 2, 0, 23, true)?;
+    let minute = render_systemd_field(&values60(calendar.minutes), 2, 0, 59, true)?;
+    let second = render_systemd_field(&values60(calendar.seconds), 2, 0, 59, true)?;
+    let mut text = String::new();
+    if let Some(weekdays) = day.weekdays {
+        text.push_str(&weekdays);
+        text.push(' ');
+    }
+    let separator = if day.end_of_month { '~' } else { '-' };
+    let _ = write!(
+        text,
+        "{year}-{month}{separator}{} {hour}:{minute}:{second}",
+        day.day
+    );
+    match &schedule.zone {
+        None => {}
+        Some(crate::tz::ZoneSpec::Utc | crate::tz::ZoneSpec::Fixed { offset_seconds: 0 }) => {
+            text.push_str(" UTC");
+        }
+        Some(crate::tz::ZoneSpec::Iana(name)) if name == "UTC" => text.push_str(" UTC"),
+        Some(crate::tz::ZoneSpec::Iana(name)) => {
+            text.push(' ');
+            text.push_str(name);
+        }
+        Some(crate::tz::ZoneSpec::Fixed { .. }) => {
+            return Err(RenderError::Inexpressible {
+                reason: "systemd has no numeric zone offset",
+            });
+        }
+    }
+    Ok(text)
+}
+
+fn render_systemd_years(years: &YearSpec) -> Result<String, RenderError> {
+    match years {
+        YearSpec::Any => Ok("*".to_string()),
+        YearSpec::Set(years) => {
+            let mut sorted = years.clone();
+            sorted.sort_unstable();
+            sorted.dedup();
+            if sorted.is_empty() {
+                return Err(RenderError::Inexpressible {
+                    reason: "empty year set",
+                });
+            }
+            render_systemd_field(&sorted, 4, 1970, 2199, false)
+        }
+    }
+}
+
+fn render_systemd_day(day: &DayRule) -> Result<SystemdDay, RenderError> {
+    if day.combine == DayCombine::Or {
+        return Err(RenderError::Inexpressible {
+            reason: "systemd combines weekday and date with AND",
+        });
+    }
+    let weekdays = render_systemd_weekdays(&day.dow)?;
+    let (day_text, end_of_month) = render_systemd_dom(&day.dom)?;
+    Ok(SystemdDay {
+        weekdays,
+        day: day_text,
+        end_of_month,
+    })
+}
+
+fn systemd_weekday_name(iso: u8) -> &'static str {
+    match iso {
+        1 => "Mon",
+        2 => "Tue",
+        3 => "Wed",
+        4 => "Thu",
+        5 => "Fri",
+        6 => "Sat",
+        _ => "Sun",
+    }
+}
+
+fn render_systemd_weekdays(items: &[DowItem]) -> Result<Option<String>, RenderError> {
+    let mut bits = Bits7::empty();
+    for item in items {
+        match item {
+            DowItem::Days(set) => bits = bits.union(*set),
+            DowItem::Last(_) | DowItem::Nth(_, _) => {
+                return Err(RenderError::Unsupported {
+                    construct: "nth weekday",
+                });
+            }
+        }
+    }
+    if bits == Bits7::full() || bits.is_empty() {
+        return Ok(None);
+    }
+    let mut parts: Vec<String> = Vec::new();
+    let mut current = 1u8;
+    while current <= 7 {
+        if !bits.contains(current) {
+            current = current.saturating_add(1);
+            continue;
+        }
+        let start = current;
+        let mut end = current;
+        while end < 7 && bits.contains(end.saturating_add(1)) {
+            end = end.saturating_add(1);
+        }
+        if end.saturating_sub(start) >= 2 {
+            parts.push(format!(
+                "{}..{}",
+                systemd_weekday_name(start),
+                systemd_weekday_name(end)
+            ));
+        } else {
+            let mut day = start;
+            while day <= end {
+                parts.push(systemd_weekday_name(day).to_string());
+                day = day.saturating_add(1);
+            }
+        }
+        current = end.saturating_add(1);
+    }
+    Ok(Some(parts.join(",")))
+}
+
+fn render_systemd_dom(items: &[DomItem]) -> Result<(String, bool), RenderError> {
+    let mut bits = Bits31::empty();
+    let mut has_days = false;
+    let mut offsets: Vec<u8> = Vec::new();
+    for item in items {
+        match item {
+            DomItem::Days(set) => {
+                bits = bits.union(*set);
+                has_days = true;
+            }
+            DomItem::Last { offset } => offsets.push(*offset),
+            DomItem::NearestWeekday(_) => {
+                return Err(RenderError::Unsupported { construct: "W" });
+            }
+        }
+    }
+    if !offsets.is_empty() {
+        if has_days {
+            return Err(RenderError::Inexpressible {
+                reason: "systemd keeps the end-of-month flag over the whole day field",
+            });
+        }
+        let mut values: Vec<u16> = Vec::new();
+        for offset in offsets {
+            values.push(u16::from(offset).saturating_add(1));
+        }
+        values.sort_unstable();
+        values.dedup();
+        if values.iter().any(|value| *value > 28) {
+            return Err(RenderError::Inexpressible {
+                reason: "end-of-month offset above 28",
+            });
+        }
+        let text = render_systemd_field(&values, 2, 1, 28, false)?;
+        return Ok((text, true));
+    }
+    if !has_days || bits == Bits31::full() {
+        return Ok(("*".to_string(), false));
+    }
+    let values: Vec<u16> = bits.iter().map(u16::from).collect();
+    Ok((render_systemd_field(&values, 2, 1, 31, false)?, false))
+}
+
+fn pad_value(value: u16, width: u8) -> String {
+    format!("{value:0width$}", width = usize::from(width))
+}
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "INVARIANT: one renderer covers star, single, range, step and list forms; the shorthand and range normal-form tests pin it"
+)]
+fn render_systemd_field(
+    values: &[u16],
+    width: u8,
+    lo: u16,
+    hi: u16,
+    allow_step: bool,
+) -> Result<String, RenderError> {
+    let Some(first) = values.first().copied() else {
+        return Err(RenderError::Inexpressible {
+            reason: "empty field",
+        });
+    };
+    let span = hi.saturating_sub(lo).saturating_add(1);
+    if values.len() == usize::from(span) && first == lo {
+        return Ok("*".to_string());
+    }
+    if values.len() == 1 {
+        return Ok(pad_value(first, width));
+    }
+    let consecutive = values.iter().enumerate().all(|(index, value)| {
+        u16::try_from(index)
+            .ok()
+            .and_then(|step| first.checked_add(step))
+            .is_some_and(|expected| expected == *value)
+    });
+    if consecutive {
+        let Some(last) = values.last().copied() else {
+            return Ok(pad_value(first, width));
+        };
+        return Ok(format!(
+            "{}..{}",
+            pad_value(first, width),
+            pad_value(last, width)
+        ));
+    }
+    if allow_step
+        && values.len() >= 2
+        && let Some(second) = values.get(1).copied()
+    {
+        let step = second.saturating_sub(first);
+        if step >= 2
+            && values.iter().enumerate().all(|(index, value)| {
+                u16::try_from(index)
+                    .ok()
+                    .and_then(|count| count.checked_mul(step))
+                    .and_then(|delta| first.checked_add(delta))
+                    .is_some_and(|expected| expected == *value)
+            })
+        {
+            let Some(last) = values.last().copied() else {
+                return Ok(pad_value(first, width));
+            };
+            if last.saturating_add(step) > hi {
+                return Ok(format!("{}/{step}", pad_value(first, width)));
+            }
+            return Ok(format!(
+                "{}..{}/{step}",
+                pad_value(first, width),
+                pad_value(last, width)
+            ));
+        }
+    }
+    let mut parts: Vec<String> = Vec::new();
+    let mut start = first;
+    let mut end = first;
+    for value in values.iter().copied().skip(1) {
+        if end.checked_add(1) == Some(value) {
+            end = value;
+        } else {
+            push_systemd_run(&mut parts, start, end, width);
+            start = value;
+            end = value;
+        }
+    }
+    push_systemd_run(&mut parts, start, end, width);
+    Ok(parts.join(","))
+}
+
+fn push_systemd_run(parts: &mut Vec<String>, start: u16, end: u16, width: u8) {
+    if end > start {
+        parts.push(format!(
+            "{}..{}",
+            pad_value(start, width),
+            pad_value(end, width)
+        ));
+    } else {
+        parts.push(pad_value(start, width));
+    }
+}
+
+fn values12(bits: Bits12) -> Vec<u16> {
+    bits.iter().map(u16::from).collect()
 }
 
 fn render_five_field(

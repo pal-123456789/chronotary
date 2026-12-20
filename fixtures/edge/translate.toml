@@ -95,9 +95,10 @@ dialect = "vixie"
 runtime = "cronie"
 to = "systemd"
 now = "2026-12-18T18:00:00Z"
-expect = { ok = false, code = "E203", exit = 8 }
-derivation = "R-03 and the tier table: systemd is STRETCH ST-7 and not shipped, so the target is refused with E203 exit 8."
-source = "R-03"
+expect = { ok = true, text = "*-*-* 09:00:00" }
+derivation = "R-04 4.10: 09:00 is outside every DST transition hour, and the systemd OnCalendar form of a daily 09:00 schedule is *-*-* 09:00:00; both UTC rows agree, so the translation is proved equal."
+revised = "ST-7: systemd now ships, so EC-TR-015 proves the translation instead of refusing the target with E203"
+source = "MOD-12 EC-TR-015"
 evidence = "hand"
 
 [[case]]

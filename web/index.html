@@ -149,6 +149,17 @@
       <h2 id="result-heading" class="visually-hidden">Result</h2>
       <div id="verdict" role="status" aria-live="polite"></div>
       <button id="reload" type="button" hidden>Reload</button>
+      <section id="visuals" class="visuals" aria-labelledby="timeline-heading" hidden>
+        <h2 id="timeline-heading">Next 30 days</h2>
+        <p id="timeline-note" class="chart-note">The next 30 days (UTC); each row is one day, 24 hours left to right. A witness after this window is not drawn.</p>
+        <p id="timeline-legend" class="chart-legend"></p>
+        <canvas id="timeline-canvas" class="chart" width="720" height="240" role="img" aria-label="30-day firing timeline"></canvas>
+        <p id="timeline-summary" class="chart-summary" aria-live="polite"></p>
+        <h2 id="heatmap-heading">Firing hours</h2>
+        <p id="heatmap-legend" class="chart-legend"></p>
+        <canvas id="heatmap-canvas" class="chart" width="720" height="216" role="img" aria-label="24 by 7 firing heatmap"></canvas>
+        <p id="heatmap-summary" class="chart-summary" aria-live="polite"></p>
+      </section>
       <div id="evidence"></div>
       <div id="witness"></div>
       <div id="explain"></div>

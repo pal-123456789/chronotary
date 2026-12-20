@@ -1,5 +1,16 @@
 // WHY: JSON strings in and out, so the browser and the CLI share one serde layer and one set of schemas.
-import init, { decide, explain, lint, translate, version } from "./chronotary_wasm.js";
+import init, { decide, explain, lint, occurrences, translate, version } from "./chronotary_wasm.js";
+import {
+  CATEGORY_BOTH,
+  CATEGORY_LEFT,
+  DAY_MS,
+  MAX_FIRINGS,
+  MINUTES_PER_DAY,
+  TIMELINE_DAYS,
+  heatmapCells,
+  timelineMarks,
+  weekdayName,
+} from "./timeline.js";
 
 const DEMO_NOW_MS = 1797616800000;
 const STATE_VERSION = 1;
@@ -18,6 +29,11 @@ const DIALECTS = {
 
 const OPS = ["eq", "overlap", "subset", "never", "rare", "explain", "lint", "translate"];
 const PAIR_OPS = ["eq", "overlap", "subset"];
+const CHART_COLORS = {
+  left: "#3f6f9e",
+  right: "#c46a1a",
+  both: "#6f7680",
+};
 
 const BUTTONS = {
   eq: "Compare",
@@ -278,6 +294,30 @@ function resetForm() {
   });
 }
 
+function clearCharts() {
+  setText("timeline-legend", "");
+  setText("timeline-summary", "");
+  setText("heatmap-legend", "");
+  setText("heatmap-summary", "");
+  const visuals = el("visuals");
+  if (visuals) visuals.hidden = true;
+  for (const id of ["timeline-canvas", "heatmap-canvas"]) {
+    const canvas = el(id);
+    if (!canvas) continue;
+    let context = null;
+    try {
+      context = canvas.getContext("2d");
+    } catch (_error) {
+      context = null;
+    }
+    if (context) context.clearRect(0, 0, canvas.width, canvas.height);
+    canvas.setAttribute(
+      "aria-label",
+      id === "timeline-canvas" ? "30-day firing timeline" : "24 by 7 firing heatmap",
+    );
+  }
+}
+
 function clearPanels() {
   setText("evidence", "");
   setText("witness", "");
@@ -285,6 +325,7 @@ function clearPanels() {
   setText("lint", "");
   clearNode(el("next"));
   setText("cli-line", "");
+  clearCharts();
 }
 
 function clearResult() {
@@ -392,13 +433,34 @@ function occurrenceLine(occurrence) {
   return line;
 }
 
+function recordInternalError() {
+  broken = true;
+  try {
+    sessionStorage.setItem("state", JSON.stringify(readForm()));
+  } catch (_ignored) {
+    // The form still stays in memory when storage is unavailable.
+  }
+  showInternalError();
+}
+
 // WHY: after one internal error the wasm instance may be broken, so the page stops calling it and offers a reload.
-async function call(exportFn, request) {
+function invoke(exportFn, request) {
   if (broken) return null;
   try {
-    const verdict = el("verdict");
-    verdict.className = "verdict";
-    verdict.textContent = "computing...";
+    if (DEBUG_THROW) throw new Error("test trap");
+    return JSON.parse(exportFn(JSON.stringify(request)));
+  } catch (_error) {
+    recordInternalError();
+    return null;
+  }
+}
+
+async function call(exportFn, request) {
+  if (broken) return null;
+  const verdict = el("verdict");
+  verdict.className = "verdict";
+  verdict.textContent = "computing...";
+  try {
     await new Promise((resolve) => {
       if (typeof requestAnimationFrame === "function") {
         requestAnimationFrame(() => requestAnimationFrame(resolve));
@@ -406,18 +468,10 @@ async function call(exportFn, request) {
         resolve();
       }
     });
-    if (DEBUG_THROW) throw new Error("test trap");
-    return JSON.parse(exportFn(JSON.stringify(request)));
   } catch (_error) {
-    broken = true;
-    try {
-      sessionStorage.setItem("state", JSON.stringify(readForm()));
-    } catch (_ignored) {
-      // The form still stays in memory when storage is unavailable.
-    }
-    showInternalError();
-    return null;
+    // A missing frame hook must not hide the result.
   }
+  return invoke(exportFn, request);
 }
 
 function isoFromMs(ms) {
@@ -767,12 +821,283 @@ async function runTranslate(nowMs) {
   }
 }
 
+function usesRight(op) {
+  return PAIR_OPS.includes(op) || op === "explain";
+}
+
+function shortError(error) {
+  const head = [error.code, error.name].filter(Boolean).join(" ");
+  return error.message ? head + ": " + error.message : head;
+}
+
+function cssColor(name, fallback) {
+  try {
+    const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return value || fallback;
+  } catch (_error) {
+    return fallback;
+  }
+}
+
+function utcLabel(ms) {
+  return new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+function firingCount(count) {
+  return count + (count === 1 ? " firing" : " firings");
+}
+
+function setCanvasLabel(id, text) {
+  const canvas = el(id);
+  if (canvas) canvas.setAttribute("aria-label", text);
+}
+
+function categoryColor(category) {
+  if (category === CATEGORY_BOTH) return CHART_COLORS.both;
+  if (category === CATEGORY_LEFT) return CHART_COLORS.left;
+  return CHART_COLORS.right;
+}
+
+function chartContext(id) {
+  const canvas = el(id);
+  if (!canvas) return null;
+  try {
+    const context = canvas.getContext("2d");
+    return context ? { canvas, context } : null;
+  } catch (_error) {
+    return null;
+  }
+}
+
+function drawTimeline(data) {
+  const drawn = chartContext("timeline-canvas");
+  if (!drawn) return;
+  const { canvas, context } = drawn;
+  const width = canvas.width;
+  const height = canvas.height;
+  const rowHeight = height / TIMELINE_DAYS;
+  context.clearRect(0, 0, width, height);
+  context.fillStyle = cssColor("--line", "#d6cbb8");
+  context.globalAlpha = 0.16;
+  for (let row = 0; row < TIMELINE_DAYS; row += 1) {
+    if (row % 2 === 0) {
+      context.fillRect(0, Math.floor(row * rowHeight), width, Math.ceil(rowHeight));
+    }
+  }
+  context.globalAlpha = 1;
+  for (const mark of data.marks) {
+    const x = Math.min(width - 1, Math.floor((mark.minute / MINUTES_PER_DAY) * width));
+    const y = Math.floor(mark.row * rowHeight);
+    context.fillStyle = categoryColor(mark.category);
+    context.fillRect(x, y, 1, Math.max(1, Math.floor(rowHeight)));
+  }
+}
+
+function drawHeatmap(data) {
+  const drawn = chartContext("heatmap-canvas");
+  if (!drawn) return;
+  const { canvas, context } = drawn;
+  const width = canvas.width;
+  const height = canvas.height;
+  const left = 44;
+  const top = 18;
+  const right = 4;
+  const bottom = 6;
+  const cellWidth = (width - left - right) / 24;
+  const cellHeight = (height - top - bottom) / 7;
+  context.clearRect(0, 0, width, height);
+  context.strokeStyle = cssColor("--line", "#d6cbb8");
+  context.lineWidth = 1;
+  context.globalAlpha = 0.45;
+  context.beginPath();
+  for (let hour = 0; hour <= 24; hour += 1) {
+    const x = left + hour * cellWidth;
+    context.moveTo(x + 0.5, top);
+    context.lineTo(x + 0.5, height - bottom);
+  }
+  for (let weekday = 0; weekday <= 7; weekday += 1) {
+    const y = top + weekday * cellHeight;
+    context.moveTo(left, y + 0.5);
+    context.lineTo(width - right, y + 0.5);
+  }
+  context.stroke();
+  context.globalAlpha = 1;
+  context.font = "11px system-ui, sans-serif";
+  context.fillStyle = cssColor("--ink", "#1f2328");
+  context.textAlign = "right";
+  context.textBaseline = "middle";
+  for (let weekday = 0; weekday < 7; weekday += 1) {
+    context.fillText(weekdayName(weekday), left - 6, top + (weekday + 0.5) * cellHeight);
+  }
+  context.textAlign = "left";
+  context.textBaseline = "alphabetic";
+  for (const hour of [0, 6, 12, 18]) {
+    context.fillText(String(hour).padStart(2, "0"), left + hour * cellWidth + 2, 12);
+  }
+  for (const cell of data.cells) {
+    const x = left + cell.hour * cellWidth;
+    const y = top + cell.weekday * cellHeight;
+    const intensity = data.max > 0 ? cell.total / data.max : 0;
+    context.globalAlpha = 0.25 + 0.75 * intensity;
+    context.fillStyle = categoryColor(cell.category);
+    context.fillRect(
+      Math.floor(x) + 1,
+      Math.floor(y) + 1,
+      Math.max(1, Math.ceil(cellWidth) - 2),
+      Math.max(1, Math.ceil(cellHeight) - 2),
+    );
+  }
+  context.globalAlpha = 1;
+}
+
+function renderTimelineText(data, nowMs, leftError, rightError, wantLeft, wantRight) {
+  const legend = [
+    "blue = first schedule only, orange = second schedule only, grey = both",
+    "both: " + data.counts.both,
+    "first only: " + data.counts.leftOnly,
+    "second only: " + data.counts.rightOnly,
+  ].join("; ");
+  const summary = ["Next 30 days from " + utcLabel(nowMs) + " (UTC)"];
+  if (wantLeft) {
+    summary.push(
+      leftError
+        ? "first schedule unavailable: " + shortError(leftError)
+        : "first schedule " + firingCount(data.leftTotal),
+    );
+  } else {
+    summary.push("first schedule not set");
+  }
+  if (wantRight) {
+    summary.push(
+      rightError
+        ? "second schedule unavailable: " + shortError(rightError)
+        : "second schedule " + firingCount(data.rightTotal),
+    );
+  } else {
+    summary.push("second schedule not set");
+  }
+  const truncated =
+    data.leftTruncated ||
+    data.rightTruncated ||
+    data.leftTotal >= MAX_FIRINGS ||
+    data.rightTotal >= MAX_FIRINGS;
+  if (truncated) summary.push("showing the first 2,000 firings");
+  const text = summary.join("; ") + ".";
+  setText("timeline-legend", legend);
+  setText("timeline-summary", text);
+  setCanvasLabel("timeline-canvas", text);
+}
+
+function renderHeatmapText(data, leftError, rightError, wantLeft, wantRight) {
+  const legend = [
+    "blue = first schedule only, orange = second schedule only, grey = both schedules fire in that local weekday-hour",
+    "darker = more firings",
+    "weekday-hours: first only " +
+      data.counts.leftCells +
+      ", second only " +
+      data.counts.rightCells +
+      ", both " +
+      data.counts.bothCells,
+  ].join("; ");
+  const summary = ["Local firing hours (weekday x hour in each schedule's zone)"];
+  if (wantLeft) {
+    summary.push(
+      leftError
+        ? "first schedule unavailable: " + shortError(leftError)
+        : "first schedule " + firingCount(data.leftTotal),
+    );
+  } else {
+    summary.push("first schedule not set");
+  }
+  if (wantRight) {
+    summary.push(
+      rightError
+        ? "second schedule unavailable: " + shortError(rightError)
+        : "second schedule " + firingCount(data.rightTotal),
+    );
+  } else {
+    summary.push("second schedule not set");
+  }
+  const truncated =
+    data.leftTruncated ||
+    data.rightTruncated ||
+    data.leftTotal >= MAX_FIRINGS ||
+    data.rightTotal >= MAX_FIRINGS;
+  if (truncated) summary.push("showing the first 2,000 firings");
+  if (data.cells.length > 0) {
+    const busiest = data.cells.find((cell) => cell.total === data.max) || data.cells[0];
+    summary.push(
+      "busiest: " +
+        weekdayName(busiest.weekday) +
+        " " +
+        String(busiest.hour).padStart(2, "0") +
+        ":00 (" +
+        firingCount(busiest.total) +
+        ")",
+    );
+  } else {
+    summary.push("no firings");
+  }
+  const text = summary.join("; ") + ".";
+  setText("heatmap-legend", legend);
+  setText("heatmap-summary", text);
+  setCanvasLabel("heatmap-canvas", text);
+}
+
+function renderVisuals(results, nowMs, wantLeft, wantRight) {
+  const left = results.left;
+  const right = results.right;
+  const leftError = left && left.error ? left.error : null;
+  const rightError = right && right.error ? right.error : null;
+  const leftOk = left && !left.error ? left : null;
+  const rightOk = right && !right.error ? right : null;
+  const timeline = timelineMarks(leftOk, rightOk, nowMs);
+  const heatmap = heatmapCells(leftOk, rightOk);
+  const visuals = el("visuals");
+  if (visuals) visuals.hidden = false;
+  drawTimeline(timeline);
+  drawHeatmap(heatmap);
+  renderTimelineText(timeline, nowMs, leftError, rightError, wantLeft, wantRight);
+  renderHeatmapText(heatmap, leftError, rightError, wantLeft, wantRight);
+}
+
+function updateVisuals(state, nowMs) {
+  if (broken) return;
+  const wantLeft = state.l.e.length > 0;
+  const wantRight = usesRight(state.op) && state.r.e.length > 0;
+  if (!wantLeft && !wantRight) {
+    clearCharts();
+    return;
+  }
+  setText("timeline-legend", "computing...");
+  setText("heatmap-legend", "computing...");
+  const results = {};
+  const requestFor = (box) => ({
+    left: scheduleFrom(box),
+    from_ms: nowMs,
+    to_ms: nowMs + TIMELINE_DAYS * DAY_MS,
+    max: MAX_FIRINGS,
+  });
+  if (wantLeft) {
+    const response = invoke(occurrences, requestFor(state.l));
+    if (!response || broken) return;
+    results.left = response;
+  }
+  if (wantRight) {
+    const response = invoke(occurrences, requestFor(state.r));
+    if (!response || broken) return;
+    results.right = response;
+  }
+  renderVisuals(results, nowMs, wantLeft, wantRight);
+}
+
 async function runCurrent(nowMs) {
   const state = readForm();
-  if (state.op === "explain") return runExplain(nowMs);
-  if (state.op === "lint") return runLint(nowMs);
-  if (state.op === "translate") return runTranslate(nowMs);
-  return runDecision(nowMs);
+  if (state.op === "explain") await runExplain(nowMs);
+  else if (state.op === "lint") await runLint(nowMs);
+  else if (state.op === "translate") await runTranslate(nowMs);
+  else await runDecision(nowMs);
+  updateVisuals(state, nowMs);
 }
 
 async function onGo(event) {

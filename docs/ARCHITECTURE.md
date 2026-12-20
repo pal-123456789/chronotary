@@ -235,17 +235,23 @@ a `kind = "manifest"` record carrying the script, requirements and query digests
   their JSON cannot drift.
 - `crates/chronotary-engine/src/ask.rs` — `DecideOut::document` maps one engine answer
   to the shared `chronotary/decide/v1` document for both the CLI and wasm.
-- `web/{index.html,app.js,style.css}` — the offline playground: the form, the
+- `web/{index.html,app.js,style.css,timeline.js}` — the offline playground: the form, the
   verdict/evidence/witness/explain/next/lint/translate panels, the `#s=` share hash,
   the six binding example links with the demo clock, the internal-error guard
   (E901, sessionStorage, Reload, disabled Go), the `computing...` paint wait and the
-  auto-run of example 1 on an empty hash. The heatmap and 30-day timeline are ST-5 and
-  are not built.
+  auto-run of example 1 on an empty hash. The ST-5 30-day timeline
+  (`#timeline-canvas`, 30 day rows × 1,440 UTC minutes scaled to 720 px) and 24x7
+  heatmap (`#heatmap-canvas`, local weekday × hour) call the existing `occurrences`
+  export for each populated schedule. `web/timeline.js` holds the pure binning
+  functions (`timelineMarks`, `localClock`, `heatmapCells`); `app.js` draws the two
+  canvases and fills the text legends and aria labels through `textContent`. There is
+  no DOM node per firing, no new network request and no new wasm export.
 - `crates/chronotary-cli/tests/it/wasm_parity.rs` — byte-for-byte parity for decide
   (eq/overlap/subset/never/rare), explain (success and E045 error), translate (proved
   and refused) and occurrences versus `list --format json`.
 - `xtask/src/web_check.rs` — the internal-error guard, the six example links, the
-  binding element ids, the 40 zones and the demo clock in the six examples.
+  binding element ids, the 40 zones, the demo clock in the six examples and the ST-5
+  timeline/heatmap canvases, asset, legends, truncation text and pure-function markers.
 - `.github/workflows/ci.yml` — the site job checks that `getrandom` is absent from the
   wasm dependency graph.
 - `docs/WASM_API.md` — the JSON request shapes and response schema ids of the six

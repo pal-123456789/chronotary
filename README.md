@@ -4,7 +4,7 @@ A notary for cron: every answer about when a schedule fires comes with a proof o
 
 [![The playground answering "first Monday": the exact cron line, and the proof that Kubernetes has none](docs/assets/playground.png)](https://pal-123456789.github.io/chronotary/)
 
-<!--V:test_count-->1292<!--/V--> tests · <!--V:ec_count-->426<!--/V--> named edge cases · <!--V:oracle_count-->6<!--/V--> foreign oracles · mutation not recorded · 0 unsafe · [playground](https://pal-123456789.github.io/chronotary/) · [verify](https://pal-123456789.github.io/chronotary/verify.html) · [releases](https://github.com/pal-123456789/chronotary/releases) · [![liveness](https://github.com/pal-123456789/chronotary/actions/workflows/liveness.yml/badge.svg?branch=main)](https://github.com/pal-123456789/chronotary/actions/workflows/liveness.yml)
+<!--V:test_count-->1296<!--/V--> tests · <!--V:ec_count-->426<!--/V--> named edge cases · <!--V:oracle_count-->6<!--/V--> foreign oracles · mutation not recorded · 0 unsafe · [playground](https://pal-123456789.github.io/chronotary/) · [verify](https://pal-123456789.github.io/chronotary/verify.html) · [releases](https://github.com/pal-123456789/chronotary/releases) · [![liveness](https://github.com/pal-123456789/chronotary/actions/workflows/liveness.yml/badge.svg?branch=main)](https://github.com/pal-123456789/chronotary/actions/workflows/liveness.yml)
 
 ```text
 cargo test --workspace --locked                    # the whole suite, one command. Needs Rust >= 1.98 (rustup update stable); the first run downloads crates, later runs are offline
@@ -173,9 +173,9 @@ Among the 17 tools surveyed for R-07, none combines these three ideas:
 Executable documentation is prior art (trycmd, cram), never claimed as new; CI hygiene (checksums, attestations, liveness) is not listed as an idea.
 
 ## What works now
-- **Parsers and core:** vixie/cronie, strict POSIX, GHA, robfig/Kubernetes, Quartz and systemd `OnCalendar=`; Hinnant calendar, 400-year cycle, 146,097-bit DaySet, bundled zones, transition cache, gap/fold classes and the independent oracle with its 146,097-day audit.
+- **Parsers and core:** vixie/cronie, strict POSIX, GHA, robfig/Kubernetes, Quartz, AWS EventBridge and systemd `OnCalendar=`; Hinnant calendar, 400-year cycle, 146,097-bit DaySet, bundled zones, transition cache, gap/fold classes and the independent oracle with its 146,097-day audit.
 - **Commands and reports:** `parse`, `next`/`prev`/`list`/`count`, `eq`/`overlap`/`subset`/`never`/`rare` (with `--audit`), `translate`, `explain`/`why`, `lint`, `scan`, `policies`, `selftest`, `demo`, `version`; 26 shipped CP rules (P0 + P1 + CP019), SC rules, the silence matrix, JSON/SARIF/caret output and the composite Action.
-- **Wasm, playground and checks:** `version`, `decide`, `explain`, `lint`, `translate` and `occurrences` over the certified engine; the offline playground and verify page; `xtask check-deps`, `check-history`, `check-secrets`, `docs-check`, `dogfood`, `facts`, `smells`, `gen-queries`, `check-workflows`, `check-fixture-flips`, `mutants-summary`, `wasm`, `web-check`, `test-all`; 72 errors + 12 warnings in [docs/ERROR_CODES.md](docs/ERROR_CODES.md).
+- **Wasm, playground and checks:** `version`, `decide`, `explain`, `lint`, `translate` and `occurrences` over the certified engine; the offline playground with the 30-day firing timeline and 24x7 heatmap and the verify page; `xtask check-deps`, `check-history`, `check-secrets`, `docs-check`, `dogfood`, `facts`, `smells`, `gen-queries`, `check-workflows`, `check-fixture-flips`, `mutants-summary`, `wasm`, `web-check`, `test-all`; 72 errors + 12 warnings in [docs/ERROR_CODES.md](docs/ERROR_CODES.md).
 
 ## Limits
 - **Runtime-dependent:** when the runtime's behaviour is undocumented, Chronotary says *runtime-dependent* instead of guessing [C-07].
@@ -262,7 +262,7 @@ Every capability below is a ledger claim in `specs/README-CLAIMS-LEDGER.md` (the
 The release page is <https://github.com/pal-123456789/chronotary/releases>. The first run of `cargo test` downloads crates; later runs are offline.
 
 ## Not shipped (STRETCH)
-The following are not shipped and no claim is made for them: Debian/Vixie4 quirks (runtime switches refused with E204), the Spring Tier C dialect (refused with E034), the LSP, the playground heatmap/30-day timeline, and the P2/OVERDRIVE commands (`replay`, diff, `pin`, certificates and the overdrive items). AWS EventBridge and the systemd `OnCalendar=` subset ship (dialects `aws` and `systemd`, the `eb-scheduler`/`systemd` rows, CP019, `.timer` scanning and AWS extractors); translation into AWS remains an unshipped target. The shipped surfaces refuse loudly; `translate` to an unshipped target returns E203/exit 8. The v1.0.0 tag, release assets, Pages and liveness dispatch are human actions, not shipped claims in this tree.
+The following are not shipped and no claim is made for them: Debian/Vixie4 quirks (runtime switches refused with E204), the Spring Tier C dialect (refused with E034), the LSP, and the P2/OVERDRIVE commands (`replay`, diff, `pin`, certificates and the overdrive items). AWS EventBridge and the systemd `OnCalendar=` subset ship (dialects `aws` and `systemd`, the `eb-scheduler`/`systemd` rows, CP019, `.timer` scanning and AWS extractors); the playground ships the 30-day firing timeline and 24x7 heatmap. Translation into AWS remains an unshipped target. The shipped surfaces refuse loudly; `translate` to an unshipped target returns E203/exit 8. The v1.0.0 tag, release assets, Pages and liveness dispatch are human actions, not shipped claims in this tree.
 
 ---
 

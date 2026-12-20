@@ -1178,3 +1178,65 @@ This is a lane record, not a merge record. No push, merge, rebase, reset or tag.
 - **Targeted:** `edge_driver` 7/7, `meta_edge_catalogue` 7/7, `support_matrix` 3/3, `policy_cells` 2/2, `readme_claims` 6/6, scan integration 28/28, `dialect_aws` 10/10.
 - **Checks:** `cargo fmt --all --check` clean; `cargo clippy --workspace --all-targets --locked -- -D warnings` clean; `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked` clean; `cargo xtask check-deps`, `check-secrets`, `check-workflows`, `check-fixture-flips`, `check-history` and `docs-check --verify` recorded green for this lane.
 - **Not done:** no push, merge, rebase, reset, tag or plan edit; the AWS translate target stays unshipped (E203) and ST-6/ST-7 remain refused.
+
+## ST-5 — playground heatmap and 30-day timeline (lane 44, 2026-12-20)
+
+- **Base and commits.** Lane 44 starts at `main` `31c8b14`; the feature and tests are
+  `e116a46` (`feat(web): add the playground 30-day timeline and 24x7 heatmap`). This
+  evidence and the other doc updates are the following docs commit. No push, merge,
+  rebase, reset, tag or plan edit.
+- **Build at code commit `e116a46`:** `CARGO_TARGET_DIR=D:\co26\target-lane44 cargo
+  run --locked -p xtask -- wasm --site out/site` ends with `xtask wasm: OK (asset_dir
+  b/6718c088caedd3ef, wasm 09de0ed548740a28668ac4c4c45be095f5420aba42b28100e70a1cb886b7f295, commit e116a469...)`.
+  The wasm is **1,361,402 bytes** (under the 2 MB budget) and the whole site is
+  **1,450,490 bytes** (under the 5 MB budget). `cargo run --locked -p xtask -- facts
+  --site out/site` prints `tests 1243, edge cases 386, 4 oracles, unruled 0`;
+  `cargo run --locked -p xtask -- web-check out/site` prints `xtask web-check: OK`.
+  A CI build at the merge commit will have a new embedded commit, asset dir and wasm
+  hash with the same sizes and checks.
+- **Release tests:** `cargo test --workspace --release --locked` is green:
+  **1,243 passed, 0 failed** (core 578 unit + 125 integration, CLI 28 + 286, engine
+  4 + 10, oracle 28 + 5, scan 46 + 28, wasm 18, xtask 87). The four new tests are
+  T-19-014 (wasm occurrences window), T-19-015 and T-19-016 (web-check contract and
+  negative mutations) and T-21-013 (README shipped wording); the README test_count
+  marker moved from 1239 to 1243 through `docs-check`.
+- **Other checks:** `cargo fmt --all -- --check`, `cargo clippy --workspace
+  --all-targets --locked -- -D warnings`, `RUSTDOCFLAGS="-D warnings" cargo doc
+  --workspace --no-deps --locked`, `cargo run --locked -p xtask -- check-workflows`,
+  `check-secrets`, `docs-check --verify` (which prints `xtask readme-check: OK (6
+  annotated blocks)` and `xtask docs-check: OK`) are green. `smells` is warn-only; no
+  new `.rs` file was added (`web/timeline.js` is a web asset, not Rust). `web_check.rs`
+  and `readme_claims.rs` remain over the warn-only 400-line threshold.
+- **M-19-9 (local, GREEN):** a local `python -m http.server -d out/site` plus
+  headless Chrome 159 through CDP at code commit `e116a46`. The empty-hash auto-run of
+  example 1 and all six example links draw both charts with no JavaScript exception:
+  - First Monday in cron (auto-run and link): `TRANSLATED`; timeline legend
+    `both: 0; first only: 1; second only: 0`; timeline summary
+    `Next 30 days from 2026-12-18T18:00:00Z (UTC); first schedule 1 firing; second schedule not set.`;
+    heatmap `first only 1` and busiest `Mon 09:00 (1 firing)`. Canvas pixel samples:
+    timeline blue 8, orange 0, grey 0; heatmap blue 676, orange 0, grey 0.
+  - First Monday in Kubernetes: `REFUSED`; same source-only charts.
+  - Same text, two runtimes: `NOT EQUAL`; timeline legend `both: 2; first only: 0;
+    second only: 16`; heatmap `first only 0, second only 6, both 1`; pixel samples
+    timeline orange 128, grey 16; heatmap orange 1300, grey 676.
+  - New York, November: `NOT EQUAL`; timeline legend `both: 720; first only: 0; second
+    only: 0` (the 30-day window contains no difference; the November witness is later
+    and is not drawn, as the static note says); heatmap `both 168`; timeline grey 5760,
+    heatmap grey 32448.
+  - MON-FRI/2: `EXPLANATION`; timeline summary names the first schedule
+    `E045 QUARTZ_NAME_FORM` and the second schedule's 12 firings; heatmap `second only
+    3`, busiest `Mon 09:00 (4 firings)`; timeline orange 96, heatmap orange 2028.
+  - The either-day trap: `FINDINGS`; timeline `first only: 10`; heatmap `first only 7`,
+    busiest `Mon 09:00 (4 firings)`; timeline blue 80, heatmap blue 676.
+  - `?debug=throw`: `#verdict` is `internal error (E901); reload the page`, Go is
+    disabled, Reload is shown and the charts are hidden. After navigating back to the
+    plain page, the session restore leaves the verdict and both charts empty and does
+    not auto-run. No exception was reported on any run.
+- **Screenshot:** `docs/assets/playground.png` was regenerated from the same built
+  site with headless Chrome 159 (`--headless=new --no-sandbox --disable-gpu
+  --hide-scrollbars --window-size=1440,1500 --force-device-scale-factor=1
+  --virtual-time-budget=20000 --screenshot=...`). It is 1440 × 1500, 34,854 bytes and
+  shows the auto-run example 1 with the timeline and heatmap; the previous image was
+  1440 × 1000 with no charts.
+- **Not touched:** plan files, other lanes, fixture `expect` values, claims, tags,
+  pushes, merges, rebases or resets. The worktree is clean after the docs commit.

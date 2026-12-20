@@ -112,8 +112,10 @@ Request:
 `occurrences` and `truncated`. Each occurrence has `utc`, `local`, `offset` and
 `dst_note`.
 
-The 30-day timeline and the 24x7 heatmap that would consume this export are STRETCH
-ST-5 and are not part of this build.
+The playground's 30-day firing timeline and 24x7 heatmap consume this export for each
+populated schedule. They add no second boundary call: the page sends one request per
+schedule with `from_ms` = the run clock, `to_ms` = the clock plus 30 days and
+`max` = 2,000, then bins the returned instants.
 
 ## Demo clock
 

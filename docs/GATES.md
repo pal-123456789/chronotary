@@ -1,13 +1,15 @@
 # Gates
 
-> **Current status (2026-12-20):** `main` includes P-033 (`f2c010d`) plus the docs refresh and is pushed (see `git log -1` for the tip). All committed
-> P0/P1 prompts through P-033 are merged, together with P-032/P-032D/P-034/P-040/P-041/
-> P-041b/P-042/P-042b. The full suite is 1,201 tests; selftest 20,280 checks (60 cases,
-> 20,000 differential, 200 witnesses, 20 audit pairs, 90/90 hostile rows). Remaining:
-> P-035, P-045a/P-045, the human gates P-043/P-044/P-046/P-047/P-047V/P-047S, the P-019
-> rare-DST note and the 527 deferred P0 fixture ids. Mutation runs are nightly/manual
-> only. "Lane N", "awaiting merge" and "absent on this base" wording below is historical
-> lane evidence; the current merge status is in README.md and docs/PLAN-STATUS.md.
+> **Current status (2026-12-20, lane 35):** `main` includes P-033 (`f2c010d`), the docs refresh and the P-045a submission docs at `058edef` (see `git log -1` for the tip). All committed
+> P0/P1 prompts through P-042b are merged, together with P-032/P-032D/P-033/P-034/P-035/
+> P-040/P-041/P-041b/P-042/P-042b. The full suite is 1,202 tests; selftest 20,280 checks
+> (60 cases, 20,000 differential, 200 witnesses, 20 audit pairs, 90/90 hostile rows).
+> The P-045a README/docs audit is complete in lane 35 (pending merge). Remaining: P-045
+> (v1.0.0 tag, release notes, Pages, liveness), the human gates
+> P-043/P-044/P-046/P-047/P-047V/P-047S, the P-019 rare-DST note and the 527 deferred
+> P0 fixture ids. Mutation runs are nightly/manual only. "Lane N", "awaiting merge" and
+> "absent on this base" wording below is historical lane evidence; the current merge
+> status is in README.md and docs/PLAN-STATUS.md.
 
 Every gate is a deadline, not a start time. Commands are run by the human or the agent
 and the actual output is recorded here. A cut row removes its items from the gate list
@@ -1030,3 +1032,11 @@ This is a lane record, not a merge record.
 - **Hostile-judge probes:** both never-firing schedules `0 0 30 2 *` / `0 0 31 2 *` compare EQUAL with exact evidence; `0 0 29 2 *` audits EQUAL over 146097 days; a zoned audit prints W008 and keeps the verdict; AWS/systemd dialect refusal is E034/exit 2; `translate --to systemd` is E203/exit 8; `never 0 0 30 2 *` exits 3; `rare 0 0 29 2 *` prints 97 per 400 years and the next 2028-02-29. No false claim was observed.
 - **G-08 status:** all executable checks above are green, but G-08 is not declared fully green: the mutation score is not yet recorded (the 8-shard workflow is still affected by runner shutdowns; no score or threshold is claimed), and the deferred P0 fixture wiring remains (P-033 records 527; the current deferred table lists 522). Those are evidence gaps, not hidden passes.
 - **CI update:** the `selftest` job now runs `selftest --hostile` and `demo`; the `deep` job names `bridge_vs_text` in the release suite and the remaining `small_scope` / `audit_minute_sweep` echoes accurately.
+
+## P-045a — README/docs audit (lane 35)
+
+- **Base:** lane 35 at `058edef`; target `D:\co26\target-lane35`. Docs-only in this lane: `README.md`, `docs/PLAN-STATUS.md`, `docs/GATES.md`, `CHANGELOG.md` and `AGENTS.md`. No code, plan, screenshot, readme-check or other-lane file was edited.
+- **README audit against MOD-21 §13 S1-S5, §18.1 and §18.8:** title/tagline/screenshot/badge row in the G-2 order; the G-1 block and its three lines unchanged; "You wrote 'first Monday'. Cron disagrees. [C-45]", "Point it at a repo" and "One more [C-02]" on the first screen; badge row with measured `test_count`/`ec_count`/`oracle_count` markers, liveness badge and Live/Verify/Releases links; `Install` and `Stability` per PRODUCTION-READINESS §2/§4 (tier ≤ P1); "What is new" names the three ideas and keeps trycmd/cram as prior art; "What it answers" includes the Kathmandu `--since` row and the 1985-12-31T18:30:00Z offset change; "Why you can trust it" puts the foreign engines first; hostile table, dialects, one Action snippet `uses: pal-123456789/chronotary@v1.0.0` with `fail-on: error`, limits (W012, templates/SC012, atomic output, cronie fold), "Not shipped (STRETCH)" as the final section, "4 assets, 6 when the macOS legs are included" and mutation scope with no score claimed. Only merged claims and markers are present; no `[C-42]`, `[C-39]`, `[C-37]` or `[C-38]`; no video link; no `<owner>`/`<user>`/`<video link>` placeholder; no rust-toolchain mention.
+- **Size:** `README.md` is 266 lines; the first screen through "One more" and the cronie fold sentence is 38 rendered lines. Six annotated `$ chronotary` blocks plus the three G-1 cargo lines; annotations are syntactically valid. `xtask readme-check` was not run (lane 33's job); the README commands changed only by adding the Kathmandu block and the fourth-row annotation, and their outputs were pasted from the real debug binary.
+- **Checks:** `cargo test -p chronotary-cli --test it readme_claims` → `5 passed; 0 failed`; `cargo run -p xtask -- docs-check --verify` → `xtask docs-check: OK`; `cargo test -p chronotary-core --test it meta_edge_catalogue` → `7 passed; 0 failed`. The requested `cargo test -p chronotary-cli --test it meta_edge_catalogue` matches 0 tests (the meta-test lives in `chronotary-core`), exit 0. No code changed, so no fmt/clippy run was needed.
+- **Not claimed:** no v1.0.0 tag, release assets, Pages deployment or liveness dispatch (P-045/P-046 human steps); no readme-check (lane 33) and no screenshot (lane 34) merge. P-045 is still open.

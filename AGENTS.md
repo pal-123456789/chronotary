@@ -12,22 +12,30 @@ A human drives you, reviews every module, and must be able to explain every line
 
 ## Current build state (read this first)
 
-Last updated 2026-12-20 after the P-033 merge; `main` includes P-033 (`f2c010d`) plus the
-docs refresh and is pushed to `origin/main`; run `git log -1` for the exact tip.
+Last updated 2026-12-20 after the P-045a README/docs audit in lane 35; `main` includes
+P-033 (`f2c010d`), the docs refresh and the P-045a submission docs at `058edef`; run
+`git log -1` for the exact tip.
 
-- **Merged and verified:** every committed P0/P1 prompt through **P-033**, plus P-040,
-  P-041, P-041b, P-042, P-042b and P-032D. The current full suite is **1,202 tests**
-  (core 578+118, CLI 28+284, engine 4+10, oracle 28+5, scan 46+28, wasm 17, xtask 56).
-  The full selftest is 60/60 cases, 20,000/20,000 differential checks, 200/200
-  witnesses, 20/20 audit pairs and 90/90 hostile rows (`20,280` checks; `--checks 5`
-  gives 285). CI for the P-033 code/docs tip `8be05b9` is green; the later documentation-
-  only commits are pushed and their CI is the only pending confirmation.
-- **Still open:** **P-045a** (final README/docs/submission), **P-045** (release
-  notes/tag/Pages/liveness, human authorization), the human gates
-  P-043/P-044/P-046/P-047/P-047V/P-047S, the P-019 rare-DST note, and the 527 P0
-  fixture ids still listed as deferred in `docs/EDGE_CASES.md`. P-035's freeze sweep
-  is done; open G-08 evidence is the mutation score (runner shutdowns) and those
-  deferred ids. The mutation workflow is nightly/manual only; no mutation score is
+- **Merged and verified:** every committed P0/P1 prompt through **P-042b**, plus P-032,
+  P-032D, P-033, P-034, P-035, P-040, P-041 and P-041b. The current full suite is
+  **1,202 tests** (core 578+118, CLI 28+284, engine 4+10, oracle 28+5, scan 46+28,
+  wasm 17, xtask 56). The full selftest is 60/60 cases, 20,000/20,000 differential
+  checks, 200/200 witnesses, 20/20 audit pairs and 90/90 hostile rows (`20,280` checks;
+  `--checks 5` gives 285). CI for the P-033 code/docs tip `8be05b9` is green; the later
+  documentation-only commits are pushed and their CI is the only pending confirmation.
+- **P-045a:** the README/docs audit is complete in lane 35 (pending merge):
+  `tests/README.md`, `.devcontainer`, `check-secrets`, `docs/TESTING.md`,
+  `docs/SECURITY.md`, `docs/AI_USAGE.md` and the first-screen README were merged at
+  `058edef`; lane 35 completes the MOD-21 §18.1/§13 S1-S5/§18.8 audit. `readme_claims`
+  5/5, `docs-check --verify` OK and core `meta_edge_catalogue` 7/7 in lane 35.
+  `readme-check` (lane 33) and the playground screenshot (lane 34) are separate and
+  not claimed here.
+- **Still open:** **P-045** (v1.0.0 release notes/tag/Pages/liveness, human
+  authorization), the human gates P-043/P-044/P-046/P-047/P-047V/P-047S, the P-019
+  rare-DST note, and the 527 P0 fixture ids still listed as deferred in
+  `docs/EDGE_CASES.md`. P-035's freeze sweep is done; open G-08 evidence is the
+  mutation score (runner shutdowns) and those deferred ids. The mutation workflow is
+  nightly/manual only; no mutation score is claimed. No v1.0.0 tag or release is
   claimed.
 - **Status sources:** [README.md](README.md) for the current checkpoint,
   [docs/PLAN-STATUS.md](docs/PLAN-STATUS.md) for the row-by-row state,

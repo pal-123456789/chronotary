@@ -6,25 +6,35 @@ tag yet and no release assets are published. Dates are the 72-hour build window
 
 ## [0.1.0] — 2026-12-20 (checkpoint; not tagged)
 
-**Current state:** `main` includes P-033 (`f2c010d`) plus the docs refresh and is pushed; every committed P0/P1 prompt
-through P-033 is merged, together with P-032, P-032D, P-034, P-040, P-041, P-041b,
-P-042 and P-042b. The full suite is 1,202 tests; the selftest is 60/60 cases,
-20,000/20,000 differential checks, 200/200 witnesses, 20/20 audit pairs and 90/90
-hostile rows (20,280 checks; 285 with `--checks 5`). The trap repo reports 22 P0+P1
-findings. **P-035's freeze sweep is done**: `cargo xtask test-all` is added and green;
-the G-08 targeted tests pass. **Still open:** P-045a/P-045 (final submission, release
-and human tag), the human gates P-043/P-044/P-046/P-047/P-047V/P-047S, the P-019
-rare-DST note, the mutation score (runner shutdowns; workflow is nightly/manual only)
-and the 527 deferred P0 fixture ids.
+**Current state:** `main` includes P-033 (`f2c010d`), the docs refresh and the P-045a
+submission docs at `058edef`; every committed P0/P1 prompt through P-042b is merged,
+together with P-032, P-032D, P-033, P-034, P-035, P-040, P-041, P-041b, P-042 and P-042b.
+The P-045a README/docs audit is complete in lane 35 (pending merge). The full suite is
+1,202 tests; the selftest is 60/60 cases, 20,000/20,000 differential checks, 200/200
+witnesses, 20/20 audit pairs and 90/90 hostile rows (20,280 checks; 285 with
+`--checks 5`). The trap repo reports 22 P0+P1 findings. **P-035's freeze sweep is done**:
+`cargo xtask test-all` is added and green; the G-08 targeted tests pass. **Still open:**
+P-045 (v1.0.0 release notes, tag, Pages and liveness, human authorization), the human
+gates P-043/P-044/P-046/P-047/P-047V/P-047S, the P-019 rare-DST note, the mutation score
+(runner shutdowns; workflow is nightly/manual only) and the 527 deferred P0 fixture ids.
+No v1.0.0 tag or release is claimed.
 
 This checkpoint supersedes the earlier checkpoint entries below. Earlier `lane N` /
 `awaiting merge` wording is historical evidence of the lane base, not the current merge
 state; [README.md](README.md) and [docs/PLAN-STATUS.md](docs/PLAN-STATUS.md) carry the
-current row-by-row state. The final judge path, screenshots and release notes arrive at
-P-045a/P-045.
+current row-by-row state. The final judge path and README/docs audit are P-045a; the
+release notes, tag, Pages and liveness remain P-045.
 
 ### Added
 
+- **P-045a (lane 35; pending merge):** README audited against MOD-21 §13 S1-S5/§18.1/
+  §18.8: G-2 first screen, badge row with measured markers and liveness badge,
+  `Install`/`Stability`, What is new (three ideas), What it answers incl. the Kathmandu
+  `--since` row, "Why you can trust it" with the foreign engines first, hostile table,
+  dialects, Action snippet with `fail-on: error`, Limits (W012, SC012, atomic output),
+  claims and "Not shipped (STRETCH)" last. `tests/README.md`, `.devcontainer`,
+  `check-secrets`, `docs/TESTING.md`, `docs/SECURITY.md` and `docs/AI_USAGE.md` were
+  merged at `058edef`. No P2/STRETCH/OVERDRIVE claim and no v1.0.0 tag.
 - **P-000 / G-01 (2026-12-18):** Rust workspace, locked dependency pins, CI test/lint
   legs, placeholder Pages site and probe artifacts (`d61de1e`, `4745107`, `916f60c`;
   CI run 50357120546).
@@ -225,15 +235,15 @@ P-045a/P-045.
 - **MOD-03 T-03-072:** the plan expects a lower-case `mon` hint; the shared cursor and
   T-01-071 emit `MON`. Production code is unchanged; the conflict is recorded in
   `docs/DECISIONS.md`.
-- **Not merged yet:** P-045a/P-045 and the human gates. P-032, P-032D, P-033,
-  P-040, P-041, P-041b, P-042 and P-042b are merged; G-03 is reached; P-008, P-009,
-  P-015, P-016S, P-016T, P-017, P-018, P-019R, P-020, P-021, P-030, P-031, P-032,
-  P-034, P-040, P-041, P-041b, P-042 and P-042b are merged. The 527 P0 fixture ids in
-  `docs/EDGE_CASES.md` remain explicitly deferred.
+- **Not merged yet:** P-045 and the human gates; the P-045a README/docs audit is
+  complete in lane 35 (pending merge). P-032, P-032D, P-033, P-040, P-041, P-041b,
+  P-042 and P-042b are merged; G-03 is reached; P-008, P-009, P-015, P-016S, P-016T,
+  P-017, P-018, P-019R, P-020, P-021, P-030, P-031, P-032, P-034, P-040, P-041, P-041b,
+  P-042 and P-042b are merged. The 527 P0 fixture ids in `docs/EDGE_CASES.md` remain
+  explicitly deferred.
 - **Not shipped (STRETCH):** Debian/Vixie4 quirks, AWS EventBridge Tier B, Spring,
-  systemd Tier C, LSP, macOS release legs, Node oracle harnesses and the playground
-  heatmap/timeline. The shipped surfaces refuse loudly (E034/E204); no STRETCH claim
-  is made.
+  systemd Tier C, LSP, Node oracle harnesses and the playground heatmap/timeline. The
+  shipped surfaces refuse loudly (E034/E204); no STRETCH claim is made.
 
 ## P-042b (merged; not tagged)
 

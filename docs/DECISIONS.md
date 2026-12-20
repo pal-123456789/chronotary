@@ -1480,3 +1480,12 @@ No tag or release was created by the lane; the lane-base details below are histo
 - **Hostile rows.** Row 42-45 run `next` with `--tz` (the `parse` command accepts a zone without looking it up); row 70 is a note (exit 0); row 78 runs two full expressions with a 256-item minute list. All 80 strategy rows and EC-HOST-001..010 are in `fixtures/edge/hostile.toml`; every test also asserts DM-14 printable ASCII.
 - **Deferred P0 wiring.** 527 documented P0 ids are not yet fixture rows or integration doc links in this lane; they are listed under "Deferred fixture wiring" in `docs/EDGE_CASES.md` and not counted in `ec_count`. The shipped catalogue has 377 ids and 349 fixture rows (meta-test output), above the CK-18-2/3 floors.
 - **Dependencies kept explicit.** P-032D (T-16-014 embedded trap repo), P-041 (audit group, T-16-125/126) and P-035 are not implemented or claimed. T-17-037 prints the note for the unshipped cronie-sim witness rows. `tests/claims.toml` marks P1/P2/STRETCH/OVERDRIVE claims without shipped tests as `shipped = false` (C-15, C-16, C-28, C-29, C-31, C-34, C-35, C-37, C-38, C-39, C-42, C-43).
+
+## INN-04 caret spans (2026-12-20)
+
+The bounded-exhaustive small-scope check found two caret shapes that pointed outside
+the field: a zero-length span at the field's exclusive end (E006/E007) and a one-byte
+span into the separator (E014). `e006_step`, `empty_item` and `e014` now use a shared
+`caret_span` that falls back to the last field byte when the span would be empty, so
+the caret stays inside the field. No fixture `expect` was changed; the existing
+parser, edge-driver and hostile suites pass.

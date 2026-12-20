@@ -26,8 +26,8 @@ it a human action.
 | P-008 / G-03 | done | UTC/fixed decider, eq/never, witness, selftest skeleton; G-03 at 13:13 IST on 19 Dec; 47 core + 16 CLI decide tests; G-03 commands recorded in GATES |
 | Q-1 lane 1 | done | P-007 then P-008 |
 | Q-1 lane 2 a) | done | parse fixture driver, full MOD-18 driver/meta-test and hostile suite are merged (P-033); 383 shipped edge rows wired, 348 data rows |
-| Q-1 lane 2 b) | partial (documented) | 383 edge rows are wired and meta-tested; 527 P0 fixture ids remain transparently listed as deferred in `docs/EDGE_CASES.md`; current rows: 106 `parse.toml` + 61 `quartz.toml` + 8 `decide.toml` |
-| Q-1 lane 2 c) | **partial** | parser proptests exist; T-100..103 strategy evidence is not yet recorded |
+| Q-1 lane 2 b) | partial (documented gap) | 383 edge rows are wired and meta-tested; 527 P0 fixture ids remain transparently listed as deferred in `docs/EDGE_CASES.md` (the deferred table currently lists 522 rows); current rows: 106 `parse.toml` + 61 `quartz.toml` + 8 `decide.toml` |
+| Q-1 lane 2 c) | done | parser proptests exist and T-18-100..103 are recorded in `crates/chronotary-core/tests/it/props.rs`; the release suite runs them |
 | Q-1 lane 2 d) | done | `docs/ERROR_CODES.md` generator input from `codes!` |
 
 ## Phase B
@@ -82,7 +82,7 @@ it a human action.
 | P-042b | done | composite `action.yml` + scripts, `ci.yml` action/deep, `mutants.yml`, `mutants-summary`, `.chronotary.toml`/`--no-config`, `policies`, `--policy` what-if, bounded stdin, `CHRONOTARY_NOW` E110; merged (commits `56c828c`/`b2b972b`/`b3d900f`/`655fd05`/`719dd8e`); CK-20-3/4 remain human/P-043 |
 | P-043 | **human** | `v0.9.0` tag/push, liveness dispatch, G-09 time; requires human authorization |
 | P-044 | **human/queue** | queue lanes only after G-09; P2-0..P2-8, ST-1..ST-8, OD-01..OD-12 |
-| P-045a | done | Merged README/docs audit, `xtask readme-check` (T-21-001/012), first-screen CI (T-21-011), T-21-010 placeholder test, check-secrets, devcontainer, tests/README, AI_USAGE/TESTING/SECURITY, and the real playground screenshot; audit against MOD-21 §18.1/§13 S1-S5/§18.8: README is 266 lines with a 38-rendered-line first screen (G-1 block, first Monday, scan, One more), claims markers kept, `Install`/`Stability`, What is new (three ideas), What it answers incl. Kathmandu 1985-12-31T18:30:00Z, Why you can trust it (foreign engines first), hostile table, dialects, Action snippet with `fail-on: error`, Limits (W012, SC012, atomic output), Not shipped (STRETCH) last. `readme_claims` 5/5, `docs-check --verify` OK, core `meta_edge_catalogue` 7/7. `tests/README.md`, `.devcontainer`, `check-secrets`, `docs/TESTING.md`, `docs/SECURITY.md` and `docs/AI_USAGE.md` were merged at `058edef`. No P2/STRETCH/OVERDRIVE claim and no v1.0.0 tag; readme-check (lane 33) and the screenshot (lane 34) are not claimed here. |
+| P-045a | done | Merged README/docs audit, `xtask readme-check` (T-21-001/012), first-screen CI (T-21-011), T-21-010 placeholder test, check-secrets, devcontainer, tests/README, AI_USAGE/TESTING/SECURITY, and the real playground screenshot; audit against MOD-21 §18.1/§13 S1-S5/§18.8: README is 266 lines with a 38-rendered-line first screen (G-1 block, first Monday, scan, One more), claims markers kept, `Install`/`Stability`, What is new (three ideas), What it answers incl. Kathmandu 1985-12-31T18:30:00Z, Why you can trust it (foreign engines first), hostile table, dialects, Action snippet with `fail-on: error`, Limits (W012, SC012, atomic output), Not shipped (STRETCH) last. `readme_claims` 6/6, `docs-check --verify` OK, core `meta_edge_catalogue` 7/7. `tests/README.md`, `.devcontainer`, `check-secrets`, `docs/TESTING.md`, `docs/SECURITY.md` and `docs/AI_USAGE.md` were merged at `058edef`. No P2/STRETCH/OVERDRIVE claim and no v1.0.0 tag; readme-check and the screenshot are merged; the Action version default is v1.0.0. |
 | P-045 | partial (human tag) | `cargo xtask agreement`, `release-notes`, final docs-check and the Action `v1.0.0` tag-pin are done; v1.0.0 tag, release assets, Pages/liveness await human authorization; G-10 |
 | P-046 | **human** | release verification checklist rows 1-15; selftest from download |
 | P-047 | **human** | submit form; resubmit only at G-11 |
@@ -121,16 +121,17 @@ is present.
 
 1. **P-016T remainder** (engine::ask/CLI/--certify-trace/certified_from/W010/E902/T-11-036/037):
    merged at `f1c466d`; the wasm `decide`/`explain` wiring follow-up is closed in lane 25.
-2. **Q-1 lane 2 a-c / Q-2 a-g / Q-3 a-g:** not independently evidenced yet. They are
-   scheduled into P-032..P-045a; a coverage check must be run at P-035 so nothing falls
-   between the P rows. This is a real open audit item, not a green claim.
+2. **Q-1 lane 2 a-c / Q-2 a-g / Q-3 a-g:** Q-1 a/c are evidenced; Q-1 b and Q-2 a
+   retain the deferred P0 fixture gap (527 recorded by P-033, 522 rows in the current
+   table). Q-2 b-f are merged; Q-2 g (cronie-sim/parse-fuzz) is still queued. Q-3 a
+   (INN-04 small_scope) is being implemented in lane 37; Q-3 c coverage/cov-gate and
+   Q-3 d/e remain open. This is a real audit record, not a green claim.
 3. **P-015 uppercase-WED parser fix:** the comparator exposed a core vixie bug (uppercase
    `WED` rejected as Quartz syntax). Fixed and merged in `7c949bd` with a regression test;
    no fixture `expect` changed.
-4. **P-016T/engine::ask is the one path for CLI and wasm:** lane 25 wires the wasm
-   `decide`/`explain` exports through `engine::ask` (`32f3004`); the extended T-19-007
-   parity tests (decide, explain, translate and occurrences) pass. It awaits merge into
-   `main`.
+4. **P-016T/engine::ask is the one path for CLI and wasm:** merged through P-040
+   (`32f3004`); the extended T-19-007 parity tests (decide, explain, translate and
+   occurrences) pass.
 5. **Human gates:** P-019T (rc1 dry-run tag), P-043 (v0.9.0 tag, liveness, G-09), P-046,
    P-047, P-047V and the human half of P-047S are not agent actions. They require your
    explicit go-ahead; no tag has been pushed.

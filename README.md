@@ -274,7 +274,7 @@ Build the server with `cargo install --path crates/chronotary-lsp --locked`, the
 The release page is <https://github.com/pal-123456789/chronotary/releases>. The first run of `cargo test` downloads crates; later runs are offline.
 
 ## Not shipped (STRETCH)
-The following are not shipped and no claim is made for them: the remaining P2 additions not named on this page and the OVERDRIVE items. All six dialects and runtimes, Debian/Vixie4, AWS EventBridge, Spring, systemd, `replay`, `diff`, `pin`, the executable README tests (`readme_commands`), the LSP, the certificates (`--emit-cert` and `chronotary-verify`) and the playground timeline/heatmap ship. Translation into AWS remains an unshipped target. The shipped surfaces refuse loudly; `translate` to an unshipped target returns E203/exit 8. The v1.0.1 tag, its release assets, Pages and liveness dispatch are live.
+The following are not shipped and no claim is made for them: P2-0 (the playground 2D tape, saved on branch `lane51`), P2-8 (deploy-smoke Node parity and the 3-OS Action matrix, saved on branch `lane53`) and OD-01..OD-12 (the OVERDRIVE items). All six dialects and runtimes, Debian/Vixie4, AWS EventBridge, Spring, systemd, `replay`, `diff`, `pin`, the executable README tests (`readme_commands`), the LSP, the certificates (`--emit-cert` and `chronotary-verify`) and the playground timeline/heatmap ship. Translation into AWS remains an unshipped target. The shipped surfaces refuse loudly; `translate` to an unshipped target returns E203/exit 8. The v1.0.1 tag, its release assets, Pages and liveness dispatch are live.
 
 ---
 

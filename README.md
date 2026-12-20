@@ -246,7 +246,7 @@ Every capability below is a ledger claim in `specs/README-CLAIMS-LEDGER.md` (the
 - Playground: <https://pal-123456789.github.io/chronotary/> (auto-runs example 1 with the demo clock).
 - Verify: <https://pal-123456789.github.io/chronotary/verify.html> recomputes the served WASM SHA-256 and compares it with `build.json`; `facts.json` records the same CI run's measurements.
 - Releases: <https://github.com/pal-123456789/chronotary/releases>; the liveness badge is in the first-screen badge row. The v1.0.0 tag and its assets are the human P-045 steps and are not claimed here.
-- Status: this tree includes P-045a (the README/docs audit) and all merged prompts through P-042b; P-045 (v1.0.0 tag, release notes, Pages, liveness) and the human gates remain open and are not claimed.
+- Status: this tree includes P-035, P-045a, `readme-check`, the agreement matrix and release notes, and all merged prompts through P-042b; P-045 (v1.0.0 tag, release assets, Pages, liveness) and the human gates remain open and are not claimed.
 
 ## No Rust here?
 1. **Codespaces:** open the repository, then `cargo test --workspace --locked`.

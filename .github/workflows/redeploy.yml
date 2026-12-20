@@ -39,7 +39,7 @@ jobs:
           (cd rel && sha256sum -c --ignore-missing --strict SHA256SUMS)
           if [ "$ATTESTED" = true ]; then gh attestation verify "rel/site-$TAG.tar.gz" -R "$REPO"; fi
           mkdir -p out/site && tar -xzf "rel/site-$TAG.tar.gz" -C out/site --no-same-owner
-          for t in v0.9.0 v1.0.0; do
+          for t in v0.9.0 v1.0.1 v1.0.0; do
             gh release view "$t" -R "$REPO" >/dev/null 2>&1 || continue
             mkdir -p "snap/$t" "out/site/$t"
             gh release download "$t" -R "$REPO" -p "site-$t.tar.gz" -p SHA256SUMS -D "snap/$t"

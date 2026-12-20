@@ -218,7 +218,7 @@ jobs:
           REPO: '${{ github.repository }}'
         run: |
           set -euo pipefail
-          for t in v0.9.0 v1.0.0; do
+          for t in v0.9.0 v1.0.1 v1.0.0; do
             gh release view "$t" -R "$REPO" >/dev/null 2>&1 || continue
             mkdir -p "snap/$t" "out/site/$t"
             gh release download "$t" -R "$REPO" -p "site-$t.tar.gz" -p SHA256SUMS -D "snap/$t"

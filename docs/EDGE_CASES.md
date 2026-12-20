@@ -2,7 +2,7 @@
 
 Generated from `specs/EDGE-CASES-*.md`, `fixtures/edge/*.toml`, the `/// EC-...` doc comments in `crates/*/tests/` and `tests/tiers.toml`.
 The main table is the shipped catalogue; the appendix lists ids whose tier is not shipped and is not counted.
-Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
+Shipped ids: 390. Fixture rows: 352. Integration doc-linked ids: 147.
 
 | ID | Source | Case | Expected | Test |
 |---|---|---|---|---|
@@ -28,6 +28,7 @@ Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
 | EC-DEC-010 | MOD-10 | `eq @daily '0 0 * * *'` all vixie runtimes | equal | T-10-010 |
 | EC-DEC-011 | MOD-10 | `never '0 0 30 2 *'` | never, exact → exit 3 | T-10-011 |
 | EC-DEC-012 | MOD-10 | `never '0 0 30 2 1'` (OR) | not never; first = next Monday in Feb | T-10-012 |
+| EC-DEC-014 | MOD-10 | `rare` spring `0 0 0 13 * 5` (AND: Friday the 13th) | 688 per 400 y · spec (A-48) | T-10-014 |
 | EC-DEC-042 | MOD-10 | empty vs empty (`0 0 30 2 *` vs `0 0 31 4 *`) | equal, exact (both never) · hand | T-10-038 |
 | EC-DEC-043 | MOD-10 | empty vs non-empty | not equal; witness = first firing of the non-empty side · hand | T-10-039 |
 | EC-DEC-048 | MOD-10 | `eq "0 9 * * 1-5" "0 10 * * 1-4"`: days and times both differ | not equal; witness 2026-12-21T09:00:00Z, left only; with `--audit` the same, exit 1 · hand (§18.3 B.5) | T-10-044 |
@@ -268,6 +269,8 @@ Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
 | EC-QS-002 | MOD-05 | quartz `0 0 9 ? * 1-5` | SUN–THU + **CP012** "in Vixie/Spring this means MON–FRI" | T-05-070 |
 | EC-QS-005 | MOD-05 | quartz `0 0 9 ? * 6#3` | 3rd Friday + CP012 (Spring: 3rd Saturday) | T-05-071 |
 | EC-QS-010 | MOD-05 | quartz `0 0 0 13 * FRI` | E025 + hint `--dialect spring` | T-05-072 |
+| EC-SP-001 | MOD-05 | spring `0 0 0 31W * *` | skips months where the 31st is a Sunday · hand (R-03 SP-Q01) | T-05-080 |
+| EC-SP-006 | MOD-05 | spring DOW `*/2` | MON, WED, FRI, SUN · hand (R-03 SP-Q06) | T-05-081 |
 | EC-QZ-001 | MOD-05 | `0 99 * * * ?` | E010 (sentinel) | T-05-001 |
 | EC-QZ-002 | MOD-05 | `0 0 0 98 * MON` | E010 | T-05-002 |
 | EC-QZ-003 | MOD-05 | `0 99-5 * * * ?` | E010 | T-05-003 |
@@ -324,6 +327,7 @@ Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
 | EC-TR-011 | MOD-12 | same with `--to-tz America/New_York` | gha `0 9 * * *` + `timezone: America/New_York` proved (09:00 is never in a gap/fold) | T-12-011 |
 | EC-TR-012 | MOD-12 | cronie NY → k8s NY `30 2 * * *` | refused (rows differ), witness 2027-03-14T07:00Z | T-12-012 |
 | EC-TR-013 | MOD-12 | cronie NY → k8s NY `0 9 * * *` | proved equal (no DST effect at 09:00) | T-12-013 |
+| EC-TR-014 | MOD-12 | spring→quartz `0 0 9 1-7 * MON` | `0 0 9 ? * 2#1` proved · spec (R-03 5.6) | T-12-014 |
 | EC-TR-015 | MOD-12 | any → systemd before Tier C | E203 exit 8 | T-12-015 |
 | EC-TR-027 | MOD-12 | quartz→vixie `0 0 9 ? * MON#1` | `0 9 */31,2-7 * 1` proved, with the step-size note · foreign:cronie-57c2913 | T-12-049 |
 | EC-TR-028 | MOD-12 | quartz→k8s `0 0 9 ? * MON#1` | refused, `NoLine::Days`: runs on 2027-01-04; "day 4" adds 2027-02-04; "Monday" adds 2026-12-21 · hand (Lemma E) | T-12-050 |
@@ -397,7 +401,6 @@ Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
 
 | ID | Tier | Source | Case | Expected |
 |---|---|---|---|---|
-| EC-DEC-014 | ST-6 | MOD-10 | `rare` quartz-equivalent AND (spring) Friday 13th; tier ST-6, counted only once the `spring` dialect ships (A-48) | 688 per 400 y |
 | EC-DEC-020 | ST-3 | MOD-10 | aws `cron(0 0 1 1 ? *)` vs vixie `0 0 1 1 *` | equal on 1970–2199 + horizon note |
 | EC-DEC-025 | ST-3+ST-7 | MOD-10 | eb-scheduler vs systemd NY `01:30` (EC-XRT-001) | not equal, witness 2027-11-07T05:30Z |
 | EC-EB-001 | ST-3 | MOD-06 | `cron(0 12 * * ? *)` | daily 12:00 UTC |
@@ -445,8 +448,6 @@ Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
 | EC-SD-011 | ST-7 | MOD-06 | `Sat *-*-1..7 18:00` | first Saturday of each month (AND) |
 | EC-SD-012 | ST-7 | MOD-06 | `*-*-* 01:30` tz America/New_York on 2027-11-07 | one firing at 01:30 EDT = 05:30Z (first instance) |
 | EC-SD-013 | ST-7 | MOD-06 | `%H:00` | E056 |
-| EC-SP-001 | ST-6 | MOD-05 | spring `0 0 0 31W * *` | skips months where the 31st is a Sunday |
-| EC-SP-006 | ST-6 | MOD-05 | spring DOW `*/2` | MON, WED, FRI, SUN |
 | EC-XRT-001 | ST-3+ST-7 | MOD-06 | eq: eb-scheduler `cron(30 1 * * ? *)` vs systemd `*-*-* 01:30` both America/New_York | **not equal**; certified witness 2027-11-07T05:30Z (systemd fires, AWS doesn't) |
 
 ## Deferred fixture wiring (P0, not counted in this tree)
@@ -892,7 +893,6 @@ These ids are documented in the plan but not yet wired as fixture rows or integr
 | EC-TR-007 | TR | T-12-007 |
 | EC-TR-008 | TR | T-12-008 |
 | EC-TR-009 | TR | T-12-009 |
-| EC-TR-014 | TR | T-12-014 |
 | EC-TR-016 | TR | T-12-016 |
 | EC-TR-017 | TR | T-12-017 |
 | EC-TR-018 | TR | T-12-018 |

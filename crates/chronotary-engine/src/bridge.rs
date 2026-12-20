@@ -31,6 +31,13 @@ pub fn to_oracle(s: &Schedule) -> Result<OracleSchedule, CertifyError> {
             DomItem::NearestWeekday(NearestWeekdayBase::LastMinus(offset)) => {
                 dom.push(ODom::NearestWeekdayLastMinus(*offset));
             }
+            DomItem::NearestWeekday(NearestWeekdayBase::DayNoGuard(_)) => {
+                // WHY: the oracle has no Spring month-end rule; never certify with Quartz's
+                // Friday-backup reading of the same `nW` text.
+                return Err(CertifyError::Unsupported(
+                    "Spring nearest-weekday month-end rule",
+                ));
+            }
         }
     }
     let mut dow = Vec::new();

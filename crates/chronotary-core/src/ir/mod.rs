@@ -181,7 +181,10 @@ impl Schedule {
         if matches!(calendar.day.combine, DayCombine::DowOnly) && !calendar.day.dom.is_empty() {
             return Err(invariant("DowOnly requires an empty day-of-month side"));
         }
-        if calendar.day.dow.len() > 1
+        // WHY: Spring allows `5L,MON` and `MON#1,FRI#3` in one DOW list (R-03 5.1);
+        // Quartz accepts them only as the sole item, so its parser refuses them with E028.
+        if self.dialect != Dialect::Spring
+            && calendar.day.dow.len() > 1
             && calendar
                 .day
                 .dow
@@ -465,6 +468,11 @@ mod serde_impl {
                 NearestWeekdayBase::LastMinus(offset) => {
                     let mut state = serializer.serialize_struct("NearestWeekday", 1)?;
                     state.serialize_field("last_minus", &offset)?;
+                    state.end()
+                }
+                NearestWeekdayBase::DayNoGuard(day) => {
+                    let mut state = serializer.serialize_struct("NearestWeekday", 1)?;
+                    state.serialize_field("day_no_guard", &day)?;
                     state.end()
                 }
             }

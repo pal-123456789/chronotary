@@ -152,4 +152,26 @@ mod tests {
                 .contains("the 3rd Friday, not the 3rd Saturday")
         );
     }
+
+    /// ST-6: Spring numbers weekdays like Vixie (0 and 7 are Sunday), so CP012 is silent.
+    #[test]
+    fn cp012_is_silent_for_spring_weekday_numbers() {
+        for expr in [
+            "0 0 0 * * 1-5",
+            "0 0 0 * * */2",
+            "0 0 0 * * 5L",
+            "0 0 0 * * 6#3",
+            "0 0 0 * * 0-7",
+        ] {
+            let schedule = schedule(expr, Dialect::Spring, Runtime::Spring, None);
+            let found = lint_once(&schedule);
+            assert!(
+                !found
+                    .iter()
+                    .any(|finding| finding.rule == crate::ir::LintId::CP012),
+                "{expr} must not report CP012: {:?}",
+                rules_of(&found)
+            );
+        }
+    }
 }

@@ -141,6 +141,20 @@ pub const ROWS: &[PolicyRow] = &[
         fold_threshold_minutes: None,
         citations: &["CIT-QUARTZ-10"],
     },
+    PolicyRow {
+        id: "spring",
+        runtime: Runtime::Spring,
+        gap_small: Some(GapPolicy::Skip),
+        gap_large: Some(GapPolicy::Skip),
+        threshold_minutes: None,
+        gap_wildcard: None,
+        // WHY: Spring's overlap behaviour is derived (both instants) but not measured;
+        // U06 is open, so the cell stays uncited and the output says runtime-dependent.
+        fold: None,
+        fold_large: None,
+        fold_threshold_minutes: None,
+        citations: &["CIT-SPRING-10"],
+    },
 ];
 
 /// Look up a shipped policy row by id.
@@ -468,15 +482,22 @@ mod tests {
         let ids: Vec<&str> = policy_table().iter().map(|row| row.id).collect();
         assert_eq!(
             ids,
-            vec!["utc", "cronie.sys", "cronie.tz", "k8s", "gha-tz", "quartz"]
+            vec![
+                "utc",
+                "cronie.sys",
+                "cronie.tz",
+                "k8s",
+                "gha-tz",
+                "quartz",
+                "spring"
+            ]
         );
-        for stretch in [
-            "debian.sys",
-            "vixie4.sys",
-            "eb-scheduler",
-            "spring",
-            "systemd",
-        ] {
+        let spring = row("spring").expect("spring shipped with ST-6");
+        assert_eq!(spring.runtime, Runtime::Spring);
+        assert_eq!(spring.gap_small, Some(GapPolicy::Skip));
+        assert_eq!(spring.gap_large, Some(GapPolicy::Skip));
+        assert_eq!(spring.fold, None);
+        for stretch in ["debian.sys", "vixie4.sys", "eb-scheduler", "systemd"] {
             assert!(row(stretch).is_none(), "{stretch} must be absent");
         }
     }
@@ -509,6 +530,12 @@ mod tests {
                 .expect("quartz row")
                 .id,
             "quartz"
+        );
+        assert_eq!(
+            default_row(Runtime::Spring, &new_york)
+                .expect("spring row")
+                .id,
+            "spring"
         );
         assert_eq!(
             default_row(Runtime::Cronie, &new_york)

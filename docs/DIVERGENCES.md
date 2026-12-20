@@ -46,8 +46,10 @@ points here.
 
 ## DIV-GHA-TAB — GitHub Actions TAB separator
 
-- **Rule:** TAB is a field separator in vixie (+ its runtimes), posix, quartz, spring and
-  k8s/robfig; it is **E003** in gha and aws/systemd.
+- **Rule:** TAB is a field separator in vixie (+ its runtimes), posix, quartz and
+  k8s/robfig; in Spring only space separates (a TAB between fields changes the field
+  count and is E005, while a TAB at a token edge is trimmed); it is **E003** in gha and
+  aws/systemd.
 - **Why:** GitHub Actions workflow syntax is YAML; a TAB inside the cron scalar is not a
   supported field separator. The dialect gate refuses it rather than guessing.
 - **Evidence:** MOD-01 §18.4; A-52 Q-08 (corrected 18 Dec 16:20 UTC); research R-02 on
@@ -292,6 +294,20 @@ produce list mismatches):
   (DIV-GHA-01/02 and DIV-ROBFIG-01 above).
 - **DIV-QZ-01..14:** the Quartz strict-grammar refusals above; the quartz query set has
   only inputs Quartz accepts, so none is exercised by the P-015 comparator.
+- **DIV-SP-01:** Spring's docs say DOW `L` alone means the last day of the week, but
+  its code refuses it (QuartzCronField: "No day-of-week before 'L'"). Chronotary follows
+  the code and refuses it with E044.
+- **DIV-SP-02:** Spring accepts `L-n` with an offset at or beyond the month length and
+  its derived code rolls into the previous month (R-03 SP-Q02, U09). Chronotary keeps
+  the documented meaning (no firing in that month) and caps `L-n` at 30 with E030.
+- **DIV-SP-03:** Spring parses `d#n` with n > 5 and then never fires it (R-03 SP-Q03).
+  Chronotary refuses it with E029 and the hint "Spring accepts this and never fires".
+- **DIV-SP-04:** Spring's `nW` has no month-end guard: a Sunday on the last day moves
+  to Monday in the next month and the month does not fire (R-03 SP-Q01, EC-SP-001).
+  Quartz backs the same wall day up to Friday; the IR keeps the two rules distinct.
+- **DIV-SP-05:** Spring DOW `5-1` is refused (reverse range, R-03 SP-Q10) while
+  `SUN-FRI` becomes `0-5` and `7-1` becomes `0-1` because a range starting at SUN
+  treats the minimum as 0 unless the range ends at SUN (`SUN-SUN`).
 
 - **Test:** EC-LEX / MOD-01 §18.4 TAB rows.
 
@@ -308,5 +324,6 @@ The citation ids used by the DST policy table in `crates/chronotary-core/src/tz/
 | CIT-GHA-02 | GitHub docs, "schedule events use UTC" |
 | CIT-GHA-05 | GitHub docs for `timezone:` ("advance to the next valid time") |
 | CIT-QUARTZ-10 | R-03 D-QZ-10, §2.9 |
+| CIT-SPRING-10 | R-03 D-SP-03, §5.4; SP-T L1340-1386 |
 | CIT-AWS-02 | R-04 D-R04-02 |
 | CIT-TZ-01 | tzdata `backward` links, generated as the 146-row W004 table |

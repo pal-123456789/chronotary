@@ -70,7 +70,8 @@ pub fn to_dialect_text(schedule: &Schedule, to: Dialect) -> Result<String, Rende
         Dialect::Posix => render_five_field(schedule, calendar, to, FiveKind::Posix),
         Dialect::K8s => render_five_field(schedule, calendar, to, FiveKind::Robfig),
         Dialect::Quartz => render_quartz(calendar),
-        Dialect::Aws | Dialect::Spring | Dialect::Systemd => Err(RenderError::Unsupported {
+        Dialect::Spring => render_spring(calendar),
+        Dialect::Aws | Dialect::Systemd => Err(RenderError::Unsupported {
             construct: "dialect",
         }),
     }
@@ -119,6 +120,140 @@ fn render_quartz(calendar: &CalendarSpec) -> Result<String, RenderError> {
             Ok(format!("{head} {year}"))
         }
     }
+}
+
+fn render_spring(calendar: &CalendarSpec) -> Result<String, RenderError> {
+    if matches!(calendar.years, YearSpec::Set(_)) {
+        return Err(RenderError::Unsupported { construct: "years" });
+    }
+    let seconds = render_bits60(calendar.seconds)?;
+    let minutes = render_bits60(calendar.minutes)?;
+    let hours = render_bits24(calendar.hours)?;
+    let months = render_bits12(calendar.months, true, true)?;
+    let (dom, dow) = render_day_spring(&calendar.day)?;
+    Ok(format!("{seconds} {minutes} {hours} {dom} {months} {dow}"))
+}
+
+fn render_day_spring(day: &DayRule) -> Result<(String, String), RenderError> {
+    let month_day_complete = dom_is_full(&day.dom);
+    let weekday_complete = dow_is_full(&day.dow);
+    match day.combine {
+        DayCombine::And => {
+            let dom = if month_day_complete {
+                "*".to_string()
+            } else {
+                render_dom_items_spring(&day.dom)?
+            };
+            let dow = if weekday_complete {
+                "*".to_string()
+            } else {
+                render_dow_items_spring(&day.dow)?
+            };
+            Ok((dom, dow))
+        }
+        DayCombine::DomOnly => Ok((render_dom_items_spring(&day.dom)?, "?".to_string())),
+        DayCombine::DowOnly => Ok(("?".to_string(), render_dow_items_spring(&day.dow)?)),
+        DayCombine::Or => {
+            // WHY: Spring ANDs the day fields, so a restricted OR cannot be expressed;
+            // an OR with a full side is every day, which `* *` does express.
+            if month_day_complete || weekday_complete {
+                Ok(("*".to_string(), "*".to_string()))
+            } else {
+                Err(RenderError::Inexpressible {
+                    reason: "spring has no OR between day-of-month and day-of-week",
+                })
+            }
+        }
+    }
+}
+
+fn render_dom_items_spring(items: &[DomItem]) -> Result<String, RenderError> {
+    let mut bits = Bits31::empty();
+    let mut atoms: Vec<String> = Vec::new();
+    for item in items {
+        match item {
+            DomItem::Days(set) => bits = bits.union(*set),
+            DomItem::Last { offset } => atoms.push(render_last(*offset)?),
+            DomItem::NearestWeekday(base) => atoms.push(render_nearest_spring(*base)?),
+        }
+    }
+    if bits == Bits31::full() {
+        return Ok("*".to_string());
+    }
+    if !bits.is_empty() {
+        let values = values31(bits);
+        atoms.push(render_plain(&values, 1, 31, true, true)?);
+    }
+    if atoms.is_empty() {
+        return Err(RenderError::Inexpressible {
+            reason: "empty day-of-month side",
+        });
+    }
+    atoms.sort_unstable();
+    Ok(atoms.join(","))
+}
+
+fn render_nearest_spring(base: NearestWeekdayBase) -> Result<String, RenderError> {
+    match base {
+        NearestWeekdayBase::Day(day) | NearestWeekdayBase::DayNoGuard(day) => {
+            if (1..=31).contains(&day) {
+                Ok(format!("{day}W"))
+            } else {
+                Err(RenderError::Inexpressible {
+                    reason: "nearest-weekday day out of range",
+                })
+            }
+        }
+        NearestWeekdayBase::LastMinus(0) => Ok("LW".to_string()),
+        NearestWeekdayBase::LastMinus(_) => Err(RenderError::Inexpressible {
+            reason: "spring has no L-nW",
+        }),
+    }
+}
+
+fn render_dow_items_spring(items: &[DowItem]) -> Result<String, RenderError> {
+    let mut bits = Bits7::empty();
+    let mut atoms: Vec<String> = Vec::new();
+    for item in items {
+        match item {
+            DowItem::Days(set) => bits = bits.union(*set),
+            DowItem::Last(weekday) => {
+                let number = weekday_to_dialect(Dialect::Spring, *weekday).ok_or(
+                    RenderError::Unsupported {
+                        construct: "dialect",
+                    },
+                )?;
+                atoms.push(format!("{number}L"));
+            }
+            DowItem::Nth(weekday, k) => {
+                if !(1..=5).contains(k) {
+                    return Err(RenderError::Inexpressible {
+                        reason: "nth weekday out of range",
+                    });
+                }
+                let number = weekday_to_dialect(Dialect::Spring, *weekday).ok_or(
+                    RenderError::Unsupported {
+                        construct: "dialect",
+                    },
+                )?;
+                atoms.push(format!("{number}#{k}"));
+            }
+        }
+    }
+    if bits == Bits7::full() {
+        return Ok("*".to_string());
+    }
+    if !bits.is_empty() {
+        let values = dow_values(bits, Dialect::Spring)?;
+        atoms.push(render_plain(&values, 0, 6, true, true)?);
+    }
+    if atoms.is_empty() {
+        return Err(RenderError::Inexpressible {
+            reason: "empty day-of-week side",
+        });
+    }
+    atoms.sort_unstable();
+    Ok(atoms.join(","))
 }
 
 fn render_minute_hour(
@@ -439,6 +574,9 @@ fn render_nearest(base: NearestWeekdayBase) -> Result<String, RenderError> {
                 Ok(format!("L-{offset}W"))
             }
         }
+        NearestWeekdayBase::DayNoGuard(_) => Err(RenderError::Inexpressible {
+            reason: "Quartz backs up a month-end Sunday; Spring moves it into the next month",
+        }),
     }
 }
 

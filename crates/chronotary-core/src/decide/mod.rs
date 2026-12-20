@@ -1757,24 +1757,14 @@ mod tests {
         assert!(!(verdict.firings_per_400y < 12 || verdict.longest_gap_days > 366));
     }
 
-    /// Spring is STRETCH ST-6 and absent, so its Friday-the-thirteenth AND count waits for it.
+    /// Spring ANDs DOM 13 with Friday, so only Friday-the-13th days fire: 688 per 400 years.
     /// T-10-014
     #[test]
-    fn t_10_014_spring_friday_thirteenth_waits_for_stretch_six() {
-        let error = parse(
-            "0 0 13 * 5",
-            &ParseOptions {
-                dialect: Dialect::Spring,
-                runtime: Some(Runtime::Spring),
-                zone: None,
-                limits: Limits::default(),
-            },
-        )
-        .expect_err("spring is not enabled");
-        assert_eq!(
-            error.0.first().map(|diagnostic| diagnostic.code),
-            Some(ErrorCode::DialectNotEnabled.into())
-        );
+    fn t_10_014_spring_friday_thirteenth_is_rare_with_688_per_cycle() {
+        let subject = schedule_in("0 0 0 13 * 5", None, Dialect::Spring, Runtime::Spring);
+        let verdict = decide_rare(&subject, &ctx("2026-12-18T18:00:00Z")).expect("decision");
+        assert_eq!(verdict.firings_per_400y, 688);
+        assert!(verdict.longest_gap_days > 366);
     }
 
     /// A 29 February fires 97 times per cycle with a 2,921-day firing-to-firing gap.

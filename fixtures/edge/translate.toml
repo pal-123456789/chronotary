@@ -172,3 +172,17 @@ expect = { ok = false, refusal = "no_line" }
 derivation = "R-03 and Lemma E: the OR of day 1, day 15 and Friday has no single Quartz line; the refusal carries one part per candidate day form."
 source = "R-03"
 evidence = "hand"
+
+[[case]]
+id = "EC-TR-014"
+op = "translate"
+expr = "0 0 9 1-7 * MON"
+dialect = "spring"
+runtime = "spring"
+to = "quartz"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = true, text = "0 0 9 ? * 2#1" }
+derivation = "R-03 5.6 and MOD-12 S4: Spring's DOM 1-7 AND DOW MON is the first Monday of the month; Quartz writes that as 2#1 because Quartz numbers MON as 2, and the decider proves the two lines equal."
+source = "R-03 5.6, MOD-12 S4"
+evidence = "spec"
+cites = ["R-03 5.6", "MOD-12 S4"]

@@ -24,7 +24,7 @@
 | Q-05 | A cut removes its items from every gate checklist; log it; never report a cut item green. |
 | Q-06 | R-5 allows extra files in the named places; tiers follow header + A-16 + A-51 + PROMPT-INDEX. |
 | Q-07 | Create rows where described; drop `EC-HOST-011..021`; each T id maps to its own EC row; `manual = "<doc path>"` for HOST/INC/WASM/REL. |
-| Q-08 | E003 = C0 + DEL; C1 = E004. TAB is a separator in vixie (+ runtimes), posix, quartz, spring, k8s/robfig; E003 in gha (`DIV-GHA-TAB`) and aws/systemd. New `EC-IR-016` = `0 * * * *` vs `0 0-23 * * *` (different, T-02-016); old pair is `EC-IR-028` (equal, T-02-043). CK-02-2 `"and"`; T-02-006 at P-005; Feb-29 count 13; POSIX E021 via a POSIX-only pre-pass. |
+| Q-08 | E003 = C0 + DEL; C1 = E004. TAB is a separator in vixie (+ runtimes), posix, quartz and k8s/robfig; it passes the gate in spring, whose tokenizer still splits on spaces only (a TAB between fields changes the field count); E003 in gha (`DIV-GHA-TAB`) and aws/systemd. New `EC-IR-016` = `0 * * * *` vs `0 0-23 * * *` (different, T-02-016); old pair is `EC-IR-028` (equal, T-02-043). CK-02-2 `"and"`; T-02-006 at P-005; Feb-29 count 13; POSIX E021 via a POSIX-only pre-pass. |
 | Q-09 | Cronie threshold 179 (timeDiff = G+1; G<=179 medium, G>=180 large); W004 §18; `ensure` may return `Result<_, E901>`; count/list RD exit 9; `iter` ceil; `prev` SpanExhausted; add `contains`/`next_with_reason`; count window 100 years/E120; no bench gate before OD-08; merge duplicate `Bits60`; MOD-04 `@every` at P-016; CP009 follows A-33; Spring ST-6/MOD-06; MOD-07 index bound; MOD-06 per R-8. |
 | Q-10 | `decide/v1` JSON and `NotCertified` follow MOD-00; CK-10-4 at OD-08; E900 raw WhyStep before P-021 then English; `relate(a,b,from)`; `explain_at`; `CertifyError::RuntimeDependent { row }`; `Tried` variants; `best_refusal(.., &DecideCtx)`; L-nW template; ASCII templates; `sentence` pub(crate); `LintCtx.peers`; `SourceMeta.command`; CP007 strict-after `next`. |
 | Q-11 | Non-string cron SC004; `rules()` accessor; suppress only if specified; A-49 classify; EC-CLI-008 `chronotary`; completions OD-11; 60-row judge set in docs/SELFTEST.md; hostile 80; T-16-050 renumber; MOD-17 S7 ST-2; MOD-18 paths under `tests/it/`, hostile 80, determinism 20x3, `firings_per_400y`, `prev`. |
@@ -69,7 +69,8 @@ repository README measures its own via docs-check, R-6).
 - `error.rs` holds one `codes!` table: 72 `ErrorCode` rows and 12 `WarningCode` rows,
   sorted and unique (T-01-064). Templates, names and exit classes come from MOD-00 §7.2/§7.3.
 - `E003` is C0 + DEL 0x7F; all C1 code points are E004. TAB is a separator in vixie (+ its
-  runtimes), posix, quartz, spring and k8s/robfig; it is E003 in gha and aws/systemd.
+  runtimes), posix, quartz and k8s/robfig; it passes the gate in spring, whose tokenizer
+  splits on spaces only; it is E003 in gha and aws/systemd.
 - `cursor.rs` and `field.rs` are prepared for the P-005 parsers but not referenced by
   P-001 code yet. They carry a temporary `#[expect(dead_code, reason = "used by the
   dialect parsers in P-005")]`; `CoreError` carries the same expectation until the IR and
@@ -373,7 +374,8 @@ repository README measures its own via docs-check, R-6).
   SPACE/TAB tokenizer, 6/7 fields, the shared `Cursor` for every number and name, wrap
   fills with per-field modulus, per-field step limits (59/59/23/31/12/7; year has none),
   `L`/`L-n`/`nW`/`LW`/`L-nW`, `dL`/`d#k`/`L` alone, exactly one `?`, and the year field.
-  `dialect.rs` dispatches `Dialect::Quartz` to `parse_quartz`; Spring stays E034.
+  `dialect.rs` dispatches `Dialect::Quartz` to `parse_quartz`; Spring stayed E034 until
+  ST-6 routed it to `parse_spring`.
 - E045 is checked after the name shape (E015) and before the value range/step checks
   (`EC-QZ-071..074`); the hint prints the numeric form and `MON-FRI/2` gets the literal
   "Quartz ignores the step after a name: this would run every weekday" message.
@@ -392,8 +394,9 @@ repository README measures its own via docs-check, R-6).
   generator therefore keeps minute and hour star-headed and generates the rest of the
   EBNF freely. This is a MOD-02 canonical/renderer mismatch, not a parser bug; recorded
   for the plan owner.
-- T-05-101 / EC-QZ-069: only the Quartz half (3rd Friday + CP012 note) is tested, because
-  Spring is ST-6 and still refused E034.
+- T-05-101 / EC-QZ-069: only the Quartz half (3rd Friday + CP012 note) was tested before
+  ST-6 shipped the Spring dialect (T-05-080/081 and the Spring CP012 silence test now
+  cover that half).
 - EC-QZ-047..054, 058..060, 078, 079 are next/count rows owned by MOD-09 and are not in
   `fixtures/edge/quartz.toml`; parse-level rows (incl. EC-QS-002/005/010 and EC-IR-006)
   are. The CLI edge driver passes all rows.

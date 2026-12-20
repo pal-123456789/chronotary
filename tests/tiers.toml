@@ -10,7 +10,7 @@ INN-03 = { shipped = false }            # P-041 audit/timing/selftest audit grou
 INN-04 = { shipped = true }             # P1 small scope
 INN-05 = { shipped = true }             # evidence lint, triangulation and area floor
 ST-3 = { shipped = false }              # EventBridge (Tier B)
-ST-6 = { shipped = false }              # Spring
+ST-6 = { shipped = true }               # Spring
 ST-7 = { shipped = false }              # systemd (Tier C)
 ST-8 = { shipped = false }              # LSP
 OVERDRIVE = { shipped = false }         # OD items: planned, not shipped, until merged

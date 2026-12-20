@@ -114,8 +114,10 @@ one item per lane, merge only green + human-reviewed before H+62. P2 preview: P2
 tape, P2-1 replay, P2-2 diff, P2-3 executable README, P2-4 laws, P2-5 `pin`, P2-6
 certificates, P2-7 Quartz specials in `text.rs`, P2-8 deploy-smoke Node parity/action
 matrix. No P2/STRETCH/OVERDRIVE code, flag, job or claim may be merged before the queue
-opens; the current STRETCH surfaces refuse loudly (E034/E204/E203) and no P2/OD command
-is present.
+opens. On this branch the unshipped STRETCH surfaces (AWS EventBridge, systemd, the LSP,
+the Node oracle harnesses and the playground heatmap/timeline) still refuse loudly
+(E034/E204/E203), while ST-6 Spring (lane 40, not merged) is shipped and exposes the
+`spring` dialect, runtime row and translate target; no P2/OD command is present.
 
 ## Gaps found by this audit
 
@@ -146,3 +148,17 @@ P-019T/P-043/P-044/P-046/P-047/P-047V/P-047S remain human/queue gates.
 
 *Audit rule: the status column is updated only from merged commits and recorded commands.
 A row that has not been merged is never "done".*
+
+## ST-6 (lane 40, not merged)
+
+Lane 40 (base `31c8b14`) implements the Spring `CronExpression` dialect/runtime (ST-6):
+`crates/chronotary-core/src/dialect_spring.rs` plus the `Dialect::Spring` parser route;
+DOW 0-7, DOM AND DOW, 6 space-only fields, the seven macros, `L`/`W`/`#` and non-wrapping
+ranges; the `DayNoGuard` IR variant for Spring's month-end `nW`; the `spring` DST policy
+row (gap skip, fold runtime-dependent) in core, the oracle copy and
+`fixtures/dst/policy_cells.toml`; EC-SP-001/006, EC-DEC-014 and EC-TR-014 fixtures; CP012
+silence for Spring; the Spring translate target and the Quartz `d#k` showcase; the
+`tests/tiers.toml` ST-6 shipped flip; the `docs/SUPPORT_MATRIX.md` spring column; and the
+README shipped/not-shipped wording. No claim id was added: the plan has no Spring claim,
+and C-15 is ST-3 and stays unshipped. Verification output is in `docs/GATES.md`; this is
+a lane record, not a merge record.

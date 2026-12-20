@@ -107,7 +107,12 @@ pub(crate) enum Tried {
 fn target_shipped(to: Dialect) -> bool {
     matches!(
         to,
-        Dialect::Vixie | Dialect::Posix | Dialect::Gha | Dialect::K8s | Dialect::Quartz
+        Dialect::Vixie
+            | Dialect::Posix
+            | Dialect::Gha
+            | Dialect::K8s
+            | Dialect::Quartz
+            | Dialect::Spring
     )
 }
 
@@ -475,9 +480,9 @@ fn converted_dom(items: &[DomItem]) -> Vec<DomItem> {
         match item {
             DomItem::Days(bits) => days = days.union(*bits),
             DomItem::Last { offset } => days = days.union(last_range(*offset)),
-            DomItem::NearestWeekday(NearestWeekdayBase::Day(day)) => {
-                if let Ok(()) = days.insert(*day) {}
-            }
+            DomItem::NearestWeekday(
+                NearestWeekdayBase::Day(day) | NearestWeekdayBase::DayNoGuard(day),
+            ) => if let Ok(()) = days.insert(*day) {},
             DomItem::NearestWeekday(NearestWeekdayBase::LastMinus(offset)) => {
                 days = days.union(last_range(*offset));
             }
@@ -1051,6 +1056,24 @@ mod tests {
             }
             TranslateOutcome::Refused { .. } => panic!("expected a proved translation"),
         }
+    }
+
+    /// EC-TR-014: Spring DOM 1-7 AND MON is the first Monday, which Quartz writes as 2#1.
+    #[test]
+    fn t_12_014_spring_first_monday_translates_to_quartz_nth() {
+        assert_eq!(
+            translated_text(&run("0 0 9 1-7 * MON", Dialect::Spring, Dialect::Quartz)),
+            "0 0 9 ? * 2#1"
+        );
+    }
+
+    /// ST-6: the Spring target is shipped, so a Quartz nth weekday translates back to it.
+    #[test]
+    fn t_12_014_quartz_first_monday_translates_to_spring() {
+        assert_eq!(
+            translated_text(&run("0 0 9 ? * MON#1", Dialect::Quartz, Dialect::Spring)),
+            "0 0 9 ? * 1#1"
+        );
     }
 
     /// EC-TR-028

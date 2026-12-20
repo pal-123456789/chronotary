@@ -175,7 +175,9 @@ fn dom_items(item: DomItem) -> Vec<ODom> {
         DomItem::Days(bits) => bits.iter().map(ODom::Day).collect(),
         DomItem::Last { offset } => vec![ODom::Last(offset)],
         DomItem::NearestWeekday(base) => vec![match base {
-            NearestWeekdayBase::Day(day) => ODom::NearestWeekday(day),
+            NearestWeekdayBase::Day(day) | NearestWeekdayBase::DayNoGuard(day) => {
+                ODom::NearestWeekday(day)
+            }
             NearestWeekdayBase::LastMinus(offset) => ODom::NearestWeekdayLastMinus(offset),
         }],
     }

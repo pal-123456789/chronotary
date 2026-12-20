@@ -12,7 +12,7 @@ use std::collections::BTreeSet;
 
 const POLICY_CELLS: &str = include_str!("../../../../fixtures/dst/policy_cells.toml");
 
-const REQUIRED_CELLS: [(&str, &[&str]); 6] = [
+const REQUIRED_CELLS: [(&str, &[&str]); 7] = [
     ("utc", &["normal", "gap_small", "fold_small"]),
     (
         "cronie.sys",
@@ -38,6 +38,10 @@ const REQUIRED_CELLS: [(&str, &[&str]); 6] = [
     ),
     (
         "quartz",
+        &["gap_small", "gap_wildcard", "gap_large", "fold_small"],
+    ),
+    (
+        "spring",
         &["gap_small", "gap_wildcard", "gap_large", "fold_small"],
     ),
 ];
@@ -147,6 +151,7 @@ fn parse_runtime(text: &str) -> Runtime {
         "gha" => Runtime::Gha,
         "k8s" => Runtime::K8s,
         "quartz" => Runtime::Quartz,
+        "spring" => Runtime::Spring,
         other => panic!("unknown runtime {other}"),
     }
 }

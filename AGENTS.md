@@ -32,7 +32,7 @@ P-033 (`f2c010d`), the docs refresh and the P-045a submission docs at `058edef`;
   not claimed here.
 - **Still open:** **P-045** (v1.0.0 release notes/tag/Pages/liveness, human
   authorization), the human gates P-043/P-044/P-046/P-047/P-047V/P-047S, the P-019
-  rare-DST note, and the 527 P0 fixture ids still listed as deferred in
+  rare-DST note, and the 488 P0 fixture ids still listed as deferred in
   `docs/EDGE_CASES.md`. P-035's freeze sweep is done; open G-08 evidence is the
   mutation score (runner shutdowns) and those deferred ids. The mutation workflow is
   nightly/manual only; no mutation score is claimed. No v1.0.0 tag or release is

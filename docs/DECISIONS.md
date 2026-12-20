@@ -5,7 +5,7 @@
 > P-041b/P-042/P-042b. The full suite is 1,201 tests; selftest 20,280 checks (60 cases,
 > 20,000 differential, 200 witnesses, 20 audit pairs, 90/90 hostile rows). Remaining:
 > P-035, P-045a/P-045, the human gates P-043/P-044/P-046/P-047/P-047V/P-047S, the P-019
-> rare-DST note and the 527 deferred P0 fixture ids. Mutation runs are nightly/manual
+> rare-DST note and the 488 deferred P0 fixture ids. Mutation runs are nightly/manual
 > only. "Lane N", "awaiting merge" and "absent on this base" wording below is historical
 > lane evidence; the current merge status is in README.md and docs/PLAN-STATUS.md.
 

@@ -199,7 +199,7 @@ release notes, tag, Pages and liveness remain P-045.
   records in `docs/GATES.md`; the approved uppercase-`WED` vixie fix; merged at `7c949bd`.
 - **P-034:** `cargo xtask check-history`, `cargo xtask docs-check [--verify]` with the
   oracle and evidence markers (current evidence profile
-  <!--V:evidence_profile-->hand=212, oracle=0, foreign=8, iana=2, spec=193, property=0<!--/V-->), and the `.github` dogfood scan in the CI xtask job.
+  <!--V:evidence_profile-->hand=212, oracle=0, foreign=8, iana=2, spec=183, property=0<!--/V-->), and the `.github` dogfood scan in the CI xtask job.
 - **P-041b:** P1 lint rules CP013, CP017, CP018, CP020, CP022, CP023, CP024, CP026,
   CP027 and CP029; `ScheduleRef` peers and certified CP013 collisions; cronie `~`
   random-range parsing; `tz/engine_bugs.rs` with `engine_bug`, `weekday_forward_bug`,

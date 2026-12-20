@@ -1489,3 +1489,61 @@ span into the separator (E014). `e006_step`, `empty_item` and `e014` now use a s
 `caret_span` that falls back to the last field byte when the span would be empty, so
 the caret stays inside the field. No fixture `expect` was changed; the existing
 parser, edge-driver and hostile suites pass.
+
+## ST-5 — playground heatmap and 30-day timeline (lane 44, 2026-12-20)
+
+- **Base and commits.** Lane 44 starts at `main` `31c8b14`; the feature and its tests
+  are `e116a46` (`feat(web): add the playground 30-day timeline and 24x7 heatmap`).
+  This section and `docs/GATES.md` are the following docs commit. No push, merge,
+  rebase, reset, tag or plan edit.
+- **Scope.** The offline playground now renders the ST-5 30-day firing timeline and
+  24x7 firing-hour heatmap under the verdict. `web/timeline.js` holds the pure binning
+  functions (`timelineMarks`, `localClock`, `heatmapCells`, `weekdayName`);
+  `web/app.js` imports them, calls the existing `occurrences` wasm export once per
+  populated schedule, and draws the two canvases. There is no new wasm export, core
+  code, dependency, network request, framework or CSP directive.
+- **Data and window.** Both charts use the same `occurrences` export and the same run
+  clock as the answer: `from_ms` = the run clock, `to_ms` = the clock plus 30 days,
+  `max` = 2,000. A pair question or `explain` queries both boxes; `translate` queries
+  only the source and single-schedule questions query only the first box. A missing or
+  invalid schedule leaves that side out and is named in the chart summary; a valid
+  side still draws.
+- **Timeline geometry.** One `<canvas id="timeline-canvas">`, 720 × 240 CSS pixels:
+  30 rows of 24 hours from the run clock, 1,440 UTC minutes per row. Marks use the UTC
+  instant; blue = first schedule only, orange = second schedule only, grey = both. The
+  text legend names the colours and gives the three counts. If either response is
+  truncated or returns 2,000 firings, the summary contains the exact text `showing the
+  first 2,000 firings`. The static note says the chart is the next 30 days (UTC) and
+  that a later witness is not drawn, so example 4's November witness is not shown in a
+  30-day window.
+- **Heatmap geometry.** One `<canvas id="heatmap-canvas">`, 720 × 216 CSS pixels:
+  seven Monday-first local weekdays × 24 local hours, binned from each occurrence's
+  `local` field. The category is both when both schedules fire in that local
+  weekday-hour, otherwise first-only or second-only; opacity grows with the firing
+  count. The text summary gives both totals, the three weekday-hour counts and the
+  busiest cell.
+- **Accessibility and safety.** Every DOM text write uses `textContent` (or the
+  existing `addParagraph` helper); no `innerHTML`/`outerHTML`/`insertAdjacentHTML`,
+  no `eval`, no `new Function`. Both canvases carry `role="img"` and an `aria-label`
+  updated from the same text summary, and the visible legends/summaries are
+  `aria-live="polite"`. The new asset is same-origin (`web/timeline.js` in the hashed
+  `b/<asset_dir>/`), so the byte-identical CSP meta and `connect-src 'self'` are
+  unchanged; the only fetch remains `build.json`.
+- **Checks and tests.** T-19-014 (wasm): the 30-day occurrence window exposes example
+  3's witness (cronie misses `2026-12-19T00:00:00Z`, Kubernetes fires). T-19-015
+  (web-check): the committed HTML, `app.js`, `timeline.js` and required-asset list
+  carry the two canvases, ids, role/label, legend, truncation text, pure functions and
+  constants. T-19-016 (web-check): removing the canvas id, `role="img"`, the
+  truncation text, `heatmapCells` or `MAX_FIRINGS = 2000` fails the check. T-21-013
+  (README): the shipped line lists the timeline/heatmap and the Not-shipped section no
+  longer does. M-19-9 (new manual id; headless Chrome 159, local `out/site`): example
+  1 auto-run and all six example links draw the charts; the canvas pixels show the
+  expected blue, orange and grey marks; example 5 names the first schedule's E045 and
+  still draws the second; `?debug=throw` still shows the E901 guard with the charts
+  hidden; a session restore leaves the verdict and charts empty. Details in
+  `docs/GATES.md`.
+- **Not changed.** No new claim (ST-5's claim column is empty; C-26 remains the
+  playground claim and its parity test is unchanged). `docs/assets/playground.png` was
+  regenerated from the new page because the visible result now includes the charts; it
+  is 1440 × 1500 and was taken with the same headless Chrome flags as the previous
+  image.

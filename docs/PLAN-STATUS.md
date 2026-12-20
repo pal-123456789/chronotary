@@ -7,7 +7,7 @@ are in `main` and `docs/GATES.md`; "active" means an agent is working in a lane 
 "queued" means the committed order has not reached it yet; "human" means the plan makes
 it a human action.
 
-**Audit snapshot:** 2026-12-20 03:30 IST; `main` includes P-033 (`f2c010d`) and the docs refresh; CI for the P-033 code/docs tip `8be05b9` is green, while the optional mutation workflow is nightly/manual only (push-triggered shards were cancelled by the runner). No gate is silently skipped. Merged rows: P-000..P-021, P-030..P-034, P-040, P-041, P-041b, P-042, P-042b and P-033; P-035 is done as a sweep (G-08 evidence gaps remain: mutation score and deferred P0 fixture ids); P-045a, P-045 and the P-019 rare DST note remain. The final suite is 1202 tests: core 578+118, CLI 28+284, engine 4+10, oracle 28+5, scan 46+28, wasm 17, xtask 56; the full selftest is 60/60 cases, 20,000/20,000 differential checks, 200/200 certified witnesses, 20/20 audit pairs and 90/90 hostile rows (`20,280` checks with the audit group; `--checks 5` gives 285). P-033's MOD-18 driver, hostile suite, claims ledger, support matrix and README claims are merged; P-035's freeze sweep is done (open G-08 evidence: mutation score and deferred P0 fixture ids); P-045a/P-045 remain.
+**Audit snapshot:** 2026-12-20 (lane 35); `main` includes P-033 (`f2c010d`), the docs refresh and the P-045a submission docs at `058edef`; CI for the P-033 code/docs tip `8be05b9` is green, while the optional mutation workflow is nightly/manual only (push-triggered shards were cancelled by the runner). No gate is silently skipped. Merged rows: P-000..P-021, P-030..P-034, P-040, P-041, P-041b, P-042, P-042b and P-033; P-035 is done as a sweep (G-08 evidence gaps remain: mutation score and deferred P0 fixture ids); the P-045a README/docs audit is complete in lane 35 (pending merge); P-045 (v1.0.0 tag, release notes, Pages, liveness) and the P-019 rare DST note remain. The final suite is 1202 tests: core 578+118, CLI 28+284, engine 4+10, oracle 28+5, scan 46+28, wasm 17, xtask 56; the full selftest is 60/60 cases, 20,000/20,000 differential checks, 200/200 certified witnesses, 20/20 audit pairs and 90/90 hostile rows (`20,280` checks with the audit group; `--checks 5` gives 285). P-033's MOD-18 driver, hostile suite, claims ledger, support matrix and README claims are merged; P-035's freeze sweep is done (open G-08 evidence: mutation score and deferred P0 fixture ids); P-045a is complete in lane 35 and P-045 remains human; no release tag is claimed.
 
 ## Phase A and Q-1
 
@@ -82,7 +82,7 @@ it a human action.
 | P-042b | done | composite `action.yml` + scripts, `ci.yml` action/deep, `mutants.yml`, `mutants-summary`, `.chronotary.toml`/`--no-config`, `policies`, `--policy` what-if, bounded stdin, `CHRONOTARY_NOW` E110; merged (commits `56c828c`/`b2b972b`/`b3d900f`/`655fd05`/`719dd8e`); CK-20-3/4 remain human/P-043 |
 | P-043 | **human** | `v0.9.0` tag/push, liveness dispatch, G-09 time; requires human authorization |
 | P-044 | **human/queue** | queue lanes only after G-09; P2-0..P2-8, ST-1..ST-8, OD-01..OD-12 |
-| P-045a | queued | final README, docs, devcontainer, check-secrets, "Not shipped" |
+| P-045a | done in lane 35 (pending merge) | README/docs audit against MOD-21 §18.1/§13 S1-S5/§18.8: README is 266 lines with a 38-rendered-line first screen (G-1 block, first Monday, scan, One more), claims markers kept, `Install`/`Stability`, What is new (three ideas), What it answers incl. Kathmandu 1985-12-31T18:30:00Z, Why you can trust it (foreign engines first), hostile table, dialects, Action snippet with `fail-on: error`, Limits (W012, SC012, atomic output), Not shipped (STRETCH) last. `readme_claims` 5/5, `docs-check --verify` OK, core `meta_edge_catalogue` 7/7. `tests/README.md`, `.devcontainer`, `check-secrets`, `docs/TESTING.md`, `docs/SECURITY.md` and `docs/AI_USAGE.md` were merged at `058edef`. No P2/STRETCH/OVERDRIVE claim and no v1.0.0 tag; readme-check (lane 33) and the screenshot (lane 34) are not claimed here. |
 | P-045 | queued | release notes, agreement, final docs-check, tag v1.0.0 (human authorization), Pages, liveness; G-10 |
 | P-046 | **human** | release verification checklist rows 1-15; selftest from download |
 | P-047 | **human** | submit form; resubmit only at G-11 |
@@ -98,9 +98,10 @@ so nothing is silently dropped.
   Q-2 a EC row wiring is partial (383 shipped rows; 527 P0 fixture ids deferred); Q-2 g
   cronie-sim/parse-fuzz remains queued after P-020.
 - **Q-3 a-g:** INN-04 `small_scope.rs` (tests only), the mutants/coverage wiring,
-  ARCHITECTURE/DIVERGENCES/TESTING/SECURITY docs, `selftest --checks 200000`, the README
-  splitter and remaining T-21/T-01 evidence are still P-045a work; T-17-037 was
-  implemented by P-033. The mutation workflow is nightly/manual only.
+  `selftest --checks 200000` and the remaining T-21/T-01 evidence are still open; the
+  README splitter and readme-check are lane 33's P-045a part (not merged here); T-17-037
+  was implemented by P-033; ARCHITECTURE/DIVERGENCES/TESTING/SECURITY docs are merged.
+  The mutation workflow is nightly/manual only.
 - Target prompts that must prove each item: P-032, P-033, P-034, P-035, P-041, P-041b,
   P-042b, P-045a. If a Q-2/Q-3 item is not covered by its target prompt, it is a **gap**
   and must be added before G-08.
@@ -140,7 +141,8 @@ is present.
 
 P-019 -> P-020 -> P-021 -> P-030 -> P-032 -> P-032D -> P-033 -> P-034 -> P-035 -> P-040
 -> P-041 -> P-041b -> P-042 -> P-042b -> P-045a -> P-045. All rows through P-033,
-P-040, P-041, P-041b, P-042 and P-042b are merged; P-035 sweep is done; P-045a/P-045 are next.
+P-040, P-041, P-041b, P-042 and P-042b are merged; P-035 sweep is done; the P-045a
+README/docs audit is complete in lane 35 (pending merge); P-045 remains human.
 P-019T/P-043/P-044/P-046/P-047/P-047V/P-047S remain human/queue gates.
 
 *Audit rule: the status column is updated only from merged commits and recorded commands.

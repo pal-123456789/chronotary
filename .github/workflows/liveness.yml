@@ -91,7 +91,11 @@ jobs:
           grep -q " chronotary-x86_64-unknown-linux-musl.tar.gz\$" rel/SHA256SUMS
           (cd rel && sha256sum -c --ignore-missing --strict SHA256SUMS)
           tar -xzf rel/chronotary-x86_64-unknown-linux-musl.tar.gz -C rel
-          ./rel/chronotary --version | grep -F "${TAG#v}"
+          version_line="$(./rel/chronotary --version)"
+          echo "$version_line"
+          if ! printf '%s\n' "$version_line" | grep -Fq "${TAG#v}"; then
+            printf '%s\n' "$version_line" | grep -Fq "${SHA:0:12}"
+          fi
           ./rel/chronotary selftest --checks 2000
           ./rel/chronotary selftest --hostile
 

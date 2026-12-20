@@ -49,6 +49,7 @@ struct Step {
 #[derive(Debug, Default, Clone)]
 struct Job {
     name: String,
+    raw: String,
     if_expr: String,
     needs: Vec<String>,
     permissions: Perms,
@@ -273,6 +274,7 @@ fn read_job(name: String, block: &[&str]) -> Job {
     let steps = read_steps(block);
     Job {
         name,
+        raw: block.join("\n"),
         if_expr,
         needs,
         permissions,
@@ -683,6 +685,44 @@ fn deploy_smoke_problems(file: &str, workflow: &Workflow) -> Vec<String> {
             "{file} deploy-smoke: must run .github/scripts/deploy-smoke.sh"
         ));
     }
+    let runs = smoke
+        .steps
+        .iter()
+        .map(|step| step.run.as_str())
+        .collect::<Vec<_>>()
+        .join("\n");
+    if !runs.contains("deploy-smoke-parity.mjs") {
+        problems.push(format!(
+            "{file} deploy-smoke: must run .github/scripts/deploy-smoke-parity.mjs"
+        ));
+    }
+    if !runs.contains("chronotary-cli") || !runs.contains("cargo build") {
+        problems.push(format!(
+            "{file} deploy-smoke: must build the CLI from the same commit for the parity check"
+        ));
+    }
+    if !smoke.raw.contains("CHRONOTARY_VERSION") {
+        problems.push(format!(
+            "{file} deploy-smoke: must set CHRONOTARY_VERSION to the site's value"
+        ));
+    }
+    if !smoke.steps.iter().any(|step| {
+        step.uses
+            .iter()
+            .any(|uses| uses.trim_start().starts_with("actions/setup-node@"))
+    }) {
+        problems.push(format!(
+            "{file} deploy-smoke: must set up Node with actions/setup-node"
+        ));
+    }
+    if !smoke.raw.contains("node-version: '24'")
+        && !smoke.raw.contains("node-version: \"24\"")
+        && !smoke.raw.contains("node-version: 24")
+    {
+        problems.push(format!(
+            "{file} deploy-smoke: the parity check needs Node 24"
+        ));
+    }
     if let Some(site) = workflow.jobs.iter().find(|job| job.name == "site") {
         let runs = site
             .steps
@@ -695,6 +735,69 @@ fn deploy_smoke_problems(file: &str, workflow: &Workflow) -> Vec<String> {
                 problems.push(format!("{file} site: must run `{needle}`"));
             }
         }
+    }
+    problems
+}
+
+fn action_e2e_problems(file: &str, workflow: &Workflow) -> Vec<String> {
+    if file != "ci.yml" {
+        return Vec::new();
+    }
+    let Some(job) = workflow.jobs.iter().find(|job| job.name == "action-e2e") else {
+        return vec![format!(
+            "{file}: missing the action-e2e job on the three operating systems"
+        )];
+    };
+    let mut problems = Vec::new();
+    if !job.if_expr.is_empty() {
+        problems.push(format!(
+            "{file} action-e2e: must run on every push and pull request"
+        ));
+    }
+    for os in ["ubuntu-latest", "windows-latest", "macos-latest"] {
+        if !job.raw.contains(os) {
+            problems.push(format!("{file} action-e2e: matrix lacks `{os}`"));
+        }
+    }
+    let uses_local = job.steps.iter().any(|step| {
+        step.uses.iter().any(|uses| {
+            let value = uses
+                .split_once('#')
+                .map_or(uses.as_str(), |(value, _)| value);
+            value.trim() == "./"
+        })
+    });
+    if !uses_local {
+        problems.push(format!(
+            "{file} action-e2e: must run the local composite Action with `uses: ./`"
+        ));
+    }
+    if !job.raw.contains("upload-sarif: \"false\"")
+        && !job.raw.contains("upload-sarif: 'false'")
+        && !job.raw.contains("upload-sarif: false")
+    {
+        problems.push(format!("{file} action-e2e: must set upload-sarif: false"));
+    }
+    if !job.raw.contains("version:") {
+        problems.push(format!(
+            "{file} action-e2e: must pass the Action version explicitly"
+        ));
+    }
+    let runs = job
+        .steps
+        .iter()
+        .map(|step| step.run.as_str())
+        .collect::<Vec<_>>()
+        .join("\n");
+    if !runs.contains("chronotary.sarif") {
+        problems.push(format!(
+            "{file} action-e2e: must check the SARIF report written by the Action"
+        ));
+    }
+    if !runs.contains("GITHUB_STEP_SUMMARY") {
+        problems.push(format!(
+            "{file} action-e2e: must check the job summary written by the Action"
+        ));
     }
     problems
 }
@@ -764,6 +867,7 @@ fn problems_for(file: &str, text: &str) -> Vec<String> {
     problems.extend(publish_problems(file, &workflow));
     problems.extend(release_leg_problems(file, text));
     problems.extend(deploy_smoke_problems(file, &workflow));
+    problems.extend(action_e2e_problems(file, &workflow));
     problems.extend(readme_first_screen_problems(file, &workflow));
     if file.ends_with("liveness.yml") {
         problems.extend(liveness_problems(file, &workflow, text));
@@ -851,10 +955,11 @@ mod tests {
 
     const PINNED: &str = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1";
     const README_FIRST_SCREEN_JOB: &str = "  readme-first-screen:\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          git clone --no-hardlinks \"$GITHUB_WORKSPACE\" \"$RUNNER_TEMP/readme-clone\"\n          git -C \"$RUNNER_TEMP/readme-clone\" checkout --detach \"$GITHUB_SHA\"\n          target=\"$RUNNER_TEMP/readme-first-screen-target\"\n          rm -rf \"$target\"\n          mkdir -p \"$target\"\n          CARGO_TARGET_DIR=\"$target\" \"$RUNNER_TEMP/readme-xtask-target/debug/xtask\" readme-check --first-screen\n";
+    const ACTION_E2E_JOB: &str = "  action-e2e:\n    strategy:\n      fail-fast: false\n      matrix:\n        os: [ubuntu-latest, windows-latest, macos-latest]\n    runs-on: ${{ matrix.os }}\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n      - uses: ./\n        with:\n          path: examples/clean-repo\n          version: v1.0.1\n          upload-sarif: \"false\"\n      - shell: bash\n        run: |\n          test -s chronotary.sarif\n          grep -q 'files,' \"$GITHUB_STEP_SUMMARY\"\n";
 
     fn one_step(uses: &str) -> String {
         format!(
-            "name: ci\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: {uses}\n{README_FIRST_SCREEN_JOB}"
+            "name: ci\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: {uses}\n{README_FIRST_SCREEN_JOB}{ACTION_E2E_JOB}"
         )
     }
 
@@ -868,6 +973,7 @@ mod tests {
             text.push('\n');
         }
         text.push_str(README_FIRST_SCREEN_JOB);
+        text.push_str(ACTION_E2E_JOB);
         text
     }
 
@@ -990,7 +1096,7 @@ mod tests {
         ]);
         assert!(problems_for("ci.yml", &good).is_empty());
         let later_step = format!(
-            "name: ci\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          sha256sum -c SHA256SUMS\n      - run: |\n          tar -xzf site-v1.0.0.tar.gz\n{README_FIRST_SCREEN_JOB}"
+            "name: ci\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          sha256sum -c SHA256SUMS\n      - run: |\n          tar -xzf site-v1.0.0.tar.gz\n{README_FIRST_SCREEN_JOB}{ACTION_E2E_JOB}"
         );
         assert!(problems_for("ci.yml", &later_step).is_empty());
         let bad = one_run(&[
@@ -1061,6 +1167,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: echo selftest
+  action-e2e:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./
+        with:
+          path: examples/clean-repo
+          version: v1.0.1
+          upload-sarif: \"false\"
+      - shell: bash
+        run: |
+          test -s chronotary.sarif
+          grep -q 'files,' \"$GITHUB_STEP_SUMMARY\"
   readme-first-screen:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -1097,8 +1220,15 @@ jobs:
     needs: [pages]
     if: ${{ !cancelled() && needs.pages.result == 'success' }}
     runs-on: ubuntu-latest
+    env:
+      CHRONOTARY_VERSION: \"${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '0.1.0' }}\"
     steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: cargo build --locked --release -p chronotary-cli
       - run: bash .github/scripts/deploy-smoke.sh
+      - run: node .github/scripts/deploy-smoke-parity.mjs
 "
     }
 
@@ -1134,6 +1264,111 @@ jobs:
             problems
                 .iter()
                 .any(|problem| problem.contains("xtask facts"))
+        );
+    }
+
+    /// The deploy-smoke job must run the Node 24 parity check against a CLI built from the same commit.
+    #[test]
+    fn deploy_smoke_job_runs_node_parity_against_the_cli() {
+        let valid = pages_workflow();
+        assert!(
+            problems_for("ci.yml", valid).is_empty(),
+            "{:?}",
+            problems_for("ci.yml", valid)
+        );
+        let no_parity = valid.replace("node .github/scripts/deploy-smoke-parity.mjs", "echo skip");
+        let problems = problems_for("ci.yml", &no_parity);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("deploy-smoke-parity.mjs")),
+            "{problems:?}"
+        );
+        let no_node = valid.replace(
+            "      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n",
+            "      - run: echo no node\n",
+        );
+        let problems = problems_for("ci.yml", &no_node);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("actions/setup-node")),
+            "{problems:?}"
+        );
+        let old_node = valid.replace("node-version: '24'", "node-version: '20'");
+        let problems = problems_for("ci.yml", &old_node);
+        assert!(
+            problems.iter().any(|problem| problem.contains("Node 24")),
+            "{problems:?}"
+        );
+        let no_build = valid.replace(
+            "cargo build --locked --release -p chronotary-cli",
+            "echo no build",
+        );
+        let problems = problems_for("ci.yml", &no_build);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("build the CLI")),
+            "{problems:?}"
+        );
+        let no_version = valid.replace(
+            "      CHRONOTARY_VERSION: \"${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '0.1.0' }}\"\n",
+            "",
+        );
+        let problems = problems_for("ci.yml", &no_version);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("CHRONOTARY_VERSION")),
+            "{problems:?}"
+        );
+    }
+
+    /// The composite Action must run end to end on Linux, Windows and macOS.
+    #[test]
+    fn action_e2e_job_covers_three_operating_systems() {
+        let valid = pages_workflow();
+        assert!(
+            problems_for("ci.yml", valid).is_empty(),
+            "{:?}",
+            problems_for("ci.yml", valid)
+        );
+        let two_os = valid.replace(
+            "os: [ubuntu-latest, windows-latest, macos-latest]",
+            "os: [ubuntu-latest, windows-latest]",
+        );
+        let problems = problems_for("ci.yml", &two_os);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("matrix lacks `macos-latest`")),
+            "{problems:?}"
+        );
+        let not_local = valid.replace("      - uses: ./\n", "      - uses: ./missing\n");
+        let problems = problems_for("ci.yml", &not_local);
+        assert!(
+            problems.iter().any(|problem| problem.contains("uses: ./")),
+            "{problems:?}"
+        );
+        let main_only = valid.replace(
+            "  action-e2e:\n    strategy:",
+            "  action-e2e:\n    if: github.ref == 'refs/heads/main'\n    strategy:",
+        );
+        let problems = problems_for("ci.yml", &main_only);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("every push and pull request")),
+            "{problems:?}"
+        );
+        let upload = valid.replace("          upload-sarif: \"false\"\n", "");
+        let problems = problems_for("ci.yml", &upload);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("upload-sarif: false")),
+            "{problems:?}"
         );
     }
 

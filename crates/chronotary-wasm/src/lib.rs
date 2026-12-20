@@ -162,7 +162,11 @@ fn lint_request(request: &LintReq) -> Result<LintOut, Diagnostics> {
     let meta = SourceMeta::default();
     let mut ctx = LintCtx::for_schedule(&schedule, None, now, &meta)?;
     let findings = chronotary_core::lint::lint(&schedule, &mut ctx)?;
-    Ok(LintOut::from_findings(&findings, chronotary_core::VERSION))
+    Ok(LintOut::from_findings(
+        &findings,
+        &request.expr,
+        chronotary_core::VERSION,
+    ))
 }
 
 fn translate_request(request: &TranslateReq) -> Result<TranslateOut, Diagnostics> {

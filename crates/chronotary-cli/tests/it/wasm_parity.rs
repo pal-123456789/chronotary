@@ -46,6 +46,23 @@ fn run_eq_json() -> String {
     )
 }
 
+fn cli_json(args: &[&str], expected_code: i32) -> String {
+    let output = run(args);
+    assert_eq!(
+        output.status.code(),
+        Some(expected_code),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let text = String::from_utf8(output.stdout).expect("the JSON response is UTF-8");
+    text.strip_suffix('\n').unwrap_or(&text).to_string()
+}
+
+fn assert_same_json(label: &str, wasm: String, args: &[&str], expected_code: i32) {
+    let cli = cli_json(args, expected_code);
+    assert_eq!(wasm, cli, "{label}: wasm and CLI JSON differ");
+}
+
 /// The browser's eq answer must be the same bytes as `chronotary eq --format json`.
 /// EC-WASM-007, EC-WASM-014
 #[test]
@@ -237,4 +254,169 @@ fn wasm_occurrences_match_the_cli_list_json_byte_for_byte() {
     );
     let wasm = chronotary_wasm::occurrences(&request);
     assert_eq!(wasm, cli);
+}
+
+/// The first playground example must give the CLI's translated JSON byte for byte.
+#[test]
+fn wasm_demo_first_monday_translation_matches_cli_json() {
+    let request = r#"{"expr":"0 0 9 ? * MON#1","from":"quartz","to":"vixie","from_runtime":"quartz","to_runtime":"cronie","now_ms":1797616800000}"#;
+    let args = [
+        "translate",
+        "0 0 9 ? * MON#1",
+        "--from",
+        "quartz",
+        "--to",
+        "vixie",
+        "--from-runtime",
+        "quartz",
+        "--to-runtime",
+        "cronie",
+        "--now",
+        DEMO_NOW,
+        "--format",
+        "json",
+    ];
+    assert_same_json("example 1", chronotary_wasm::translate(request), &args, 0);
+}
+
+/// The second playground example must match the CLI's refusal JSON byte for byte.
+#[test]
+fn wasm_demo_first_monday_kubernetes_refusal_matches_cli_json() {
+    let request = r#"{"expr":"0 0 9 ? * MON#1","from":"quartz","to":"k8s","from_runtime":"quartz","to_runtime":"k8s","now_ms":1797616800000}"#;
+    let args = [
+        "translate",
+        "0 0 9 ? * MON#1",
+        "--from",
+        "quartz",
+        "--to",
+        "k8s",
+        "--from-runtime",
+        "quartz",
+        "--to-runtime",
+        "k8s",
+        "--now",
+        DEMO_NOW,
+        "--format",
+        "json",
+    ];
+    assert_same_json("example 2", chronotary_wasm::translate(request), &args, 1);
+}
+
+/// The third playground example must match the CLI's two-runtime verdict JSON byte for byte.
+#[test]
+fn wasm_demo_runtime_difference_matches_cli_json() {
+    let request = r#"{"op":"eq","left":{"expr":"0 0 */2 * 1","dialect":"vixie","runtime":"cronie"},"right":{"expr":"0 0 */2 * 1","dialect":"k8s","runtime":"k8s"},"now_ms":1797616800000}"#;
+    let args = [
+        "eq",
+        "0 0 */2 * 1",
+        "0 0 */2 * 1",
+        "--left-dialect",
+        "vixie",
+        "--left-runtime",
+        "cronie",
+        "--right-dialect",
+        "k8s",
+        "--right-runtime",
+        "k8s",
+        "--now",
+        DEMO_NOW,
+        "--format",
+        "json",
+    ];
+    assert_same_json("example 3", chronotary_wasm::decide(request), &args, 1);
+}
+
+/// The fourth playground example must match the CLI's New York November JSON byte for byte.
+#[test]
+fn wasm_demo_new_york_november_matches_cli_json() {
+    let request = r#"{"op":"eq","left":{"expr":"0 * * * *","dialect":"vixie","runtime":"cronie","tz":"America/New_York"},"right":{"expr":"0 0-23 * * *","dialect":"vixie","runtime":"cronie","tz":"America/New_York"},"now_ms":1797616800000}"#;
+    let args = [
+        "eq",
+        "0 * * * *",
+        "0 0-23 * * *",
+        "--left-dialect",
+        "vixie",
+        "--left-runtime",
+        "cronie",
+        "--left-tz",
+        "America/New_York",
+        "--right-dialect",
+        "vixie",
+        "--right-runtime",
+        "cronie",
+        "--right-tz",
+        "America/New_York",
+        "--now",
+        DEMO_NOW,
+        "--format",
+        "json",
+    ];
+    assert_same_json("example 4", chronotary_wasm::decide(request), &args, 1);
+}
+
+/// The fifth playground example must match both CLI explain documents byte for byte.
+#[test]
+fn wasm_demo_mon_fri_explain_matches_cli_json() {
+    let quartz_request = r#"{"expr":"0 0 9 ? * MON-FRI/2","dialect":"quartz","runtime":"quartz","now_ms":1797616800000,"count":5}"#;
+    let quartz_args = [
+        "explain",
+        "0 0 9 ? * MON-FRI/2",
+        "--dialect",
+        "quartz",
+        "--runtime",
+        "quartz",
+        "--next",
+        "5",
+        "--now",
+        DEMO_NOW,
+        "--format",
+        "json",
+    ];
+    assert_same_json(
+        "example 5 (quartz)",
+        chronotary_wasm::explain(quartz_request),
+        &quartz_args,
+        2,
+    );
+    let k8s_request = r#"{"expr":"0 9 * * MON-FRI/2","dialect":"k8s","runtime":"k8s","now_ms":1797616800000,"count":5}"#;
+    let k8s_args = [
+        "explain",
+        "0 9 * * MON-FRI/2",
+        "--dialect",
+        "k8s",
+        "--runtime",
+        "k8s",
+        "--next",
+        "5",
+        "--now",
+        DEMO_NOW,
+        "--format",
+        "json",
+    ];
+    assert_same_json(
+        "example 5 (k8s)",
+        chronotary_wasm::explain(k8s_request),
+        &k8s_args,
+        0,
+    );
+}
+
+/// The sixth playground example must match the CLI's lint JSON byte for byte, span columns included.
+#[test]
+fn wasm_demo_either_day_lint_matches_cli_json() {
+    let request =
+        r#"{"expr":"0 9 1-7 * 1","dialect":"vixie","runtime":"cronie","now_ms":1797616800000}"#;
+    let args = [
+        "lint",
+        "0 9 1-7 * 1",
+        "--dialect",
+        "vixie",
+        "--runtime",
+        "cronie",
+        "--now",
+        DEMO_NOW,
+        "--format",
+        "json",
+    ];
+    assert_same_json("example 6", chronotary_wasm::lint(request), &args, 1);
 }

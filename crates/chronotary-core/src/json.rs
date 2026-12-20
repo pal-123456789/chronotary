@@ -775,6 +775,19 @@ impl TrapOut {
     }
 }
 
+/// The span of one lint finding in JSON, including its text columns.
+#[derive(Serialize)]
+pub struct LintSpanOut {
+    /// Byte start.
+    pub start: u32,
+    /// Byte end.
+    pub end: u32,
+    /// One-based UTF-16 column of the start.
+    pub col_utf16: u32,
+    /// One-based character column of the start.
+    pub col_char: u32,
+}
+
 /// One lint finding in the `chronotary/lint/v1` document.
 #[derive(Serialize)]
 pub struct LintFindingOut {
@@ -791,14 +804,14 @@ pub struct LintFindingOut {
     /// The escaped help text, when present.
     pub help: Option<String>,
     /// The source span, when known.
-    pub span: Option<TrapSpanOut>,
+    pub span: Option<LintSpanOut>,
     /// Why the finding is exact or runtime-dependent, when known.
     pub evidence: Option<EvidenceOut>,
 }
 
 impl LintFindingOut {
-    /// Convert one lint finding into its JSON object.
-    pub fn from_finding(finding: &LintFinding) -> Self {
+    /// Convert one lint finding into its JSON object for the given source text.
+    pub fn from_finding(finding: &LintFinding, source: &str) -> Self {
         Self {
             rule: finding.rule.to_string(),
             slug: rule_slug(finding.rule),
@@ -806,9 +819,11 @@ impl LintFindingOut {
             confidence: finding.confidence.as_str(),
             message: finding.message.clone(),
             help: finding.help.clone(),
-            span: finding.span.map(|span| TrapSpanOut {
+            span: finding.span.map(|span| LintSpanOut {
                 start: span.start,
                 end: span.end,
+                col_utf16: utf16_col(source, span.start),
+                col_char: char_col(source, span.start),
             }),
             evidence: finding.evidence.as_ref().map(EvidenceOut::from_evidence),
         }
@@ -829,13 +844,16 @@ pub struct LintOut {
 }
 
 impl LintOut {
-    /// Build a lint/v1 document from lint findings.
-    pub fn from_findings(findings: &[LintFinding], chronotary: &str) -> Self {
+    /// Build a lint/v1 document from lint findings and the source expression.
+    pub fn from_findings(findings: &[LintFinding], source: &str, chronotary: &str) -> Self {
         Self {
             schema: "chronotary/lint/v1",
             chronotary: chronotary.to_string(),
             tzdata: tzdata_version(),
-            findings: findings.iter().map(LintFindingOut::from_finding).collect(),
+            findings: findings
+                .iter()
+                .map(|finding| LintFindingOut::from_finding(finding, source))
+                .collect(),
         }
     }
 }

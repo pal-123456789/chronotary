@@ -29,6 +29,10 @@ pub(crate) fn classify(rel_path: &str, head: &[u8]) -> Option<SourceKind> {
 }
 
 /// Classify one file and keep the system-tab and sniff details.
+#[expect(
+    clippy::too_many_lines,
+    reason = "INVARIANT: the ordered path/content rules of MOD-15 18.2 are one match table"
+)]
 pub(crate) fn classify_detail(rel_path: &str, head: &[u8]) -> Option<Classified> {
     let path = rel_path.replace('\\', "/");
     let file_name = path.rsplit('/').next().unwrap_or(path.as_str());
@@ -68,7 +72,42 @@ pub(crate) fn classify_detail(rel_path: &str, head: &[u8]) -> Option<Classified>
             sniffed: false,
         });
     }
-    if is_stretch_source(file_name) {
+    if has_extension(file_name, "tf") {
+        return Some(Classified {
+            kind: SourceKind::Terraform,
+            system_tab: false,
+            sniffed: false,
+        });
+    }
+    let lowered = file_name.to_ascii_lowercase();
+    if matches!(lowered.as_str(), "template.yaml" | "template.yml") {
+        return Some(Classified {
+            kind: SourceKind::Sam,
+            system_tab: false,
+            sniffed: false,
+        });
+    }
+    if matches!(lowered.as_str(), "serverless.yml" | "serverless.yaml") {
+        return Some(Classified {
+            kind: SourceKind::Serverless,
+            system_tab: false,
+            sniffed: false,
+        });
+    }
+    if (has_extension(file_name, "yml")
+        || has_extension(file_name, "yaml")
+        || has_extension(file_name, "json"))
+        && text.is_some_and(|body| {
+            body.contains("AWS::Events::Rule") || body.contains("AWS::Scheduler::Schedule")
+        })
+    {
+        return Some(Classified {
+            kind: SourceKind::Sam,
+            system_tab: false,
+            sniffed: false,
+        });
+    }
+    if has_extension(file_name, "timer") {
         return None;
     }
     if !file_name.contains('.') && text.is_some_and(has_five_field_entry) {
@@ -113,15 +152,6 @@ fn is_etc_crontab(path: &str) -> bool {
 fn parent_name(path: &str) -> Option<&str> {
     path.rsplit_once('/')
         .map(|(parent, _)| parent.rsplit('/').next().unwrap_or(parent))
-}
-
-fn is_stretch_source(file_name: &str) -> bool {
-    has_extension(file_name, "tf")
-        || matches!(
-            file_name.to_ascii_lowercase().as_str(),
-            "template.yaml" | "template.yml" | "serverless.yml" | "serverless.yaml"
-        )
-        || has_extension(file_name, "timer")
 }
 
 #[cfg(test)]
@@ -178,10 +208,20 @@ mod tests {
     }
 
     #[test]
-    /// STRETCH sources are skipped silently until their extractors ship.
-    fn stretch_sources_are_not_classified() {
-        assert!(classify("main.tf", b"resource x {}\n").is_none());
-        assert!(classify("serverless.yml", b"functions: {}\n").is_none());
+    /// AWS sources are classified; systemd `.timer` stays skipped until ST-7 ships.
+    fn aws_sources_are_classified_and_timer_is_not() {
+        assert_eq!(
+            classify("main.tf", b"resource x {}\n"),
+            Some(SourceKind::Terraform)
+        );
+        assert_eq!(
+            classify("template.yaml", b"Resources: {}\n"),
+            Some(SourceKind::Sam)
+        );
+        assert_eq!(
+            classify("serverless.yml", b"functions: {}\n"),
+            Some(SourceKind::Serverless)
+        );
         assert!(classify("demo.timer", b"[Timer]\n").is_none());
     }
 }

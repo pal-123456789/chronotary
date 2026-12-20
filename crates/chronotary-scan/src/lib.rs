@@ -655,11 +655,10 @@ fn extract_for(
         SourceKind::Crontab | SourceKind::CronD => {
             extract::crontab::extract_crontab_inner(text, rel, classified.system_tab)
         }
-        SourceKind::Expression
-        | SourceKind::Terraform
-        | SourceKind::Sam
-        | SourceKind::Serverless
-        | SourceKind::Timer => Extraction::default(),
+        SourceKind::Terraform => extract::aws::extract_terraform(text, rel),
+        SourceKind::Sam => extract::aws::extract_sam(text, rel, &opts.limits.yaml),
+        SourceKind::Serverless => extract::aws::extract_serverless(text, rel, &opts.limits.yaml),
+        SourceKind::Expression | SourceKind::Timer => Extraction::default(),
     }
 }
 
@@ -961,13 +960,9 @@ fn kind_origin(kind: Option<SourceKind>) -> (Option<Dialect>, Option<Runtime>) {
         Some(SourceKind::Crontab | SourceKind::CronD) => {
             (Some(Dialect::Vixie), Some(Runtime::Cronie))
         }
-        Some(
-            SourceKind::Expression
-            | SourceKind::Terraform
-            | SourceKind::Sam
-            | SourceKind::Serverless
-            | SourceKind::Timer,
-        )
-        | None => (None, None),
+        Some(SourceKind::Terraform | SourceKind::Sam | SourceKind::Serverless) => {
+            (Some(Dialect::Aws), None)
+        }
+        Some(SourceKind::Expression | SourceKind::Timer) | None => (None, None),
     }
 }

@@ -84,6 +84,7 @@ it a human action.
 | P-044 | **human/queue** | queue lanes only after G-09; P2-0..P2-8, ST-1..ST-8, OD-01..OD-12 |
 | P-045a | done | Merged README/docs audit, `xtask readme-check` (T-21-001/012), first-screen CI (T-21-011), T-21-010 placeholder test, check-secrets, devcontainer, tests/README, AI_USAGE/TESTING/SECURITY, and the real playground screenshot; audit against MOD-21 §18.1/§13 S1-S5/§18.8: README is 266 lines with a 38-rendered-line first screen (G-1 block, first Monday, scan, One more), claims markers kept, `Install`/`Stability`, What is new (three ideas), What it answers incl. Kathmandu 1985-12-31T18:30:00Z, Why you can trust it (foreign engines first), hostile table, dialects, Action snippet with `fail-on: error`, Limits (W012, SC012, atomic output), Not shipped (STRETCH) last. `readme_claims` 6/6, `docs-check --verify` OK, core `meta_edge_catalogue` 7/7. `tests/README.md`, `.devcontainer`, `check-secrets`, `docs/TESTING.md`, `docs/SECURITY.md` and `docs/AI_USAGE.md` were merged at `058edef`. No P2/STRETCH/OVERDRIVE claim and no v1.0.0 tag; readme-check and the screenshot are merged; the Action version default is v1.0.0. |
 | P-045 | partial (human tag) | `cargo xtask agreement`, `release-notes`, final docs-check and the Action `v1.0.0` tag-pin are done; v1.0.0 tag, release assets, Pages/liveness await human authorization; G-10 |
+| P-062 (ST-3) | **lane 38 implemented (pending review/merge)** | MOD-06 AWS `cron()` profile, `rate()`/`at()`, `eventbridge-rule`/`eventbridge-scheduler`, the `eb-scheduler` row, E035–E038/E050, W006, MOD-15 Terraform/SAM/CloudFormation/Serverless extractors, EC-EB-001..022 and EC-DEC-020 fixtures; `tests/tiers.toml` ST-3 = true and C-15 shipped; EC-XRT-001/EC-DEC-025 still wait for ST-7. Release `cargo test --workspace --release --locked` green; see `docs/GATES.md` lane 38. Not merged, no tag. |
 | P-046 | **human** | release verification checklist rows 1-15; selftest from download |
 | P-047 | **human** | submit form; resubmit only at G-11 |
 | P-047V | **human** | video block and upload |
@@ -114,8 +115,9 @@ one item per lane, merge only green + human-reviewed before H+62. P2 preview: P2
 tape, P2-1 replay, P2-2 diff, P2-3 executable README, P2-4 laws, P2-5 `pin`, P2-6
 certificates, P2-7 Quartz specials in `text.rs`, P2-8 deploy-smoke Node parity/action
 matrix. No P2/STRETCH/OVERDRIVE code, flag, job or claim may be merged before the queue
-opens; the current STRETCH surfaces refuse loudly (E034/E204/E203) and no P2/OD command
-is present.
+opens; on the merged base the STRETCH surfaces refuse loudly (E034/E204/E203) and no
+P2/OD command is present. Lane 38 carries the unmerged ST-3 EventBridge implementation
+recorded above; until its review and merge, ST-3 still refuses on `main`.
 
 ## Gaps found by this audit
 

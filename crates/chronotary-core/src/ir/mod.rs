@@ -152,6 +152,8 @@ pub struct Schedule {
     pub zone: Option<ZoneSpec>,
     /// Original source text.
     pub source: String,
+    /// Parser warnings that do not stop the schedule from being valid.
+    pub warnings: Vec<crate::error::WarningCode>,
 }
 
 fn invariant(reason: &'static str) -> Diagnostics {
@@ -193,6 +195,20 @@ impl Schedule {
             ));
         }
         Ok(())
+    }
+
+    /// Parser warnings that do not stop the schedule from being valid, as diagnostics.
+    pub fn warning_diagnostics(&self) -> Vec<Diagnostic> {
+        self.warnings
+            .iter()
+            .map(|code| {
+                let mut diagnostic = Diagnostic::new(*code);
+                if !self.source.is_empty() {
+                    diagnostic = diagnostic.echo(&self.source);
+                }
+                diagnostic
+            })
+            .collect()
     }
 
     /// Whether this schedule can answer time questions.
@@ -276,6 +292,7 @@ mod tests {
             flags: flags(),
             zone: None,
             source: String::new(),
+            warnings: Vec::new(),
         }
     }
 

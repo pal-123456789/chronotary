@@ -103,6 +103,7 @@ pub(crate) fn parse_gha(input: &str, opts: &ParseOptions) -> Result<Schedule, Di
         flags,
         zone,
         source: input.to_string(),
+        warnings: Vec::new(),
     };
     schedule.validate()?;
     Ok(schedule)

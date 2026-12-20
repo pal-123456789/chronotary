@@ -783,6 +783,7 @@ mod tests {
             flags: flags(min_star, hour_star),
             zone: None,
             source: String::new(),
+            warnings: Vec::new(),
         }
     }
 
@@ -802,6 +803,7 @@ mod tests {
             flags: flags(false, false),
             zone: None,
             source: String::new(),
+            warnings: Vec::new(),
         }
     }
 
@@ -1007,6 +1009,7 @@ mod tests {
                 flags: flags(min_star, hour_star),
                 zone: None,
                 source: String::new(),
+                warnings: Vec::new(),
             };
             prop_assert!(schedule.validate().is_ok());
             if let Ok(text) = to_dialect_text(&schedule, Dialect::Vixie) {

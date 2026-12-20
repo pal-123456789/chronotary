@@ -83,6 +83,9 @@ pub fn check_matrix_text(text: &str) -> Vec<String> {
     reason = "INVARIANT: one minimal example per construct and dialect cell of the generated matrix"
 )]
 fn example_for(construct: &str, dialect: &str) -> &'static str {
+    if dialect == "aws" {
+        return aws_example(construct);
+    }
     let quartz = dialect == "quartz";
     if construct.contains("OnCalendar") {
         return if dialect == "systemd" {
@@ -201,6 +204,83 @@ fn example_for(construct: &str, dialect: &str) -> &'static str {
         return if quartz { "0 0 0 1 * 1" } else { "0 0 1 * 1" };
     }
     "* * * * *"
+}
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "INVARIANT: one minimal AWS example per construct row of the support matrix"
+)]
+fn aws_example(construct: &str) -> &'static str {
+    if construct.starts_with("`*`") {
+        return "cron(* * * * ? *)";
+    }
+    if construct.starts_with("`a-b`") {
+        return "cron(0 0 1-5 * ? *)";
+    }
+    if construct.starts_with("`/n`") {
+        return "cron(0 */15 * * ? *)";
+    }
+    if construct.starts_with("list") {
+        return "cron(0 0 1,15 * ? *)";
+    }
+    if construct.starts_with("names") {
+        return "cron(0 0 ? JAN MON *)";
+    }
+    if construct.starts_with("`?`") {
+        return "cron(0 0 ? * * *)";
+    }
+    if construct.starts_with("`L`") {
+        return "cron(0 0 L * ? *)";
+    }
+    if construct.starts_with("`L-n`") {
+        return "cron(0 0 L-3 * ? *)";
+    }
+    if construct.starts_with("`LW`") {
+        return "cron(0 0 14W * ? *)";
+    }
+    if construct.starts_with("`#`") {
+        return "cron(0 0 ? * MON#1 *)";
+    }
+    if construct.starts_with("year field") {
+        return "cron(0 0 1 1 ? 2027)";
+    }
+    if construct.starts_with("seconds field") {
+        return "cron(0 0 0 * * ? *)";
+    }
+    if construct.starts_with("`@daily`") {
+        return "@daily";
+    }
+    if construct.starts_with("`@reboot`") {
+        return "@reboot";
+    }
+    if construct.starts_with("`@every") {
+        return "@every 5m";
+    }
+    if construct.starts_with("`~`") {
+        return "cron(0 6~15 * * ? *)";
+    }
+    if construct.starts_with("`H`") {
+        return "cron(H H * * ? *)";
+    }
+    if construct.starts_with("`TZ=`") {
+        return "cron(TZ=UTC 0 0 * * ? *)";
+    }
+    if construct.starts_with("`$`") {
+        return "cron(0 0 $ * ? *)";
+    }
+    if construct.starts_with("DOW `7`") {
+        return "cron(0 0 ? * 7 *)";
+    }
+    if construct.starts_with("DOW `0`") {
+        return "cron(0 0 ? * 0 *)";
+    }
+    if construct.starts_with("`rate()`") {
+        return "rate(5 minutes)";
+    }
+    if construct.starts_with("DOM and DOW") {
+        return "cron(0 0 1 * 1 *)";
+    }
+    "cron(* * * * ? *)"
 }
 
 fn first_ecode(text: &str) -> Option<String> {

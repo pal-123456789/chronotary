@@ -87,6 +87,19 @@ evidence = "spec"
 derivation = "Quartz skips a nonexistent wall time and fires the second occurrence of a repeated one (CIT-QUARTZ-10; MOD-08 18.5)."
 source = "CIT-QUARTZ-10"
 
+[[row]]
+id = "eb-scheduler"
+runtime = "eventbridge-scheduler"
+gap_small = "skip"
+gap_wildcard = "none"
+gap_large = "skip"
+fold = "second"
+fold_large = "none"
+citations = ["CIT-AWS-02"]
+evidence = "spec"
+derivation = "EventBridge Scheduler skips a nonexistent wall time and fires only the later, second occurrence of a repeated one (R-04 D-R04-06; MOD-08 18.5)."
+source = "CIT-AWS-02"
+
 [[case]]
 id = "P017-001"
 row = "utc"
@@ -724,3 +737,31 @@ note = "fold_second"
 evidence = "iana"
 source = "R-05-2.6.2"
 derivation = "Casablanca fold T = 2026-09-20T01:00Z, +01:00 -> +00:00 (R-05 2.6.2); Quartz Second = w - o1 = 01:30 - 0 = 01:30Z."
+
+[[case]]
+id = "P017-046"
+row = "eb-scheduler"
+zone = "America/New_York"
+wall = "2026-03-08T02:30:00"
+class = "fixed"
+cell = "gap_small"
+result = "none"
+instants = []
+note = ""
+evidence = "hand"
+source = "CIT-AWS-02"
+derivation = "EventBridge Scheduler gap = Skip (CIT-AWS-02; MOD-08 18.5), so the skipped New York 02:30 has no firing."
+
+[[case]]
+id = "P017-047"
+row = "eb-scheduler"
+zone = "America/Los_Angeles"
+wall = "2027-11-07T01:30:00"
+class = "fixed"
+cell = "fold_small"
+result = "one"
+instants = ["2027-11-07T09:30:00Z"]
+note = "fold_second"
+evidence = "hand"
+source = "CIT-AWS-02"
+derivation = "Los Angeles folds at 2027-11-07T09:00Z and 01:30 recurs; eb-scheduler takes the later instance, 01:30 - (-8 h) = 09:30Z (EC-EB-021)."

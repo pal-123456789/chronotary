@@ -1,0 +1,287 @@
+# AWS EventBridge ST-3 fixtures: EC-EB-001..022 and EC-DEC-020.
+# Every expected value comes from the MOD-06/R-04 derivation, not a run.
+
+[[case]]
+id = "EC-EB-001"
+op = "next"
+expr = "cron(0 12 * * ? *)"
+dialect = "aws"
+runtime = "eventbridge-scheduler"
+now = "2026-12-18T18:00:00Z"
+expect = { instants = ["2026-12-19T12:00:00Z"] }
+derivation = "MOD-06 EC-EB-001: minute 0 and hour 12 match every day, so after 18:00Z the next 12:00Z is 2026-12-19T12:00:00Z."
+source = "MOD-06 EC-EB-001"
+evidence = "spec"
+cites = ["MOD-06", "R-04 D-R04-02"]
+
+[[case]]
+id = "EC-EB-002"
+op = "next"
+expr = "cron(0 9 ? * 2-6 *)"
+dialect = "aws"
+runtime = "eventbridge-scheduler"
+now = "2026-12-18T18:00:00Z"
+expect = { instants = ["2026-12-21T09:00:00Z"] }
+derivation = "MOD-06 EC-EB-002: AWS 2-6 is Monday-Friday; Friday 2026-12-18 18:00Z is past 09:00Z, so the next weekday is Monday 2026-12-21T09:00:00Z."
+source = "MOD-06 EC-EB-002"
+evidence = "spec"
+cites = ["MOD-06", "R-04 D-R04-04"]
+
+[[case]]
+id = "EC-EB-003"
+op = "lint"
+expr = "cron(0 9 ? * 1-5 *)"
+dialect = "aws"
+runtime = "eventbridge-scheduler"
+expect = { rules = ["CP012"] }
+derivation = "MOD-06 EC-EB-003: AWS numbers SUN=1, so the numeric range 1-5 means Sunday through Thursday and CP012 reports the paste error."
+source = "MOD-06 EC-EB-003"
+evidence = "spec"
+cites = ["MOD-06", "R-04 D-R04-04"]
+
+[[case]]
+id = "EC-EB-004"
+op = "parse"
+expr = "cron(0 9 * * * *)"
+dialect = "aws"
+runtime = "eventbridge-scheduler"
+expect = { ok = false, code = "E025" }
+derivation = "MOD-06 EC-EB-004: day-of-month and day-of-week are both restricted, so AWS requires exactly one question mark and rejects the pair with E025."
+source = "MOD-06 EC-EB-004"
+evidence = "spec"
+cites = ["MOD-06", "R-04 D-R04-03"]
+
+[[case]]
+id = "EC-EB-005"
+op = "parse"
+expr = "cron(0 9 ? * ? *)"
+dialect = "aws"
+runtime = "eventbridge-scheduler"
+expect = { ok = false, code = "E026" }
+derivation = "MOD-06 EC-EB-005: both day fields are question marks; exactly one must select the day rule, so the pair is refused with E026."
+source = "MOD-06 EC-EB-005"
+evidence = "spec"
+cites = ["MOD-06", "R-04 D-R04-03"]
+
+[[case]]
+id = "EC-EB-006"
+op = "parse"
+expr = "cron(0 9 * * ?)"
+dialect = "aws"
+runtime = "eventbridge-scheduler"
+expect = { ok = false, code = "E005" }
+derivation = "MOD-06 EC-EB-006: AWS cron needs six fields minute through year; this value has five, so the field-count diagnostic is E005."
+source = "MOD-06 EC-EB-006"
+evidence = "spec"
+cites = ["MOD-06", "R-04 D-R04-01"]
+
+[[case]]
+id = "EC-EB-007"
+op = "parse"
+expr = "cron(0 0 9 * * ? *)"
+dialect = "aws"
+runtime = "eventbridge-scheduler"
+expect = { ok = false, code = "E005" }
+derivation = "MOD-06 EC-EB-007: seven fields would put a Quartz seconds field first; AWS has none, so E005 is raised with the no-seconds hint."
+source = "MOD-06 EC-EB-007"
+evidence = "spec"
+cites = ["MOD-06", "R-04 D-R04-01"]
+
+[[case]]
+id = "EC-EB-008"
+op = "next"
+expr = "cron(0/15 * * * ? *)"
+dialect = "aws"
+runtime = "eventbridge-scheduler"
+now = "2026-12-18T18:00:00Z"
+expect = { instants = ["2026-12-18T18:15:00Z"] }
+derivation = "MOD-06 EC-EB-008: 0/15 in the minute field is the Quartz progression 0,15,30,45; at 18:00:00Z the strictly later firing is 18:15:00Z."
+source = "MOD-06 EC-EB-008"
+evidence = "spec"
+cites = ["MOD-06", "R-04 U-01"]
+
+[[case]]
+id = "EC-EB-009"
+op = "parse"
+expr = "cron(*/15 * * * ? *)"
+dialect = "aws"
+runtime = "eventbridge-scheduler"
+expect = { ok = true }
+derivation = "MOD-06 EC-EB-009: */15 is accepted with the Quartz minute progression and emits W006 because AWS does not document star steps."
+source = "MOD-06 EC-EB-009"
+evidence = "spec"
+cites = ["MOD-06", "R-04 U-01"]
+
+[[case]]
+id = "EC-EB-010"
+op = "next"
+expr = "cron(0 22-2 * * ? *)"
+dialect = "aws"
+runtime = "eventbridge-scheduler"
+now = "2026-12-18T18:00:00Z"
+n = 3
+expect = { instants = ["2026-12-18T22:00:00Z", "2026-12-18T23:00:00Z", "2026-12-19T00:00:00Z"] }
+derivation = "MOD-06 EC-EB-010: the wrapped hour range 22-2 is {22,23,0,1,2}; from 18:00Z the next three firings are 22:00Z, 23:00Z and 2026-12-19T00:00Z."
+source = "MOD-06 EC-EB-010"
+evidence = "spec"
+cites = ["MOD-06", "R-04 2A.3"]
+
+[[case]]
+id = "EC-EB-011"
+op = "parse"
+expr = "cron(0 0 L-2 * ? *)"
+dialect = "aws"
+runtime = "eventbridge-scheduler"
+expect = { ok = false, code = "E038" }
+derivation = "MOD-06 EC-EB-011: AWS documents single L and nW only, not L-n, so L-2 in day-of-month is refused as undocumented syntax E038."
+source = "MOD-06 EC-EB-011"
+evidence = "spec"
+cites = ["MOD-06", "R-04 D-R04-01"]
+
+[[case]]
+id = "EC-EB-012"
+op = "parse"
+expr = "cron(0 0 ? * 2#1,3 *)"
+dialect = "aws"
+runtime = "eventbridge-scheduler"
+expect = { ok = false, code = "E028" }
+derivation = "MOD-06 EC-EB-012: the nth-weekday form # must be the only day-of-week item; combining 2#1 with 3 is refused with E028."
+source = "MOD-06 EC-EB-012"
+evidence = "spec"
+cites = ["MOD-06", "R-04 2A.2"]
+
+[[case]]
+id = "EC-EB-013"
+op = "parse"
+expr = "cron(0 0 ? * MON/2 *)"
+dialect = "aws"
+runtime = "eventbridge-scheduler"
+expect = { ok = false, code = "E038" }
+derivation = "MOD-06 EC-EB-013: AWS does not document / in the day-of-week field, so MON/2 is refused with E038 rather than silently using Quartz semantics."
+source = "MOD-06 EC-EB-013"
+evidence = "spec"
+cites = ["MOD-06", "R-04 D-R04-01"]
+
+[[case]]
+id = "EC-EB-014"
+op = "parse"
+expr = "cron(0 0 1 1 ? 1969)"
+dialect = "aws"
+runtime = "eventbridge-scheduler"
+expect = { ok = false, code = "E032" }
+derivation = "MOD-06 EC-EB-014: the AWS year domain is 1970-2199, so the explicit year 1969 is outside the domain and produces E032."
+source = "MOD-06 EC-EB-014"
+evidence = "spec"
+cites = ["MOD-06", "R-04 D-R04-05"]
+
+[[case]]
+id = "EC-EB-015"
+op = "parse"
+expr = "0 12 * * ? *"
+dialect = "aws"
+runtime = "eventbridge-scheduler"
+expect = { ok = false, code = "E035" }
+derivation = "MOD-06 EC-EB-015: EventBridge expressions must be wrapped in cron(...), rate(...) or at(...); a bare six-field value is E035."
+source = "MOD-06 EC-EB-015"
+evidence = "spec"
+cites = ["MOD-06", "R-04 D-R04-01"]
+
+[[case]]
+id = "EC-EB-016"
+op = "parse"
+expr = "rate(1 minutes)"
+dialect = "aws"
+runtime = "eventbridge-scheduler"
+expect = { ok = false, code = "E036" }
+derivation = "MOD-06 EC-EB-016: a rate value of 1 requires the singular unit minute, so rate(1 minutes) is an invalid rate E036."
+source = "MOD-06 EC-EB-016"
+evidence = "spec"
+cites = ["MOD-06", "R-04 2A.4"]
+
+[[case]]
+id = "EC-EB-017"
+op = "parse"
+expr = "rate(5 minutes)"
+dialect = "aws"
+runtime = "eventbridge-scheduler"
+expect = { ok = true }
+derivation = "MOD-06 EC-EB-017: rate(5 minutes) lowers to an anchored trigger with period 5*60=300 seconds; time questions then require an anchor."
+source = "MOD-06 EC-EB-017"
+evidence = "spec"
+cites = ["MOD-06", "R-04 D-R04-08"]
+
+[[case]]
+id = "EC-EB-018"
+op = "parse"
+expr = "rate(0 hours)"
+dialect = "aws"
+runtime = "eventbridge-scheduler"
+expect = { ok = false, code = "E036" }
+derivation = "MOD-06 EC-EB-018: the rate value must be a positive integer, so a zero value is refused with E036."
+source = "MOD-06 EC-EB-018"
+evidence = "spec"
+cites = ["MOD-06", "R-04 2A.4"]
+
+[[case]]
+id = "EC-EB-019"
+op = "parse"
+expr = "at(2027-02-30T10:00:00)"
+dialect = "aws"
+runtime = "eventbridge-scheduler"
+expect = { ok = false, code = "E110" }
+derivation = "MOD-06 EC-EB-019: February 2027 has 28 days, so the civil date 2027-02-30 does not exist and at() is refused with E110."
+source = "MOD-06 EC-EB-019"
+evidence = "spec"
+cites = ["MOD-06", "R-04 D-R04-09"]
+
+[[case]]
+id = "EC-EB-020"
+op = "parse"
+expr = "at(2027-03-14T02:30:00)"
+dialect = "aws"
+runtime = "eventbridge-scheduler"
+tz = "America/New_York"
+expect = { ok = true }
+derivation = "MOD-06 EC-EB-020: 2027-03-14 02:30 is in the New York spring gap; the schedule parses and the occurrence verdict is runtime-dependent."
+source = "MOD-06 EC-EB-020"
+evidence = "spec"
+cites = ["MOD-06", "R-04 D-R04-09"]
+
+[[case]]
+id = "EC-EB-021"
+op = "next"
+expr = "cron(30 1 * * ? *)"
+dialect = "aws"
+runtime = "eventbridge-scheduler"
+tz = "America/Los_Angeles"
+now = "2027-11-07T00:00:00Z"
+expect = { instants = ["2027-11-07T09:30:00Z"] }
+derivation = "MOD-06 EC-EB-021: on the 2027-11-07 fold Los Angeles 01:30 recurs; the eb-scheduler row takes the second instance, 01:30 PST = 09:30Z."
+source = "MOD-06 EC-EB-021"
+evidence = "spec"
+cites = ["MOD-06", "R-04 D-R04-06"]
+
+[[case]]
+id = "EC-EB-022"
+op = "parse"
+expr = "cron(0 9 ? * 2-6 *)"
+dialect = "aws"
+runtime = "eventbridge-rule"
+tz = "Europe/Paris"
+expect = { ok = false, code = "E050" }
+derivation = "MOD-06 EC-EB-022: an EventBridge rule always runs in UTC, so a non-UTC --tz of Europe/Paris is refused with E050 and usage exit 64."
+source = "MOD-06 EC-EB-022"
+evidence = "spec"
+cites = ["MOD-06", "R-04 D-R04-02"]
+
+[[case]]
+id = "EC-DEC-020"
+op = "eq"
+left = { expr = "cron(0 0 1 1 ? *)", dialect = "aws", runtime = "eventbridge-scheduler" }
+right = { expr = "0 0 1 1 *", dialect = "vixie" }
+now = "2026-12-18T18:00:00Z"
+expect = { verdict = "equal", evidence_prefix = "exact (finite span 1970-2199" }
+derivation = "MOD-10 EC-DEC-020: AWS cron(0 0 1 1 ? *) and vixie 0 0 1 1 * both fire on 1 January at 00:00 UTC and agree over 1970-2199; the AWS runtime is year-bounded."
+source = "MOD-10 EC-DEC-020"
+evidence = "spec"
+cites = ["MOD-10", "R-04 D-R04-05"]

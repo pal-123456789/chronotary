@@ -151,6 +151,11 @@ pub(crate) fn run(
     match parse_schedule(&args.expr, dialect, runtime, zone.as_ref()) {
         Ok(schedule) => {
             render_success(&schedule, common.format, out);
+            if common.format == Format::Text {
+                for diagnostic in schedule.warning_diagnostics() {
+                    let _ = render::render_diagnostic(&diagnostic, color, err);
+                }
+            }
             Outcome::of(ExitClass::Ok)
         }
         Err(diagnostics) => {

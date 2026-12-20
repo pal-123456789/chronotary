@@ -423,6 +423,7 @@ fn render_line(
         flags: empty_flags(),
         zone: None,
         source: String::new(),
+        warnings: Vec::new(),
     };
     let Ok(text) = to_dialect_text(&schedule, to) else {
         return Err(NoLine::Days { parts: Vec::new() });

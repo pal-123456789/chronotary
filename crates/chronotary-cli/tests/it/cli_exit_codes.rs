@@ -493,7 +493,15 @@ fn t_16_008_policies_json_has_the_policies_v1_shape() {
     let ids: Vec<&str> = rows.iter().filter_map(|row| row["id"].as_str()).collect();
     assert_eq!(
         ids,
-        ["utc", "cronie.sys", "cronie.tz", "k8s", "gha-tz", "quartz"]
+        [
+            "utc",
+            "cronie.sys",
+            "cronie.tz",
+            "k8s",
+            "gha-tz",
+            "quartz",
+            "eb-scheduler"
+        ]
     );
     assert_eq!(rows[1]["gap"], "at-transition");
     assert_eq!(rows[1]["fold"], "first-fixed-both-wildcard");

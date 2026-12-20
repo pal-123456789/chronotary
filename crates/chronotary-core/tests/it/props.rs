@@ -517,17 +517,18 @@ fn t_18_121_quartz_round_trip() {
     parse(&text, &opts(Dialect::Quartz)).expect("rendered Quartz parses");
 }
 
-/// T-18-122: AWS (refused until ST-3) never panics and always names E034.
+/// T-18-122: AWS (ST-3) parses the cron wrapper and names E035 for a bare value.
 #[test]
-fn t_18_122_aws_dialect_is_refused_with_e034() {
-    let error = parse("* * * * *", &opts(Dialect::Aws)).expect_err("AWS is not shipped");
+fn t_18_122_aws_dialect_parses_cron_wrapper() {
+    parse("cron(0 9 ? * 2-6 *)", &opts(Dialect::Aws)).expect("AWS is shipped");
+    let error = parse("* * * * *", &opts(Dialect::Aws)).expect_err("the wrapper is required");
     assert_eq!(
         error
             .0
             .first()
             .map(|d| d.code.as_str().to_owned())
             .as_deref(),
-        Some("E034")
+        Some("E035")
     );
 }
 

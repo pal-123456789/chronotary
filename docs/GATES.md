@@ -1108,3 +1108,11 @@ This is a lane record, not a merge record.
 - **Caret fixes:** the exhaustive run found E006/E007/E014 spans pointing at the separator or zero-length at the field end. `cursor.rs`, `dialect_vixie.rs`, `dialect_k8s.rs` and `dialect_quartz.rs` now choose the last field byte when the token is at a separator; existing parser, edge-driver and hostile tests stay green. No fixture expectation changed.
 - **Wiring:** `tests/tiers.toml` INN-04 shipped = true; `tests/claims.toml` C-31 shipped = true; C-31 is in the README; `docs/EDGE_CASES.md` has EC-TST-016..018 in the main table; the deep CI job runs `small_scope`; markers `small_scope_strings`, `day_rules` and `census_classes` are refreshed by `cargo xtask docs-check` from `target/chronotary/small_scope.json` (or the existing values on a CI xtask job that has not run the test).
 - **Remaining:** `audit_minute_sweep` (T-18-150) is still pending; mutation score is still not recorded.
+
+## ST-3 EventBridge (lane 38, unmerged)
+
+- **Scope:** MOD-06 AWS `cron()` as the restricted Quartz profile, `rate()`/`at()`, `eventbridge-rule` (UTC-only E050) and `eventbridge-scheduler` with the `eb-scheduler` policy row, E035–E038/E050/W006, MOD-15 Terraform/SAM/CloudFormation/Serverless extractors, and the EC-EB-001..022 plus EC-DEC-020 fixtures. `tests/tiers.toml` ST-3 = true and C-15 shipped; EC-XRT-001 and EC-DEC-025 stay unshipped because they also need ST-7.
+- **Release suite:** `cargo test --workspace --release --locked` green: 1254 tests (core 588 unit + 125 integration, CLI 28 + 285, engine 4 + 10, oracle 28 + 5, scan 51 + 28, wasm 17, xtask 85), 0 failed.
+- **Targeted:** `edge_driver` 7/7, `meta_edge_catalogue` 7/7, `support_matrix` 3/3, `policy_cells` 2/2, `readme_claims` 6/6, scan integration 28/28, `dialect_aws` 10/10.
+- **Checks:** `cargo fmt --all --check` clean; `cargo clippy --workspace --all-targets --locked -- -D warnings` clean; `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked` clean; `cargo xtask check-deps`, `check-secrets`, `check-workflows`, `check-fixture-flips`, `check-history` and `docs-check --verify` recorded green for this lane.
+- **Not done:** no push, merge, rebase, reset, tag or plan edit; the AWS translate target stays unshipped (E203) and ST-6/ST-7 remain refused.

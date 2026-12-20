@@ -21,6 +21,7 @@
     )
 )]
 
+mod dialect_aws;
 mod dialect_gha;
 mod dialect_k8s;
 mod dialect_quartz;

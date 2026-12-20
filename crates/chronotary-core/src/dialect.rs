@@ -187,8 +187,9 @@ pub fn parse(input: &str, opts: &ParseOptions) -> Result<Schedule, Diagnostics> 
         Dialect::Gha => crate::dialect_gha::parse_gha(input, opts),
         Dialect::Quartz => crate::dialect_quartz::parse_quartz(input, opts),
         Dialect::K8s => crate::dialect_k8s::parse_k8s(input, opts, runtime == Runtime::K8s),
-        Dialect::Aws | Dialect::Spring | Dialect::Systemd => Err(Diagnostics::one(
-            Diagnostic::new(ErrorCode::DialectNotEnabled),
-        )),
+        Dialect::Aws => crate::dialect_aws::parse_aws(input, opts),
+        Dialect::Spring | Dialect::Systemd => Err(Diagnostics::one(Diagnostic::new(
+            ErrorCode::DialectNotEnabled,
+        ))),
     }
 }

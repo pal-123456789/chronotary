@@ -10,4 +10,4 @@ set -uo pipefail
   # shellcheck disable=SC2086
   chronotary scan "$SCAN_PATH" --format text ${EXTRA_ARGS:-} || true
   echo '```'
-} >> "$GITHUB_STEP_SUMMARY"
+} | tee -a "$GITHUB_STEP_SUMMARY" > chronotary-summary.txt

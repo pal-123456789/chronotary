@@ -145,7 +145,7 @@ fn copy_root_file(root: &Path, site_dir: &Path, name: &str) -> Result<()> {
 }
 
 fn copy_web_assets(root: &Path, stage: &Path) -> Result<()> {
-    for name in ["app.js", "timeline.js", "verify.js", "style.css"] {
+    for name in ["app.js", "timeline.js", "tape.js", "verify.js", "style.css"] {
         let from = root.join("web").join(name);
         if !from.is_file() {
             bail!("missing required web asset: web/{name}");

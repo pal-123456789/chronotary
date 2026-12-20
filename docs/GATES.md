@@ -1584,3 +1584,68 @@ This is a lane record, not a merge record.
 - **P2-1..7 verification:** release suite 1,417 tests; `readme_commands` 4 passed;
   `readme_claims` 7 passed; `meta_edge_catalogue` 7 passed; full docs-check passed
   on the lane bases; `check-*` gates green.
+
+## P2-0 — 2D tape in the playground (lane 51, 2026-12-21)
+
+- **Base and commits.** Lane 51 starts at `main` `24f5907`; the feature and tests are
+  `e757976` (`feat(web): add the playground 2D tape (INN-6)`). This evidence and the
+  other doc updates are the following docs commit. No push, merge, rebase, reset, tag
+  or plan edit.
+- **Build at code commit `e757976`:** `CARGO_TARGET_DIR=D:\co26\target-lane51 cargo
+  run --locked -p xtask -- wasm --site out/site` ends with `xtask wasm: OK (asset_dir
+  b/57af066ef96633ef, wasm 08ea169f3546b15144eedc3b75bbe8e66d2ff68c4dd85581188afc7d97360281,
+  commit e757976a3b4c154861e237d329fa39b5afcc5aa0)`. The wasm is **1,446,641 bytes**
+  (under the 2 MB budget) and the whole site is **1,562,505 bytes** (under the 5 MB
+  budget). `facts --site out/site` prints `tests 1416, edge cases 480, 6 oracles,
+  unruled 0`; `web-check out/site` prints `xtask web-check: OK`.
+- **Release tests:** `cargo test --workspace --release --locked` is green:
+  **1,416 passed, 0 failed**. The new tests are T-19-017 and T-19-018 (web-check
+  contract and negative mutations) and T-21-014 (README shipped wording); the README
+  `test_count` marker moved from 1413 to 1416 through `docs-check`. Targeted
+  `cargo test -p xtask --locked web_check` -> 11 passed, 0 failed; targeted
+  `cargo test -p chronotary-cli --test it readme_claims --locked` -> 8 passed.
+- **Pure Node tests:** `node --test web/tape.test.mjs` -> **8 passed, 0 failed**. The
+  cases cover the centered/next-24-hour window, probe offset transitions, the
+  witness-to-wall anchor, the New York fall fold (two strips, film, layer 1), the
+  New York spring gap, Lord Howe 30 min, Troll 2 h, Apia 24 h, the two 1:00 holes on
+  layers 0 and 1, both/first/second counts, the missing-side/error/truncation summary
+  and the exact text `showing the first 2,000 firings`.
+- **Headless check (local, GREEN):** a local `python -m http.server -d out/site` plus
+  headless Chrome through CDP at code commit `e757976`. The empty-hash auto-run of
+  example 1 and all six example links draw `#tape-canvas` and fill `#tape-summary`
+  with no JavaScript exception:
+  - First Monday in cron (auto-run and link): `TRANSLATED`; tape `next 24 wall-clock
+    hours from 2026-12-18T18:00:00Z`, first schedule 0 firings (UTC), second schedule
+    not set.
+  - First Monday in Kubernetes: `REFUSED`; tape centered on witness
+    `2026-12-21T09:00:00Z`, first schedule 0 firings in the 24-hour window.
+  - Same text, two runtimes: `NOT EQUAL`; tape centered on
+    `2026-12-19T00:00:00Z`; first 0 firings, second 1 firing; `both 0, first only 0,
+    second only 1`.
+  - New York, November: `NOT EQUAL`; tape centered on `2027-11-07T06:00:00Z`;
+    first schedule 25 firings (America/New_York), second 24; `repeated hour
+    01:00-02:00 drawn on a second layer 2`; `both 24, first only 1, second only 0`.
+    Canvas pixel sample: 720 × 98, both/blue/rose/lamp colours present.
+  - MON-FRI/2: `EXPLANATION`; tape names the first schedule's `E045 QUARTZ_NAME_FORM`
+    and the second schedule's 0 firings in the next 24 hours.
+  - The either-day trap: `FINDINGS`; tape `next 24 wall-clock hours`, first schedule
+    0 firings (UTC), second schedule not set.
+  - No exception was reported on any run; the `?debug=throw` E901 guard and the
+    session-restore no-run behavior are unchanged (the tape section is cleared with
+    the other charts).
+- **Screenshot:** `docs/assets/playground.png` was regenerated from the rebuilt site
+  with headless Chrome (`--headless=new --no-sandbox --disable-gpu --hide-scrollbars
+  --window-size=1440,1600 --force-device-scale-factor=1 --virtual-time-budget=20000
+  --screenshot=...`). It is 1440 × 1600, 38,605 bytes, SHA-256
+  `7e9846390af7c1568f8949e69f8491a9731ca9bf857941342b03e06cb546106c`, and shows the
+  auto-run example 1 with the 2D tape, timeline and heatmap; the previous image was
+  1440 × 1500 without the tape.
+- **Other checks:** `cargo fmt --all -- --check`, `cargo clippy --workspace
+  --all-targets --locked -- -D warnings`, `RUSTDOCFLAGS="-D warnings" cargo doc
+  --workspace --no-deps --locked`, `cargo run --locked -p xtask -- check-workflows`,
+  `check-secrets` and `docs-check --verify` (which prints `xtask readme-check: OK (6
+  annotated blocks)` and `xtask docs-check: OK`) are green. `smells` is warn-only; no
+  new `.rs` file was added (`web/tape.js` and `web/tape.test.mjs` are web assets, not
+  Rust).
+- **Not touched:** plan files, other lanes, fixture `expect` values, claims, tags,
+  pushes, merges, rebases or resets. The worktree is clean after the docs commit.

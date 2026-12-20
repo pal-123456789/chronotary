@@ -494,3 +494,38 @@ fn t_21_013_readme_lists_the_playground_timeline_as_shipped() {
         "README still lists the playground heatmap under Not shipped"
     );
 }
+
+/// T-21-014: the README lists the playground 2D tape as shipped, not absent.
+#[test]
+fn t_21_014_readme_lists_the_playground_tape_as_shipped() {
+    let readme = readme_text();
+    let shipped = readme
+        .lines()
+        .find(|line| line.starts_with("- **Wasm, playground and checks:**"))
+        .expect("README has the shipped playground line");
+    assert!(
+        shipped.contains("2D 24-hour tape"),
+        "README does not list the playground 2D tape as shipped"
+    );
+    let status = readme
+        .lines()
+        .find(|line| line.starts_with("- Status:"))
+        .expect("README has the status line");
+    assert!(
+        status.contains("P2-0 2D tape"),
+        "README status does not list P2-0 as included"
+    );
+    assert!(
+        !status.contains("P2-0/"),
+        "README status still lists P2-0 among the absent items"
+    );
+    let not_shipped = readme
+        .split("## Not shipped")
+        .nth(1)
+        .and_then(|rest| rest.split("\n## ").next())
+        .unwrap_or("");
+    assert!(
+        not_shipped.contains("playground 2D tape and timeline/heatmap ship"),
+        "README Not shipped wording does not name the 2D tape as shipped"
+    );
+}

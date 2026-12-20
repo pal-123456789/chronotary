@@ -242,23 +242,28 @@ a `kind = "manifest"` record carrying the script, requirements and query digests
   their JSON cannot drift.
 - `crates/chronotary-engine/src/ask.rs` — `DecideOut::document` maps one engine answer
   to the shared `chronotary/decide/v1` document for both the CLI and wasm.
-- `web/{index.html,app.js,style.css,timeline.js}` — the offline playground: the form, the
-  verdict/evidence/witness/explain/next/lint/translate panels, the `#s=` share hash,
-  the six binding example links with the demo clock, the internal-error guard
-  (E901, sessionStorage, Reload, disabled Go), the `computing...` paint wait and the
-  auto-run of example 1 on an empty hash. The ST-5 30-day timeline
-  (`#timeline-canvas`, 30 day rows × 1,440 UTC minutes scaled to 720 px) and 24x7
-  heatmap (`#heatmap-canvas`, local weekday × hour) call the existing `occurrences`
-  export for each populated schedule. `web/timeline.js` holds the pure binning
-  functions (`timelineMarks`, `localClock`, `heatmapCells`); `app.js` draws the two
-  canvases and fills the text legends and aria labels through `textContent`. There is
-  no DOM node per firing, no new network request and no new wasm export.
+- `web/{index.html,app.js,style.css,timeline.js,tape.js}` — the offline playground: the
+  form, the verdict/evidence/witness/explain/next/lint/translate panels, the `#s=`
+  share hash, the six binding example links with the demo clock, the internal-error
+  guard (E901, sessionStorage, Reload, disabled Go), the `computing...` paint wait and
+  the auto-run of example 1 on an empty hash. The 2D tape (`#tape-canvas`,
+  `#tape-summary`) uses the witness-centered or next-24-hour `occurrences` window;
+  the ST-5 30-day timeline (`#timeline-canvas`, 30 day rows × 1,440 UTC minutes
+  scaled to 720 px) and 24x7 heatmap (`#heatmap-canvas`, local weekday × hour) call
+  the existing `occurrences` export for each populated schedule.
+  `web/timeline.js` holds the pure binning functions (`timelineMarks`, `localClock`,
+  `heatmapCells`) and `web/tape.js` the pure wall-clock geometry (`tapeWindow`,
+  `tapeTransitions`, `tapeAnchor`, `tapePieces`, `tapeSide`, `tapeTracks`,
+  `tapeSummary`); `app.js` draws the three canvases and fills the text legends and
+  aria labels through `textContent`. There is no DOM node per firing, no new network
+  request and no new wasm export.
 - `crates/chronotary-cli/tests/it/wasm_parity.rs` — byte-for-byte parity for decide
   (eq/overlap/subset/never/rare), explain (success and E045 error), translate (proved
   and refused) and occurrences versus `list --format json`.
 - `xtask/src/web_check.rs` — the internal-error guard, the six example links, the
-  binding element ids, the 40 zones, the demo clock in the six examples and the ST-5
-  timeline/heatmap canvases, asset, legends, truncation text and pure-function markers.
+  binding element ids, the 40 zones, the demo clock in the six examples, the 2D tape
+  and the ST-5 timeline/heatmap canvases, assets, legends, truncation text and
+  pure-function markers.
 - `.github/workflows/ci.yml` — the site job checks that `getrandom` is absent from the
   wasm dependency graph.
 - `docs/WASM_API.md` — the JSON request shapes and response schema ids of the six
@@ -748,3 +753,29 @@ it refuses, and which test proves each claim.
   injected E900 path; it also checks the JSON document and that no files are
   written. Engine unit tests cover the exact row, a lying-certifier E900 and the
   runtime-dependent E205 path.
+
+## P2-0: 2D tape in the playground (INN-6)
+
+- **Pure geometry.** `web/tape.js` exports `tapeWindow`, `tapeTransitions`,
+  `tapeAnchor`, `tapePieces`, `tapeSide`, `tapeTracks` and `tapeSummary` (plus
+  `tapeOffsetAt` and the layer/category constants). `tapeWindow` centers 24
+  wall-clock hours on a witness or takes the next 24 hours from the run clock.
+  `tapeTransitions` reads offset changes from a per-minute `* * * * *` occurrence
+  probe; `tapePieces` emits strips, a film and one 10 px layer per fold, and an
+  empty gap for a spring-forward hour; `tapeSide` places holes at wall-clock x from
+  the occurrences; `tapeTracks` colours both/first/second and counts them;
+  `tapeSummary` is the visible line and the canvas aria-label.
+- **Playground.** `web/app.js` calls the existing `occurrences` export only (one
+  schedule window per populated side, plus one probe per non-fixed zone), computes
+  the data and draws `#tape-canvas`; `#tape-summary` is the text line under it. The
+  witness comes from `decide` or a translate refusal; without a witness the tape
+  uses the next 24 hours. `web/index.html` carries the canvas with `role="img"`
+  and the summary with `aria-live="polite"`; `web/style.css` adds the lamp colour.
+  There is no new wasm export, core code, network request, framework or CSP
+  directive.
+- **Tests.** T-19-017 and T-19-018 (web-check) require the committed contract
+  markers and fail when the canvas id, `role="img"`, a pure-function marker,
+  `TAPE_LAYER_PX = 10` or the truncation text is removed. `web/tape.test.mjs` is the
+  browser-free Node test for the pure functions (New York fold/gap, 30-minute,
+  2-hour and whole-day changes, hole layers, counts and summary); run
+  `node --test web/tape.test.mjs`.

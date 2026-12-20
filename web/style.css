@@ -13,6 +13,7 @@
   --good: #2f6f3b;
   --bad: #a93b32;
   --warn: #8a5a00;
+  --lamp: #d99a00;
   --focus: #1b5f9e;
 }
 
@@ -250,16 +251,19 @@ button:disabled {
   margin-top: 0.6rem;
 }
 
+.tape,
 .visuals {
   margin-top: 1rem;
   padding-top: 0.2rem;
   border-top: 1px solid var(--line);
 }
 
+.tape[hidden],
 .visuals[hidden] {
   display: none;
 }
 
+.tape h2,
 .visuals h2 {
   margin: 0.9rem 0 0.2rem;
   font-family: system-ui, sans-serif;

@@ -58,7 +58,7 @@ fn cli_json(args: &[&str], expected_code: i32) -> String {
     text.strip_suffix('\n').unwrap_or(&text).to_string()
 }
 
-fn assert_same_json(label: &str, wasm: String, args: &[&str], expected_code: i32) {
+fn assert_same_json(label: &str, wasm: &str, args: &[&str], expected_code: i32) {
     let cli = cli_json(args, expected_code);
     assert_eq!(wasm, cli, "{label}: wasm and CLI JSON differ");
 }
@@ -276,7 +276,7 @@ fn wasm_demo_first_monday_translation_matches_cli_json() {
         "--format",
         "json",
     ];
-    assert_same_json("example 1", chronotary_wasm::translate(request), &args, 0);
+    assert_same_json("example 1", &chronotary_wasm::translate(request), &args, 0);
 }
 
 /// The second playground example must match the CLI's refusal JSON byte for byte.
@@ -299,7 +299,7 @@ fn wasm_demo_first_monday_kubernetes_refusal_matches_cli_json() {
         "--format",
         "json",
     ];
-    assert_same_json("example 2", chronotary_wasm::translate(request), &args, 1);
+    assert_same_json("example 2", &chronotary_wasm::translate(request), &args, 1);
 }
 
 /// The third playground example must match the CLI's two-runtime verdict JSON byte for byte.
@@ -323,7 +323,7 @@ fn wasm_demo_runtime_difference_matches_cli_json() {
         "--format",
         "json",
     ];
-    assert_same_json("example 3", chronotary_wasm::decide(request), &args, 1);
+    assert_same_json("example 3", &chronotary_wasm::decide(request), &args, 1);
 }
 
 /// The fourth playground example must match the CLI's New York November JSON byte for byte.
@@ -351,7 +351,7 @@ fn wasm_demo_new_york_november_matches_cli_json() {
         "--format",
         "json",
     ];
-    assert_same_json("example 4", chronotary_wasm::decide(request), &args, 1);
+    assert_same_json("example 4", &chronotary_wasm::decide(request), &args, 1);
 }
 
 /// The fifth playground example must match both CLI explain documents byte for byte.
@@ -374,7 +374,7 @@ fn wasm_demo_mon_fri_explain_matches_cli_json() {
     ];
     assert_same_json(
         "example 5 (quartz)",
-        chronotary_wasm::explain(quartz_request),
+        &chronotary_wasm::explain(quartz_request),
         &quartz_args,
         2,
     );
@@ -395,7 +395,7 @@ fn wasm_demo_mon_fri_explain_matches_cli_json() {
     ];
     assert_same_json(
         "example 5 (k8s)",
-        chronotary_wasm::explain(k8s_request),
+        &chronotary_wasm::explain(k8s_request),
         &k8s_args,
         0,
     );
@@ -418,5 +418,5 @@ fn wasm_demo_either_day_lint_matches_cli_json() {
         "--format",
         "json",
     ];
-    assert_same_json("example 6", chronotary_wasm::lint(request), &args, 1);
+    assert_same_json("example 6", &chronotary_wasm::lint(request), &args, 1);
 }

@@ -417,6 +417,8 @@ Shipped ids: 409. Fixture rows: 371. Integration doc-linked ids: 138.
 | EC-TST-016 | INN-04 | MOD-18 | INN-04: every field string of length 1..4 over the documented alphabet, each Tier-A dialect | no panic; refused with a code and a caret inside the field, or the same value set as the oracle text parser · property |
 | EC-TST-017 | INN-04 | MOD-18 | INN-04: every DOM × DOW × month atom combination | bit-equal to the oracle 146,097-day set · property |
 | EC-TST-018 | INN-04 | MOD-18 | INN-04: census of equal day sets | `eq` says equal inside each class and not equal between neighbours · property |
+| EC-XRT-001 | ST-3+ST-7 | MOD-06 | eq: eb-scheduler `cron(30 1 * * ? *)` vs systemd `*-*-* 01:30` both America/New_York | **not equal**; certified witness 2027-11-07T05:30Z (systemd fires, AWS doesn't) |
+| EC-DEC-025 | ST-3+ST-7 | MOD-10 | eb-scheduler vs systemd NY `01:30` (EC-XRT-001) | not equal, witness 2027-11-07T05:30Z |
 | EC-SD-001 | MOD-06 | `Mon..Fri 09:00` + `--tz Europe/Berlin` | weekdays 09:00; next 2026-12-21T08:00:00Z | T-06-030 |
 | EC-SD-002 | MOD-06 | `daily` | `*-*-* 00:00:00` | T-06-031 |
 | EC-SD-003 | MOD-06 | `*-*~1` | last day of every month 00:00 | T-06-032 |
@@ -436,7 +438,6 @@ Shipped ids: 409. Fixture rows: 371. Integration doc-linked ids: 138.
 | ID | Tier | Source | Case | Expected |
 |---|---|---|---|---|
 | EC-DEC-014 | ST-6 | MOD-10 | `rare` quartz-equivalent AND (spring) Friday 13th; tier ST-6, counted only once the `spring` dialect ships (A-48) | 688 per 400 y |
-| EC-DEC-025 | ST-3+ST-7 | MOD-10 | eb-scheduler vs systemd NY `01:30` (EC-XRT-001) | not equal, witness 2027-11-07T05:30Z |
 | EC-LSP-001 | ST-8 | MOD-22 | open a workflow with `30 2 * * *` and NY `timezone:` | CP001 diagnostic at the same range as SARIF |
 | EC-LSP-002 | ST-8 | MOD-22 | hover over the cron value | markdown with next 5 |
 | EC-LSP-003 | ST-8 | MOD-22 | 2 MiB document | one diagnostic "file too large" (SC002), no crash |
@@ -449,7 +450,6 @@ Shipped ids: 409. Fixture rows: 371. Integration doc-linked ids: 138.
 | EC-LSP-010 | ST-8 | MOD-22 | an unknown request method | MethodNotFound error response, server continues · spec |
 | EC-SP-001 | ST-6 | MOD-05 | spring `0 0 0 31W * *` | skips months where the 31st is a Sunday |
 | EC-SP-006 | ST-6 | MOD-05 | spring DOW `*/2` | MON, WED, FRI, SUN |
-| EC-XRT-001 | ST-3+ST-7 | MOD-06 | eq: eb-scheduler `cron(30 1 * * ? *)` vs systemd `*-*-* 01:30` both America/New_York | **not equal**; certified witness 2027-11-07T05:30Z (systemd fires, AWS doesn't) |
 
 ## Deferred fixture wiring (P0, not counted in this tree)
 

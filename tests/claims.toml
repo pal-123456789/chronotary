@@ -161,8 +161,8 @@ tests = ["t_06_003_aws_weekday_numbering_is_sunday_to_thursday"]
 [[claim]]
 id = "C-16"
 tier = "STRETCH ST-3 + ST-7"
-shipped = false
-tests = ["t_06_050_aws_and_systemd_fall_back_difference_until_shipped"]
+shipped = true
+tests = ["t_06_050_aws_and_systemd_disagree_at_fall_back"]
 
 [[claim]]
 id = "C-17"

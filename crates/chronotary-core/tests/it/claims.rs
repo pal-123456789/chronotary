@@ -384,3 +384,44 @@ fn node_gap_answers_record_div_dst_01_and_div_dst_02() {
         ]
     );
 }
+
+/// T-06-050 / EC-XRT-001 / EC-DEC-025: AWS Scheduler fires the second fall-back
+/// instance while systemd fires the first, so the two schedules are not equal.
+#[test]
+fn t_06_050_aws_and_systemd_disagree_at_fall_back() {
+    let zone = chronotary_core::ZoneSpec::Iana("America/New_York".to_string());
+    let aws = parse(
+        "cron(30 1 * * ? *)",
+        &ParseOptions {
+            dialect: Dialect::Aws,
+            runtime: Some(Runtime::EventbridgeScheduler),
+            zone: Some(zone.clone()),
+            limits: Limits::default(),
+        },
+    )
+    .expect("AWS schedule");
+    let systemd = parse(
+        "*-*-* 01:30",
+        &ParseOptions {
+            dialect: Dialect::Systemd,
+            runtime: Some(Runtime::Systemd),
+            zone: Some(zone),
+            limits: Limits::default(),
+        },
+    )
+    .expect("systemd schedule");
+    let ctx = chronotary_core::DecideCtx {
+        from: "2026-12-18T18:00:00Z".parse::<Timestamp>().expect("now"),
+        certifier: Some(&crate::common::CERTIFIER),
+        limits: Limits::default(),
+        policies: chronotary_core::Pair {
+            left: None,
+            right: None,
+        },
+        anchor: None,
+    };
+    let verdict = chronotary_core::decide_eq(&aws, &systemd, &ctx).expect("eq");
+    assert!(!verdict.equal);
+    let witness = verdict.witness.expect("certified witness");
+    assert_eq!(witness.instant.to_string(), "2027-11-07T05:30:00Z");
+}

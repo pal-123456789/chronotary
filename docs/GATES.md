@@ -1,18 +1,18 @@
 # Gates
 
-> **Current status (2026-12-20):** `main` includes P-033 (`f2c010d`), P-035, the P-045a
-> submission docs, `readme-check`, the agreement matrix, release notes, INN-04
-> `small_scope`, the Action `v1.0.0` tag-pin and the compile-time release version
-> override (see `git log -1` for the tip). G-09 is recorded: `v0.9.0` at `31c8b14`
-> with 6 release assets, `/v0.9.0/` redeployed, liveness run 50603224367 green and the
-> `chronotary-trap-demo` Action run 50606583203 green. The full suite is 1,239 tests;
-> selftest 20,280 checks (60 cases, 20,000 differential, 200 witnesses, 20 audit
-> pairs, 90/90 hostile rows). Remaining: P-045 v1.0.0 tag/release/G-10, P-046
-> checklist rows, the human P-047/P-047V/P-047S steps, the P-019 rare-DST note, the
-> deferred P0 fixture ids and the post-G-09 queue (ST-3/ST-7/ST-2 active in lanes
-> 38/41/43). Mutation runs are nightly/manual only. "Lane N", "awaiting merge" and
-> "absent on this base" wording below is historical lane evidence; the current merge
-> status is in README.md and docs/PLAN-STATUS.md.
+> **Checkpoint status (2026-12-21 02:00 IST):** `main` is at `9009090` (P2-3 merged).
+> The latest release is **v1.0.1** at `24f5907`; its 6 assets are published and the
+> root Pages site serves v1.0.1, with `/v1.0.1/`, `/v1.0.0/` and `/v0.9.0/` live; the
+> v1.0.1 liveness run 50668438960 is green and the site shows `v1.0.1` with the
+> "Copy CLI command" button. The suite is 1,417 tests, 483 shipped edge cases, 6
+> foreign oracles; selftest 20,280 checks. ST-2..ST-8 and P2-1/2/3/4/5/6/7 are
+> merged; P2-0 (lane 51) and P2-8 (lane 53) are saved as pushed branch checkpoints.
+> Remaining: P2-0, P2-8, OD-01..OD-12, the 488 deferred P0 fixture rows, Q-2 g
+> cronie-sim, P-019's rare-DST note, P-035's mutation score (run 50641477973 failed:
+> shard 1 failed, others cancelled, summary skipped; no score claimed), P-046 human
+> video/form rows and P-019T/P-047/P-047V/P-047S. The v1.0.0 and v0.9.0 tags,
+> releases, snapshots and liveness runs remain historical evidence. "Lane N" and
+> "pending merge" wording below is historical lane evidence.
 
 Every gate is a deadline, not a start time. Commands are run by the human or the agent
 and the actual output is recorded here. A cut row removes its items from the gate list
@@ -1566,3 +1566,21 @@ This is a lane record, not a merge record.
 - **Not touched:** plan files, tags, push, merge, rebase, reset, fixture `expect`
   values, existing xtask/readme-check assertions and existing test expectations; no
   existing assertion was weakened.
+
+
+## Checkpoint — 2026-12-21 02:00 IST
+
+- **Release:** v1.0.1 at `24f5907` (website shows `v1.0.1`, not `vv1.0.0`; the CLI
+  control is labelled "Copy CLI command"); 6 assets, `SHA256SUMS`, attestations,
+  `/v1.0.1/`, `/v1.0.0/`, `/v0.9.0/`; root and v1.0.1 build.json tag/version
+  `v1.0.1`; liveness run 50668438960 green; redeploy 50672242563 set the root.
+- **Main:** `9009090` (P2-3 merged). P2-1 `replay`, P2-2 `diff`, P2-3 executable
+  README/C-39, P2-4 metamorphic laws, P2-5 `pin`, P2-6 certificates/verify and
+  P2-7 Quartz text specials are merged. P2-0 2D tape is on pushed branch `lane51`
+  (`b9b67e0`); P2-8 Node parity/action-e2e is on pushed branch `lane53`.
+- **Remaining:** P2-0, P2-8, OD-01..OD-12, 488 deferred P0 fixture rows, Q-2 g,
+  the P-019 rare-DST note, P-035 mutation score (mutation run 50641477973 failed;
+  no score), P-046 human video/form rows, P-019T and P-047/P-047V/P-047S.
+- **P2-1..7 verification:** release suite 1,417 tests; `readme_commands` 4 passed;
+  `readme_claims` 7 passed; `meta_edge_catalogue` 7 passed; full docs-check passed
+  on the lane bases; `check-*` gates green.

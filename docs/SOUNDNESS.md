@@ -135,6 +135,11 @@ Certification still has two shared inputs, and this file must not overstate its 
   (`T-18-143`). The evidence profile is computed by the test module and printed by
   `T-18-144`; the `evidence_profile` marker and the generated docs numbers are
   **P-034 docs-check's** job and are not claimed by this lane.
+- **Pin (P2-5).** `chronotary pin` builds a judge row only after core `why` and the
+  oracle's `fires_at` return the same boolean; the row carries `evidence = "oracle"`,
+  `source = "oracle:chronotary-oracle"` and the policy row id. A disagreement is E900
+  with both traces, and an oracle that cannot answer refuses instead of printing a
+  row, so a pinned row is never just the core's own output.
 - **INN-06.** The comparator's used-ruling set must cover every ruling in
   `fixtures/oracle/divergences.toml` (`T-17-024`); a mismatch matched by two selectors
   is a named double excuse (`T-17-025`); every `links.ec` must name an existing edge

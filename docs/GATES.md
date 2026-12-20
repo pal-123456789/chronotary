@@ -1393,3 +1393,56 @@ This is a lane record, not a merge record.
   --locked`, `check-deps`, `check-secrets`, `check-workflows`, `check-fixture-flips` and
   `check-history` are green. No existing fixture `expect` changed.
 - **Not touched:** plan files, tags, push, merge, rebase or reset.
+
+## P2-5 (lane 49) - INN-05 judge pin
+
+Lane base `7d62302`; verification with `CARGO_TARGET_DIR=D:\co26\target-lane49`.
+This is a lane record, not a merge record.
+
+- **Engine.** `chronotary-engine/src/ask.rs` adds `PinQuestion`, `PinOut` and
+  `ask::pin`: parse the expression, build core `EvalCtx` with the runtime's default
+  policy row, run core `why`, then ask the independent certifier `fires_at` at the
+  same instant. Only when the two agree does it build the TOML row (`op = "why"`,
+  the effective dialect/runtime/tz, `at` in UTC, `expect = { fired = true|false }`,
+  `evidence = "oracle"`, `source = "oracle:chronotary-oracle"` and a derivation
+  naming the policy row). A disagreement is E900/exit 7 with the core `why` steps
+  and the oracle trace; a runtime-dependent fold is E205/exit 8. Core `why::steps_text`
+  is re-exported for the E900 message. The row is never written to disk.
+- **CLI.** `crates/chronotary-cli/src/commands/pin.rs` adds `pin EXPR --at T --id
+  EC-JDG-nnn [--dialect D] [--runtime R] [--tz Z]`. `--id` is a clap value parser
+  requiring `EC-JDG-` plus exactly three digits (else exit 64). Text prints the row
+  byte for byte; `--format json` emits `chronotary/pin/v1` with keys `schema`,
+  `chronotary`, `tzdata`, `command`, `row`, `agree`, where `command` is `pin`
+  followed by the arguments as given and the expression double-quoted. Exits: 0 row
+  printed; parse/zone/instant 2/4/5; E200-E202 and E205 exit 8; E900 exit 7 with no
+  row on stdout. A debug-only `CHRONOTARY_TEST_PIN_SHIFT` hook flips the oracle for
+  the disagreement test. The command is included in config defaults and the stdin
+  expression slot.
+- **Worked pins.** `pin "0 9 * * 1-5" --tz America/New_York --runtime cronie
+  --at 2027-01-04T14:00:00Z --id EC-JDG-001` prints the MOD-16 §18.10 row and exits
+  0; `pin "30 2 * * *" --tz America/New_York --runtime cronie --at
+  2027-03-14T07:00:00Z --id EC-JDG-002` prints `fired = true` (cronie runs the gap
+  job at the transition); the same with `--dialect k8s --id EC-JDG-003` prints
+  `fired = false` and row `k8s`.
+- **Tests and catalogue.** `crates/chronotary-cli/tests/it/pin_cli.rs` covers
+  T-16-110..114 (EC-CLI-025..029): exact first row, cronie gap vs k8s skip, every
+  printed row loaded by the MOD-18 driver (including a fixed-offset row) with
+  `deny_unknown_fields`, the id parser, and the injected E900 path; it also checks
+  the JSON key order/command quoting and that `pin` writes no files. Engine unit
+  tests cover the exact row, a lying-certifier E900 and the E205 path. EC-CLI-025..029
+  move from the deferred table to the shipped catalogue; `meta_edge_catalogue`
+  reports CLI 27 shipped, `fixture rows: 411, doc-linked: 182`, shipped 477.
+- **Release suite:** `cargo test --workspace --release --locked` green: **1,404
+  passed**, 0 failed (core 656+139, CLI 30+313, engine 7+10, oracle 28+5, scan 55+29,
+  lsp 11, wasm 18, xtask 88, verify 2+13). The release hook skips the debug-only E900
+  CLI test as designed; engine unit tests cover the E900 path in release.
+- **Docs markers:** `cargo xtask docs-check` refreshed 24 markers in `README.md`
+  (`test_count` 1404, `ec_count` 477); `cargo xtask docs-check --verify` is OK. The
+  evidence profile is unchanged (hand=216, oracle=0, foreign=8, iana=2, spec=184,
+  property=1); judges.toml rows stay excluded and pin adds no fixture rows.
+- **Other checks:** `cargo fmt --all -- --check`, `cargo clippy --workspace
+  --all-targets --locked -- -D warnings`, `RUSTDOCFLAGS="-D warnings" cargo doc
+  --workspace --no-deps --locked`, `check-deps`, `check-secrets`, `check-workflows`,
+  `check-fixture-flips` and `check-history` are green. No existing fixture `expect`
+  changed.
+- **Not touched:** plan files, tags, push, merge, rebase or reset.

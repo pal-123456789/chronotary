@@ -63,6 +63,18 @@ rejects `chronotary prints`, `the program prints`, `as observed`, `output is`,
 check recomputes hand rows for the ops the oracle can evaluate; the area floor
 requires an area with five or more rows not to be all hand rows.
 
+## Where expected values come from: pinning a judge row
+
+`chronotary pin EXPR --at T --id EC-JDG-nnn` runs core `why` and the independent
+oracle's `fires_at` and prints one TOML `[[case]]` row in the `why` schema only
+when they agree. The row records `evidence = "oracle"`, `source =
+"oracle:chronotary-oracle"` and a derivation naming the policy row. A disagreement
+is E900, exit 7, with both traces and no row; a runtime-dependent instant is E205,
+exit 8. The human appends the row to `fixtures/edge/judges.toml`; `pin` never
+writes files. A judge row needs only `id`, `op`, the op's inputs and `expect`;
+`derivation`, `source` and `evidence` are optional there but are checked when
+present.
+
 ## Mutation scope
 
 `.cargo/mutants.toml` scopes mutation testing to `cal/`, `decide/`, `occur/`,

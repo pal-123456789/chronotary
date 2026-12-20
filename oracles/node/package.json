@@ -1,0 +1,14 @@
+{
+  "name": "chronotary-node-oracles",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pinned cron-parser 5.10.7 and croner 11.0.1 harness for Chronotary foreign oracle answers",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "cron-parser": "5.10.7",
+    "croner": "11.0.1"
+  }
+}

@@ -15,8 +15,8 @@ selector = { oracles = ["cronsim-2.9", "croniter-7.0.0"], outcomes = ["ok_vs_err
 [[ruling]]
 id = "DIV-SIX-01"
 kind = "oracle-differs-by-design"
-citation = "oracles/README.md §Python harness (cronsim and croniter read seconds-first six/seven-field expressions); R-06 §2.1/§2.2; core vixie and posix are five-field (MOD-03), so a two-word field count is E005."
-selector = { oracles = ["cronsim-2.9", "croniter-7.0.0"], outcomes = ["ok_vs_error", "no_result_vs_error"], codes = ["E005"] }
+citation = "oracles/README.md §Python harness and §Node harness (cronsim, croniter, cron-parser and croner read seconds-first six/seven-field expressions); R-06 §2.1/§2.2; core vixie and posix are five-field (MOD-03), so a field count above five is E005."
+selector = { oracles = ["cronsim-2.9", "croniter-7.0.0", "cron-parser-5.10.7", "croner-11.0.1"], outcomes = ["ok_vs_error", "no_result_vs_error"], codes = ["E005"] }
 
 [[ruling]]
 id = "DIV-CRONITER-01"
@@ -39,8 +39,8 @@ selector = { oracles = ["croniter-7.0.0"], outcomes = ["ok_vs_error"], codes = [
 [[ruling]]
 id = "DIV-EXTRAS-01"
 kind = "oracle-differs-by-design"
-citation = "R-06 §2.2 table (cronsim accepts L/W/#; croniter accepts those Quartz-ish extras and ?); MOD-03 refuses L, W, # and ? in vixie/posix with E020 (EC-DOMDOW-03 for ?)."
-selector = { oracles = ["cronsim-2.9", "croniter-7.0.0"], outcomes = ["ok_vs_error"], codes = ["E020"] }
+citation = "R-06 §2.2 table (cronsim accepts L/W/#; croniter accepts those Quartz-ish extras and ?; cron-parser accepts L/# and ? in every field; croner accepts L/W/#/?); MOD-03 refuses L, W, # and ? in vixie/posix with E020 (EC-DOMDOW-03 for ?)."
+selector = { oracles = ["cronsim-2.9", "croniter-7.0.0", "cron-parser-5.10.7", "croner-11.0.1"], outcomes = ["ok_vs_error"], codes = ["E020"] }
 
 [[ruling]]
 id = "DIV-CRONSIM-01"
@@ -81,8 +81,8 @@ selector = { oracles = ["quartz-2.5.2"], outcomes = ["membership_fail"], ops = [
 [[ruling]]
 id = "DIV-DOMDOW-02"
 kind = "oracle-differs-by-design"
-citation = "R-06 §2.3 table and docs/DIVERGENCES.md DIV-DOMDOW-02: cronie treats a day field whose first character is * as AND (entry.c:230-273), while the exact-star libraries treat it as OR. The measured cronsim next list for Q-vixie-001927 follows its OR rule."
-selector = { oracles = ["cronsim-2.9"], outcomes = ["list_mismatch"], tags = ["dom-star-text"] }
+citation = "R-06 §2.3 table and docs/DIVERGENCES.md DIV-DOMDOW-02: cronie treats a day field whose first character is * as AND (entry.c:230-273), while the exact-star libraries treat it as OR (cron-parser raw text exactly `*` or `?`; croner raw text exactly `*`). The measured cronsim next list for Q-vixie-001927 follows its OR rule; the measured croner next list for Q-vixie-000006 is 2026-12-19 (OR) against core POSIX AND."
+selector = { oracles = ["cronsim-2.9", "cron-parser-5.10.7", "croner-11.0.1"], outcomes = ["list_mismatch", "membership_fail"], tags = ["dom-star-text"] }
 
 [[ruling]]
 id = "DIV-QZ-32"
@@ -95,3 +95,27 @@ id = "DIV-PREV-01"
 kind = "oracle-differs-by-design"
 citation = "docs/DIVERGENCES.md DIV-PREV-01: Quartz 2.5.x getTimeBefore is a binary search; its prev answers are compared and labelled prev_kind=derived. The W schedules' prev answers are the derived binary-search results, not the documented firing set."
 selector = { oracles = ["quartz-2.5.2"], outcomes = ["list_mismatch"], ops = ["prev"], expr_contains_any = ["W"] }
+
+[[ruling]]
+id = "DIV-NODE-01"
+kind = "oracle-differs-by-design"
+citation = "R-06 §2.1/§2.2 field matrix: cron-parser 5.10.7 and croner 11.0.1 accept names, star-step forms, DOW 7 and @ macros (cron-parser also @minutely/@secondly/@weekdays/@weekends; croner refuses numeric-prefix steps by default, EC-STEP-03), while the strict POSIX core profile has no names, steps, DOW 7 or macros and refuses them with E021 (MOD-03 EC-POSIX-001..004). The Node oracles are cross-checks of the exact-star DOM/DOW family in the UTC subset, not POSIX grammar authorities; measured in fixtures/oracle/answers/cron-parser-5.10.7.jsonl and croner-11.0.1.jsonl."
+selector = { oracles = ["cron-parser-5.10.7", "croner-11.0.1"], outcomes = ["ok_vs_error", "no_result_vs_error"], codes = ["E021"] }
+
+[[ruling]]
+id = "DIV-NODE-02"
+kind = "oracle-bug"
+citation = "R-01 §2.2 (only space and tab separate fields; NBSP gives E004) and R-06 §5 (non-ASCII whitespace is refused by all four oracles). Measured: both Node libraries split fields with JavaScript \\s (cron-parser 5.10.7 CronExpressionParser.js:126 `split(/\\s+/)`; croner 11.0.1 CronPattern `match(/\\S+/g)`) and answer ok for the NBSP rows such as Q-accept-000015, while core refuses E004."
+selector = { oracles = ["cron-parser-5.10.7", "croner-11.0.1"], outcomes = ["ok_vs_error"], codes = ["E004"] }
+
+[[ruling]]
+id = "DIV-CRONPARSER-01"
+kind = "oracle-differs-by-design"
+citation = "cron-parser 5.10.7 expands each field to a value list and rejects duplicate values at parse time (CronField.js:207 'duplicate values found' for CronDayOfMonth/CronDayOfWeek/CronHour/CronMinute/CronMonth); POSIX lists are sets, so core posix accepts the expression and gives the same firing set. Measured: Q-accept-000137 (`11-38 5 17-18,17 * *`), Q-k8s-000665 and Q-vixie-000035 are parse_error in fixtures/oracle/answers/cron-parser-5.10.7.jsonl; 84 rows in accept/k8s/vixie."
+selector = { oracles = ["cron-parser-5.10.7"], sets = ["accept", "k8s", "vixie"], outcomes = ["parse_error_vs_ok"] }
+
+[[ruling]]
+id = "DIV-CRONPARSER-02"
+kind = "oracle-differs-by-design"
+citation = "cron-parser 5.10.7 rejects a day-of-month that cannot exist in the selected month at parse time ('Invalid explicit day of month definition'); POSIX accepts the syntax and Chronotary's decider answers never (R-06 EC-DOMDOW-07 records the same rule for cronsim, DIV-CRONSIM-02). Measured: Q-rare-000003 (`0 0 31 2 *`), Q-rare-000159 (`0 0 30 2 *`) and three more rare rows are parse_error in fixtures/oracle/answers/cron-parser-5.10.7.jsonl."
+selector = { oracles = ["cron-parser-5.10.7"], outcomes = ["parse_error_vs_ok"], tags = ["rare"] }

@@ -478,7 +478,7 @@ fn out_of_scope(row: &QueryRow, profile: Profile) -> Option<RowResult> {
     (profile.is_utc_only() && !is_utc_zone(&row.query.zone)).then(|| RowResult {
         kind: RowKind::NotComputable {
             class: "out_of_scope",
-            detail: "croniter profile compares the UTC subset only".to_string(),
+            detail: "the profile compares the UTC subset only".to_string(),
         },
         deferred: false,
     })

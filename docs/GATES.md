@@ -1110,3 +1110,48 @@ This is a lane record, not a merge record.
 - **Caret fixes:** the exhaustive run found E006/E007/E014 spans pointing at the separator or zero-length at the field end. `cursor.rs`, `dialect_vixie.rs`, `dialect_k8s.rs` and `dialect_quartz.rs` now choose the last field byte when the token is at a separator; existing parser, edge-driver and hostile tests stay green. No fixture expectation changed.
 - **Wiring:** `tests/tiers.toml` INN-04 shipped = true; `tests/claims.toml` C-31 shipped = true; C-31 is in the README; `docs/EDGE_CASES.md` has EC-TST-016..018 in the main table; the deep CI job runs `small_scope`; markers `small_scope_strings`, `day_rules` and `census_classes` are refreshed by `cargo xtask docs-check` from `target/chronotary/small_scope.json` (or the existing values on a CI xtask job that has not run the test).
 - **Remaining:** `audit_minute_sweep` (T-18-150) is still pending; mutation score is still not recorded.
+
+## ST-2 — Node oracles cron-parser 5.10.7 and croner 11.0.1 (lane 43, 2026-12-20)
+
+Lane base `31c8b14`; verification with `CARGO_TARGET_DIR=D:\co26\target-lane43`.
+This is a lane record, not a merge record. No push, merge, rebase, reset or tag.
+
+- **Pins and install:** `npm ci --ignore-scripts --cache D:\co26\cache\npm` in
+  `oracles/node` installed cron-parser 5.10.7, croner 11.0.1 and luxon 3.7.2 from the
+  integrity-pinned `package-lock.json`; `node_modules/` is git-ignored. Node v24.14.1,
+  ICU 78.2, `process.versions.tz` = 2025c.
+- **Harness self-test:** `node oracles\node\run.mjs --self-test` prints
+  `oracle self-test: OK (29 checks)`.
+- **Committed answers:** `fixtures/oracle/answers/cron-parser-5.10.7.jsonl` and
+  `fixtures/oracle/answers/croner-11.0.1.jsonl` have 13,312 answer lines each
+  (26,624 new lines; 71,060 total committed oracle answers). A second full run of
+  both oracles produced byte-identical answer bodies (the manifest `generated_utc`
+  and `elapsed_ms` are the only changing fields). Both manifest lines record
+  `script_sha256`, `package_lock_sha256`, `queries_sha256`
+  `f2c62737cb43becafccef290dfed50cb85f8fa8854145661463511b1d3ae9984`,
+  `oracle_tzdata` 2025c and all six sets.
+- **Comparator:** the profile mapping adds `cronparser` and
+  `cronerjs:domAndDow=0` to the strict POSIX / `utc` policy row / UTC-only subset.
+  `cargo test --release -p chronotary-core --test it
+  oracle_differential_parse_accepts_and_membership_agree_or_are_ruled -- --nocapture
+  --test-threads=1` passes with no `MISMATCH` lines; `cargo xtask agreement` prints
+  `6 rows x 6 shipped oracles; 71060 answers; agree 20689, excused 4783, skipped 45588, unruled 0`.
+- **Earned rulings:** DIV-NODE-01 (E021; Node grammar beyond strict POSIX),
+  DIV-NODE-02 (E004; NBSP accepted, oracle-bug), DIV-CRONPARSER-01 (duplicate list
+  values; 84 rows), DIV-CRONPARSER-02 (impossible day-of-month; 5 rows); DIV-SIX-01,
+  DIV-EXTRAS-01 and DIV-DOMDOW-02 also select the Node oracles. DIV-DST-01/02 are
+  measured in `Q-dst-004105` (cron-parser 03:30 shift, croner 03:00 move) and remain
+  out-of-scope for the UTC-only profile.
+- **Tests:** T-17-022 (manifest lists every committed answer file and the reverse)
+  and six Node divergence tests in `claims.rs`. `cargo test --workspace --release
+  --locked` is green: 1,246 tests, 0 failed (CLI 28+285, core 578+132, engine 4+10,
+  oracle 28+5, scan 46+28, wasm 17, xtask 85).
+- **Other checks:** `cargo fmt --all -- --check` clean; `cargo clippy --workspace
+  --all-targets --locked -- -D warnings` clean; `RUSTDOCFLAGS="-D warnings" cargo doc
+  --workspace --no-deps --locked` clean; `xtask check-deps`, `check-secrets`,
+  `check-workflows`, `check-fixture-flips` and `docs-check --verify` OK; `smells`
+  OK (warn-only). README/CHANGELOG markers now report 6 foreign oracles, 71,060
+  answers, agree 20,689, 0 unruled and 19 earned rulings.
+- **Not touched:** plan files, other lanes, tags, push, merge, rebase or reset. The
+  Rust `croner` crate via an `xtask oracles` command was outside this Node-oracle
+  task and is not added.

@@ -563,3 +563,34 @@ it refuses, and which test proves each claim.
 - **Fixtures.** `fixtures/edge/judges.toml` (one judge row), `fixtures/edge/hostile.toml` (90 hostile rows with class, args, exact exit/code, setup, evidence), new translate/quartz/lint rows; `tests/tiers.toml` and `tests/claims.toml` are the catalogue and claim ledgers.
 - **Docs.** `docs/EDGE_CASES.md` (main shipped table, "Planned, not shipped" appendix, deferred P0 list) and `docs/SUPPORT_MATRIX.md` (dialect x construct; unshipped columns E034).
 - **CLI.** `selftest --hostile` runs the fixture rows and prints one line per row and per class.
+
+## ST-2: Node cross-checks (cron-parser 5.10.7 and croner 11.0.1)
+
+- `oracles/node/run.mjs` — the one-file Node harness for cron-parser 5.10.7 and
+  croner 11.0.1. It reads query JSONL from stdin or file arguments, emits one
+  manifest line per selected oracle followed by answer JSONL, refuses wrong
+  installed versions, converts parse-time throws, loop-limit exhaustion and
+  unknown zones into status records, and has a 29-check `--self-test`. It never
+  writes files or calls the network.
+- `oracles/node/package.json` and `oracles/node/package-lock.json` — the exact
+  npm pins with `integrity` hashes for cron-parser 5.10.7, croner 11.0.1 and
+  luxon 3.7.2. `node_modules/` is git-ignored and installed with
+  `npm ci --ignore-scripts`.
+- `fixtures/oracle/answers/cron-parser-5.10.7.jsonl` and
+  `fixtures/oracle/answers/croner-11.0.1.jsonl` — 13,312 committed answers each
+  over the six query sets, with the Node 24.14.1 / ICU 78.2 / tz 2025c manifest
+  line, `script_sha256`, `package_lock_sha256` and `queries_sha256`.
+- `fixtures/oracle/manifest.json` — gains the two oracle entries (`sets` all six,
+  profiles `cronparser` and `cronerjs:domAndDow=0`, answer line counts and
+  `answers_sha256`); the compatibility digest over the six query files is
+  unchanged.
+- `crates/chronotary-core/tests/it/oracle_fixtures.rs` — the `Profile` mapping
+  for the two Node profiles (strict POSIX row, UTC subset, `utc` policy row) and
+  T-17-022 (every committed answer file is listed in the manifest and the
+  reverse).
+- `crates/chronotary-core/tests/it/claims.rs` — tests for DIV-NODE-01,
+  DIV-NODE-02, DIV-CRONPARSER-01, DIV-CRONPARSER-02, the croner DIV-DOMDOW-02
+  row and the DIV-DST-01/02 committed gap answers.
+- `fixtures/oracle/divergences.toml` — DIV-NODE-01/02 and DIV-CRONPARSER-01/02,
+  plus the Node oracles added to the shared DIV-SIX-01, DIV-EXTRAS-01 and
+  DIV-DOMDOW-02 selectors; `docs/DIVERGENCES.md` documents each one.

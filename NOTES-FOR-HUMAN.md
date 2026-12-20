@@ -376,3 +376,29 @@ under "Deferred fixture wiring" in `docs/EDGE_CASES.md`.
 The 20-command determinism suite and the hostile scan setups are measured in
 debug on this lane (see docs/GATES.md); CK-18-3's clean-checkout release timing
 and docs/TESTING.md write-up remain for the merge manager.
+
+## ST-2 (lane 43): Node oracles cron-parser 5.10.7 and croner 11.0.1
+
+Status: **lane work, pending merge**; no push, merge, tag or plan edit. npm was
+available and the pinned packages installed from the local cache with
+`--ignore-scripts`; no blocker. `oracles/node/{run.mjs,package.json,package-lock.json}`
+is the harness and pin set; both oracles answer all six query sets (13,312 answers
+each, 26,624 new lines, total 71,060 committed oracle answers).
+
+- The comparator maps both Node profiles to core's strict POSIX row in the UTC subset
+  (MOD-17 §3.3), so non-UTC rows are counted out of scope and the 2025c Node tzdata
+  skips DENY-list zones. Node tzdata is `process.versions.tz` = 2025c.
+- Earned rulings: DIV-NODE-01 (Node accepts Vixie syntax beyond POSIX, E021),
+  DIV-NODE-02 (NBSP accepted by both libraries, E004, oracle-bug),
+  DIV-CRONPARSER-01 (cron-parser rejects duplicate list values, 84 rows),
+  DIV-CRONPARSER-02 (cron-parser rejects impossible day-of-month, 5 rows).
+  DIV-SIX-01, DIV-EXTRAS-01 and DIV-DOMDOW-02 now also select the Node oracles.
+- The committed gap answers measure DIV-DST-01 (cron-parser shifts 02:30 to 03:30)
+  and DIV-DST-02 (croner moves it to 03:00); these rows are out of scope for the
+  UTC-only comparator profile and are documented with the answer evidence.
+- Tests: T-17-022 (manifest lists every committed answer file and the reverse) and
+  six Node divergence tests in `claims.rs`. README markers now report 6 oracles,
+  71,060 answers, agree 20,689, 0 unruled and 19 earned rulings.
+- The Rust `croner` crate via an `xtask oracles` command (MOD-17 S7's optional
+  croner-xtask half) was not part of this Node-oracle task and is not added; the
+  `oracles` xtask command is still absent on this base.

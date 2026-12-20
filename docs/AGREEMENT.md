@@ -5,7 +5,10 @@
 `fixtures/oracle/answers/`, and the rulings in `fixtures/oracle/divergences.toml`.
 It runs the existing P-015 comparator and writes
 `target/chronotary/agreement.json` (or `$CARGO_TARGET_DIR/chronotary/agreement.json`
-when that variable is set).
+when that variable is set). The ST-2 Node oracles (`cron-parser-5.10.7` and
+`croner-11.0.1`) join the columns from their committed answers; their profiles
+are compared in the UTC subset by the comparator, so non-UTC rows appear as
+`skipped`.
 
 The file uses schema `chronotary/agreement/v1`. Its keys, in order, are `schema`,
 `tzdata`, `rows`, `columns`, `cells` and `unruled_total`. `rows` is the fixed list

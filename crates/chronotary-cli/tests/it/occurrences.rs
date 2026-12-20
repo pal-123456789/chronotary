@@ -477,3 +477,43 @@ fn occurrence_outputs_are_printable_ascii() {
         assert!(is_printable_ascii(&output.stderr), "stderr for {args:?}");
     }
 }
+
+/// CK-06-3: the systemd Saturday range next fires on 2027-01-02T18:00:00Z.
+#[test]
+fn ck_06_3_systemd_saturday_range_next_is_january_second() {
+    let output = run(&[
+        "next",
+        "--dialect",
+        "systemd",
+        "Sat *-*-1..7 18:00",
+        "--tz",
+        "UTC",
+        "--now",
+        "2026-12-18T18:00:00Z",
+    ]);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "stderr was {:?}",
+        stderr(&output)
+    );
+    let text = stdout(&output);
+    assert!(text.contains("2027-01-02T18:00:00Z"), "stdout was {text:?}");
+}
+
+/// The systemd parser prints the normal form `systemd-analyze calendar` prints.
+#[test]
+fn systemd_parse_prints_the_normal_form() {
+    let output = run(&["parse", "--dialect", "systemd", "Mon..Fri 09:00 Asia/Tokyo"]);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "stderr was {:?}",
+        stderr(&output)
+    );
+    let text = stdout(&output);
+    assert!(
+        text.contains("Mon..Fri *-*-* 09:00:00 Asia/Tokyo"),
+        "stdout was {text:?}"
+    );
+}

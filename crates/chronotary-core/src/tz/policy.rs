@@ -141,6 +141,18 @@ pub const ROWS: &[PolicyRow] = &[
         fold_threshold_minutes: None,
         citations: &["CIT-QUARTZ-10"],
     },
+    PolicyRow {
+        id: "systemd",
+        runtime: Runtime::Systemd,
+        gap_small: Some(GapPolicy::Skip),
+        gap_large: Some(GapPolicy::Skip),
+        threshold_minutes: None,
+        gap_wildcard: None,
+        fold: Some(FoldPolicy::First),
+        fold_large: None,
+        fold_threshold_minutes: None,
+        citations: &["CIT-SYSTEMD-01"],
+    },
 ];
 
 /// Look up a shipped policy row by id.
@@ -413,15 +425,16 @@ mod tests {
     }
 
     #[test]
-    /// The systemd row is STRETCH and absent; a First fold row fires the first occurrence.
-    fn t_08_032_systemd_row_is_absent_and_first_fold_is_first() {
-        assert!(row("systemd").is_none());
+    /// The shipped systemd row skips gaps and fires the first fold occurrence.
+    fn t_08_032_systemd_row_fires_the_first_fold_occurrence() {
+        let systemd = row("systemd").expect("systemd row is shipped");
+        assert_eq!(systemd.fold, Some(FoldPolicy::First));
         let zone = zone("America/New_York");
         let mut cache = TransitionCache::new(&zone);
         let result = resolve(
             wall(2027, 11, 7, 1, 30),
             &zone,
-            &what_if(FoldPolicy::First),
+            systemd,
             DstClass::Fixed,
             &mut cache,
         );
@@ -432,7 +445,7 @@ mod tests {
                     .parse::<jiff::Timestamp>()
                     .expect("instant parses")
                     .as_second(),
-                Some(DstNote::FoldFirst { row: "what-if" })
+                Some(DstNote::FoldFirst { row: "systemd" })
             )
         );
     }
@@ -468,15 +481,17 @@ mod tests {
         let ids: Vec<&str> = policy_table().iter().map(|row| row.id).collect();
         assert_eq!(
             ids,
-            vec!["utc", "cronie.sys", "cronie.tz", "k8s", "gha-tz", "quartz"]
+            vec![
+                "utc",
+                "cronie.sys",
+                "cronie.tz",
+                "k8s",
+                "gha-tz",
+                "quartz",
+                "systemd"
+            ]
         );
-        for stretch in [
-            "debian.sys",
-            "vixie4.sys",
-            "eb-scheduler",
-            "spring",
-            "systemd",
-        ] {
+        for stretch in ["debian.sys", "vixie4.sys", "eb-scheduler", "spring"] {
             assert!(row(stretch).is_none(), "{stretch} must be absent");
         }
     }

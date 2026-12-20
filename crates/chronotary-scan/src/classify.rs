@@ -68,6 +68,13 @@ pub(crate) fn classify_detail(rel_path: &str, head: &[u8]) -> Option<Classified>
             sniffed: false,
         });
     }
+    if has_extension(file_name, "timer") {
+        return Some(Classified {
+            kind: SourceKind::Timer,
+            system_tab: false,
+            sniffed: false,
+        });
+    }
     if is_stretch_source(file_name) {
         return None;
     }
@@ -121,7 +128,6 @@ fn is_stretch_source(file_name: &str) -> bool {
             file_name.to_ascii_lowercase().as_str(),
             "template.yaml" | "template.yml" | "serverless.yml" | "serverless.yaml"
         )
-        || has_extension(file_name, "timer")
 }
 
 #[cfg(test)]
@@ -178,10 +184,13 @@ mod tests {
     }
 
     #[test]
-    /// STRETCH sources are skipped silently until their extractors ship.
+    /// AWS sources are skipped silently until ST-3 ships, while `.timer` files are scanned.
     fn stretch_sources_are_not_classified() {
         assert!(classify("main.tf", b"resource x {}\n").is_none());
         assert!(classify("serverless.yml", b"functions: {}\n").is_none());
-        assert!(classify("demo.timer", b"[Timer]\n").is_none());
+        assert_eq!(
+            classify("demo.timer", b"[Timer]\n"),
+            Some(SourceKind::Timer)
+        );
     }
 }

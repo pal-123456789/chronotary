@@ -783,3 +783,29 @@ derivation = "R-02 and the CLI rule: the gha top-of-hour rule CP008 is disabled 
 source = "spec"
 evidence = "spec"
 cites = ["R-02"]
+
+[[case]]
+id = "EC-LINT-019"
+op = "lint"
+expr = "Mon *-*-* 09:00:00"
+dialect = "systemd"
+runtime = "systemd"
+meta = { kind = "timer", timer_options = ["RandomizedDelaySec=1h"] }
+expect = { rules = ["CP019"] }
+derivation = "R-04 D-R04-15: a .timer with RandomizedDelaySec=1h adds a uniform random delay before each elapse, so CP019 fires."
+source = "MOD-14 EC-LINT-019"
+evidence = "spec"
+cites = ["R-04 D-R04-15"]
+
+[[case]]
+id = "EC-LINT-119"
+op = "lint"
+expr = "Mon *-*-* 09:00:00"
+dialect = "systemd"
+runtime = "systemd"
+meta = { kind = "timer" }
+expect = { rules = [] }
+derivation = "R-04 D-R04-15: a .timer with no jitter option has no randomized delay or accuracy option to report, so CP019 is silent."
+source = "MOD-14 EC-LINT-119"
+evidence = "spec"
+cites = ["R-04 D-R04-15"]

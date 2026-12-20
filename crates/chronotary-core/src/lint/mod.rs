@@ -143,6 +143,8 @@ pub struct SourceMeta {
     pub k8s_concurrency_policy: Option<String>,
     /// Environment assignments in effect at this entry.
     pub crontab_env: Vec<(String, String)>,
+    /// Timer-unit options from a systemd `.timer` file, as key/value pairs.
+    pub timer_options: Vec<(String, String)>,
     /// The file's line endings.
     pub line_ending: LineEnding,
     /// Whether the file ends with a newline.
@@ -161,6 +163,7 @@ impl Default for SourceMeta {
             k8s_deadline: None,
             k8s_concurrency_policy: None,
             crontab_env: Vec::new(),
+            timer_options: Vec::new(),
             line_ending: LineEnding::Lf,
             final_newline: true,
             file_name: None,

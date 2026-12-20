@@ -2,7 +2,7 @@
 
 Generated from `specs/EDGE-CASES-*.md`, `fixtures/edge/*.toml`, the `/// EC-...` doc comments in `crates/*/tests/` and `tests/tiers.toml`.
 The main table is the shipped catalogue; the appendix lists ids whose tier is not shipped and is not counted.
-Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
+Shipped ids: 401. Fixture rows: 363. Integration doc-linked ids: 138.
 
 | ID | Source | Case | Expected | Test |
 |---|---|---|---|---|
@@ -204,6 +204,7 @@ Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
 | EC-LINT-016 | MOD-14 | fires: k8s `*-5 * * * *` | CP016 reported | T-14-016 |
 | EC-LINT-017 | MOD-14 | fires: quartz `0 0 0 1 1 ? 2150` | CP017 reported | T-14-017 |
 | EC-LINT-018 | MOD-14 | fires: cronie `0 6~15 * * *` | CP018 reported | T-14-018 |
+| EC-LINT-019 | MOD-14 | fires: `.timer` with `RandomizedDelaySec=1h` | CP019 reported | T-14-019 |
 | EC-LINT-020 | MOD-14 | fires: k8s `@every 1h` | CP020 reported | T-14-020 |
 | EC-LINT-021 | MOD-14 | fires: gha NY `30 1 * * *` | CP021 reported | T-14-021 |
 | EC-LINT-022 | MOD-14 | fires: crontab with CRLF | CP022 reported | T-14-022 |
@@ -243,6 +244,7 @@ Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
 | EC-LINT-116 | MOD-14 | silent: k8s `* * * * *` | CP016 not reported | T-14-016 |
 | EC-LINT-117 | MOD-14 | silent: quartz `0 0 0 1 1 ? *` | CP017 not reported | T-14-017 |
 | EC-LINT-118 | MOD-14 | silent: `0 6 * * *` | CP018 not reported | T-14-018 |
+| EC-LINT-119 | MOD-14 | silent: `.timer` without jitter options | CP019 not reported | T-14-019 |
 | EC-LINT-120 | MOD-14 | silent: k8s `@hourly` | CP020 not reported | T-14-020 |
 | EC-LINT-121 | MOD-14 | silent: gha UTC `30 1 * * *` | CP021 not reported | T-14-021 |
 | EC-LINT-122 | MOD-14 | silent: LF | CP022 not reported | T-14-022 |
@@ -324,7 +326,7 @@ Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
 | EC-TR-011 | MOD-12 | same with `--to-tz America/New_York` | gha `0 9 * * *` + `timezone: America/New_York` proved (09:00 is never in a gap/fold) | T-12-011 |
 | EC-TR-012 | MOD-12 | cronie NY → k8s NY `30 2 * * *` | refused (rows differ), witness 2027-03-14T07:00Z | T-12-012 |
 | EC-TR-013 | MOD-12 | cronie NY → k8s NY `0 9 * * *` | proved equal (no DST effect at 09:00) | T-12-013 |
-| EC-TR-015 | MOD-12 | any → systemd before Tier C | E203 exit 8 | T-12-015 |
+| EC-TR-015 | MOD-12 | any → systemd (ST-7 shipped) | proved equal, e.g. `*-*-* 09:00:00` | T-12-015 |
 | EC-TR-027 | MOD-12 | quartz→vixie `0 0 9 ? * MON#1` | `0 9 */31,2-7 * 1` proved, with the step-size note · foreign:cronie-57c2913 | T-12-049 |
 | EC-TR-028 | MOD-12 | quartz→k8s `0 0 9 ? * MON#1` | refused, `NoLine::Days`: runs on 2027-01-04; "day 4" adds 2027-02-04; "Monday" adds 2026-12-21 · hand (Lemma E) | T-12-050 |
 | EC-TR-031 | MOD-12 | vixie Asia/Kolkata→gha UTC `0 3 * * 1-5` | `30 21 * * 0-4` proved (the weekday moves too) · hand | T-12-053 |
@@ -392,6 +394,19 @@ Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
 | EC-TST-016 | INN-04 | MOD-18 | INN-04: every field string of length 1..4 over the documented alphabet, each Tier-A dialect | no panic; refused with a code and a caret inside the field, or the same value set as the oracle text parser · property |
 | EC-TST-017 | INN-04 | MOD-18 | INN-04: every DOM × DOW × month atom combination | bit-equal to the oracle 146,097-day set · property |
 | EC-TST-018 | INN-04 | MOD-18 | INN-04: census of equal day sets | `eq` says equal inside each class and not equal between neighbours · property |
+| EC-SD-001 | MOD-06 | `Mon..Fri 09:00` + `--tz Europe/Berlin` | weekdays 09:00; next 2026-12-21T08:00:00Z | T-06-030 |
+| EC-SD-002 | MOD-06 | `daily` | `*-*-* 00:00:00` | T-06-031 |
+| EC-SD-003 | MOD-06 | `*-*~1` | last day of every month 00:00 | T-06-032 |
+| EC-SD-004 | MOD-06 | `*-*~29` | E055 | T-06-033 |
+| EC-SD-005 | MOD-06 | `*-*-* */15:00` | E052 hint `0/15` | T-06-034 |
+| EC-SD-006 | MOD-06 | `Fri..Mon` | E054 | T-06-035 |
+| EC-SD-007 | MOD-06 | `26-01-01` | E039 (2-digit year) | T-06-036 |
+| EC-SD-008 | MOD-06 | `*-*-* 00:00:00.5` | E039 | T-06-037 |
+| EC-SD-009 | MOD-06 | `Mon 09:00 CET` | E101 | T-06-038 |
+| EC-SD-010 | MOD-06 | `Mon 09:00 Asia/Tokyo` | zone Tokyo | T-06-039 |
+| EC-SD-011 | MOD-06 | `Sat *-*-1..7 18:00` | first Saturday of each month (AND) | T-06-040 |
+| EC-SD-012 | MOD-06 | `*-*-* 01:30` tz America/New_York on 2027-11-07 | one firing at 01:30 EDT = 05:30Z (first instance) | T-06-041 |
+| EC-SD-013 | MOD-06 | `%H:00` | E056 | T-06-042 |
 
 ## Planned, not shipped (not counted)
 
@@ -432,19 +447,6 @@ Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
 | EC-LSP-008 | ST-8 | MOD-22 | hover outside any cron value | `null` · spec |
 | EC-LSP-009 | ST-8 | MOD-22 | CP004 code action: `0 0 */2 * 1` in a CronJob manifest; and the same text in a crontab | manifest: action offered, edit `0 0 1-31/2 * 1`; crontab: diagnostic only, no action · hand (MOD-14 CP004 message) |
 | EC-LSP-010 | ST-8 | MOD-22 | an unknown request method | MethodNotFound error response, server continues · spec |
-| EC-SD-001 | ST-7 | MOD-06 | `Mon..Fri 09:00` + `--tz Europe/Berlin` | weekdays 09:00 |
-| EC-SD-002 | ST-7 | MOD-06 | `daily` | `*-*-* 00:00:00` |
-| EC-SD-003 | ST-7 | MOD-06 | `*-*~1` | last day of every month 00:00 |
-| EC-SD-004 | ST-7 | MOD-06 | `*-*~29` | E055 |
-| EC-SD-005 | ST-7 | MOD-06 | `*-*-* */15:00` | E052 hint `0/15` |
-| EC-SD-006 | ST-7 | MOD-06 | `Fri..Mon` | E054 |
-| EC-SD-007 | ST-7 | MOD-06 | `26-01-01` | E039 (2-digit year) |
-| EC-SD-008 | ST-7 | MOD-06 | `*-*-* 00:00:00.5` | E039 |
-| EC-SD-009 | ST-7 | MOD-06 | `Mon 09:00 CET` | E101 |
-| EC-SD-010 | ST-7 | MOD-06 | `Mon 09:00 Asia/Tokyo` | zone Tokyo |
-| EC-SD-011 | ST-7 | MOD-06 | `Sat *-*-1..7 18:00` | first Saturday of each month (AND) |
-| EC-SD-012 | ST-7 | MOD-06 | `*-*-* 01:30` tz America/New_York on 2027-11-07 | one firing at 01:30 EDT = 05:30Z (first instance) |
-| EC-SD-013 | ST-7 | MOD-06 | `%H:00` | E056 |
 | EC-SP-001 | ST-6 | MOD-05 | spring `0 0 0 31W * *` | skips months where the 31st is a Sunday |
 | EC-SP-006 | ST-6 | MOD-05 | spring DOW `*/2` | MON, WED, FRI, SUN |
 | EC-XRT-001 | ST-3+ST-7 | MOD-06 | eq: eb-scheduler `cron(30 1 * * ? *)` vs systemd `*-*-* 01:30` both America/New_York | **not equal**; certified witness 2027-11-07T05:30Z (systemd fires, AWS doesn't) |
@@ -702,11 +704,9 @@ These ids are documented in the plan but not yet wired as fixture rows or integr
 | EC-LEX-036 | LEX | T-01-073 |
 | EC-LINT-014 | LINT | T-14-014 |
 | EC-LINT-015 | LINT | T-14-015 |
-| EC-LINT-019 | LINT | T-14-019 |
 | EC-LINT-025 | LINT | T-14-025 |
 | EC-LINT-114 | LINT | T-14-014 |
 | EC-LINT-115 | LINT | T-14-015 |
-| EC-LINT-119 | LINT | T-14-019 |
 | EC-LINT-125 | LINT | T-14-025 |
 | EC-MAC-002 | MAC | T-03-041 |
 | EC-OCC-001 | OCC | T-09-001 |

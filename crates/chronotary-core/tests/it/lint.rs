@@ -106,6 +106,7 @@ fn meta_of(row: &FixtureRow) -> SourceMeta {
     if let Some(command) = value.get("command").and_then(toml::Value::as_str) {
         meta.command = Some(command.to_string());
     }
+    meta.timer_options = timer_options(value);
     if let Some(env) = value.get("crontab_env").and_then(toml::Value::as_array) {
         for item in env {
             if let Some(pair) = item.as_array()
@@ -125,6 +126,20 @@ fn meta_of(row: &FixtureRow) -> SourceMeta {
         }
     }
     meta
+}
+
+fn timer_options(meta: &toml::Value) -> Vec<(String, String)> {
+    let mut options = Vec::new();
+    if let Some(items) = meta.get("timer_options").and_then(toml::Value::as_array) {
+        for item in items {
+            if let Some(text) = item.as_str()
+                && let Some((key, value)) = text.split_once('=')
+            {
+                options.push((key.trim().to_string(), value.trim().to_string()));
+            }
+        }
+    }
+    options
 }
 
 fn string_list(row: &FixtureRow, key: &str) -> Vec<String> {
@@ -266,6 +281,7 @@ fn own_rule(row: &FixtureRow) -> Option<String> {
         16 | 116 => 16,
         17 | 117 => 17,
         18 | 118 => 18,
+        19 | 119 => 19,
         20 | 120 => 20,
         21 | 121 => 21,
         22 | 122 => 22,
@@ -329,7 +345,7 @@ fn silence_matrix() {
 #[test]
 fn t_14_031_registry_has_unique_ids_and_metadata() {
     let all = rules();
-    assert_eq!(all.len(), 25);
+    assert_eq!(all.len(), 26);
     let mut previous = "";
     for rule in all {
         assert!(rule.id > previous, "{} is not after {previous}", rule.id);
@@ -341,9 +357,13 @@ fn t_14_031_registry_has_unique_ids_and_metadata() {
         assert!(!rule.area.is_empty());
     }
     let ids: BTreeSet<&str> = all.iter().map(|rule| rule.id).collect();
-    for absent in ["CP014", "CP015", "CP019", "CP025"] {
+    for absent in ["CP014", "CP015", "CP025"] {
         assert!(!ids.contains(absent), "{absent} must not be registered");
     }
+    assert!(
+        ids.contains("CP019"),
+        "CP019 must be registered once ST-7 ships"
+    );
     let cp009 = all
         .iter()
         .find(|rule| rule.id == "CP009")

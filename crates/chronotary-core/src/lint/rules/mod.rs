@@ -16,6 +16,7 @@ pub(crate) mod cp013_collision;
 pub(crate) mod cp016_robfig_quirk_accepted;
 pub(crate) mod cp017_quartz_year_horizon;
 pub(crate) mod cp018_nondeterministic_field;
+pub(crate) mod cp019_systemd_timer_jitter;
 pub(crate) mod cp020_anchor_dependent;
 pub(crate) mod cp021_dst_runtime_dependent;
 pub(crate) mod cp022_crontab_format;

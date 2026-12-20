@@ -13,6 +13,7 @@ as runtime-dependent rather than guessed.
 | `k8s` | Kubernetes/robfig | skip / skip | none | both | none |
 | `gha-tz` | GitHub Actions | at-transition / at-transition | none | none | none |
 | `quartz` | Quartz | skip / skip | none | second | none |
+| `systemd` | systemd | skip / skip | none | first | none |
 
 `cronie.sys` treats a gap of up to 179 minutes as small and a fold of 182 minutes
 or more as large. A gap at the transition runs the job at the transition instant;

@@ -1,0 +1,167 @@
+# systemd OnCalendar fixtures (ST-7): the EC-SD rows of MOD-06.
+# Every row carries evidence and a derivation written before the run.
+
+[[case]]
+id = "EC-SD-001"
+op = "next"
+expr = "Mon..Fri 09:00"
+dialect = "systemd"
+runtime = "systemd"
+tz = "Europe/Berlin"
+now = "2026-12-18T18:00:00Z"
+expect = { instants = ["2026-12-21T08:00:00Z"] }
+derivation = "R-04 2B.7 and CIT-SYSTEMD-01: 2026-12-18 is a Friday, so the next weekday is Monday 2026-12-21; 09:00 CET (UTC+1) is 08:00Z."
+source = "MOD-06 EC-SD-001"
+evidence = "spec"
+cites = ["R-04 2B.7", "CIT-SYSTEMD-01"]
+
+[[case]]
+id = "EC-SD-002"
+op = "translate"
+expr = "daily"
+dialect = "systemd"
+runtime = "systemd"
+to = "systemd"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = true, text = "*-*-* 00:00:00" }
+derivation = "R-04 2B.4: the daily shorthand expands to the normal form *-*-* 00:00:00, and the identity translation renders that normal form."
+source = "MOD-06 EC-SD-002"
+evidence = "spec"
+cites = ["R-04 2B.4"]
+
+[[case]]
+id = "EC-SD-003"
+op = "next"
+expr = "*-*~1"
+dialect = "systemd"
+runtime = "systemd"
+now = "2026-12-18T18:00:00Z"
+expect = { instants = ["2026-12-31T00:00:00Z"] }
+derivation = "R-04 2B.3: ~1 is the last day of the month, and December 2026 has 31 days, so the next firing is 2026-12-31T00:00:00Z."
+source = "MOD-06 EC-SD-003"
+evidence = "spec"
+cites = ["R-04 2B.3"]
+
+[[case]]
+id = "EC-SD-004"
+op = "parse"
+expr = "*-*~29"
+dialect = "systemd"
+runtime = "systemd"
+expect = { ok = false, code = "E055" }
+derivation = "R-04 2B.3: an end-of-month offset must be in 1..=28, and 29 is outside that range, so the parse is refused with E055."
+source = "MOD-06 EC-SD-004"
+evidence = "spec"
+cites = ["R-04 2B.3"]
+
+[[case]]
+id = "EC-SD-005"
+op = "parse"
+expr = "*-*-* */15:00"
+dialect = "systemd"
+runtime = "systemd"
+expect = { ok = false, code = "E052" }
+derivation = "R-04 2B.2: systemd does not accept */n; it writes 0/n, so */15 is refused with E052 and the hint suggests 0/15."
+source = "MOD-06 EC-SD-005"
+evidence = "spec"
+cites = ["R-04 2B.2"]
+
+[[case]]
+id = "EC-SD-006"
+op = "parse"
+expr = "Fri..Mon"
+dialect = "systemd"
+runtime = "systemd"
+expect = { ok = false, code = "E054" }
+derivation = "R-04 2B.1: weekday ranges only run forward in Mon..Sun order, and Fri..Mon wraps, so it is refused with E054."
+source = "MOD-06 EC-SD-006"
+evidence = "spec"
+cites = ["R-04 2B.1"]
+
+[[case]]
+id = "EC-SD-007"
+op = "parse"
+expr = "26-01-01"
+dialect = "systemd"
+runtime = "systemd"
+expect = { ok = false, code = "E039" }
+derivation = "R-04 2B.2: systemd reads 26 as 2026, which is a two-digit-year trap; the subset refuses it with E039."
+source = "MOD-06 EC-SD-007"
+evidence = "spec"
+cites = ["R-04 2B.2"]
+
+[[case]]
+id = "EC-SD-008"
+op = "parse"
+expr = "*-*-* 00:00:00.5"
+dialect = "systemd"
+runtime = "systemd"
+expect = { ok = false, code = "E039" }
+derivation = "R-04 2B.2: the IR stores whole seconds only, so a fractional second .5 is refused with E039."
+source = "MOD-06 EC-SD-008"
+evidence = "spec"
+cites = ["R-04 2B.2"]
+
+[[case]]
+id = "EC-SD-009"
+op = "parse"
+expr = "Mon 09:00 CET"
+dialect = "systemd"
+runtime = "systemd"
+expect = { ok = false, code = "E101" }
+derivation = "R-04 2B.6: CET is a host-dependent zone abbreviation, so the subset refuses it with E101 and asks for the IANA name."
+source = "MOD-06 EC-SD-009"
+evidence = "spec"
+cites = ["R-04 2B.6"]
+
+[[case]]
+id = "EC-SD-010"
+op = "parse"
+expr = "Mon 09:00 Asia/Tokyo"
+dialect = "systemd"
+runtime = "systemd"
+expect = { ok = true }
+derivation = "R-04 2B.6: the trailing Asia/Tokyo exists in the bundled tzdb, so it is split from the spec as the schedule zone."
+source = "MOD-06 EC-SD-010"
+evidence = "spec"
+cites = ["R-04 2B.6"]
+
+[[case]]
+id = "EC-SD-011"
+op = "next"
+expr = "Sat *-*-1..7 18:00"
+dialect = "systemd"
+runtime = "systemd"
+tz = "UTC"
+now = "2026-12-18T18:00:00Z"
+expect = { instants = ["2027-01-02T18:00:00Z"] }
+derivation = "R-04 2B.1 and CIT-SYSTEMD-01: weekday and date combine with AND; 2027-01-01 is a Friday, so the first Saturday among days 1-7 is 2027-01-02 at 18:00Z."
+source = "MOD-06 EC-SD-011"
+evidence = "spec"
+cites = ["R-04 2B.1", "CIT-SYSTEMD-01"]
+
+[[case]]
+id = "EC-SD-012"
+op = "next"
+expr = "*-*-* 01:30"
+dialect = "systemd"
+runtime = "systemd"
+tz = "America/New_York"
+now = "2027-11-07T00:00:00Z"
+expect = { instants = ["2027-11-07T05:30:00Z"] }
+derivation = "R-04 4.6 and CIT-SYSTEMD-01: on the 2027-11-07 fold, 01:30 fires once at the first (EDT, UTC-4) instance, so 01:30 + 4 h = 05:30Z."
+source = "MOD-06 EC-SD-012"
+evidence = "spec"
+cites = ["R-04 4.6", "CIT-SYSTEMD-01"]
+
+[[case]]
+id = "EC-SD-013"
+op = "parse"
+expr = "%H:00"
+dialect = "systemd"
+runtime = "systemd"
+expect = { ok = false, code = "E056" }
+derivation = "R-04 2B.8: a % specifier expands per unit and is not analysable here, so the subset refuses it with E056."
+source = "MOD-06 EC-SD-013"
+evidence = "spec"
+cites = ["R-04 2B.8"]

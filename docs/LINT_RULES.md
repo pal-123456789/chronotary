@@ -20,6 +20,7 @@ The shipped rule registry. `chronotary lint` reports these ids; the full metadat
 | CP016 | `robfig-quirk-accepted` | Warning | kubernetes | Kubernetes accepts non-portable cron syntax here | Write the standard form shown. |
 | CP017 | `quartz-year-horizon` | Note | quartz | Quartz will not compute runs this far ahead | Use explicit near years, or accept that the run will not be scheduled. |
 | CP018 | `nondeterministic-field` | Note | crontab | Schedule includes random delay or a random value | Remove the randomness if exact times matter. |
+| CP019 | `systemd-timer-jitter` | Note | portability | systemd timer adds randomized delay or accuracy slack | Set AccuracySec=1s if exact times matter. |
 | CP020 | `anchor-dependent` | Note | semantics | Interval schedule depends on its start time | Use a calendar expression if fixed times are needed. |
 | CP021 | `dst-runtime-dependent` | Warning | dst | DST behaviour of this runtime is undocumented here | Avoid local times in DST transition hours. |
 | CP022 | `crontab-format` | Warning | crontab | Crontab file format problem | Convert to LF, add a final newline, and rename without dots. |
@@ -30,4 +31,4 @@ The shipped rule registry. `chronotary lint` reports these ids; the full metadat
 | CP028 | `either-day-trap` | Warning | semantics | Runs when the day of month or the weekday matches, not both | Restrict one day field. Check the date inside the job. |
 | CP029 | `k8s-concurrency-allow` | Note | kubernetes | CronJob may start a second copy while the previous run is still going | Set `concurrencyPolicy: Forbid` (or `Replace`) if two runs must not overlap. |
 
-Unshipped rules (CP014, CP015, CP019, CP025 and the P2 queue) are absent from the registry.
+Unshipped rules (CP014, CP015, CP025 and the P2 queue) are absent from the registry. CP019 ships with the systemd `OnCalendar=` subset (ST-7).

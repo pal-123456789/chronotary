@@ -189,7 +189,8 @@ fn no_line_phrase(dialect: Dialect) -> &'static str {
         Dialect::Quartz => "no single Quartz cron line can say this",
         Dialect::Vixie => "no single vixie cron line can say this",
         Dialect::Posix => "no single POSIX cron line can say this",
-        Dialect::Aws | Dialect::Spring | Dialect::Systemd => "the target dialect is not shipped",
+        Dialect::Systemd => "no single systemd OnCalendar line can say this",
+        Dialect::Aws | Dialect::Spring => "the target dialect is not shipped",
     }
 }
 

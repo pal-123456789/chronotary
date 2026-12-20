@@ -467,3 +467,30 @@ fn t_21_010_readme_has_no_placeholders_or_private_paths() {
         );
     }
 }
+
+/// T-21-013: the README lists the playground timeline and heatmap as shipped, not absent.
+#[test]
+fn t_21_013_readme_lists_the_playground_timeline_as_shipped() {
+    let readme = readme_text();
+    assert!(
+        readme.contains("30-day firing timeline"),
+        "README does not list the playground timeline as shipped"
+    );
+    assert!(
+        readme.contains("24x7 heatmap"),
+        "README does not list the playground heatmap as shipped"
+    );
+    let not_shipped = readme
+        .split("## Not shipped")
+        .nth(1)
+        .and_then(|rest| rest.split("\n## ").next())
+        .unwrap_or("");
+    assert!(
+        !not_shipped.contains("30-day timeline"),
+        "README still lists the playground timeline under Not shipped"
+    );
+    assert!(
+        !not_shipped.contains("playground heatmap"),
+        "README still lists the playground heatmap under Not shipped"
+    );
+}

@@ -250,6 +250,49 @@ button:disabled {
   margin-top: 0.6rem;
 }
 
+.visuals {
+  margin-top: 1rem;
+  padding-top: 0.2rem;
+  border-top: 1px solid var(--line);
+}
+
+.visuals[hidden] {
+  display: none;
+}
+
+.visuals h2 {
+  margin: 0.9rem 0 0.2rem;
+  font-family: system-ui, sans-serif;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+  margin-top: 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  background: var(--card);
+}
+
+.chart-legend,
+.chart-summary,
+.chart-note {
+  margin: 0.25rem 0;
+  font-family: system-ui, sans-serif;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.chart-summary {
+  color: var(--ink);
+}
+
 #evidence,
 #witness,
 #explain,

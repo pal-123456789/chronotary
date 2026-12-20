@@ -576,6 +576,32 @@ mod tests {
         assert_eq!(value["occurrences"][0]["utc"], "2026-12-18T18:00:00Z");
     }
 
+    /// The 30-day timeline data must expose the runtime difference at its witness instant.
+    /// T-19-014
+    #[test]
+    fn t_19_014_occurrences_feed_the_thirty_day_timeline() {
+        let from = DEMO_NOW_MS;
+        let to = from + 30 * 86_400_000;
+        let left = parsed(&occurrences(&format!(
+            r#"{{"left":{{"expr":"0 0 */2 * 1","dialect":"vixie"}},"from_ms":{from},"to_ms":{to},"max":2000}}"#
+        )));
+        let right = parsed(&occurrences(&format!(
+            r#"{{"left":{{"expr":"0 0 */2 * 1","dialect":"k8s"}},"from_ms":{from},"to_ms":{to},"max":2000}}"#
+        )));
+        assert_eq!(left["schema"], "chronotary/occurrences/v1");
+        assert_eq!(right["schema"], "chronotary/occurrences/v1");
+        let witness = "2026-12-19T00:00:00Z";
+        let has = |document: &Value, utc: &str| {
+            document["occurrences"]
+                .as_array()
+                .is_some_and(|list| list.iter().any(|item| item["utc"] == utc))
+        };
+        assert!(!has(&left, witness), "cronie must not fire at the witness");
+        assert!(has(&right, witness), "Kubernetes must fire at the witness");
+        assert_eq!(left["truncated"], false);
+        assert_eq!(right["truncated"], false);
+    }
+
     /// An occurrences cap above 2,000 must be refused, not silently clamped.
     #[test]
     fn occurrences_reject_a_cap_above_two_thousand() {

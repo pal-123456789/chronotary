@@ -1108,3 +1108,24 @@ This is a lane record, not a merge record.
 - **Caret fixes:** the exhaustive run found E006/E007/E014 spans pointing at the separator or zero-length at the field end. `cursor.rs`, `dialect_vixie.rs`, `dialect_k8s.rs` and `dialect_quartz.rs` now choose the last field byte when the token is at a separator; existing parser, edge-driver and hostile tests stay green. No fixture expectation changed.
 - **Wiring:** `tests/tiers.toml` INN-04 shipped = true; `tests/claims.toml` C-31 shipped = true; C-31 is in the README; `docs/EDGE_CASES.md` has EC-TST-016..018 in the main table; the deep CI job runs `small_scope`; markers `small_scope_strings`, `day_rules` and `census_classes` are refreshed by `cargo xtask docs-check` from `target/chronotary/small_scope.json` (or the existing values on a CI xtask job that has not run the test).
 - **Remaining:** `audit_minute_sweep` (T-18-150) is still pending; mutation score is still not recorded.
+
+## ST-8 — LSP (lane 42, 2026-12-20)
+
+- **Base:** lane 42 at `31c8b14`; target `D:\co26\target-lane42`. Implementation commits
+  `131112e` (scan in-memory API), `c97f4fc` (lsp crate), `e701f55` (protocol tests);
+  the docs/flip commit follows. No push, merge, rebase, reset or tag.
+- **Protocol tests:** `cargo test -p chronotary-lsp --locked` -> 11 passed, 0 failed
+  (T-22-001..010 plus didChange/didSave). Release `cargo test --workspace --release
+  --locked` -> 1250 tests, 0 failed (lsp 0 unit + 11 integration; core 578+125, CLI
+  28+285, engine 4+10, oracle 28+5, scan 46+28, wasm 17, xtask 85).
+- **Meta and claims:** `meta_edge_catalogue` -> 7 passed; `fixture rows: 348,
+  doc-linked: 157`; LSP: 10 shipped, 0 fixture, 10 doc-linked; shipped catalogue 396.
+  `readme_claims` -> 6 passed. Tiers ST-8 and claim C-28 are shipped; EC-LSP-001..010
+  are in the main table and `docs/EDITORS.md` documents Neovim, Helix and VS Code.
+- **Docs markers:** `cargo xtask docs-check` refreshed 24 markers in `README.md`
+  (`test_count` 1250, `ec_count` 396); `cargo xtask docs-check --verify` is OK.
+- **Other checks:** `cargo fmt --all -- --check`, `cargo clippy --workspace
+  --all-targets --locked -- -D warnings`, `RUSTDOCFLAGS="-D warnings" cargo doc
+  --workspace --no-deps --locked`, `check-deps`, `check-secrets`, `check-workflows`,
+  `check-fixture-flips` and `check-history` are green. No fixture `expect` changed.
+- **Not touched:** plan files, other lanes, tags.

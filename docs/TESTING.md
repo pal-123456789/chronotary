@@ -14,6 +14,7 @@ comes from a derivation, an oracle or a specification, never from pasting output
 | Oracle differential | `crates/chronotary-core/tests/it/oracle_differential*.rs` | core vs the independent oracle over committed answers |
 | Meta-test | `crates/chronotary-core/tests/it/meta_edge_catalogue.rs` | every shipped edge id has a test and every test names a known id |
 | Claims | `tests/claims.toml`, CLI `readme_claims.rs` | each README claim names live tests and unshipped claims are absent |
+| LSP protocol | `crates/chronotary-lsp/tests/it/protocol.rs` | the in-memory language server over `Connection::memory()`: diagnostics, hover, actions and limits |
 
 ## How to run each layer
 

@@ -2,7 +2,7 @@
 
 Generated from `specs/EDGE-CASES-*.md`, `fixtures/edge/*.toml`, the `/// EC-...` doc comments in `crates/*/tests/` and `tests/tiers.toml`.
 The main table is the shipped catalogue; the appendix lists ids whose tier is not shipped and is not counted.
-Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
+Shipped ids: 396. Fixture rows: 348. Integration doc-linked ids: 157.
 
 | ID | Source | Case | Expected | Test |
 |---|---|---|---|---|
@@ -392,6 +392,16 @@ Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
 | EC-TST-016 | INN-04 | MOD-18 | INN-04: every field string of length 1..4 over the documented alphabet, each Tier-A dialect | no panic; refused with a code and a caret inside the field, or the same value set as the oracle text parser · property |
 | EC-TST-017 | INN-04 | MOD-18 | INN-04: every DOM × DOW × month atom combination | bit-equal to the oracle 146,097-day set · property |
 | EC-TST-018 | INN-04 | MOD-18 | INN-04: census of equal day sets | `eq` says equal inside each class and not equal between neighbours · property |
+| EC-LSP-001 | MOD-22 | open a workflow with `30 2 * * *` and NY `timezone:` | CP001 diagnostic at the same range as SARIF | T-22-001 |
+| EC-LSP-002 | MOD-22 | hover over the cron value | markdown with next 5 | T-22-002 |
+| EC-LSP-003 | MOD-22 | 2 MiB document | one diagnostic "file too large" (SC002), no crash | T-22-003 |
+| EC-LSP-004 | MOD-22 | emoji before the value | UTF-16 range correct | T-22-004 |
+| EC-LSP-005 | MOD-22 | malformed JSON-RPC | server logs and continues | T-22-005 |
+| EC-LSP-006 | MOD-22 | didClose | diagnostics `[]` published · spec (LSP 3.17) | T-22-006 |
+| EC-LSP-007 | MOD-22 | the 201st document opened | not stored; one Information diagnostic "document limit reached" · spec | T-22-007 |
+| EC-LSP-008 | MOD-22 | hover outside any cron value | `null` · spec | T-22-008 |
+| EC-LSP-009 | MOD-22 | CP004 code action: `0 0 */2 * 1` in a CronJob manifest; and the same text in a crontab | manifest: action offered, edit `0 0 1-31/2 * 1`; crontab: diagnostic only, no action · hand (MOD-14 CP004 message) | T-22-009 |
+| EC-LSP-010 | MOD-22 | an unknown request method | MethodNotFound error response, server continues · spec | T-22-010 |
 
 ## Planned, not shipped (not counted)
 
@@ -422,16 +432,6 @@ Shipped ids: 377. Fixture rows: 346. Integration doc-linked ids: 138.
 | EC-EB-020 | ST-3 | MOD-06 | `at(2027-03-14T02:30:00)` runtime eb-scheduler tz America/New_York | runtime-dependent (gap) |
 | EC-EB-021 | ST-3 | MOD-06 | `cron(30 1 * * ? *)` eb-scheduler tz America/Los_Angeles on 2027-11-07 | one firing at 01:30 PST = 09:30Z (later instance) |
 | EC-EB-022 | ST-3 | MOD-06 | eb-rule with `--tz Europe/Paris` | E050 exit 64 |
-| EC-LSP-001 | ST-8 | MOD-22 | open a workflow with `30 2 * * *` and NY `timezone:` | CP001 diagnostic at the same range as SARIF |
-| EC-LSP-002 | ST-8 | MOD-22 | hover over the cron value | markdown with next 5 |
-| EC-LSP-003 | ST-8 | MOD-22 | 2 MiB document | one diagnostic "file too large" (SC002), no crash |
-| EC-LSP-004 | ST-8 | MOD-22 | emoji before the value | UTF-16 range correct |
-| EC-LSP-005 | ST-8 | MOD-22 | malformed JSON-RPC | server logs and continues |
-| EC-LSP-006 | ST-8 | MOD-22 | didClose | diagnostics `[]` published · spec (LSP 3.17) |
-| EC-LSP-007 | ST-8 | MOD-22 | the 201st document opened | not stored; one Information diagnostic "document limit reached" · spec |
-| EC-LSP-008 | ST-8 | MOD-22 | hover outside any cron value | `null` · spec |
-| EC-LSP-009 | ST-8 | MOD-22 | CP004 code action: `0 0 */2 * 1` in a CronJob manifest; and the same text in a crontab | manifest: action offered, edit `0 0 1-31/2 * 1`; crontab: diagnostic only, no action · hand (MOD-14 CP004 message) |
-| EC-LSP-010 | ST-8 | MOD-22 | an unknown request method | MethodNotFound error response, server continues · spec |
 | EC-SD-001 | ST-7 | MOD-06 | `Mon..Fri 09:00` + `--tz Europe/Berlin` | weekdays 09:00 |
 | EC-SD-002 | ST-7 | MOD-06 | `daily` | `*-*-* 00:00:00` |
 | EC-SD-003 | ST-7 | MOD-06 | `*-*~1` | last day of every month 00:00 |

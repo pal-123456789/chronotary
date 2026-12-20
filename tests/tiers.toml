@@ -12,7 +12,7 @@ INN-05 = { shipped = true }             # evidence lint, triangulation and area 
 ST-3 = { shipped = false }              # EventBridge (Tier B)
 ST-6 = { shipped = false }              # Spring
 ST-7 = { shipped = false }              # systemd (Tier C)
-ST-8 = { shipped = false }              # LSP
+ST-8 = { shipped = true }               # LSP
 OVERDRIVE = { shipped = false }         # OD items: planned, not shipped, until merged
 
 [areas]
@@ -45,3 +45,4 @@ ORA = "oracle unit tests; no driver op"
 ORX = "oracle comparator and ruling tests; no driver op"
 WASM = "wasm boundary tests; no core driver op"
 WHY = "why CLI tests include --at parsing errors and fold traces checked by the CLI suite"
+LSP = "LSP protocol tests over Connection::memory; no core driver op"

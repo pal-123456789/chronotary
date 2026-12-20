@@ -10,6 +10,7 @@ Each layer answers a different question. The table names the folder that owns it
 | Oracle differential | `crates/chronotary-core/tests/it/oracle_differential*.rs` | the core and the independent oracle agree, or a ruled divergence explains the difference |
 | Meta-test | `crates/chronotary-core/tests/it/meta_edge_catalogue.rs` | every shipped edge id has a test and every test names a known id |
 | Claims | `tests/claims.toml`, `crates/chronotary-cli/tests/it/readme_claims.rs` | every README claim names real tests and unshipped claims are absent |
+| LSP protocol | `crates/chronotary-lsp/tests/it/protocol.rs` | the in-memory server over `Connection::memory()`: diagnostics, hover, code actions and limits |
 
 ## Read these first
 

@@ -685,6 +685,25 @@ fn deploy_smoke_problems(file: &str, workflow: &Workflow) -> Vec<String> {
             "{file} deploy-smoke: must run .github/scripts/deploy-smoke.sh"
         ));
     }
+    problems.extend(deploy_smoke_parity_problems(file, smoke));
+    if let Some(site) = workflow.jobs.iter().find(|job| job.name == "site") {
+        let runs = site
+            .steps
+            .iter()
+            .map(|step| step.run.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+        for needle in ["xtask facts", "xtask web-check"] {
+            if !runs.contains(needle) {
+                problems.push(format!("{file} site: must run `{needle}`"));
+            }
+        }
+    }
+    problems
+}
+
+fn deploy_smoke_parity_problems(file: &str, smoke: &Job) -> Vec<String> {
+    let mut problems = Vec::new();
     let runs = smoke
         .steps
         .iter()
@@ -722,19 +741,6 @@ fn deploy_smoke_problems(file: &str, workflow: &Workflow) -> Vec<String> {
         problems.push(format!(
             "{file} deploy-smoke: the parity check needs Node 24"
         ));
-    }
-    if let Some(site) = workflow.jobs.iter().find(|job| job.name == "site") {
-        let runs = site
-            .steps
-            .iter()
-            .map(|step| step.run.as_str())
-            .collect::<Vec<_>>()
-            .join("\n");
-        for needle in ["xtask facts", "xtask web-check"] {
-            if !runs.contains(needle) {
-                problems.push(format!("{file} site: must run `{needle}`"));
-            }
-        }
     }
     problems
 }
@@ -1146,8 +1152,7 @@ mod tests {
         );
     }
 
-    fn pages_workflow() -> &'static str {
-        "name: ci
+    const PAGES_WORKFLOW: &str = "name: ci
 permissions:
   contents: read
 jobs:
@@ -1229,7 +1234,10 @@ jobs:
       - run: cargo build --locked --release -p chronotary-cli
       - run: bash .github/scripts/deploy-smoke.sh
       - run: node .github/scripts/deploy-smoke-parity.mjs
-"
+";
+
+    fn pages_workflow() -> &'static str {
+        PAGES_WORKFLOW
     }
 
     /// EC-REL-009: deploy-smoke must be gated on pages and run the real script.

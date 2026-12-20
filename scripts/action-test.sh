@@ -146,4 +146,8 @@ grep -q 'continue-on-error: true' "$ROOT/action.yml" || fail "T-20-005 upload ca
 grep -q '::notice::SARIF upload failed' "$ROOT/action.yml" || fail "T-20-005 notice missing"
 echo "T-20-005: ok"
 
+# The local action-e2e run relies on the repository fallback when action_repository is empty.
+grep -q 'github.action_repository || github.repository' "$ROOT/action.yml" || fail "action.yml lacks the repository fallback for local use"
+echo "local action repository fallback: ok"
+
 echo "action shell tests: OK"

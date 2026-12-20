@@ -10,7 +10,7 @@ comes from a derivation, an oracle or a specification, never from pasting output
 | Unit tests | next to the code in `crates/*/src` | fields, calendars, bit sets, parsers, policies and renderers |
 | Edge fixtures | `fixtures/edge/` driven by `crates/*/tests/it/edge_driver.rs` | written inputs and expected values through the public API |
 | Hostile suite | `fixtures/edge/hostile.toml`, `crates/chronotary-cli/tests/it/hostile.rs` | 80 hostile inputs plus EC-HOST-001..010; no panic and printable ASCII output |
-| Properties and anti-laws | `crates/chronotary-core/tests/it/props.rs`, CLI `anti_laws.rs` | metamorphic rewrites, vacuity counters and the three AM laws |
+| Properties and anti-laws | `crates/chronotary-core/tests/it/props.rs`, `props_metamorphic.rs`, CLI `anti_laws.rs` | metamorphic rewrites, vacuity counters, MR-03/07/09/10 and the three AM laws |
 | Oracle differential | `crates/chronotary-core/tests/it/oracle_differential*.rs` | core vs the independent oracle over committed answers |
 | Meta-test | `crates/chronotary-core/tests/it/meta_edge_catalogue.rs` | every shipped edge id has a test and every test names a known id |
 | Claims | `tests/claims.toml`, CLI `readme_claims.rs` | each README claim names live tests and unshipped claims are absent |
@@ -87,3 +87,30 @@ day rules over 146,097 days and <!--V:census_classes-->1091<!--/V--> census clas
 failures, if any, are written to `target/chronotary/small_scope_failures.txt`.
 The `audit_minute_sweep` deep check is still pending. The audit group, hostile
 suite, meta-test and claims ledger run by default.
+
+## Metamorphic laws (P2-4, INN-09)
+
+`crates/chronotary-core/tests/it/props_metamorphic.rs` holds T-18-160..163. Each
+proptest fixes its seed with `RngSeed::Fixed`; the shared generators
+`arb_expr(dialect)` and `arb_window()` live in `tests/common/mod.rs` and emit plain
+numeric schedules and half-open windows at or after 2200-01-01 UTC. The laws
+rewrite text, never the IR:
+
+- MR-03 (T-18-160): month and weekday names and numbers (including Vixie DOW 7 = SUN
+  and Quartz DOW 1-7) give equal schedules; the oracle agrees over the window.
+- MR-07 (T-18-161): a schedule's fire set equals its shift by 146,097 days in UTC,
+  and in the 15 stable IANA zones for windows at or after 2200.
+- MR-09 (T-18-162): plain Vixie text embedded in Quartz (`?` in the spare day field,
+  DOW renumbered) and plain Quartz text with second 0 embedded in Vixie keep the same
+  fire set, checked by `decide_eq` and independently by the oracle; `translate` is
+  not called.
+- MR-10 (T-18-163): a robfig/k8s 5-field text equals the Spring 6-field text with a
+  leading `0` second and the same DOW numbering, for generated schedules where one
+  day field is exactly `*` (robfig star-bit AND = Spring AND), rewriting a DOW `*/n`
+  star step to `0-6/n`. Chronotary's k8s/robfig dialect is robfig `ParseStandard`
+  (5 fields; 6 fields is EC-K8S-030), so the shipped seconds-first Spring grammar is
+  the 6-field side; this product boundary is documented, not hidden.
+
+Each law has a 30% vacuity floor on cases that actually exercise the rewrite. C-36
+still names the three AM anti-law rows EC-DEC-029..031; P2-4 adds law tests, not a
+new claim.

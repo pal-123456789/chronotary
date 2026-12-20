@@ -6,7 +6,7 @@ Each layer answers a different question. The table names the folder that owns it
 |---|---|---|
 | Edge-case fixtures | `fixtures/edge/` and `crates/*/tests/it/edge_driver.rs` | a written input and expected value are driven through the public API |
 | Hostile suite | `fixtures/edge/hostile.toml`, `crates/chronotary-cli/tests/it/hostile.rs` | 80 hostile inputs per class are refused or handled without a panic or non-printable output |
-| Properties | `crates/chronotary-core/tests/it/props.rs` | metamorphic round trips, anti-laws and calendar invariants |
+| Properties | `crates/chronotary-core/tests/it/props.rs`, `props_metamorphic.rs` | metamorphic round trips, MR-03/07/09/10, anti-laws and calendar invariants |
 | Oracle differential | `crates/chronotary-core/tests/it/oracle_differential*.rs` | the core and the independent oracle agree, or a ruled divergence explains the difference |
 | Meta-test | `crates/chronotary-core/tests/it/meta_edge_catalogue.rs` | every shipped edge id has a test and every test names a known id |
 | Claims | `tests/claims.toml`, `crates/chronotary-cli/tests/it/readme_claims.rs` | every README claim names real tests and unshipped claims are absent |

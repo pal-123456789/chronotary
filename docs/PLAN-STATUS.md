@@ -85,6 +85,7 @@ it a human action.
 | ST-4 | done (merged) | Debian and vixie4 runtimes, `debian.sys`/`vixie4.sys` policy rows, CP014/CP015, scanner runtime metadata, EC-VIX-024/026/027/028/030/040/041/042, EC-MAC-002, EC-DST-049, EC-LINT-014/015/114/115; tiers ST-4 shipped; 28 shipped CP rules after CP019/CP014/CP015 |
 | ST-7 | done (merged) | systemd `OnCalendar=` Tier C subset, `.timer` scanner, CP019, EC-SD-001..013 and EC-LINT-019/119; C-16 now shipped with ST-3 |
 | P-051 | done (lane 46, not merged) | P2-2 INN-11 semantic diff lite: core `diff.rs` (Lemma D, `Synthesis`, E206), engine `ask::diff`, CLI `diff` text/JSON `chronotary/diff/v1`, T-12-040..046, EC-DEC-032..037, claim C-38; release suite and docs-check green in `D:\co26\target-lane46`; see GATES P2-2 |
+| P-053 | done (lane 50, not merged) | P2-4 INN-09 metamorphic laws MR-03, MR-07, MR-09 and MR-10: `props_metamorphic.rs` T-18-160..163, fixed-seed proptest cases, `arb_expr(dialect)` and `arb_window()`; MR-10 compares k8s/robfig 5-field with the shipped Spring 6-field seconds-first form and documents the ParseStandard boundary; MR-03 exposed and fixed GHA uppercase `WED`; C-36 unchanged; release suite 1,398 tests and docs-check green in `D:\co26\target-lane50`; see GATES P2-4 |
 | P-045a | done | Merged README/docs audit, `xtask readme-check` (T-21-001/012), first-screen CI (T-21-011), T-21-010 placeholder test, check-secrets, devcontainer, tests/README, AI_USAGE/TESTING/SECURITY, and the real playground screenshot; audit against MOD-21 §18.1/§13 S1-S5/§18.8: README is 266 lines with a 38-rendered-line first screen (G-1 block, first Monday, scan, One more), claims markers kept, `Install`/`Stability`, What is new (three ideas), What it answers incl. Kathmandu 1985-12-31T18:30:00Z, Why you can trust it (foreign engines first), hostile table, dialects, Action snippet with `fail-on: error`, Limits (W012, SC012, atomic output), Not shipped (STRETCH) last. `readme_claims` 6/6, `docs-check --verify` OK, core `meta_edge_catalogue` 7/7. `tests/README.md`, `.devcontainer`, `check-secrets`, `docs/TESTING.md`, `docs/SECURITY.md` and `docs/AI_USAGE.md` were merged at `058edef`. No P2/STRETCH/OVERDRIVE claim and no v1.0.0 tag; readme-check and the screenshot are merged; the Action version default is v1.0.0. |
 | P-045 | partial (human tag) | `cargo xtask agreement`, `release-notes`, final docs-check and the Action `v1.0.0` tag-pin are done; v1.0.0 tag, release assets, Pages/liveness await human authorization; G-10 |
 | P-046 | partial (human rows) | CK-20-4 action run passes on `chronotary-trap-demo` with `@ba421ba`/`version: v0.9.0`; final `@v1.0.0` pin, checklist rows 1-15 and human browser/video rows remain |
@@ -198,3 +199,23 @@ flipped to shipped with C-29's test names pointing at the existing audit tests; 
 new claim id was added (the plan assigns none to P-055). No fixture `expect`, plan
 file, tag, push, merge, rebase or reset is touched. Verification output is in
 `docs/GATES.md`; this is a lane record, not a merge record.
+
+## P2-4 (lane 50, not merged)
+
+Lane 50 (base `7d62302`) implements the INN-09 P2-4 metamorphic laws MR-03, MR-07,
+MR-09 and MR-10 as T-18-160..163 in
+`crates/chronotary-core/tests/it/props_metamorphic.rs`, with fixed
+`RngSeed::Fixed` proptest cases and the test-crate generators `arb_expr(dialect)` and
+`arb_window()` in `tests/common/mod.rs`. MR-03 rewrites month and weekday
+names/numbers; MR-07 checks fire-set translation by 146,097 days in UTC and in 15
+stable IANA zones from 2200; MR-09 embeds plain Vixie and Quartz texts in each other
+without calling `translate` and checks both `decide_eq` and the oracle; MR-10 compares
+k8s/robfig 5-field text with the shipped seconds-first Spring 6-field form on
+schedules where one day field is `*`, rewriting a DOW `*/n` star step to `0-6/n`
+(k8s/robfig is robfig `ParseStandard`, so 6 fields stays EC-K8S-030). MR-03 also
+exposed GHA uppercase `WED` being refused as E020; the shared
+`starts_name_candidate` helper now guards the `W` token in GHA as it already did in
+Vixie, with a regression unit test. C-36 wording is unchanged (still the three AM
+rows); no new claim id, EC id, fixture `expect`, plan file, tag, push, merge, rebase
+or reset is touched. Verification output is in `docs/GATES.md`; this is a lane record,
+not a merge record.

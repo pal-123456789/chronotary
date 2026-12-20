@@ -2,7 +2,7 @@
 
 Generated from `specs/EDGE-CASES-*.md`, `fixtures/edge/*.toml`, the `/// EC-...` doc comments in `crates/*/tests/` and `tests/tiers.toml`.
 The main table is the shipped catalogue; the appendix lists ids whose tier is not shipped and is not counted.
-Shipped ids: 467. Fixture rows: 411. Integration doc-linked ids: 167.
+Shipped ids: 472. Fixture rows: 411. Integration doc-linked ids: 177.
 
 | ID | Source | Case | Expected | Test |
 |---|---|---|---|---|

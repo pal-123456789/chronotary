@@ -1393,3 +1393,45 @@ This is a lane record, not a merge record.
   --locked`, `check-deps`, `check-secrets`, `check-workflows`, `check-fixture-flips` and
   `check-history` are green. No existing fixture `expect` changed.
 - **Not touched:** plan files, tags, push, merge, rebase or reset.
+
+## P2-4 (lane 50) — INN-09 metamorphic laws MR-03, MR-07, MR-09, MR-10
+
+Lane base `7d62302`; verification with `CARGO_TARGET_DIR=D:\co26\target-lane50`.
+This is a lane record, not a merge record.
+
+- **Tests:** `crates/chronotary-core/tests/it/props_metamorphic.rs` adds T-18-160
+  (MR-03 names and numbers), T-18-161 (MR-07 400-year translation invariance in UTC
+  and in 15 stable IANA zones from 2200), T-18-162 (MR-09 Vixie/Quartz embedding,
+  checked with `decide_eq` and the independent oracle, never `translate`) and
+  T-18-163 (MR-10 robfig/k8s five-field vs the shipped Spring six-field form with
+  second 0, restricted to schedules where one day field is exactly `*`). Every
+  proptest uses `RngSeed::Fixed` and a 30% vacuity floor. The test-crate generators
+  `arb_expr(dialect)` and `arb_window()` live in `tests/common/mod.rs`; windows are
+  half-open, 1-31 days, starting at or after 2200-01-01 UTC.
+- **MR-10 boundary:** Chronotary's k8s/robfig dialect is robfig `ParseStandard`
+  (five fields; six fields is EC-K8S-030), so the seconds-first six-field side is the
+  shipped Spring grammar; a DOW `*/n` star step is rewritten to `0-6/n` because
+  Spring starts DOW at 1. This is documented in `docs/TESTING.md`.
+- **Production fix exposed by MR-03:** GHA uppercase `WED` was refused as E020
+  foreign Quartz syntax because `dialect_gha::parse_item` checked `W` before the
+  name path. `starts_name_candidate` moved to shared `src/field.rs` (Vixie and GHA
+  both use it) and `t_04_009_gha_uppercase_wednesday_name_is_accepted` pins it. No
+  existing fixture `expect` changed.
+- **Release suite:** `cargo test --workspace --release --locked` -> **1,398 passed,
+  0 failed** (core 657 unit + 143 integration, CLI 29 + 306, engine 4 + 10, oracle
+  28 + 5, scan 55 + 29, verify 2 + 13, wasm 18, lsp 0 + 11, xtask 88, doc-tests 0).
+  Targeted `cargo test -p chronotary-core --test it props_metamorphic --release
+  --locked` -> 4 passed; the GHA uppercase-WED unit test passed in the core unit run.
+- **Docs markers:** `cargo xtask docs-check` refreshed `test_count` to 1398 and
+  `ec_count` to 472 in `README.md`; `ec_fixture_rows` stays 411. The 472 main-table
+  rows were already in `docs/EDGE_CASES.md`; its header still said 467/167 after the
+  P2-2 merge and was corrected to 472 shipped and 177 doc-linked, matching
+  `meta_edge_catalogue` (`fixture rows: 411, doc-linked: 177`). P2-4 adds no EC id or
+  fixture row. `docs/TESTING.md` records the laws and generators; no C-36 wording or
+  `tests/claims.toml` entry changed.
+- **Checks:** `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets
+  --locked -- -D warnings`, `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+  --locked`, `cargo xtask check-deps`, `check-secrets`, `check-workflows`,
+  `check-fixture-flips`, `check-history` and `docs-check --verify` are green.
+- **Not touched:** plan files, tags, push, merge, rebase, reset, `tests/claims.toml`,
+  `fixtures/edge/*.toml` or existing test expectations.

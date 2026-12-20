@@ -779,3 +779,30 @@ it refuses, and which test proves each claim.
   browser-free Node test for the pure functions (New York fold/gap, 30-minute,
   2-hour and whole-day changes, hole layers, counts and summary); run
   `node --test web/tape.test.mjs`.
+
+## P2-8: deploy-smoke Node parity and the three-OS Action matrix
+
+- `.github/scripts/deploy-smoke-parity.mjs` — Node 24 parity for the live site. It
+  fetches `build.json`, the content-addressed glue and the wasm from the served URL,
+  checks the served wasm SHA-256 against `build.json`, loads the module with
+  `initSync`, runs the six playground examples (seven wasm calls: example 5 explains
+  both boxes) and compares each response byte for byte with the CLI JSON from the same
+  commit. The script refuses a Node major other than 24 and passes `--no-config` and
+  the demo clock `--now 2026-12-18T18:00:00Z` to the CLI.
+- `.github/workflows/ci.yml` — `deploy-smoke` now sets up Node 24 with the pinned
+  `actions/setup-node`, builds `chronotary-cli` from the same commit with the site's
+  `CHRONOTARY_VERSION`, and runs the parity script after the existing smoke script.
+  The new `action-e2e` job runs the local composite Action (`uses: ./`) on
+  `ubuntu-latest`, `windows-latest` and `macos-latest` against the published
+  `v1.0.1` release, scans `examples/clean-repo` with `upload-sarif: false`, and checks
+  that the Action wrote a SARIF 2.1.0 report and a job summary.
+- `action.yml` — the download step resolves `github.action_repository || github.repository`
+  so the same composite Action works when it is checked out locally for `action-e2e`.
+- `crates/chronotary-core/src/json.rs` — `LintFindingOut` now carries the CLI's span
+  columns (`col_utf16`, `col_char`), and `LintOut::from_findings` takes the source text
+  so the wasm lint document matches `chronotary lint --format json` byte for byte.
+- `crates/chronotary-cli/tests/it/wasm_parity.rs` — six tests cover the six playground
+  examples (translate proved/refused, two runtime-difference `eq` answers, both
+  `explain` calls, and the either-day lint with its span columns).
+- `xtask/src/check_workflows.rs` — enforces the Node 24 setup, the same-commit CLI
+  build, the parity step and the three-OS `action-e2e` matrix.

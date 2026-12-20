@@ -82,7 +82,9 @@ Request:
 ```
 
 `runtime` and `tz` are optional. The response is `chronotary/lint/v1`; each finding has
-`rule`, `slug`, `severity`, `confidence`, `message`, `help`, `span` and `evidence`.
+`rule`, `slug`, `severity`, `confidence`, `message`, `help`, `span` and `evidence`. A
+`span` carries `start`, `end`, `col_utf16` and `col_char`, exactly as the CLI's
+`lint --format json` does, so the two documents stay byte-identical.
 
 ## `translate(req)`
 

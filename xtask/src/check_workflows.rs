@@ -800,7 +800,7 @@ fn action_e2e_problems(file: &str, workflow: &Workflow) -> Vec<String> {
             "{file} action-e2e: must check the SARIF report written by the Action"
         ));
     }
-    if !runs.contains("GITHUB_STEP_SUMMARY") {
+    if !runs.contains("GITHUB_STEP_SUMMARY") && !runs.contains("chronotary-summary.txt") {
         problems.push(format!(
             "{file} action-e2e: must check the job summary written by the Action"
         ));

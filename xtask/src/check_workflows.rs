@@ -774,6 +774,32 @@ fn problems_for(file: &str, text: &str) -> Vec<String> {
     problems
 }
 
+/// A plain `run:` scalar may not contain `: `; quote it or use a block scalar.
+fn action_manifest_problems(text: &str) -> Vec<String> {
+    let mut problems = Vec::new();
+    for (index, line) in text.lines().enumerate() {
+        let trimmed = line.trim_start();
+        let Some(value) = trimmed.strip_prefix("run:") else {
+            continue;
+        };
+        let value = value.trim_start();
+        if value.starts_with('|')
+            || value.starts_with('>')
+            || value.starts_with('"')
+            || value.starts_with('\'')
+        {
+            continue;
+        }
+        if value.contains(": ") {
+            problems.push(format!(
+                "action.yml:{}: unquoted `: ` in a run scalar; use a block scalar",
+                index + 1
+            ));
+        }
+    }
+    problems
+}
+
 /// Runs the workflow checks and returns exit code 0 or 1.
 pub fn run() -> Result<ExitCode> {
     let root = repo_root();
@@ -800,6 +826,9 @@ pub fn run() -> Result<ExitCode> {
         let text =
             std::fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
         problems.extend(problems_for(&name, &text));
+    }
+    if let Ok(text) = std::fs::read_to_string(root.join("action.yml")) {
+        problems.extend(action_manifest_problems(&text));
     }
     for problem in &problems {
         println!("problem: {problem}");

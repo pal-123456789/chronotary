@@ -9,8 +9,7 @@ inputs:
     default: "."
   version:
     description: Release tag of Chronotary to download; `latest` is opt-in.
-    # The P-045 tag-pin commit changes this default to v1.0.0.
-    default: "latest"
+    default: "v1.0.0"
   fail-on:
     description: Lowest finding severity that fails the job (error, warning, note or never).
     default: "error"

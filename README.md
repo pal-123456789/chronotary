@@ -159,7 +159,7 @@ steps:
 
 Errors block; warnings appear as code-scanning alerts. Tighten with `fail-on: warning` once clean, or silence a rule with `args: --disable CP009`.
 Code-scanning alerts need public repos or GitHub Code Security on private ones; without it set `upload-sarif: false`. The text report is always written to the job summary.
-The `version` input defaults to `latest` until the P-045 tag-pin commit changes it to `v1.0.0`; the one consumer line used everywhere is `uses: pal-123456789/chronotary@v1.0.0`.
+The `version` input defaults to `v1.0.0` (the P-045 tag-pin); the one consumer line used everywhere is `uses: pal-123456789/chronotary@v1.0.0`. The tag and its release assets are the human P-045 step.
 
 ## What is new
 Among the 17 tools surveyed for R-07, none combines these three ideas:

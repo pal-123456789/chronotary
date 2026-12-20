@@ -1,3 +1,4 @@
+use chronotary_oracle::matcher::matches;
 use chronotary_oracle::text::{ODialect, parse_text};
 use chronotary_oracle::{OCombine, ODom, ODow, OracleSchedule};
 
@@ -10,8 +11,10 @@ enum Check {
     Hours(&'static [u8]),
     Months(&'static [u8]),
     Dom(&'static [u8]),
+    DomRules(&'static [ODom]),
     DomFull,
     Dow(&'static [u8]),
+    DowRules(&'static [ODow]),
     DowFull,
     Years(&'static [u16]),
     AnyYears,
@@ -30,6 +33,7 @@ impl Check {
                 let expected: Vec<ODom> = days.iter().map(|day| ODom::Day(*day)).collect();
                 assert_eq!(schedule.dom, expected, "{why}");
             }
+            Self::DomRules(rules) => assert_eq!(schedule.dom, rules, "{why}"),
             Self::DomFull => {
                 let expected: Vec<ODom> = (1..=31).map(ODom::Day).collect();
                 assert_eq!(schedule.dom, expected, "{why}");
@@ -38,6 +42,7 @@ impl Check {
                 let expected: Vec<ODow> = days.iter().map(|day| ODow::Day(*day)).collect();
                 assert_eq!(schedule.dow, expected, "{why}");
             }
+            Self::DowRules(rules) => assert_eq!(schedule.dow, rules, "{why}"),
             Self::DowFull => {
                 let expected: Vec<ODow> = (1..=7).map(ODow::Day).collect();
                 assert_eq!(schedule.dow, expected, "{why}");
@@ -562,20 +567,135 @@ const ROWS: &[Row] = &[
     Row {
         dialect: ODialect::Quartz,
         expr: "0 0 0 L * ?",
-        checks: &[],
-        why: "R-03 2.3: L is left to the later Quartz half",
+        checks: &[
+            Check::Combine(OCombine::DomOnly),
+            Check::DomRules(&[ODom::Last(0)]),
+        ],
+        why: "R-03 2.3: L in day-of-month is the last day of the month",
     },
     Row {
         dialect: ODialect::Quartz,
-        expr: "0 0 0 ? * 2#1",
-        checks: &[],
-        why: "R-03 2.3: # is left to the later Quartz half",
+        expr: "0 0 0 L-3 * ?",
+        checks: &[Check::DomRules(&[ODom::Last(3)])],
+        why: "R-03 2.3: L-n is n days before the last day",
+    },
+    Row {
+        dialect: ODialect::Quartz,
+        expr: "0 0 0 LW * ?",
+        checks: &[Check::DomRules(&[ODom::NearestWeekdayLastMinus(0)])],
+        why: "R-03 2.3: LW is the nearest weekday to the last day",
+    },
+    Row {
+        dialect: ODialect::Quartz,
+        expr: "0 0 0 L-3W * ?",
+        checks: &[Check::DomRules(&[ODom::NearestWeekdayLastMinus(3)])],
+        why: "R-03 2.3: L-nW is the nearest weekday to the last day minus n",
     },
     Row {
         dialect: ODialect::Quartz,
         expr: "0 0 0 15W * ?",
+        checks: &[
+            Check::Combine(OCombine::DomOnly),
+            Check::DomRules(&[ODom::NearestWeekday(15)]),
+        ],
+        why: "R-03 2.3: nW is the weekday nearest to day n in the same month",
+    },
+    Row {
+        dialect: ODialect::Quartz,
+        expr: "0 0 0 1W,L,15 * ?",
+        checks: &[Check::DomRules(&[
+            ODom::NearestWeekday(1),
+            ODom::Last(0),
+            ODom::Day(15),
+        ])],
+        why: "R-03 4.1: a DOM list mixes nW, L and plain days",
+    },
+    Row {
+        dialect: ODialect::Quartz,
+        expr: "0 0 0 L,15 * ?",
+        checks: &[Check::DomRules(&[ODom::Last(0), ODom::Day(15)])],
+        why: "R-03 4.1: special items keep their place before the plain-day group",
+    },
+    Row {
+        dialect: ODialect::Quartz,
+        expr: "0 0 0 ? * 2#1",
+        checks: &[
+            Check::Combine(OCombine::DowOnly),
+            Check::DowRules(&[ODow::Nth(1, 1)]),
+        ],
+        why: "R-03 2.3: d#k is the k-th occurrence of weekday d; Quartz 2 is ISO Monday",
+    },
+    Row {
+        dialect: ODialect::Quartz,
+        expr: "0 0 0 ? * 6L",
+        checks: &[Check::DowRules(&[ODow::Last(5)])],
+        why: "R-03 2.3: dL is the last weekday d; Quartz 6 is ISO Friday",
+    },
+    Row {
+        dialect: ODialect::Quartz,
+        expr: "0 0 0 ? * L",
+        checks: &[Check::DowRules(&[ODow::Day(6)])],
+        why: "R-03 2.3: L alone in day-of-week is Saturday (Quartz 7)",
+    },
+    Row {
+        dialect: ODialect::Quartz,
+        expr: "0 0 0 ? * FRIL",
+        checks: &[Check::DowRules(&[ODow::Last(5)])],
+        why: "R-03 2.3: dL accepts the weekday name too",
+    },
+    Row {
+        dialect: ODialect::Quartz,
+        expr: "0 0 0 ? * MON#1",
+        checks: &[Check::DowRules(&[ODow::Nth(1, 1)])],
+        why: "R-03 2.3: d#k accepts the weekday name too",
+    },
+    Row {
+        dialect: ODialect::Quartz,
+        expr: "0 0 0 l-3w * ?",
+        checks: &[Check::DomRules(&[ODom::NearestWeekdayLastMinus(3)])],
+        why: "R-03 2.1: Quartz specials are case-insensitive",
+    },
+    Row {
+        dialect: ODialect::Quartz,
+        expr: "0 0 0 L-31 * ?",
         checks: &[],
-        why: "R-03 2.3: W is left to the later Quartz half",
+        why: "R-03 4.2: L-n has n at most 30",
+    },
+    Row {
+        dialect: ODialect::Quartz,
+        expr: "0 0 0 L-W * ?",
+        checks: &[],
+        why: "R-03 4.2: L-W is refused; LW is the accepted form",
+    },
+    Row {
+        dialect: ODialect::Quartz,
+        expr: "0 0 0 0W * ?",
+        checks: &[],
+        why: "R-03 4.2: nW needs a day in 1..31",
+    },
+    Row {
+        dialect: ODialect::Quartz,
+        expr: "0 0 0 ? * 6#6",
+        checks: &[],
+        why: "R-03 4.2: d#k has k in 1..5",
+    },
+    Row {
+        dialect: ODialect::Quartz,
+        expr: "0 0 0 ? * 6#3,2",
+        checks: &[],
+        why: "R-03 4.2: # cannot be combined with another day-of-week item",
+    },
+    Row {
+        dialect: ODialect::Quartz,
+        expr: "0 0 0 ? * 1-5L",
+        checks: &[],
+        why: "R-03 4.2: L cannot follow a day-of-week range",
+    },
+    Row {
+        dialect: ODialect::Quartz,
+        expr: "0 0 0 L * 1",
+        checks: &[],
+        why: "R-03 4.2: L in the month field is refused",
     },
     Row {
         dialect: ODialect::Quartz,
@@ -671,6 +791,84 @@ fn t_11_048_quartz_weekday_one_is_iso_sunday() {
     let schedule = parse_text(ODialect::Quartz, "0 0 9 ? * 1").expect("quartz parse");
     assert_eq!(schedule.combine, OCombine::DowOnly);
     assert_eq!(schedule.dow, vec![ODow::Day(7)]);
+}
+
+fn quartz(expr: &str) -> OracleSchedule {
+    parse_text(ODialect::Quartz, expr).expect("Quartz expression parses")
+}
+
+fn quartz_dom(expr: &str, year: i64, month: u8, day: u8) -> bool {
+    matches(&quartz(expr), year, month, day, 0, 0, 0)
+}
+
+/// Quartz day-of-month specials read into the oracle model and evaluate by
+/// scanning the month's calendar days.
+/// T-11-058 / EC-ORA-043
+#[test]
+fn t_11_058_quartz_dom_specials_parse_and_match_hand_dates() {
+    assert_eq!(quartz("0 0 0 L * ?").dom, vec![ODom::Last(0)]);
+    assert_eq!(quartz("0 0 0 L-3 * ?").dom, vec![ODom::Last(3)]);
+    assert_eq!(
+        quartz("0 0 0 LW * ?").dom,
+        vec![ODom::NearestWeekdayLastMinus(0)]
+    );
+    assert_eq!(
+        quartz("0 0 0 L-3W * ?").dom,
+        vec![ODom::NearestWeekdayLastMinus(3)]
+    );
+    assert_eq!(quartz("0 0 0 15W * ?").dom, vec![ODom::NearestWeekday(15)]);
+    assert!(quartz_dom("0 0 0 L * ?", 2027, 2, 28));
+    assert!(!quartz_dom("0 0 0 L * ?", 2027, 2, 27));
+    assert!(quartz_dom("0 0 0 L-3 * ?", 2027, 2, 25));
+    assert!(quartz_dom("0 0 0 LW * ?", 2027, 2, 26));
+    assert!(!quartz_dom("0 0 0 LW * ?", 2027, 2, 28));
+    // 15 Feb 2025 is a Saturday, so 15W lands on Friday the 14th.
+    assert!(quartz_dom("0 0 0 15W * ?", 2025, 2, 14));
+    assert!(!quartz_dom("0 0 0 15W * ?", 2025, 2, 15));
+    assert!(quartz_dom("0 0 0 L-3W * ?", 2027, 2, 25));
+}
+
+/// Quartz day-of-week specials read into the oracle model: `L` alone is
+/// Saturday, `dL` is the last weekday d and `d#k` is its k-th occurrence.
+/// T-11-059 / EC-ORA-044
+#[test]
+fn t_11_059_quartz_dow_specials_parse_and_match_hand_dates() {
+    assert_eq!(quartz("0 0 0 ? * 6#3").dow, vec![ODow::Nth(5, 3)]);
+    assert_eq!(quartz("0 0 0 ? * MON#1").dow, vec![ODow::Nth(1, 1)]);
+    assert_eq!(quartz("0 0 0 ? * 6L").dow, vec![ODow::Last(5)]);
+    assert_eq!(quartz("0 0 0 ? * FRIL").dow, vec![ODow::Last(5)]);
+    assert_eq!(quartz("0 0 0 ? * L").dow, vec![ODow::Day(6)]);
+    // December 2026: Fridays are 4, 11, 18 and 25; the third is the 18th,
+    // the last is the 25th, and L alone is every Saturday.
+    assert!(quartz_dom("0 0 0 ? * 6#3", 2026, 12, 18));
+    assert!(!quartz_dom("0 0 0 ? * 6#3", 2026, 12, 25));
+    assert!(quartz_dom("0 0 0 ? * 6L", 2026, 12, 25));
+    assert!(!quartz_dom("0 0 0 ? * 6L", 2026, 12, 18));
+    assert!(quartz_dom("0 0 0 ? * L", 2026, 12, 5));
+    assert!(!quartz_dom("0 0 0 ? * L", 2026, 12, 4));
+    assert!(quartz_dom("0 0 0 ? * MON#1", 2026, 12, 7));
+    assert!(quartz_dom("0 0 0 ? * FRIL", 2026, 12, 25));
+}
+
+/// Misplaced or out-of-range Quartz special forms stay parse rejections.
+/// T-11-060 / EC-ORA-045
+#[test]
+fn t_11_060_quartz_special_rejections_stay_rejected() {
+    for expr in [
+        "0 0 0 L-31 * ?",
+        "0 0 0 L-W * ?",
+        "0 0 0 0W * ?",
+        "0 0 0 ? * 6#6",
+        "0 0 0 ? * 6#3,2",
+        "0 0 0 ? * 1-5L",
+        "0 0 0 1 L ?",
+        "0 0 L * * ?",
+    ] {
+        assert!(
+            parse_text(ODialect::Quartz, expr).is_err(),
+            "{expr} must stay rejected"
+        );
+    }
 }
 
 /// No identifier, comment or string in text.rs may use a forbidden parser word

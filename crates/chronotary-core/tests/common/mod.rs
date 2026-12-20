@@ -1069,6 +1069,10 @@ fn kind_of(text: &str) -> SourceKind {
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "INVARIANT: one complete metadata reader for every edge-driver row shape"
+)]
 fn meta_of(case: &Case) -> SourceMeta {
     let mut meta = SourceMeta::default();
     let Some(value) = case.meta.as_ref() else {

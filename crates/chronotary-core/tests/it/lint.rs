@@ -362,9 +362,7 @@ fn t_14_031_registry_has_unique_ids_and_metadata() {
     for present in ["CP014", "CP015", "CP019"] {
         assert!(ids.contains(present), "{present} must be registered");
     }
-    for absent in ["CP025"] {
-        assert!(!ids.contains(absent), "{absent} must not be registered");
-    }
+    assert!(!ids.contains("CP025"), "CP025 must not be registered");
     assert!(
         ids.contains("CP019"),
         "CP019 must be registered once ST-7 ships"

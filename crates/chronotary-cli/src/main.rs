@@ -206,6 +206,7 @@ fn expression_slots(cli: &mut Cli) -> Vec<&mut String> {
         Command::Rare(args) => vec![&mut args.expr],
         Command::Explain(args) => vec![&mut args.schedule.expr],
         Command::Why(args) => vec![&mut args.schedule.expr],
+        Command::Replay(args) => vec![&mut args.expr],
         Command::Next(args) | Command::Prev(args) => vec![&mut args.schedule.expr],
         Command::List(args) => vec![&mut args.schedule.expr],
         Command::Count(args) => vec![&mut args.schedule.expr],
@@ -324,6 +325,7 @@ fn dispatch(cli: &Cli, color: bool, out: &mut dyn Write, err: &mut dyn Write) ->
         Command::Demo(demo) => demo::run(demo, &cli.common, color, out, err),
         Command::Explain(explain) => commands::explain::run(explain, &cli.common, color, out, err),
         Command::Why(why) => commands::why::run(why, &cli.common, color, out, err),
+        Command::Replay(replay) => commands::replay::run(replay, &cli.common, color, out, err),
         Command::Translate(translate) => {
             commands::translate::run(translate, &cli.common, color, out, err)
         }

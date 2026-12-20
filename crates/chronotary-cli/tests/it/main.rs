@@ -14,6 +14,7 @@ mod json_shape;
 mod lint_cli;
 mod occurrences;
 mod readme_claims;
+mod replay;
 mod scan_cli;
 mod selftest_cli;
 mod textcheck;

@@ -402,6 +402,33 @@ pub(crate) struct WhyArgs {
     pub(crate) at: String,
 }
 
+/// Arguments of the `replay` command.
+#[derive(Args, Debug)]
+pub(crate) struct ReplayArgs {
+    /// The schedule expression.
+    #[arg(value_name = "EXPR")]
+    pub(crate) expr: String,
+    /// Dialect of the expression.
+    #[arg(long, value_enum, default_value = "vixie")]
+    pub(crate) dialect: DialectArg,
+    /// Runtime of the expression.
+    #[arg(long, value_enum)]
+    pub(crate) runtime: Option<RuntimeArg>,
+    /// The zone whose transition is replayed.
+    #[arg(long, value_name = "ZONE", required = true)]
+    pub(crate) tz: Option<String>,
+    /// Comma-separated runtime aliases or policy row ids.
+    #[arg(
+        long,
+        value_name = "LIST",
+        default_value = "cronie.sys,k8s,gha-tz,quartz"
+    )]
+    pub(crate) runtimes: String,
+    /// `next` or a local date `YYYY-MM-DD`.
+    #[arg(long, value_name = "AROUND", default_value = "next")]
+    pub(crate) around: String,
+}
+
 /// Arguments of the `selftest` command.
 #[derive(Args, Debug)]
 pub(crate) struct SelftestArgs {
@@ -639,6 +666,8 @@ pub(crate) enum Command {
     Explain(ExplainArgs),
     /// Explain why a schedule did or did not fire at an instant.
     Why(WhyArgs),
+    /// Show one schedule through a DST transition under several runtimes.
+    Replay(ReplayArgs),
     /// Translate a schedule to another dialect, proving it equal or refusing.
     Translate(TranslateArgs),
 }

@@ -332,6 +332,7 @@ fn common_fields(
             &mut args.schedule.runtime,
             &mut args.schedule.tz,
         )),
+        Command::Replay(args) => Some((&mut args.dialect, &mut args.runtime, &mut args.tz)),
         Command::Next(args) | Command::Prev(args) => Some((
             &mut args.schedule.dialect,
             &mut args.schedule.runtime,

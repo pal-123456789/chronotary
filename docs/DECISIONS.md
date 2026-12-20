@@ -1712,3 +1712,54 @@ parser, edge-driver and hostile suites pass.
   certify from text with no W010; W010 remains for genuinely unmodelled inputs such as
   `@reboot` and zone prefixes. C-30/C-31 wording is unchanged and now matches the
   implemented coverage; the README markers are refreshed by docs-check.
+
+## P2-0 — 2D tape in the playground (INN-6; lane 51, 2026-12-21)
+
+- **Base and commits.** Lane 51 starts at `main` `24f5907`; the feature, tests,
+  README/docs wording and screenshot are `e757976` (`feat(web): add the playground
+  2D tape (INN-6)`). This section, `docs/GATES.md` and `docs/PLAN-STATUS.md` are the
+  following docs commit. No push, merge, rebase, reset, tag or plan edit.
+- **Scope.** The offline playground now renders the 2D 24-hour tape under the verdict.
+  `web/tape.js` holds the pure wall-clock geometry (`tapeWindow`, `tapeTransitions`,
+  `tapeAnchor`, `tapePieces`, `tapeSide`, `tapeTracks`, `tapeSummary`,
+  `tapeOffsetAt`); `web/app.js` imports it, calls the existing `occurrences` export
+  and draws `#tape-canvas`. There is no new wasm export, core code, dependency,
+  network request, framework or CSP directive. `web/package.json` only marks the
+  folder as ESM for the Node test and is not copied to the site.
+- **Data and window.** The window is 24 wall-clock hours centered on the witness (the
+  `decide` witness, including overlap/subset/never/rare, or a translate refusal
+  witness), or the next 24 hours from the run clock when there is no witness. Each
+  populated side sends one `occurrences` request over `[anchor - 1 h, anchor + 26 h)`
+  with `max = 2,000`; for a non-fixed zone one extra `* * * * *` probe over the
+  neighborhood (28-30 h, still under 2,000 at one firing per minute) supplies the
+  offset changes. The same `chronotary/occurrences/v1` bytes feed the tape and the
+  timeline/heatmap.
+- **Geometry.** 1 hour = 1/24 of the width, x = each strip's wall clock. A fold
+  (clock back) draws a film back to its new wall time and raises the following strip
+  by 10 px (`TAPE_LAYER_PX`); a hole belongs to the instant, so the two 1:00 holes sit
+  at the same x on layers 0 and 1. A gap (clock forward) is an empty lamp-edged
+  interval with no film. 30-minute, 2-hour and whole-day changes need no special
+  case. Holes come from the occurrence list; `tapeTracks` colours both/first/second
+  by UTC instant and counts them.
+- **Accessibility and safety.** `#tape-canvas` has `role="img"` and an `aria-label`
+  equal to the visible `#tape-summary` line, which is `aria-live="polite"`; the text
+  names the window, each strip's wall-clock window and zone, counts, repeated/missing
+  hours, colour legend and truncation. All DOM writes use `textContent` or
+  `setAttribute`; no `innerHTML`/`outerHTML`/`insertAdjacentHTML`, `eval` or
+  `new Function`. The new asset is same-origin in the hashed asset directory; the
+  byte-identical CSP and `connect-src 'self'` are unchanged.
+- **Checks and tests.** T-19-017 (web-check) pins the committed HTML, app, tape
+  module, ids, role/label, pure-function markers and required asset; T-19-018 mutates
+  the canvas id, `role="img"`, `tapeSummary`, `TAPE_LAYER_PX = 10` and the truncation
+  text and requires each to fail. T-21-014 checks the README shipped/Not shipped
+  wording. `web/tape.test.mjs` (Node, no browser) covers the window, probe
+  transitions, anchor, New York fold and gap, Lord Howe 30 min, Troll 2 h, Apia 24 h,
+  hole layers and the summary; `node --test web/tape.test.mjs` passes 8/8. Local
+  headless Chrome on `out/site` at `e757976` ran all six examples, drew the tape, and
+  showed the New York fold as 25 vs 24 firings with `both 24, first only 1`; details
+  in `docs/GATES.md`.
+- **Not changed.** No new claim (the P2-0 row's claim column is empty; C-26 remains
+  the playground claim and its parity test is unchanged), no fixture `expect`, no EC
+  id, no `tests/claims.toml` entry, no plan file. `docs/assets/playground.png` was
+  regenerated from the new page (1440 × 1600, 38,605 bytes) so the README image now
+  includes the tape; the earlier image was 1440 × 1500 without it.

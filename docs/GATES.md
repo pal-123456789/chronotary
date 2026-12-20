@@ -1277,3 +1277,48 @@ This is a lane record, not a merge record.
   --workspace --no-deps --locked`, `check-deps`, `check-secrets`, `check-workflows`,
   `check-fixture-flips` and `check-history` are green. No fixture `expect` changed.
 - **Not touched:** plan files, other lanes, tags.
+
+## P2-6 certificates (lane 47) — `--emit-cert`, `chronotary-verify`
+
+Lane base `70a4011`; verification with `CARGO_TARGET_DIR=D:\co26\target-lane47`.
+This is a lane record, not a merge record.
+
+- **Worked certificates:** `chronotary eq "0 9 * * 1-5" "0 9 * * MON-FRI" --now 2026-12-18T18:00:00Z --emit-cert c1.json` prints the normal EQUAL stdout, writes
+  `{"schema":"chronotary/cert/v1","chronotary":"0.1.0","tzdata":"2026f","question":"eq","left":{"expr":"0 9 * * 1-5","dialect":"vixie","runtime":"cronie","row":"cronie.sys","offset_s":0},"right":{"expr":"0 9 * * MON-FRI","dialect":"vixie","runtime":"cronie","row":"cronie.sys","offset_s":0},"claim":"equal","witness":null,"counts":{"left_days":104355,"right_days":104355,"left_times":1,"right_times":1}}`
+  and `certificate written: c1.json` on stderr; `chronotary-verify c1.json` prints
+  `verified: eq equal (146097-day audit; tzdata 2026f)`, exit 0. The second example
+  (`eq "0 0 1,15 * 5" "0 0 1,15 * *"`) writes `claim":"not_equal"`, witness
+  `2026-12-25T00:00:00Z`, counts 29097/9600/1/1 and verifies with
+  `verified: eq not_equal`, exit 0. Certificates are byte-identical across runs.
+- **Refusals and streams:** a zoned `--emit-cert` (EC-ORA-041) prints the unchanged
+  verdict stdout, `error[E207]: certificates do not support zoned questions` plus the
+  hint on stderr, exits 8 and writes no file; two different fixed offsets and
+  `CRON_TZ=` text the oracle cannot read also exit 8 with E207. `parse`, `overlap` and
+  `rare` with `--emit-cert` exit 64 (clap unknown argument). A shared fixed offset
+  (`--tz +05:30`) certifies with `offset_s: 19800`.
+- **Verifier:** `cargo test -p chronotary-verify --locked` -> 2 unit + 13 integration
+  tests passed. T-11-050..055 and 057 cover EC-ORA-035..040/042; T-11-056 is in the
+  CLI suite. Extra checks cover usage/missing-file exits 64/66, a >64 KiB file, invalid
+  JSON, a wrong schema, stdin, the first-differing-day message, different offsets,
+  unreadable text and subset/never certificates.
+- **CLI tests:** `cargo test -p chronotary-cli --test it cert::` -> 6 passed
+  (exact key order and determinism, subset/never claims, EC-ORA-041, fixed offsets,
+  mixed offsets/unreadable text, usage on other commands).
+- **Meta and claims:** `meta_edge_catalogue` -> 7 passed; `fixture rows: 405,
+  doc-linked: 167`; ORA 9 shipped, 0 fixture, 9 doc-linked; the shipped catalogue has
+  461 main-table rows. `readme_claims` -> 7 passed. `tests/tiers.toml` INN-03 and
+  claim C-29 are shipped; C-29's five tests now name the existing audit tests.
+  `docs/EDGE_CASES.md` moves EC-ORA-035..042 to the main table (header 461/405/167).
+- **Release suite:** `cargo test --workspace --release --locked` -> **1,368 passed,
+  0 failed** (CLI 28+295, core 649+133, engine 4+10, oracle 28+5, scan 46+29, wasm 17,
+  xtask 88, verify 2+13; plus the 5 doc-test binaries with 0 tests).
+- **Docs markers:** `cargo xtask docs-check` refreshed 24 markers in `README.md`
+  (`test_count` 1368, `ec_count` 461); `cargo xtask docs-check --verify` prints
+  `xtask readme-check: OK (6 annotated blocks)` then `xtask docs-check: OK`.
+- **Other checks:** `cargo fmt --all -- --check` clean; `cargo clippy --workspace
+  --all-targets --locked -- -D warnings` clean; `RUSTDOCFLAGS="-D warnings" cargo doc
+  --workspace --no-deps --locked` clean; `check-deps` prints `dependency layers: ok`,
+  `banned crates: ok`, `forbid unsafe_code: ok`, `xtask check-deps: OK`;
+  `check-secrets`, `check-workflows`, `check-fixture-flips` and `check-history` are
+  OK. No fixture `expect` changed.
+- **Not touched:** plan files, tags, push, merge, rebase or reset; no tag is claimed.

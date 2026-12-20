@@ -45,7 +45,11 @@ pub(crate) fn run(
             );
         }
     }
-    decided_outcome(&outcome.evidence, outcome.result)
+    let mut result = decided_outcome(&outcome.evidence, outcome.result);
+    if let Some(path) = &args.emit_cert {
+        crate::commands::cert::emit_and_report(&outcome, path, color, err, &mut result);
+    }
+    result
 }
 
 fn prepare(

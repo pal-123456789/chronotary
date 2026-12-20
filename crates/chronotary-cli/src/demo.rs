@@ -294,6 +294,7 @@ fn eq_cronie_args() -> EqArgs {
         since: None,
         certify_trace: false,
         audit: false,
+        emit_cert: None,
     }
 }
 
@@ -347,6 +348,7 @@ fn beat_eq_dialects(common: &CommonOpts, color: bool, out: &mut dyn Write) -> bo
         since: None,
         certify_trace: false,
         audit: false,
+        emit_cert: None,
     };
     beat(
         out,

@@ -278,6 +278,9 @@ pub(crate) struct EqArgs {
     /// Re-derive the answer over all 146097 days with the independent oracle.
     #[arg(long)]
     pub(crate) audit: bool,
+    /// Write a `chronotary/cert/v1` certificate to this file.
+    #[arg(long, value_name = "FILE")]
+    pub(crate) emit_cert: Option<String>,
 }
 
 /// Arguments of the `translate` command.
@@ -380,6 +383,9 @@ pub(crate) struct NeverArgs {
     /// Re-derive the answer over all 146097 days with the independent oracle.
     #[arg(long)]
     pub(crate) audit: bool,
+    /// Write a `chronotary/cert/v1` certificate to this file.
+    #[arg(long, value_name = "FILE")]
+    pub(crate) emit_cert: Option<String>,
 }
 
 /// Arguments of the `explain` command.
@@ -575,6 +581,9 @@ pub(crate) struct SubsetArgs {
     /// Re-derive the answer over all 146097 days with the independent oracle.
     #[arg(long)]
     pub(crate) audit: bool,
+    /// Write a `chronotary/cert/v1` certificate to this file.
+    #[arg(long, value_name = "FILE")]
+    pub(crate) emit_cert: Option<String>,
 }
 
 /// Arguments of the `rare` command.

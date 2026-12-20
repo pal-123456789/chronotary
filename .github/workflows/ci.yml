@@ -277,7 +277,9 @@ jobs:
           toolchain: '1.98.0'
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: build the CLI from the same commit for the parity comparison
-        run: cargo build --locked --release -p chronotary-cli
+        run: |
+          cargo clean -p chronotary-core -p chronotary-cli
+          cargo build --locked --release -p chronotary-cli
       - name: ensure headless Chrome
         run: |
           if ! command -v google-chrome >/dev/null 2>&1 && ! command -v chromium >/dev/null 2>&1 && ! command -v chromium-browser >/dev/null 2>&1; then

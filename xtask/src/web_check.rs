@@ -52,6 +52,36 @@ const TIMELINE_JS_MARKERS: [&str; 8] = [
     "export function heatmapCells",
     "export function weekdayName",
 ];
+/// The 2D-tape markers that tie the page to the pure wall-clock geometry.
+const PLAYGROUND_TAPE_MARKERS: [&str; 11] = [
+    "tapeWindow",
+    "tapeAnchor",
+    "tapeTransitions",
+    "tapeSide",
+    "tapeTracks",
+    "tapeSummary",
+    "tape-canvas",
+    "tape-summary",
+    "drawTape",
+    "TAPE_LAYER_PX",
+    "24-hour 2D tape",
+];
+/// The pure-function markers the tape module must carry.
+const TAPE_JS_MARKERS: [&str; 13] = [
+    "TAPE_HOURS = 24",
+    "TAPE_MINUTES = 1440",
+    "TAPE_MS = 86400000",
+    "TAPE_LAYER_PX = 10",
+    "TAPE_MAX_FIRINGS = 2000",
+    "export function tapeWindow",
+    "export function tapeTransitions",
+    "export function tapeAnchor",
+    "export function tapePieces",
+    "export function tapeSide",
+    "export function tapeTracks",
+    "export function tapeSummary",
+    "showing the first 2,000 firings",
+];
 /// The demo clock that every example carries.
 const DEMO_NOW_LITERAL: &str = "nowMs: 1797616800000";
 /// The number of binding playground examples.
@@ -109,9 +139,10 @@ const VERIFY_JS_STRINGS: [&str; 11] = [
     "match",
 ];
 /// The asset names every build of the site must contain under the asset directory.
-const REQUIRED_ASSETS: [&str; 6] = [
+const REQUIRED_ASSETS: [&str; 7] = [
     "app.js",
     "timeline.js",
+    "tape.js",
     "verify.js",
     "style.css",
     "chronotary_wasm.js",
@@ -552,6 +583,9 @@ fn check_js(rel: &str, text: &str, problems: &mut Vec<String>) {
     if rel.ends_with("timeline.js") {
         check_timeline_js(rel, text, problems);
     }
+    if rel.ends_with("tape.js") {
+        check_tape_js(rel, text, problems);
+    }
     if rel.ends_with("verify.js") {
         check_verify_js(rel, text, problems);
     }
@@ -559,6 +593,14 @@ fn check_js(rel: &str, text: &str, problems: &mut Vec<String>) {
 
 fn check_timeline_js(rel: &str, text: &str, problems: &mut Vec<String>) {
     for needle in TIMELINE_JS_MARKERS {
+        if !text.contains(needle) {
+            problems.push(format!("{rel}: lacks {needle}"));
+        }
+    }
+}
+
+fn check_tape_js(rel: &str, text: &str, problems: &mut Vec<String>) {
+    for needle in TAPE_JS_MARKERS {
         if !text.contains(needle) {
             problems.push(format!("{rel}: lacks {needle}"));
         }
@@ -613,6 +655,11 @@ fn check_playground_js(rel: &str, text: &str, problems: &mut Vec<String>) {
             problems.push(format!("{rel}: lacks the timeline marker {marker}"));
         }
     }
+    for marker in PLAYGROUND_TAPE_MARKERS {
+        if !text.contains(marker) {
+            problems.push(format!("{rel}: lacks the tape marker {marker}"));
+        }
+    }
 }
 
 fn check_playground_ids(html: &str, problems: &mut Vec<String>) {
@@ -638,6 +685,11 @@ fn check_playground_ids(html: &str, problems: &mut Vec<String>) {
         "share",
         "cli-line",
         "footer",
+        "tape",
+        "tape-heading",
+        "tape-note",
+        "tape-canvas",
+        "tape-summary",
         "visuals",
         "timeline-heading",
         "timeline-legend",
@@ -686,6 +738,7 @@ fn check_playground_html(path: &Path, problems: &mut Vec<String>) {
 
 fn check_canvas_contract(html: &str, problems: &mut Vec<String>) {
     for (id, label) in [
+        ("tape-canvas", "24-hour 2D tape of both schedules"),
         ("timeline-canvas", "30-day firing timeline"),
         ("heatmap-canvas", "24 by 7 firing heatmap"),
     ] {
@@ -739,10 +792,11 @@ fn sha256_hex(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        CSP_META, EXAMPLE_COUNT, INTERNAL_GUARD_TEXT, PLAYGROUND_CHART_MARKERS, REFERRER_META,
-        REQUIRED_ASSETS, SITE_BUDGET, TIMELINE_JS_MARKERS, WASM_BUDGET, check_html, check_js,
-        check_playground_html, check_playground_js, check_timeline_js, check_verify_html,
-        check_verify_js, count_matches, repo_root, site_size_problem, wasm_size_problem,
+        CSP_META, EXAMPLE_COUNT, INTERNAL_GUARD_TEXT, PLAYGROUND_CHART_MARKERS,
+        PLAYGROUND_TAPE_MARKERS, REFERRER_META, REQUIRED_ASSETS, SITE_BUDGET, TAPE_JS_MARKERS,
+        TIMELINE_JS_MARKERS, WASM_BUDGET, check_html, check_js, check_playground_html,
+        check_playground_js, check_tape_js, check_timeline_js, check_verify_html, check_verify_js,
+        count_matches, repo_root, site_size_problem, wasm_size_problem,
     };
     use std::fs;
     use std::path::PathBuf;
@@ -1021,6 +1075,102 @@ mod tests {
                 .iter()
                 .any(|problem| problem.contains("MAX_FIRINGS = 2000")),
             "{timeline_problems:?}"
+        );
+    }
+
+    fn missing_tape_problems(text: &str, needle: &str, replacement: &str) -> Vec<String> {
+        let mut problems = Vec::new();
+        check_tape_js("tape.js", &text.replace(needle, replacement), &mut problems);
+        problems
+    }
+
+    /// T-19-017: the committed playground carries the 2D tape contract.
+    #[test]
+    fn t_19_017_playground_carries_the_two_dimensional_tape_contract() {
+        let root = repo_root();
+        let html = fs::read_to_string(root.join("web/index.html")).expect("web/index.html reads");
+        let app = fs::read_to_string(root.join("web/app.js")).expect("web/app.js reads");
+        let tape = fs::read_to_string(root.join("web/tape.js")).expect("web/tape.js reads");
+        let mut problems = Vec::new();
+        check_playground_html(&root.join("web/index.html"), &mut problems);
+        check_playground_js("app.js", &app, &mut problems);
+        check_tape_js("tape.js", &tape, &mut problems);
+        assert!(problems.is_empty(), "{problems:?}");
+        assert!(REQUIRED_ASSETS.contains(&"tape.js"));
+        for id in ["tape", "tape-heading", "tape-canvas", "tape-summary"] {
+            assert!(html.contains(&format!("id=\"{id}\"")), "missing {id}");
+        }
+        assert!(html.contains("role=\"img\""));
+        assert!(html.contains("aria-live=\"polite\""));
+        assert!(html.contains("24-hour 2D tape of both schedules"));
+        for marker in PLAYGROUND_TAPE_MARKERS {
+            assert!(app.contains(marker), "missing {marker}");
+        }
+        for marker in TAPE_JS_MARKERS {
+            assert!(tape.contains(marker), "missing {marker}");
+        }
+        assert!(tape.contains("export function tapePieces"));
+        assert!(tape.contains("TAPE_LAYER_PX = 10"));
+    }
+
+    /// T-19-018: removing a 2D tape contract marker fails the web check.
+    #[test]
+    fn t_19_018_missing_tape_contract_fails_the_web_check() {
+        let root = repo_root();
+        let html = fs::read_to_string(root.join("web/index.html")).expect("web/index.html reads");
+        let app = fs::read_to_string(root.join("web/app.js")).expect("web/app.js reads");
+        let tape = fs::read_to_string(root.join("web/tape.js")).expect("web/tape.js reads");
+
+        let html_problems = missing_html_problems(
+            &html,
+            "id=\"tape-canvas\"",
+            "id=\"tape-removed\"",
+            "tape-missing",
+        );
+        assert!(
+            html_problems
+                .iter()
+                .any(|problem| problem.contains("tape-canvas")),
+            "{html_problems:?}"
+        );
+
+        let role_problems = missing_html_problems(
+            &html,
+            "role=\"img\" aria-label=\"24-hour 2D tape of both schedules\"",
+            "aria-label=\"24-hour 2D tape of both schedules\"",
+            "tape-role",
+        );
+        assert!(
+            role_problems
+                .iter()
+                .any(|problem| problem.contains("lacks role=img")),
+            "{role_problems:?}"
+        );
+
+        let app_problems = missing_app_problems(&app, "tapeSummary", "tapeGone");
+        assert!(
+            app_problems
+                .iter()
+                .any(|problem| problem.contains("tapeSummary")),
+            "{app_problems:?}"
+        );
+
+        let layer_problems =
+            missing_tape_problems(&tape, "TAPE_LAYER_PX = 10", "TAPE_LAYER_PX = 1");
+        assert!(
+            layer_problems
+                .iter()
+                .any(|problem| problem.contains("TAPE_LAYER_PX = 10")),
+            "{layer_problems:?}"
+        );
+
+        let cap_problems =
+            missing_tape_problems(&tape, "showing the first 2,000 firings", "showing a cap");
+        assert!(
+            cap_problems
+                .iter()
+                .any(|problem| problem.contains("showing the first 2,000 firings")),
+            "{cap_problems:?}"
         );
     }
 }

@@ -11,6 +11,20 @@ import {
   timelineMarks,
   weekdayName,
 } from "./timeline.js";
+import {
+  TAPE_BOTH,
+  TAPE_HOURS,
+  TAPE_LAYER_PX,
+  TAPE_LEFT,
+  TAPE_MINUTES,
+  TAPE_RIGHT,
+  tapeAnchor,
+  tapeSide,
+  tapeSummary,
+  tapeTracks,
+  tapeTransitions,
+  tapeWindow,
+} from "./tape.js";
 
 const DEMO_NOW_MS = 1797616800000;
 const STATE_VERSION = 1;
@@ -299,6 +313,7 @@ function clearCharts() {
   setText("timeline-summary", "");
   setText("heatmap-legend", "");
   setText("heatmap-summary", "");
+  clearTape();
   const visuals = el("visuals");
   if (visuals) visuals.hidden = true;
   for (const id of ["timeline-canvas", "heatmap-canvas"]) {
@@ -662,12 +677,13 @@ async function runDecision(nowMs) {
   clearPanels();
   updateCli(state, nowMs);
   const response = await call(decide, request);
-  if (!response) return;
+  if (!response) return null;
   if (response.error) {
     showErrorOverall(response.error);
-    return;
+    return response;
   }
   renderDecision(state, response);
+  return response;
 }
 
 async function runExplain(nowMs) {
@@ -795,10 +811,10 @@ async function runTranslate(nowMs) {
   clearPanels();
   updateCli(state, nowMs);
   const response = await call(translate, request);
-  if (!response) return;
+  if (!response) return null;
   if (response.error) {
     showErrorOverall(response.error);
-    return;
+    return response;
   }
   const explainNode = el("explain");
   if (response.outcome === "translated") {
@@ -819,6 +835,7 @@ async function runTranslate(nowMs) {
       renderWitness(response.refusal.witness, state.l.z || state.r.z || "UTC");
     }
   }
+  return response;
 }
 
 function usesRight(op) {
@@ -1091,13 +1108,315 @@ function updateVisuals(state, nowMs) {
   renderVisuals(results, nowMs, wantLeft, wantRight);
 }
 
+function wallClockLabel(minutes) {
+  const date = new Date(minutes * 60000);
+  return (
+    String(date.getUTCHours()).padStart(2, "0") +
+    ":" +
+    String(date.getUTCMinutes()).padStart(2, "0")
+  );
+}
+
+function tapeBoxZone(box) {
+  return box && box.z ? box.z : "UTC";
+}
+
+function hasZoneTransitions(zone) {
+  const name = String(zone || "").toUpperCase();
+  if (
+    name === "" ||
+    name === "UTC" ||
+    name === "GMT" ||
+    name === "ETC/UTC" ||
+    name === "ETC/GMT"
+  ) {
+    return false;
+  }
+  return !/^ETC\/GMT[+-]\d+$/.test(name);
+}
+
+function zoneOffsetSeconds(zone, ms) {
+  if (!zone || String(zone).toUpperCase() === "UTC") return 0;
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: zone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date(ms));
+    const values = {};
+    for (const part of parts) {
+      if (part.type !== "literal") values[part.type] = part.value;
+    }
+    const wall = Date.UTC(
+      Number(values.year),
+      Number(values.month) - 1,
+      Number(values.day),
+      Number(values.hour),
+      Number(values.minute),
+      Number(values.second),
+    );
+    if (!Number.isFinite(wall)) return 0;
+    return Math.round((wall - ms) / 1000);
+  } catch (_error) {
+    return 0;
+  }
+}
+
+function clearTape() {
+  const section = el("tape");
+  if (section) section.hidden = true;
+  setText("tape-summary", "");
+  const canvas = el("tape-canvas");
+  if (!canvas) return;
+  canvas.setAttribute("aria-label", "24-hour 2D tape of both schedules");
+  canvas.height = 180;
+  let context = null;
+  try {
+    context = canvas.getContext("2d");
+  } catch (_error) {
+    context = null;
+  }
+  if (context) context.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+function tapeColor(category) {
+  if (category === TAPE_BOTH) return CHART_COLORS.both;
+  if (category === TAPE_LEFT) return CHART_COLORS.left;
+  if (category === TAPE_RIGHT) return CHART_COLORS.right;
+  return CHART_COLORS.both;
+}
+
+function drawTape(data) {
+  const drawn = chartContext("tape-canvas");
+  if (!drawn) return;
+  const { canvas, context } = drawn;
+  const rows = [];
+  if (data.left) rows.push(data.left);
+  if (data.right) rows.push(data.right);
+  const maxLayers = Math.max(1, ...rows.map((side) => side.layers || 1));
+  const stripHeight = 14;
+  const rowGap = 16;
+  const top = 26;
+  const bottom = 8;
+  const rowHeight = (maxLayers - 1) * TAPE_LAYER_PX + stripHeight;
+  const totalHeight =
+    top + rows.length * rowHeight + Math.max(0, rows.length - 1) * rowGap + bottom;
+  if (canvas.height !== totalHeight) canvas.height = totalHeight;
+  const width = canvas.width;
+  context.clearRect(0, 0, width, canvas.height);
+  const left = 44;
+  const right = 8;
+  const plotWidth = width - left - right;
+  const xOf = (minutes) => left + (minutes / TAPE_MINUTES) * plotWidth;
+  const ink = cssColor("--ink", "#1f2328");
+  const line = cssColor("--line", "#d6cbb8");
+  const lamp = cssColor("--lamp", "#e0a100");
+  const film = cssColor("--seal", "#7a2e2e");
+  context.font = "11px system-ui, sans-serif";
+  context.textBaseline = "alphabetic";
+  rows.forEach((side, index) => {
+    const y0 = top + index * (rowHeight + rowGap);
+    const bandHeight = (Math.max(1, side.layers || 1) - 1) * TAPE_LAYER_PX + stripHeight;
+    context.strokeStyle = line;
+    context.lineWidth = 1;
+    context.globalAlpha = 0.45;
+    context.beginPath();
+    for (let hour = 0; hour <= TAPE_HOURS; hour += 1) {
+      const x = xOf(hour * 60);
+      context.moveTo(x + 0.5, y0);
+      context.lineTo(x + 0.5, y0 + bandHeight);
+    }
+    context.stroke();
+    context.globalAlpha = 1;
+    context.fillStyle = ink;
+    context.textAlign = "left";
+    for (let hour = 0; hour <= TAPE_HOURS; hour += 6) {
+      const x = Math.min(xOf(hour * 60), width - 34);
+      context.fillText(wallClockLabel(side.wallStartMinutes + hour * 60), x, y0 - 6);
+    }
+    context.fillText(side.side === "left" ? "first" : "second", 2, y0 + stripHeight / 2 + 4);
+    for (const strip of side.strips) {
+      const x0 = xOf(strip.x0);
+      const x1 = xOf(strip.x1);
+      const y = y0 + strip.layer * TAPE_LAYER_PX;
+      context.fillStyle =
+        side.side === "left"
+          ? cssColor("--rose", "#f9e4e1")
+          : cssColor("--sky", "#e4eef9");
+      context.fillRect(x0, y, Math.max(1, x1 - x0), stripHeight);
+      context.strokeStyle =
+        side.side === "left"
+          ? cssColor("--rose-edge", "#b4564d")
+          : cssColor("--sky-edge", "#3f6f9e");
+      context.lineWidth = 1;
+      context.strokeRect(x0 + 0.5, y + 0.5, Math.max(1, x1 - x0 - 1), stripHeight - 1);
+    }
+    context.fillStyle = film;
+    context.globalAlpha = 0.3;
+    for (const fold of side.films) {
+      const x0 = xOf(fold.x0);
+      const x1 = xOf(fold.x1);
+      const yFrom = y0 + fold.fromLayer * TAPE_LAYER_PX;
+      const yTo = y0 + fold.toLayer * TAPE_LAYER_PX;
+      context.beginPath();
+      context.moveTo(x0, yFrom);
+      context.lineTo(x1, yFrom);
+      context.lineTo(x1, yTo);
+      context.lineTo(x0, yTo);
+      context.closePath();
+      context.fill();
+    }
+    context.globalAlpha = 1;
+    for (const gap of side.gaps) {
+      const x0 = xOf(gap.x0);
+      const x1 = xOf(gap.x1);
+      context.fillStyle = lamp;
+      context.globalAlpha = 0.12;
+      context.fillRect(x0, y0, Math.max(1, x1 - x0), bandHeight);
+      context.globalAlpha = 1;
+      context.strokeStyle = lamp;
+      context.lineWidth = 2;
+      context.beginPath();
+      context.moveTo(x0, y0);
+      context.lineTo(x0, y0 + bandHeight);
+      context.moveTo(x1, y0);
+      context.lineTo(x1, y0 + bandHeight);
+      context.stroke();
+    }
+    if (side.witnessX !== null && side.witnessX !== undefined) {
+      const x = xOf(side.witnessX);
+      context.strokeStyle = ink;
+      context.globalAlpha = 0.65;
+      context.lineWidth = 1;
+      context.setLineDash([4, 3]);
+      context.beginPath();
+      context.moveTo(x + 0.5, y0 - 2);
+      context.lineTo(x + 0.5, y0 + bandHeight + 2);
+      context.stroke();
+      context.setLineDash([]);
+      context.globalAlpha = 1;
+    }
+    for (const hole of side.holes) {
+      const x = xOf(hole.x);
+      const y = y0 + hole.layer * TAPE_LAYER_PX + stripHeight / 2;
+      context.fillStyle = tapeColor(hole.category);
+      context.beginPath();
+      context.arc(x, y, 3, 0, Math.PI * 2);
+      context.fill();
+      context.strokeStyle = ink;
+      context.globalAlpha = 0.55;
+      context.lineWidth = 1;
+      context.stroke();
+      context.globalAlpha = 1;
+    }
+  });
+}
+
+function responseWitness(response) {
+  if (!response || response.error) return null;
+  if (response.witness && response.witness.utc) return response.witness;
+  if (response.refusal && response.refusal.witness && response.refusal.witness.utc) {
+    return response.refusal.witness;
+  }
+  return null;
+}
+
+function updateTape(state, response, nowMs) {
+  if (broken) return;
+  const wantLeft = state.l.e.length > 0;
+  const wantRight = usesRight(state.op) && state.r.e.length > 0;
+  if (!wantLeft && !wantRight) {
+    clearTape();
+    return;
+  }
+  const window = tapeWindow(responseWitness(response), nowMs);
+  if (!window) {
+    clearTape();
+    return;
+  }
+  const boxes = { left: wantLeft ? state.l : null, right: wantRight ? state.r : null };
+  const zones = new Set();
+  for (const name of ["left", "right"]) {
+    if (boxes[name]) zones.add(tapeBoxZone(boxes[name]));
+  }
+  const probes = new Map();
+  for (const zone of zones) {
+    if (!hasZoneTransitions(zone)) continue;
+    const probeRequest = {
+      left: { expr: "* * * * *", dialect: "vixie", runtime: "cronie", tz: zone },
+      from_ms: window.probeFromMs,
+      to_ms: window.probeToMs,
+      max: MAX_FIRINGS,
+    };
+    const probe = invoke(occurrences, probeRequest);
+    if (!probe || broken) return;
+    probes.set(zone, probe);
+  }
+  const anchors = new Map();
+  for (const zone of zones) {
+    const probe = probes.get(zone) || null;
+    anchors.set(zone, {
+      anchor: tapeAnchor(
+        probe,
+        window.centerMs,
+        window.centered,
+        zoneOffsetSeconds(zone, window.centerMs),
+      ),
+      transitions: probe ? tapeTransitions(probe) : [],
+    });
+  }
+  const results = { left: null, right: null };
+  const errors = { left: null, right: null };
+  for (const name of ["left", "right"]) {
+    const box = boxes[name];
+    if (!box) continue;
+    const zone = tapeBoxZone(box);
+    const anchored = anchors.get(zone);
+    const request = {
+      left: scheduleFrom(box),
+      from_ms: anchored.anchor.startMs - 3600000,
+      to_ms: anchored.anchor.startMs + 26 * 3600000,
+      max: MAX_FIRINGS,
+    };
+    const sideResponse = invoke(occurrences, request);
+    if (!sideResponse || broken) return;
+    results[name] = tapeSide(
+      sideResponse,
+      anchored.anchor,
+      anchored.transitions,
+      name,
+      window.witnessMs,
+    );
+    if (sideResponse.error) errors[name] = sideResponse.error;
+  }
+  const data = tapeTracks(results.left, results.right);
+  const summary = tapeSummary(data, {
+    window,
+    witnessMs: window.witnessMs,
+    leftError: errors.left,
+    rightError: errors.right,
+  });
+  const section = el("tape");
+  if (section) section.hidden = false;
+  setText("tape-summary", summary);
+  setCanvasLabel("tape-canvas", summary);
+  drawTape(data);
+}
+
 async function runCurrent(nowMs) {
   const state = readForm();
+  let response = null;
   if (state.op === "explain") await runExplain(nowMs);
   else if (state.op === "lint") await runLint(nowMs);
-  else if (state.op === "translate") await runTranslate(nowMs);
-  else await runDecision(nowMs);
+  else if (state.op === "translate") response = await runTranslate(nowMs);
+  else response = await runDecision(nowMs);
   updateVisuals(state, nowMs);
+  updateTape(state, response, nowMs);
 }
 
 async function onGo(event) {

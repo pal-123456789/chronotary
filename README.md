@@ -4,7 +4,7 @@ A notary for cron: every answer about when a schedule fires comes with a proof o
 
 [![The playground answering "first Monday": the exact cron line, and the proof that Kubernetes has none](docs/assets/playground.png)](https://pal-123456789.github.io/chronotary/)
 
-**Live:** <!--V:test_count-->1413<!--/V--> tests · <!--V:ec_count-->480<!--/V--> named edge cases · <!--V:oracle_count-->6<!--/V--> foreign oracles · mutation not recorded · 0 unsafe · [playground](https://pal-123456789.github.io/chronotary/) · [verify](https://pal-123456789.github.io/chronotary/verify.html) · [releases](https://github.com/pal-123456789/chronotary/releases) · [![liveness](https://github.com/pal-123456789/chronotary/actions/workflows/liveness.yml/badge.svg?branch=main)](https://github.com/pal-123456789/chronotary/actions/workflows/liveness.yml)
+**Live:** <!--V:test_count-->1416<!--/V--> tests · <!--V:ec_count-->480<!--/V--> named edge cases · <!--V:oracle_count-->6<!--/V--> foreign oracles · mutation not recorded · 0 unsafe · [playground](https://pal-123456789.github.io/chronotary/) · [verify](https://pal-123456789.github.io/chronotary/verify.html) · [releases](https://github.com/pal-123456789/chronotary/releases) · [![liveness](https://github.com/pal-123456789/chronotary/actions/workflows/liveness.yml/badge.svg?branch=main)](https://github.com/pal-123456789/chronotary/actions/workflows/liveness.yml)
 
 ```text
 cargo test --workspace --locked                    # the whole suite, one command. Needs Rust >= 1.98 (rustup update stable); the first run downloads crates, later runs are offline
@@ -180,7 +180,7 @@ Executable documentation is prior art (trycmd, cram), never claimed as new; CI h
 - **Commands and reports:** `parse`, `next`/`prev`/`list`/`count`, `eq`/`overlap`/`subset`/`never`/`rare` (with `--audit`), `translate`, `explain`/`why`, `replay`, `diff`, `pin`, `lint`, `scan`, `policies`, `selftest`, `demo`, `version`; 28 shipped CP rules (P0 + P1 + CP014/CP015 + CP019), SC rules, the silence matrix, JSON/SARIF/caret output and the composite Action.
 - **Pin a judge case:** `chronotary pin EXPR --at T --id EC-JDG-nnn` prints one TOML `[[case]]` row for `fixtures/edge/judges.toml` only when core `why` and the independent oracle's `fires_at` agree; a disagreement is E900, exit 7, and prints no row. It never writes files [C-32].
 - **Certificates:** `--emit-cert FILE` on `eq`, `subset` and `never` writes a `chronotary/cert/v1` file for UTC or one fixed offset (a zoned question or a side the oracle cannot read refuses with E207, exit 8); the separate `chronotary-verify` binary re-checks the file using only `chronotary-oracle` and exits 0 verified, 1 rejected, 64 bad file or usage, 66 missing file.
-- **Wasm, playground and checks:** `version`, `decide`, `explain`, `lint`, `translate` and `occurrences` over the certified engine; the offline playground with the 30-day firing timeline and 24x7 heatmap and the verify page; `xtask check-deps`, `check-history`, `check-secrets`, `docs-check`, `dogfood`, `facts`, `smells`, `gen-queries`, `check-workflows`, `check-fixture-flips`, `mutants-summary`, `wasm`, `web-check`, `test-all`; 72 errors + 12 warnings in [docs/ERROR_CODES.md](docs/ERROR_CODES.md).
+- **Wasm, playground and checks:** `version`, `decide`, `explain`, `lint`, `translate` and `occurrences` over the certified engine; the offline playground with the 2D 24-hour tape, the 30-day firing timeline and the 24x7 heatmap, and the verify page; `xtask check-deps`, `check-history`, `check-secrets`, `docs-check`, `dogfood`, `facts`, `smells`, `gen-queries`, `check-workflows`, `check-fixture-flips`, `mutants-summary`, `wasm`, `web-check`, `test-all`; 72 errors + 12 warnings in [docs/ERROR_CODES.md](docs/ERROR_CODES.md).
 
 ## Limits
 - **Runtime-dependent:** when the runtime's behaviour is undocumented, Chronotary says *runtime-dependent* instead of guessing [C-07].
@@ -260,7 +260,7 @@ Build the server with `cargo install --path crates/chronotary-lsp --locked`, the
 - Playground: <https://pal-123456789.github.io/chronotary/> (auto-runs example 1 with the demo clock).
 - Verify: <https://pal-123456789.github.io/chronotary/verify.html> recomputes the served WASM SHA-256 and compares it with `build.json`; `facts.json` records the same CI run's measurements.
 - Releases: <https://github.com/pal-123456789/chronotary/releases>; the liveness badge is in the first-screen badge row. The v1.0.1 tag, its 6 assets, the root site and the liveness runs are live; `/v1.0.0/` and `/v0.9.0/` are frozen snapshots.
-- Status: this tree includes P-035, P-045a, `readme-check`, the agreement matrix, release notes, the P2-1 `replay`, P2-2 `diff`, P2-4 metamorphic law tests, P2-5 `pin`, P2-6 certificates (`--emit-cert`, `chronotary-verify`), P2-7 Quartz text specials, all merged prompts through P-042b, and the v1.0.1 release. P-046 human rows (video and submission) and the remaining P2-0/P2-3/P2-8 and OVERDRIVE items are not claimed.
+- Status: this tree includes P-035, P-045a, `readme-check`, the agreement matrix, release notes, the P2-1 `replay`, P2-2 `diff`, P2-4 metamorphic law tests, P2-5 `pin`, P2-6 certificates (`--emit-cert`, `chronotary-verify`), P2-7 Quartz text specials, the P2-0 2D tape in the playground, all merged prompts through P-042b, and the v1.0.1 release. P-046 human rows (video and submission) and the remaining P2-3/P2-8 and OVERDRIVE items are not claimed.
 
 ## No Rust here?
 1. **Codespaces:** open the repository, then `cargo test --workspace --locked`.
@@ -273,7 +273,7 @@ Build the server with `cargo install --path crates/chronotary-lsp --locked`, the
 The release page is <https://github.com/pal-123456789/chronotary/releases>. The first run of `cargo test` downloads crates; later runs are offline.
 
 ## Not shipped (STRETCH)
-The following are not shipped and no claim is made for them: the remaining P2 additions not named on this page and the OVERDRIVE items. All six dialects and runtimes, Debian/Vixie4, AWS EventBridge, Spring, systemd, `replay`, `diff`, `pin`, the LSP, the certificates (`--emit-cert` and `chronotary-verify`) and the playground timeline/heatmap ship. Translation into AWS remains an unshipped target. The shipped surfaces refuse loudly; `translate` to an unshipped target returns E203/exit 8. The v1.0.1 tag, its release assets, Pages and liveness dispatch are live.
+The following are not shipped and no claim is made for them: the remaining P2 additions not named on this page and the OVERDRIVE items. All six dialects and runtimes, Debian/Vixie4, AWS EventBridge, Spring, systemd, `replay`, `diff`, `pin`, the LSP, the certificates (`--emit-cert` and `chronotary-verify`) and the playground 2D tape and timeline/heatmap ship. Translation into AWS remains an unshipped target. The shipped surfaces refuse loudly; `translate` to an unshipped target returns E203/exit 8. The v1.0.1 tag, its release assets, Pages and liveness dispatch are live.
 
 ---
 

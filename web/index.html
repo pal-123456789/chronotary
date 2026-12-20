@@ -149,6 +149,12 @@
       <h2 id="result-heading" class="visually-hidden">Result</h2>
       <div id="verdict" role="status" aria-live="polite"></div>
       <button id="reload" type="button" hidden>Reload</button>
+      <section id="tape" class="tape" aria-labelledby="tape-heading" hidden>
+        <h2 id="tape-heading">24 hours, two tapes</h2>
+        <p id="tape-note" class="chart-note">One hour is 1/24 of the width; x is each schedule's wall clock. A repeated hour is a second layer; a missing hour is an empty gap with a lamp-coloured edge.</p>
+        <canvas id="tape-canvas" class="chart" width="720" height="180" role="img" aria-label="24-hour 2D tape of both schedules"></canvas>
+        <p id="tape-summary" class="chart-summary" aria-live="polite"></p>
+      </section>
       <section id="visuals" class="visuals" aria-labelledby="timeline-heading" hidden>
         <h2 id="timeline-heading">Next 30 days</h2>
         <p id="timeline-note" class="chart-note">The next 30 days (UTC); each row is one day, 24 hours left to right. A witness after this window is not drawn.</p>

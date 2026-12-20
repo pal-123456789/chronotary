@@ -117,6 +117,15 @@ populated schedule. They add no second boundary call: the page sends one request
 schedule with `from_ms` = the run clock, `to_ms` = the clock plus 30 days and
 `max` = 2,000, then bins the returned instants.
 
+The playground's 2D tape also uses only this export. For each populated schedule it
+requests a 24-wall-clock-hour window centered on the witness when the answer has one
+(the translate refusal witness counts), or the next 24 hours from the run clock when
+it does not. For a non-fixed zone it sends one extra `* * * * *` probe over the same
+neighborhood (`max` = 2,000) and reads the offset changes from those occurrences; the
+strips, folds, gaps and holes are then placed by the pure functions in `web/tape.js`.
+The probe adds no export, schema field, response shape or network request. The page
+uses the same `chronotary/occurrences/v1` bytes for both the timeline and the tape.
+
 ## Demo clock
 
 The six playground examples use `now_ms = 1797616800000` (2026-12-18T18:00:00Z), the

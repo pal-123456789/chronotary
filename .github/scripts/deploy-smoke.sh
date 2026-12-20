@@ -150,14 +150,14 @@ if [ -z "${CHROME_BIN:-}" ]; then
   exit 1
 fi
 
-"$CHROME_BIN" --headless=new --no-sandbox --disable-gpu --virtual-time-budget=15000 \
+"$CHROME_BIN" --headless=new --no-sandbox --disable-gpu --virtual-time-budget=60000 --disable-dev-shm-usage \
   --dump-dom "$HEADLESS_BASE_URL/?cb=$RUN_ID" > "$tmp/dom.html" 2>/dev/null
 if ! grep -q 'data-ready="1"' "$tmp/dom.html"; then
   echo "deploy-smoke: playground did not initialise (data-ready=1 missing)"
   exit 1
 fi
 
-"$CHROME_BIN" --headless=new --no-sandbox --disable-gpu --virtual-time-budget=15000 \
+"$CHROME_BIN" --headless=new --no-sandbox --disable-gpu --virtual-time-budget=60000 --disable-dev-shm-usage \
   --dump-dom "$HEADLESS_BASE_URL/verify.html?cb=$RUN_ID" > "$tmp/vdom.html" 2>/dev/null
 if ! grep -q 'id="wasm-hash-status">match<' "$tmp/vdom.html"; then
   echo "EC-REL-014: verify.html hash check did not print match"

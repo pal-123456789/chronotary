@@ -198,3 +198,17 @@ flipped to shipped with C-29's test names pointing at the existing audit tests; 
 new claim id was added (the plan assigns none to P-055). No fixture `expect`, plan
 file, tag, push, merge, rebase or reset is touched. Verification output is in
 `docs/GATES.md`; this is a lane record, not a merge record.
+
+## P2-7 (lane 48, not merged)
+
+Lane 48 (base `2c11320`) implements the INN-02 Quartz specials (P2-7) in the
+clean-room oracle text parser: `crates/chronotary-oracle/src/text.rs` reads
+`L`, `L-n`, `LW`, `L-nW`, `nW` in day-of-month and `L` alone, `dL`, `d#k` in
+day-of-week into the existing `ODom`/`ODow` model, with names and case-insensitive
+forms. The small-scope test removes the Quartz known-gap skip and the bridge
+fallback and compares every accepted field string against the text oracle; T-11-058
+to T-11-060 and EC-ORA-043 to EC-ORA-045 cover the new parser, and T-18-137 asserts
+zero skipped or disagreeing value sets. T-16-100/T-16-125/T-16-126 flip the Quartz
+`L`/`W`/`MON#1` certification assertions from W010 to `certified_from: "text"`.
+C-30/C-31 wording is unchanged. Verification output is in `docs/GATES.md`; this is
+a lane record, not a merge record.

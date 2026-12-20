@@ -12,11 +12,11 @@ use std::path::PathBuf;
 use std::sync::OnceLock;
 
 use chronotary_core::{
-    DecideCtx, Dialect, DomItem, DowItem, DstClass, EvalCtx, ExitClass, Limits, NearestWeekdayBase,
-    Pair, ParseOptions, Runtime, Schedule, Severity, Trigger, YearSpec, decide_eq, iter, parse,
+    DecideCtx, Dialect, DomItem, DowItem, EvalCtx, ExitClass, Limits, NearestWeekdayBase, Pair,
+    ParseOptions, Runtime, Schedule, Severity, Trigger, YearSpec, decide_eq, iter, parse,
 };
 use chronotary_oracle::cycle_days;
-use chronotary_oracle::model::{OCombine, ODom, ODow, OracleSchedule};
+use chronotary_oracle::model::{ODom, ODow, OracleSchedule};
 use chronotary_oracle::text::{ODialect, parse_text};
 use jiff::Timestamp;
 use serde::Serialize;
@@ -453,15 +453,11 @@ fn check_one_string(
             let oracle = match catch_unwind(AssertUnwindSafe(|| parse_text(spec.oracle, &expr))) {
                 Ok(Ok(oracle)) => oracle,
                 Ok(Err(error)) => {
-                    if known_text_oracle_gap(spec, field, value) {
-                        report.set_checks_skipped += 1;
-                    } else {
-                        report.set_disagreements += 1;
-                        report.failures.push(format!(
-                            "core accepted, oracle rejected: dialect={} field={field:?} value={value:?} expr={expr:?}: {error}",
-                            spec.name
-                        ));
-                    }
+                    report.set_disagreements += 1;
+                    report.failures.push(format!(
+                        "core accepted, oracle rejected: dialect={} field={field:?} value={value:?} expr={expr:?}: {error}",
+                        spec.name
+                    ));
                     return;
                 }
                 Err(payload) => {
@@ -487,22 +483,6 @@ fn check_one_string(
             check_refusal(report, spec, field, value, &expr, start, end, diagnostics);
         }
     }
-}
-
-fn known_text_oracle_gap(spec: &DialectSpec, field: FieldKind, value: &str) -> bool {
-    // P2-7 (Quartz specials in the clean-room text parser) is not merged; the
-    // text oracle cannot read L/W/#, so those accepted sets are counted as
-    // skipped instead of being compared against an unparsed schedule.
-    spec.quartz
-        && match field {
-            FieldKind::Dom => value.bytes().any(|byte| matches!(byte, b'L' | b'W')),
-            FieldKind::Dow => value.bytes().any(|byte| matches!(byte, b'L' | b'#')),
-            FieldKind::Second
-            | FieldKind::Minute
-            | FieldKind::Hour
-            | FieldKind::Month
-            | FieldKind::Year => false,
-        }
 }
 
 fn is_documented_parse_code(code: &str) -> bool {
@@ -614,26 +594,26 @@ fn compare_field(
             &calendar.months.iter().collect::<Vec<_>>(),
             &oracle.months,
         ),
-        FieldKind::Dom => compare_values(
-            "dom",
-            &dom_descriptors(&calendar.day.dom),
-            &oracle
+        FieldKind::Dom => {
+            let mut oracle = oracle
                 .dom
                 .iter()
                 .copied()
                 .map(odom_label)
-                .collect::<Vec<_>>(),
-        ),
-        FieldKind::Dow => compare_values(
-            "dow",
-            &dow_descriptors(&calendar.day.dow),
-            &oracle
+                .collect::<Vec<_>>();
+            oracle.sort();
+            compare_values("dom", &dom_descriptors(&calendar.day.dom), &oracle)
+        }
+        FieldKind::Dow => {
+            let mut oracle = oracle
                 .dow
                 .iter()
                 .copied()
                 .map(odow_label)
-                .collect::<Vec<_>>(),
-        ),
+                .collect::<Vec<_>>();
+            oracle.sort();
+            compare_values("dow", &dow_descriptors(&calendar.day.dow), &oracle)
+        }
         FieldKind::Year => {
             let core_years = match &calendar.years {
                 YearSpec::Any => None,
@@ -819,17 +799,6 @@ fn run_day_rules(report: &mut SmallScopeReport) {
             };
             let oracle = match parse_text(spec.oracle, expression) {
                 Ok(oracle) => oracle,
-                Err(_error) if has_quartz_special(spec, expression) => {
-                    let Some(oracle) = oracle_schedule_from_core(&schedule) else {
-                        report.day_disagreements += 1;
-                        report.failures.push(format!(
-                            "day rule conversion failed: dialect={} expr={expression:?}",
-                            spec.name
-                        ));
-                        continue;
-                    };
-                    oracle
-                }
                 Err(error) => {
                     report.day_disagreements += 1;
                     report.failures.push(format!(
@@ -868,71 +837,6 @@ fn run_day_rules(report: &mut SmallScopeReport) {
         check_cross_classes(report, &rules, &classes, demo);
     }
     report.census_forms = forms;
-}
-
-fn has_quartz_special(spec: &DialectSpec, expression: &str) -> bool {
-    if !spec.quartz {
-        return false;
-    }
-    let fields: Vec<&str> = expression.split_whitespace().collect();
-    let Some(dom) = fields.get(3) else {
-        return false;
-    };
-    let Some(dow) = fields.get(5) else {
-        return false;
-    };
-    dom.bytes().any(|byte| matches!(byte, b'L' | b'W' | b'#'))
-        || dow.bytes().any(|byte| matches!(byte, b'L' | b'W' | b'#'))
-}
-
-fn oracle_schedule_from_core(schedule: &Schedule) -> Option<OracleSchedule> {
-    let calendar = calendar(schedule).ok()?;
-    let dom = calendar
-        .day
-        .dom
-        .iter()
-        .flat_map(|item| match item {
-            DomItem::Days(bits) => bits.iter().map(ODom::Day).collect::<Vec<_>>(),
-            DomItem::Last { offset } => vec![ODom::Last(*offset)],
-            DomItem::NearestWeekday(base) => vec![match base {
-                // DayNoGuard is Spring-only; the Tier-A dialects enumerated here never produce it.
-                NearestWeekdayBase::Day(day) | NearestWeekdayBase::DayNoGuard(day) => {
-                    ODom::NearestWeekday(*day)
-                }
-                NearestWeekdayBase::LastMinus(offset) => ODom::NearestWeekdayLastMinus(*offset),
-            }],
-        })
-        .collect();
-    let dow = calendar
-        .day
-        .dow
-        .iter()
-        .flat_map(|item| match item {
-            DowItem::Days(bits) => bits.iter().map(ODow::Day).collect::<Vec<_>>(),
-            DowItem::Last(weekday) => vec![ODow::Last(weekday.number())],
-            DowItem::Nth(weekday, nth) => vec![ODow::Nth(weekday.number(), *nth)],
-        })
-        .collect();
-    let years = match &calendar.years {
-        YearSpec::Any => None,
-        YearSpec::Set(years) => Some(years.clone()),
-    };
-    Some(OracleSchedule {
-        seconds: calendar.seconds.iter().collect(),
-        minutes: calendar.minutes.iter().collect(),
-        hours: calendar.hours.iter().collect(),
-        months: calendar.months.iter().collect(),
-        dom,
-        dow,
-        combine: match calendar.day.combine {
-            chronotary_core::DayCombine::Or => OCombine::Or,
-            chronotary_core::DayCombine::And => OCombine::And,
-            chronotary_core::DayCombine::DomOnly => OCombine::DomOnly,
-            chronotary_core::DayCombine::DowOnly => OCombine::DowOnly,
-        },
-        years,
-        wildcard_class: schedule.flags.dst_class() == DstClass::Wildcard,
-    })
 }
 
 fn core_day_bits(schedule: &Schedule) -> Result<Vec<u64>, String> {
@@ -1087,6 +991,27 @@ fn t_18_130_small_scope_field_strings_never_panic() {
         report.accepted + report.rejected + report.panics,
         report.strings_checked,
         "string accounting mismatch: {}",
+        failure_hint(report)
+    );
+}
+
+/// T-18-137: every accepted field string has a value-set comparison and none is
+/// skipped for a missing text-oracle construct (the Quartz specials included).
+#[test]
+fn t_18_137_small_scope_checks_every_accepted_field_string_against_the_oracle() {
+    let report = report();
+    assert_eq!(
+        report.set_disagreements,
+        0,
+        "small_scope saw {} value-set disagreement(s): {}",
+        report.set_disagreements,
+        failure_hint(report)
+    );
+    assert_eq!(
+        report.set_checks_skipped,
+        0,
+        "small_scope skipped {} accepted value-set check(s): {}",
+        report.set_checks_skipped,
         failure_hint(report)
     );
 }

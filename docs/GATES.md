@@ -1393,3 +1393,40 @@ This is a lane record, not a merge record.
   --locked`, `check-deps`, `check-secrets`, `check-workflows`, `check-fixture-flips` and
   `check-history` are green. No existing fixture `expect` changed.
 - **Not touched:** plan files, tags, push, merge, rebase or reset.
+
+## P2-7 INN-02 Quartz specials (lane 48, unmerged)
+
+- **Base:** lane 48 at `2c11320`; target `D:\co26\target-lane48`. Implementation commits
+  `1207473` (oracle `text.rs` and T-11-058..060), `5f65bfa` (small_scope gap removal and
+  T-18-137) and `8338967` (CLI audit assertion flips); no push, merge, rebase, reset or
+  tag.
+- **Parser:** `crates/chronotary-oracle/src/text.rs` reads the Quartz DOM specials `L`,
+  `L-n` (0..30), `LW`, `L-nW`, `nW` into `ODom::{Last, NearestWeekday, NearestWeekdayLastMinus}`
+  and the DOW specials `L` alone (Saturday), `dL`, `d#k` into `ODow::{Day, Last, Nth}`,
+  including names (`FRIL`, `MON#1`) and lower-case forms; `#`/`dL` remain sole DOW items
+  and misplaced/out-of-range forms stay `ParseRejected`. No `ODom`/`ODow` model field was
+  added.
+- **Small scope:** release `cargo test --release --locked -p chronotary-core --test it
+  small_scope` -> 8 passed; `small_scope: 1579682 strings (1579682 checked), accepted 58445,
+  rejected 1521237, panics 0, set_disagreements 0, set_checks_skipped 0; 1243 day rules x
+  146097 days, day_disagreements 0; census 1243 forms -> 1091 classes` in 27.23 s. The 572
+  previously skipped accepted Quartz strings now compare and agree; T-18-137 asserts the
+  zero skip and zero disagreement.
+- **Oracle differential parse:** `cargo test --release --locked -p chronotary-core --test
+  it oracle_differential_parse` -> 4 passed, 0 failed; every summary line reports
+  mismatch=0.
+- **Tests:** T-11-058..060 (EC-ORA-043..045) pass in `chronotary-oracle`; T-16-100,
+  T-16-125 and T-16-126 now assert Quartz `L`/`W`/`MON#1` certify from text with no W010,
+  and the JSON assertions name `certified_from: "text"`. EC-ORA-021 is updated in
+  `docs/EDGE_CASES.md` (shipped ids 461, fixture rows 405, doc-linked 167).
+- **Release suite:** `cargo test --workspace --release --locked` green: 1360 passed, 0
+  failed (core 649 unit + 140 integration, CLI 28 + 293, engine 4 + 10, oracle 28 + 8,
+  scan 55 + 29, lsp 0 + 11, wasm 18, xtask 87).
+- **Docs markers:** `cargo xtask docs-check` refreshed 24 markers in `README.md`
+  (`test_count` 1360, `ec_count` 461); `cargo xtask docs-check --verify` is OK.
+- **Other checks:** `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets
+  --locked -- -D warnings`, `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+  --locked`, `check-deps`, `check-secrets`, `check-workflows`, `check-fixture-flips` and
+  `check-history` are green. No fixture `expect` changed and no existing assertion was
+  weakened: the W010 expectations became `!contains("W010")` plus `certified_from: "text"`
+  assertions, and small_scope compares sorted filter descriptors on both sides.

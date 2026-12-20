@@ -419,6 +419,175 @@ fn parse_dow_side(
     Ok((rules, days, star))
 }
 
+enum QuartzDomEntry {
+    Plain(Vec<u8>),
+    Special(ODom),
+}
+
+fn parse_quartz_dom_l(item: &str) -> Result<ODom, OracleError> {
+    let rest = &item[1..];
+    if rest.is_empty() {
+        return Ok(ODom::Last(0));
+    }
+    if let Some(after) = rest.strip_prefix('-') {
+        let (number, wants_weekday) = match after.as_bytes().last() {
+            Some(b'W' | b'w') => (&after[..after.len() - 1], true),
+            _ => (after, false),
+        };
+        if number.is_empty() || !number.bytes().all(|byte| byte.is_ascii_digit()) {
+            return Err(reject("range"));
+        }
+        let offset = parse_number(number, false)?;
+        if offset > 30 {
+            return Err(reject("range"));
+        }
+        let offset = u8::try_from(offset).map_err(|_| reject("range"))?;
+        if wants_weekday {
+            return Ok(ODom::NearestWeekdayLastMinus(offset));
+        }
+        return Ok(ODom::Last(offset));
+    }
+    if rest.eq_ignore_ascii_case("W") {
+        return Ok(ODom::NearestWeekdayLastMinus(0));
+    }
+    Err(reject("special"))
+}
+
+fn parse_quartz_dom_w(item: &str) -> Result<ODom, OracleError> {
+    let day_text = &item[..item.len() - 1];
+    if day_text.is_empty() || !day_text.bytes().all(|byte| byte.is_ascii_digit()) {
+        return Err(reject("range"));
+    }
+    let day = parse_number(day_text, false)?;
+    if !(1..=31).contains(&day) {
+        return Err(reject("range"));
+    }
+    let day = u8::try_from(day).map_err(|_| reject("range"))?;
+    Ok(ODom::NearestWeekday(day))
+}
+
+fn parse_quartz_dom(text: &str) -> Result<Vec<ODom>, OracleError> {
+    let mut entries: Vec<QuartzDomEntry> = Vec::new();
+    let mut plain_slot: Option<usize> = None;
+    for item in text.split(',') {
+        if item.is_empty() {
+            return Err(reject("empty item"));
+        }
+        let first = item.as_bytes().first().copied();
+        let last = item.as_bytes().last().copied();
+        if first.is_some_and(|byte| byte == b'L' || byte == b'l') {
+            entries.push(QuartzDomEntry::Special(parse_quartz_dom_l(item)?));
+        } else if last.is_some_and(|byte| byte == b'W' || byte == b'w') {
+            entries.push(QuartzDomEntry::Special(parse_quartz_dom_w(item)?));
+        } else {
+            let (values, _) = parse_values(ODialect::Quartz, FieldKind::Dom, item)?;
+            let days = to_u8s(&values)?;
+            let slot = if let Some(slot) = plain_slot {
+                slot
+            } else {
+                let slot = entries.len();
+                entries.push(QuartzDomEntry::Plain(Vec::new()));
+                plain_slot = Some(slot);
+                slot
+            };
+            if let Some(QuartzDomEntry::Plain(current)) = entries.get_mut(slot) {
+                current.extend(days);
+            }
+        }
+    }
+    let mut rules = Vec::new();
+    for entry in entries {
+        match entry {
+            QuartzDomEntry::Plain(mut days) => {
+                days.sort_unstable();
+                days.dedup();
+                rules.extend(days.into_iter().map(ODom::Day));
+            }
+            QuartzDomEntry::Special(rule) => rules.push(rule),
+        }
+    }
+    Ok(rules)
+}
+
+fn parse_quartz_dow_value(text: &str) -> Result<u8, OracleError> {
+    if text.is_empty() {
+        return Err(reject("dow"));
+    }
+    let value = if text.bytes().all(|byte| byte.is_ascii_digit()) {
+        let value = parse_number(text, false)?;
+        if !(1..=7).contains(&value) {
+            return Err(reject("dow"));
+        }
+        value
+    } else if let Some(value) = parse_dow_name(ODialect::Quartz, text) {
+        value
+    } else {
+        return Err(reject("dow"));
+    };
+    dow_to_iso(ODialect::Quartz, value)
+}
+
+fn parse_quartz_dow_last(item: &str) -> Result<ODow, OracleError> {
+    if item.eq_ignore_ascii_case("L") {
+        return Ok(ODow::Day(6));
+    }
+    let prefix = &item[..item.len() - 1];
+    Ok(ODow::Last(parse_quartz_dow_value(prefix)?))
+}
+
+fn parse_quartz_dow_hash(item: &str) -> Result<ODow, OracleError> {
+    let (prefix, nth_text) = item.split_once('#').ok_or_else(|| reject("special"))?;
+    if nth_text.contains('#') {
+        return Err(reject("special"));
+    }
+    let weekday = parse_quartz_dow_value(prefix)?;
+    let nth = parse_number(nth_text, false)?;
+    if !(1..=5).contains(&nth) {
+        return Err(reject("range"));
+    }
+    let nth = u8::try_from(nth).map_err(|_| reject("range"))?;
+    Ok(ODow::Nth(weekday, nth))
+}
+
+fn parse_quartz_dow(text: &str) -> Result<Vec<ODow>, OracleError> {
+    let items: Vec<&str> = text.split(',').collect();
+    if items.iter().any(|item| item.is_empty()) {
+        return Err(reject("empty item"));
+    }
+    let mut values: Vec<u16> = Vec::new();
+    let mut specials: Vec<ODow> = Vec::new();
+    let mut has_special = false;
+    for item in &items {
+        if item.contains('#') {
+            specials.push(parse_quartz_dow_hash(item)?);
+            has_special = true;
+        } else if item
+            .as_bytes()
+            .last()
+            .is_some_and(|byte| *byte == b'L' || *byte == b'l')
+        {
+            specials.push(parse_quartz_dow_last(item)?);
+            has_special = true;
+        } else {
+            let (item_values, _) = parse_values(ODialect::Quartz, FieldKind::Dow, item)?;
+            values.extend(item_values);
+        }
+    }
+    if has_special {
+        if items.len() > 1 {
+            return Err(reject("special"));
+        }
+        return Ok(specials);
+    }
+    let mut days = Vec::new();
+    for value in values {
+        days.push(dow_to_iso(ODialect::Quartz, value)?);
+    }
+    days.sort_unstable();
+    days.dedup();
+    Ok(days.into_iter().map(ODow::Day).collect())
+}
+
 fn is_full_dom(days: &[u8]) -> bool {
     days.len() == 31 && days.iter().copied().eq(1..=31)
 }
@@ -503,10 +672,10 @@ fn parse_quartz(fields: &[&str]) -> Result<OracleSchedule, OracleError> {
     }
     let months = parse_series(ODialect::Quartz, FieldKind::Month, month_field)?;
     let (dom, dow, combine) = if day_question {
-        let (dow, _, _) = parse_dow_side(ODialect::Quartz, week_field)?;
+        let dow = parse_quartz_dow(week_field)?;
         (Vec::new(), dow, OCombine::DowOnly)
     } else {
-        let (dom, _, _) = parse_dom_side(ODialect::Quartz, day_field)?;
+        let dom = parse_quartz_dom(day_field)?;
         (dom, Vec::new(), OCombine::DomOnly)
     };
     let years = match year_field {

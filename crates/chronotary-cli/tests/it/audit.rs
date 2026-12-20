@@ -451,8 +451,10 @@ fn t_16_125_audited_first_monday_pair_is_equal() {
     assert!(text.contains("evidence: exact (period proof;"));
     assert!(text.contains("audited: 146097 days, 0 differences"));
     let err = stderr(&output);
-    assert!(err.contains("W010"), "stderr was {err:?}");
-    assert!(err.contains("0 0 9 ? * MON#1"), "stderr was {err:?}");
+    assert!(
+        !err.contains("W010"),
+        "the text oracle now reads Quartz MON#1: {err:?}"
+    );
 }
 
 /// The first-Monday JSON audit must report the 4,800 firings per cycle per side.
@@ -506,11 +508,13 @@ fn t_16_126_unaudited_twin_is_not_equal_with_witness() {
     );
     assert!(text.contains("certified by chronotary-oracle"));
     let err = stderr(&output);
-    assert!(err.contains("W010"), "stderr was {err:?}");
-    assert!(err.contains("0 0 9 ? * MON#1"), "stderr was {err:?}");
+    assert!(
+        !err.contains("W010"),
+        "the text oracle now reads Quartz MON#1: {err:?}"
+    );
 }
 
-/// The twin's JSON witness must be left-only and certified from the bridge IR.
+/// The twin's JSON witness must be left-only and certified from the text oracle.
 /// T-16-126
 #[test]
 fn t_16_126_unaudited_twin_json_witness_is_left_only() {
@@ -533,11 +537,31 @@ fn t_16_126_unaudited_twin_json_witness_is_left_only() {
     assert_eq!(document["witness"]["utc"], "2026-12-21T09:00:00Z");
     assert_eq!(document["witness"]["left_fires"], true);
     assert_eq!(document["witness"]["right_fires"], false);
-    assert_eq!(document["witness"]["certified_from"], "ir");
+    assert_eq!(document["witness"]["certified_from"], "text");
     assert!(document.get("audit").is_none());
 }
 
-/// Quartz `L` and `W` pairs must audit through the bridge IR while W010 is shown.
+fn assert_quartz_json_witness_certifies_from_text(left: &str, right: &str) {
+    let output = run(&[
+        "eq",
+        left,
+        right,
+        "--left-dialect",
+        "quartz",
+        "--right-dialect",
+        "quartz",
+        "--format",
+        "json",
+        "--now",
+        NOW,
+    ]);
+    let document: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("eq JSON must parse");
+    assert_eq!(document["witness"]["certified_from"], "text");
+}
+
+/// Quartz `L` and `W` pairs must audit and certify from the text oracle, with
+/// no W010 fallback.
 /// EC-ORA-021
 #[test]
 fn t_16_100_audit_handles_quartz_l_and_w_pairs() {
@@ -557,7 +581,11 @@ fn t_16_100_audit_handles_quartz_l_and_w_pairs() {
     let text = stdout(&last_day);
     assert!(text.contains("audited: 146097 days, 2000 differences"));
     assert!(text.contains("audit: first differing day 2027-02-28"));
-    assert!(stderr(&last_day).contains("W010"));
+    assert!(
+        !stderr(&last_day).contains("W010"),
+        "the text oracle now reads Quartz L"
+    );
+    assert_quartz_json_witness_certifies_from_text("0 0 9 L * ?", "0 0 9 31 * ?");
 
     let nearest = run(&[
         "eq",
@@ -575,5 +603,9 @@ fn t_16_100_audit_handles_quartz_l_and_w_pairs() {
     let text = stdout(&nearest);
     assert!(text.contains("audited: 146097 days, 2744 differences"));
     assert!(text.contains("audit: first differing day 2027-05-14"));
-    assert!(stderr(&nearest).contains("W010"));
+    assert!(
+        !stderr(&nearest).contains("W010"),
+        "the text oracle now reads Quartz W"
+    );
+    assert_quartz_json_witness_certifies_from_text("0 0 9 15W * ?", "0 0 9 15 * ?");
 }

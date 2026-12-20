@@ -1691,3 +1691,24 @@ parser, edge-driver and hostile suites pass.
   documents `--emit-cert`/`chronotary-verify` and removes certificates from the Not
   shipped sentence. No fixture `expect`, plan file, tag, push, merge, rebase or reset is
   touched.
+
+## P2-7 (2026-12-21): Quartz specials in the clean-room text parser
+
+- `crates/chronotary-oracle/src/text.rs` now reads the Quartz day-of-month specials
+  `L`, `L-n` (n 0..30), `LW`, `L-nW` and `nW` as `ODom`, and the day-of-week specials
+  `L` alone (Saturday), `dL` and `d#k` as `ODow`; names such as `FRIL` and `MON#1` and
+  lower-case forms follow R-03 2.1/2.3. Lists of day-of-month items keep the plain-day
+  group where core's IR places it; `#` and `dL` remain sole day-of-week items. Misplaced
+  or out-of-range forms (`L-31`, `L-W`, `0W`, `#6`, specials after ranges) stay
+  `ParseRejected`.
+- The oracle model already had the needed `ODom`/`ODow` variants, so no model field was
+  added. The small-scope test drops its `known_text_oracle_gap` skip and its
+  `oracle_schedule_from_core` fallback; accepted field strings now compare their exact
+  value multisets against the text oracle, and `T-18-137` asserts zero skipped or
+  disagreeing sets. The 572 previously skipped accepted Quartz strings now compare and
+  agree (release `small_scope`: 1,579,682 strings, 0 disagreements, 0 skipped).
+- `T-11-058`..`T-11-060` (EC-ORA-043..045) cover the DOM, DOW and rejection tables.
+  `T-16-100`, `T-16-125` and `T-16-126` now assert the Quartz `L`/`W`/`MON#1` inputs
+  certify from text with no W010; W010 remains for genuinely unmodelled inputs such as
+  `@reboot` and zone prefixes. C-30/C-31 wording is unchanged and now matches the
+  implemented coverage; the README markers are refreshed by docs-check.

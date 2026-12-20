@@ -67,6 +67,27 @@ sides, cross-checks the text parser, and certifies a witness before printing it.
    timing, or behaviour outside the documented/source-cited nominal semantics. The
    current tree does not claim zoned, finite-span or rare decisions (P-019/P-041).
 
+## Semantic difference (diff, P2-2)
+
+**Lemma D (set difference of products).** For product schedules `A = D_A × T_A` and
+`B = D_B × T_B` in the same UTC or fixed offset:
+
+`A \ B = ((D_A \ D_B) × T_A) ⊔ ((D_A ∩ D_B) × (T_A \ T_B))` (a disjoint union).
+
+*Proof.* `(d, t) ∈ A \ B` ⇔ `d ∈ D_A ∧ t ∈ T_A ∧ ¬(d ∈ D_B ∧ t ∈ T_B)` ⇔
+`d ∈ D_A ∧ t ∈ T_A ∧ (d ∉ D_B ∨ (d ∈ D_B ∧ t ∉ T_B))`. The two cases are disjoint by
+`d ∈ D_B`. ∎
+
+`diff` drops pieces whose day set or time set is empty, so each side has at most two
+products. Every `Expressed` piece is re-parsed and its day set and time set are
+compared bit for bit with the piece before it is printed; a piece that is not a single
+line is reported as `NotSingleLine`, and a non-product time set carries its three-point
+rectangle (`TimeNotProduct`). The command works only in UTC or one shared fixed offset:
+a zoned side or two different fixed offsets is E206. Executable form: `T-12-040`
+(the union of the left pieces with `A ∩ B` equals `A` over the full cycle through the
+oracle audit, and symmetrically for `B`), `T-12-041` (every `Expressed` line re-parses
+to the piece), `T-12-042`..`T-12-046` and the EC-DEC-032..037 rows.
+
 ## What certification trusts (INN-02, DM-13)
 
 The plan's certification paragraph, carried here as required by the oracle module:

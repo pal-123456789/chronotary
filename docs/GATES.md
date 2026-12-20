@@ -1355,3 +1355,41 @@ This is a lane record, not a merge record.
   `check-secrets`, `check-workflows`, `check-fixture-flips` and `check-history` are
   OK. No fixture `expect` changed.
 - **Not touched:** plan files, tags, push, merge, rebase or reset; no tag is claimed.
+
+## P2-2 (lane 46) - INN-11 semantic diff lite
+
+Lane base `70a4011`; verification with `CARGO_TARGET_DIR=D:\co26\target-lane46`.
+This is a lane record, not a merge record.
+
+- **Core:** `crates/chronotary-core/src/diff.rs` implements Lemma D in UTC or one shared
+  fixed offset, drops empty products, and synthesises each piece through `synth::find_line`.
+  Every `Expressed` line is re-parsed and its `DaySet` and `TimeSet` are compared bit for
+  bit; `NotSingleLine` carries the target-scoped dates, and `TimeNotProduct` carries the
+  three-point rectangle. A zoned side or two different fixed offsets is E206
+  (`ALGEBRA_ZONED_UNSUPPORTED`, exit 8). `first` is the earliest difference at or after
+  `--now` and is certified by the engine oracle; `chronotary/diff/v1` is built in
+  `core::json`.
+- **Engine and CLI:** `chronotary-engine/src/ask.rs` adds `DiffQuestion`, `DiffOut` and
+  `ask::diff`, cross-parsing both sides and reusing the W010/E902 path. The thin CLI
+  command `diff A B` supports `--left-*`/`--right-*` overrides and `--to`, prints one
+  line per piece (including the cronie `*/31` step-size note), the first difference and
+  the evidence, and exits 0 equal / 1 differ / 8 for E206.
+- **Tests:** core T-12-040..046 pass (7 tests: full-cycle oracle property, re-parse
+  equality, Quartz paste trap, time rectangle, E206, equal inputs and the cronie AND /
+  not-single-line case); 7 CLI diff tests pass; the fixture driver gains a `diff` op for
+  EC-DEC-032..037. `cargo test --workspace --release --locked` is green: **1,361 tests**
+  (core 656 unit + 133 integration, CLI 29 + 296, engine 4 + 10, oracle 28 + 5, scan
+  55 + 29, wasm 18, lsp 11, xtask 87), 0 failed.
+- **Catalogue, claims and docs:** EC-DEC-032..037 moved from the deferred list to the
+  shipped catalogue (459 shipped ids, 411 fixture rows, 164 doc-linked); `tests/claims.toml`
+  C-38 is shipped with five exact test names and README carries `[C-38]`; `diff` is removed
+  from README "Not shipped". `docs/SOUNDNESS.md` carries Lemma D; `docs/CLI.md`,
+  `docs/ARCHITECTURE.md`, `docs/PLAN-STATUS.md` and this record describe the surface.
+  `docs-check --verify` reports `xtask docs-check: OK` after refreshing `test_count` 1361,
+  `ec_count` 459, `ec_fixture_rows` 411 and evidence profile hand=216, spec=184,
+  property=1.
+- **Checks:** `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets
+  --locked -- -D warnings`, `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+  --locked`, `check-deps`, `check-secrets`, `check-workflows`, `check-fixture-flips` and
+  `check-history` are green. No existing fixture `expect` changed.
+- **Not touched:** plan files, tags, push, merge, rebase or reset.

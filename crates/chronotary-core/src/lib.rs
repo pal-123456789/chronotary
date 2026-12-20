@@ -49,6 +49,7 @@ pub(crate) mod cal;
 pub mod certify;
 pub mod decide;
 pub mod dialect;
+pub mod diff;
 pub mod error;
 pub mod escape;
 mod explain;
@@ -76,6 +77,7 @@ pub use decide::{
     SubsetVerdict, Witness, decide_eq, decide_never, decide_overlap, decide_rare, decide_subset,
 };
 pub use dialect::{Dialect, ParseOptions, Runtime, parse};
+pub use diff::{DiffPiece, DiffVerdict, Synthesis, diff};
 pub use error::{
     Code, CodeInfo, Diagnostic, Diagnostics, ErrorCode, ExitClass, Severity, Side, WarningCode,
 };

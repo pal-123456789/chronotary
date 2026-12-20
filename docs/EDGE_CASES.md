@@ -2,7 +2,7 @@
 
 Generated from `specs/EDGE-CASES-*.md`, `fixtures/edge/*.toml`, the `/// EC-...` doc comments in `crates/*/tests/` and `tests/tiers.toml`.
 The main table is the shipped catalogue; the appendix lists ids whose tier is not shipped and is not counted.
-Shipped ids: 461. Fixture rows: 405. Integration doc-linked ids: 167.
+Shipped ids: 467. Fixture rows: 411. Integration doc-linked ids: 167.
 
 | ID | Source | Case | Expected | Test |
 |---|---|---|---|---|
@@ -61,6 +61,12 @@ Shipped ids: 461. Fixture rows: 405. Integration doc-linked ids: 167.
 | EC-DST-037 | MOD-13 | `replay '0 12 * * *' --tz Asia/Tokyo` (no DST since 1951) | W009, exit 0 · iana | T-13-042 |
 | EC-DST-038 | MOD-13 | `replay '0 9 * * *' --tz America/New_York` | the rows are empty (09:00 is never in a gap/fold) -> "no affected runs"; first divergence none · hand | T-13-043 |
 | EC-DST-039 | MOD-13 | replay cells vs the MOD-17 DST truth table | holds for the 20 table zones · iana (truth table) | T-13-044 |
+| EC-DEC-032 | MOD-12 | the worked diff: Quartz `0 0 9 ? * 1-5` vs vixie `0 9 * * 1-5` | left_only `0 9 * * 0` (20,871 per 400 y), right_only `0 9 * * 5` (20,871), first 2026-12-20T09:00:00Z · hand | T-12-042 |
+| EC-DEC-033 | MOD-12 | `diff "0,30 9-10 * * *" "0 9 * * *"` | left_only time piece {09:30, 10:00, 10:30} → TimeNotProduct with rectangle 09:30, 10:00, 09:00 · hand | T-12-043 |
+| EC-DEC-034 | MOD-12 | zoned input (`--tz America/New_York`) | E206, exit 8 · spec (A-26) | T-12-044 |
+| EC-DEC-035 | MOD-12 | `diff A A` | exit 0, no pieces, `first = None` · spec | T-12-045 |
+| EC-DEC-036 | MOD-12 | `diff "0 0 1 * *" "0 0 * * 1"` | left_only `0 0 */31 * 0,2-6` with the step-size note; right_only NotSingleLine: day 1 and Sunday are both missing · hand | T-12-046 |
+| EC-DEC-037 | MOD-12 | property: `diff(A, B)` pieces ∪ (A ∩ B) == A over the full cycle, via `oracle::audit` | holds · property | T-12-040 |
 | EC-DST-049 | MOD-08 | `--runtime debian` | accepted; a zoned job selects row `debian.sys` · spec | T-08-060 |
 | EC-GHA-001 | MOD-04 | gha | `30 5 * * 1-5` · ok, UTC, Or rule n/a (DOM `*`) | T-04-001 |
 | EC-GHA-002 | MOD-04 | gha | `20/15 * * * *` · minutes 20,35,50 (G9) | T-04-002 |
@@ -562,12 +568,6 @@ These ids are documented in the plan but not yet wired as fixture rows or integr
 | EC-DEC-026 | DEC | T-10-026 |
 | EC-DEC-027 | DEC | T-10-027 |
 | EC-DEC-028 | DEC | T-10-028 |
-| EC-DEC-032 | DEC | T-12-042 |
-| EC-DEC-033 | DEC | T-12-043 |
-| EC-DEC-034 | DEC | T-12-044 |
-| EC-DEC-035 | DEC | T-12-045 |
-| EC-DEC-036 | DEC | T-12-046 |
-| EC-DEC-037 | DEC | T-12-040 |
 | EC-DEC-038 | DEC | T-10-034 |
 | EC-DEC-039 | DEC | T-10-035 |
 | EC-DEC-040 | DEC | T-10-036 |

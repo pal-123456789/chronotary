@@ -177,3 +177,70 @@ derivation = "MOD-10 EC-DEC-025: the same cross-runtime fall-back pair; systemd 
 source = "MOD-10 EC-DEC-025"
 evidence = "spec"
 cites = ["MOD-06", "MOD-10"]
+
+[[case]]
+id = "EC-DEC-032"
+op = "diff"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "0 0 9 ? * 1-5", dialect = "quartz", runtime = "quartz" }
+right = { expr = "0 9 * * 1-5", dialect = "vixie", runtime = "cronie" }
+expect = { exit = 1, first = "2026-12-20T09:00:00Z", evidence_prefix = "exact (period proof;", left_only = [{ firings_per_400y = 20871, synth = "expressed", line = "0 9 * * 0", dialect = "vixie" }], right_only = [{ firings_per_400y = 20871, synth = "expressed", line = "0 9 * * 5", dialect = "vixie" }] }
+derivation = "MOD-12 18.4 worked diff: Quartz 1-5 is SUN-THU and vixie 1-5 is MON-FRI; the left-only days are Sundays and the right-only days are Fridays, 146097 / 7 = 20871 days each; from 2026-12-18T18:00Z the first Sunday is 2026-12-20T09:00:00Z (R-05 Lemma D)."
+source = "MOD-12 18.4"
+evidence = "hand"
+
+[[case]]
+id = "EC-DEC-033"
+op = "diff"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "0,30 9-10 * * *", dialect = "vixie", runtime = "cronie" }
+right = { expr = "0 9 * * *", dialect = "vixie", runtime = "cronie" }
+expect = { exit = 1, first = "2026-12-19T09:30:00Z", left_only = [{ firings_per_400y = 438291, synth = "time_not_product", rect = ["2026-12-19T09:30:00Z", "2026-12-19T10:00:00Z", "2026-12-19T09:00:00Z"] }], right_only = [] }
+derivation = "MOD-12 18.4 EC-DEC-033: common days are every day (146097) and the left-only times are {09:30, 10:00, 10:30}, so 146097 * 3 = 438291 firings; the projections add 09:00, giving the rectangle 09:30, 10:00, 09:00 and the first difference 2026-12-19T09:30:00Z (R-05 Lemma D)."
+source = "MOD-12 18.4"
+evidence = "hand"
+
+[[case]]
+id = "EC-DEC-034"
+op = "diff"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "0 9 * * *", dialect = "vixie", runtime = "cronie", tz = "America/New_York" }
+right = { expr = "0 9 * * *", dialect = "vixie", runtime = "cronie" }
+expect = { ok = false, exit = 8, code = "E206" }
+derivation = "MOD-12 18.4 EC-DEC-034: diff is defined only in UTC or one shared fixed offset; a zoned side is E206 ALGEBRA_ZONED_UNSUPPORTED with exit 8 (A-26)."
+source = "A-26"
+evidence = "spec"
+cites = ["A-26", "MOD-12"]
+
+[[case]]
+id = "EC-DEC-035"
+op = "diff"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "0 9 * * 1-5", dialect = "vixie", runtime = "cronie" }
+right = { expr = "0 9 * * 1-5", dialect = "vixie", runtime = "cronie" }
+expect = { exit = 0, first = "<none>", left_only = [], right_only = [] }
+derivation = "MOD-12 18.4 EC-DEC-035: identical schedules have equal day sets and equal time sets, so both difference products are empty and there is no first witness (R-05 Lemma D)."
+source = "MOD-12 18.4"
+evidence = "hand"
+
+[[case]]
+id = "EC-DEC-036"
+op = "diff"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "0 0 1 * *", dialect = "vixie", runtime = "cronie" }
+right = { expr = "0 0 * * 1", dialect = "vixie", runtime = "cronie" }
+expect = { exit = 1, first = "2026-12-21T00:00:00Z", left_only = [{ firings_per_400y = 4116, synth = "expressed", line = "0 0 */31 * 0,2-6", dialect = "vixie" }], right_only = [{ firings_per_400y = 20187, synth = "not_single_line", scope_contains = "day 1 and Sunday are both missing" }] }
+derivation = "MOD-12 18.4 EC-DEC-036: of the 4800 month firsts 684 are Mondays, so left_only = 4800 - 684 = 4116 and right_only = 20871 - 684 = 20187; cronie writes day 1 AND not-Monday as */31 with 0,2-6, while Mondays not on the 1st would need day 1 or Sunday for the star-bit trick and both are missing; the first difference is 2026-12-21T00:00:00Z (R-05 Lemma F)."
+source = "MOD-12 18.4"
+evidence = "hand"
+
+[[case]]
+id = "EC-DEC-037"
+op = "diff"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "*/15 * * * *", dialect = "vixie", runtime = "cronie" }
+right = { expr = "0 * * * *", dialect = "vixie", runtime = "cronie" }
+expect = { exit = 1, first = "2026-12-18T18:15:00Z", left_only = [{ firings_per_400y = 10518984, synth = "expressed", line = "15-45/15 0-23 * * *", dialect = "vixie" }], right_only = [] }
+derivation = "MOD-12 18.4 EC-DEC-037 property row: minutes {15,30,45} times 24 hours times 146097 days = 10518984 firings; every difference is left_only and the first at or after 18:00Z is 18:15Z (R-05 Lemma D)."
+source = "MOD-12 18.4"
+evidence = "property"

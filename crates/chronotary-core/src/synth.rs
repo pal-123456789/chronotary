@@ -1042,6 +1042,11 @@ fn time_triangle(days: &DaySet, times: &SodSet, from: i64) -> Option<(i64, i64, 
     ))
 }
 
+/// Two firing instants and the missing corner of a non-product time set.
+pub(crate) fn time_rectangle(days: &DaySet, times: &SodSet, from: i64) -> Option<(i64, i64, i64)> {
+    time_triangle(days, times, from)
+}
+
 /// Find one target line for `days` and `times`, or prove that none exists.
 pub(crate) fn find_line(
     days: &DaySet,

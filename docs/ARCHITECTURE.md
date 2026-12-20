@@ -9,7 +9,7 @@ LSP server do I/O.
 
 | Crate | Role | I/O |
 |---|---|---|
-| `chronotary-core` | parsers, IR, calendar, zones/DST, occurrences, decider, translate, explain, lint | none |
+| `chronotary-core` | parsers, IR, calendar, zones/DST, occurrences, decider, translate, diff, explain, lint | none |
 | `chronotary-oracle` | independent naive oracle; no core, jiff, chrono or chrono-tz | none |
 | `chronotary-engine` | the one place that joins core and oracle | none |
 | `chronotary-wasm` | JSON-in/JSON-out wasm exports (`version`, `decide`, `explain`, `lint`, `translate`, `occurrences`) over core and the engine certifier | none |
@@ -690,3 +690,30 @@ it refuses, and which test proves each claim.
   claims, different offsets and subset/never certificates; `crates/chronotary-cli/tests/it/cert.rs`
   covers T-11-056 (EC-ORA-041), the exact key order, determinism, fixed offsets, the
   oracle-unreadable refusal and the usage error on other commands.
+
+## P2-2: semantic diff (INN-11)
+
+- **Core.** `crates/chronotary-core/src/diff.rs` implements Lemma D over UTC or one
+  shared fixed offset: two products per side (`D_A \ D_B` times `T_A`, and
+  `D_A ∩ D_B` times `T_A \ T_B`, symmetrically for the right). Empty products are
+  dropped. Each piece is synthesised by `synth::find_line`; an `Expressed` line is
+  re-parsed and its `DaySet` and `TimeSet` are compared bit for bit before it is
+  returned. `Synthesis` has the `Expressed`, `NotSingleLine` and `TimeNotProduct`
+  variants of MOD-00 §5.8, and `synth::time_rectangle` supplies the three-point
+  rectangle for a non-product time set. A zoned side or two different fixed offsets is
+  E206. `DiffVerdict.first` is the earliest difference at or after the domain start and
+  is certified through the engine's certifier.
+- **Engine.** `chronotary-engine/src/ask.rs` adds `DiffQuestion`, `DiffOut` and
+  `ask::diff`: both sides are parsed and cross-parsed like a decision question (W010
+  for unmodelled text, E902 for a model mismatch), then core `diff` runs with the
+  oracle certifier. `DiffOut::document` builds the shared `chronotary/diff/v1` JSON.
+- **CLI.** `crates/chronotary-cli/src/commands/diff.rs` is a thin `diff A B` command
+  with `--left-*`/`--right-*` overrides and `--to`; text output prints one line per
+  piece (with the cronie `*/31` note when applicable), the first difference and its
+  certification; JSON uses `chronotary/diff/v1`. Exit 0 when equal, 1 when they differ,
+  8 for E206.
+- **Tests and catalogue.** Core unit tests T-12-040..046 cover the full-cycle oracle
+  property, re-parse equality, the Quartz paste trap, the time rectangle, E206, equal
+  inputs and the cronie AND / not-single-line case. CLI tests are in
+  `crates/chronotary-cli/tests/it/diff_cli.rs`; fixtures EC-DEC-032..037 live in
+  `fixtures/edge/decide.toml` with the `diff` driver op.

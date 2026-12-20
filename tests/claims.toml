@@ -368,13 +368,13 @@ tests = [
 [[claim]]
 id = "C-38"
 tier = "P2-2 (INN-11)"
-shipped = false
+shipped = true
 tests = [
     "t_12_040_diff_exact_set",
-    "t_12_041_diff_time_not_product",
-    "t_12_042_diff_writes_cron_lines",
-    "t_12_045_diff_zoned_refused",
-    "t_12_046_diff_cli_text",
+    "t_12_041_diff_expressed_lines_reparse_to_the_piece",
+    "t_12_042_diff_quartz_paste_trap_writes_sunday_and_friday",
+    "t_12_045_diff_equal_inputs_have_no_pieces",
+    "t_12_046_diff_cronie_and_line_and_not_single_line",
 ]
 
 [[claim]]

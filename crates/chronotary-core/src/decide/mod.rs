@@ -22,7 +22,7 @@ use crate::occur::EvalCtx;
 use crate::tz::{PolicyRow, ZoneSpec};
 
 use fixed::decide_fixed;
-use source::{Outcome, Relation};
+use source::{Difference, Outcome, Relation};
 use span::{SpanFirst, decide_span, first_firing_span};
 use utc::{decide_product, first_firing};
 use witness::make_witness;
@@ -31,6 +31,35 @@ use witness::make_witness;
 pub(crate) const BUDGET_DAY_STEPS: u64 = 10_000_000;
 /// Largest fixed offset the UTC-day signature table covers: two days of shift.
 const MAX_FIXED_OFFSET_SECONDS: u32 = 172_800;
+
+/// Build a witness for one difference instant and certify it when a certifier is supplied.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "INVARIANT: a witness names both schedules, both contexts, the instant, both fire bits and the certifier"
+)]
+pub(crate) fn witness_at(
+    left: &Schedule,
+    right: &Schedule,
+    left_ctx: &EvalCtx<'_>,
+    right_ctx: &EvalCtx<'_>,
+    at: i64,
+    left_fires: bool,
+    right_fires: bool,
+    certifier: Option<&dyn Certifier>,
+) -> Result<Witness, Diagnostics> {
+    make_witness(
+        left,
+        right,
+        left_ctx,
+        right_ctx,
+        Difference {
+            at,
+            left_fires,
+            right_fires,
+        },
+        certifier,
+    )
+}
 
 /// One left/right pair of a two-sided value.
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -2,6 +2,7 @@
 
 pub(crate) mod cert;
 pub(crate) mod count;
+pub(crate) mod diff;
 pub(crate) mod eq;
 pub(crate) mod explain;
 pub(crate) mod lint;

@@ -19,6 +19,7 @@ stdin with `-` (4,097 bytes maximum, one trailing line break stripped).
 | `never EXPR` | whether the schedule never fires after the domain start |
 | `rare EXPR` | density per 400 years, next run and longest gap |
 | `translate EXPR --from D --to D` | proved dialect translation or a certified refusal |
+| `diff A B` | exact set difference; each part is written back as a cron line when one line can express it |
 | `explain EXPR` / `why EXPR` | English sentence, traps, next runs and field trace |
 | `replay EXPR --tz Z` | one schedule through a DST transition under several runtimes, with the first divergence |
 | `lint EXPR` | the shipped CP rules with stable ids and help |
@@ -32,6 +33,10 @@ stdin with `-` (4,097 bytes maximum, one trailing line break stripped).
 fixed offset, no year field and no anchor; other questions get W008) and `--timing`
 (prints `elapsed: <ms> ms` on stderr only). `translate` takes `--from` and `--to`;
 `--to-tz` and the GHA `timezone:` note are documented in the translate tests.
+`diff` accepts `--left-dialect`/`--right-dialect` (and the other `--left-*`/`--right-*`
+overrides) and `--to` for the synthesis target (default: the right side's dialect); it
+exits 0 when the schedules are equal, 1 when they differ, and 8 with E206 for a zoned
+side or two different fixed offsets. `--format json` emits `chronotary/diff/v1`.
 `lint` accepts `--rules` and `--disable` and `--fail-on`; `scan` accepts
 `--fail-on`, `--exclude`, `--runtime-crontab`, `--tz-crontab`,
 `--assume-k8s-zone`, `--collision-limit` and atomic `--output FILE`.

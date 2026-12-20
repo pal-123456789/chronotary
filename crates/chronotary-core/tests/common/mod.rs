@@ -9,10 +9,11 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use chronotary_core::{
-    Certification, Certifier, CertifyError, DecideCtx, Dialect, EvalCtx, Limits, LintCtx, Pair,
-    ParseOptions, RefusalReason, Runtime, Schedule, SourceKind, SourceMeta, TranslateOutcome,
-    ZoneSpec, count, decide_eq, decide_never, decide_overlap, decide_rare, decide_subset,
-    escape_for_display, iter, lint, next, parse, prev, translate, why,
+    Certification, Certifier, CertifyError, DecideCtx, Dialect, DiffPiece, EvalCtx, Limits,
+    LintCtx, Pair, ParseOptions, RefusalReason, Runtime, Schedule, SourceKind, SourceMeta,
+    Synthesis, TranslateOutcome, ZoneSpec, count, decide_eq, decide_never, decide_overlap,
+    decide_rare, decide_subset, diff, escape_for_display, iter, lint, next, parse, prev, translate,
+    why,
 };
 use chronotary_oracle::fires_at;
 use chronotary_oracle::text::{ODialect, parse_text};
@@ -98,6 +99,22 @@ pub struct Job {
     pub line: Option<u32>,
 }
 
+/// One expected difference piece of a `diff` row.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PieceExpect {
+    pub firings_per_400y: u64,
+    pub synth: String,
+    #[serde(default)]
+    pub line: Option<String>,
+    #[serde(default)]
+    pub dialect: Option<String>,
+    #[serde(default)]
+    pub scope_contains: Option<String>,
+    #[serde(default)]
+    pub rect: Option<Vec<String>>,
+}
+
 /// The `expect` table of a row, with the keys of every driver op.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -148,6 +165,12 @@ pub struct Expect {
     pub prev: Option<String>,
     #[serde(default)]
     pub contains: Option<Vec<String>>,
+    #[serde(default)]
+    pub left_only: Option<Vec<PieceExpect>>,
+    #[serde(default)]
+    pub right_only: Option<Vec<PieceExpect>>,
+    #[serde(default)]
+    pub first: Option<String>,
 }
 
 /// One row plus the place it came from, for the failure block.
@@ -995,6 +1018,199 @@ fn run_translate(case: &Case) -> Result<(), CaseFailure> {
     }
 }
 
+fn synth_label(synth: &Synthesis) -> &'static str {
+    match synth {
+        Synthesis::Expressed { .. } => "expressed",
+        Synthesis::NotSingleLine { .. } => "not_single_line",
+        Synthesis::TimeNotProduct { .. } => "time_not_product",
+    }
+}
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "INVARIANT: one helper compares every field of a diff piece for one row"
+)]
+fn check_diff_piece(
+    case: &Case,
+    side: &str,
+    expected: &PieceExpect,
+    actual: &DiffPiece,
+) -> Result<(), CaseFailure> {
+    if expected.firings_per_400y != actual.firings_per_400y {
+        return Err(CaseFailure::new(
+            case,
+            &format!("{side} firings_per_400y {}", expected.firings_per_400y),
+            &format!("{side} firings_per_400y {}", actual.firings_per_400y),
+        ));
+    }
+    if expected.synth != synth_label(&actual.synth) {
+        return Err(CaseFailure::new(
+            case,
+            &format!("{side} synth {}", expected.synth),
+            &format!("{side} synth {}", synth_label(&actual.synth)),
+        ));
+    }
+    match (&actual.synth, expected.synth.as_str()) {
+        (Synthesis::Expressed { line, dialect }, "expressed") => {
+            if let Some(wanted) = &expected.line
+                && wanted != line
+            {
+                return Err(CaseFailure::new(
+                    case,
+                    &format!("{side} line {wanted:?}"),
+                    &format!("{side} line {line:?}"),
+                ));
+            }
+            if let Some(wanted) = &expected.dialect {
+                let actual_dialect = format!("{dialect:?}").to_ascii_lowercase();
+                if wanted != &actual_dialect {
+                    return Err(CaseFailure::new(
+                        case,
+                        &format!("{side} dialect {wanted}"),
+                        &format!("{side} dialect {actual_dialect}"),
+                    ));
+                }
+            }
+        }
+        (Synthesis::NotSingleLine { scope }, "not_single_line") => {
+            if let Some(wanted) = &expected.scope_contains
+                && !scope.contains(wanted)
+            {
+                return Err(CaseFailure::new(
+                    case,
+                    &format!("{side} scope containing {wanted:?}"),
+                    &format!("{side} scope {scope:?}"),
+                ));
+            }
+        }
+        (Synthesis::TimeNotProduct { rect }, "time_not_product") => {
+            if let Some(wanted) = &expected.rect {
+                let actual_rect: Vec<String> = rect
+                    .iter()
+                    .map(|witness| witness.instant.to_string())
+                    .collect();
+                if &actual_rect != wanted {
+                    return Err(CaseFailure::new(
+                        case,
+                        &format!("{side} rect {wanted:?}"),
+                        &format!("{side} rect {actual_rect:?}"),
+                    ));
+                }
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "INVARIANT: one driver compares the whole diff verdict for one fixture row"
+)]
+fn run_diff(case: &Case) -> Result<(), CaseFailure> {
+    let left_side = case
+        .left
+        .as_ref()
+        .ok_or_else(|| CaseFailure::new(case, "left side", "missing"))?;
+    let right_side = case
+        .right
+        .as_ref()
+        .ok_or_else(|| CaseFailure::new(case, "right side", "missing"))?;
+    let left =
+        parse_side(left_side).map_err(|error| CaseFailure::new(case, "left parses", &error))?;
+    let right =
+        parse_side(right_side).map_err(|error| CaseFailure::new(case, "right parses", &error))?;
+    let target = case.to.as_deref().map(dialect_of);
+    let verdict = match diff(&left, &right, target, &decide_ctx(case)) {
+        Ok(verdict) => verdict,
+        Err(diagnostics) => {
+            if translate_error_matches(case, &diagnostics) {
+                return Ok(());
+            }
+            return Err(CaseFailure::new(
+                case,
+                &format!("code {:?}", case.expect.code),
+                &format!(
+                    "code {:?}",
+                    diagnostics
+                        .0
+                        .first()
+                        .map(|diagnostic| diagnostic.code.as_str())
+                ),
+            ));
+        }
+    };
+    if case.expect.ok == Some(false) {
+        return Err(CaseFailure::new(
+            case,
+            "refused",
+            &format!(
+                "diff answered with {} left and {} right pieces",
+                verdict.left_only.len(),
+                verdict.right_only.len()
+            ),
+        ));
+    }
+    if let Some(expected) = &case.expect.left_only {
+        if expected.len() != verdict.left_only.len() {
+            return Err(CaseFailure::new(
+                case,
+                &format!("left_only {} pieces", expected.len()),
+                &format!("left_only {} pieces", verdict.left_only.len()),
+            ));
+        }
+        for (wanted, actual) in expected.iter().zip(verdict.left_only.iter()) {
+            check_diff_piece(case, "left_only", wanted, actual)?;
+        }
+    }
+    if let Some(expected) = &case.expect.right_only {
+        if expected.len() != verdict.right_only.len() {
+            return Err(CaseFailure::new(
+                case,
+                &format!("right_only {} pieces", expected.len()),
+                &format!("right_only {} pieces", verdict.right_only.len()),
+            ));
+        }
+        for (wanted, actual) in expected.iter().zip(verdict.right_only.iter()) {
+            check_diff_piece(case, "right_only", wanted, actual)?;
+        }
+    }
+    if let Some(expected) = &case.expect.first {
+        let actual = verdict.first.as_ref().map_or_else(
+            || "<none>".to_owned(),
+            |witness| witness.instant.to_string(),
+        );
+        if &actual != expected {
+            return Err(CaseFailure::new(
+                case,
+                &format!("first {expected}"),
+                &format!("first {actual}"),
+            ));
+        }
+    }
+    if let Some(prefix) = &case.expect.evidence_prefix {
+        let text = verdict.evidence.text();
+        if !text.starts_with(prefix) {
+            return Err(CaseFailure::new(
+                case,
+                &format!("evidence {prefix:?}"),
+                &format!("evidence {text:?}"),
+            ));
+        }
+    }
+    if let Some(exit) = case.expect.exit {
+        let actual = i64::from(!(verdict.left_only.is_empty() && verdict.right_only.is_empty()));
+        if actual != exit {
+            return Err(CaseFailure::new(
+                case,
+                &format!("exit {exit}"),
+                &format!("exit {actual}"),
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn run_why(case: &Case) -> Result<(), CaseFailure> {
     let expr = case.expr.clone().unwrap_or_default();
     let dialect = case.dialect.clone().unwrap_or_else(|| "vixie".to_owned());
@@ -1252,6 +1468,7 @@ pub fn run_case(case: &Case) -> Result<(), CaseFailure> {
         "never" => run_never(case),
         "rare" => run_rare(case),
         "translate" => run_translate(case),
+        "diff" => run_diff(case),
         "why" => run_why(case),
         "lint" => run_lint(case),
         "overlap" | "subset" => run_pair(case),

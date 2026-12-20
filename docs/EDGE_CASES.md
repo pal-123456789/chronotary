@@ -2,7 +2,7 @@
 
 Generated from `specs/EDGE-CASES-*.md`, `fixtures/edge/*.toml`, the `/// EC-...` doc comments in `crates/*/tests/` and `tests/tiers.toml`.
 The main table is the shipped catalogue; the appendix lists ids whose tier is not shipped and is not counted.
-Shipped ids: 467. Fixture rows: 411. Integration doc-linked ids: 167.
+Shipped ids: 477. Fixture rows: 411. Integration doc-linked ids: 182.
 
 | ID | Source | Case | Expected | Test |
 |---|---|---|---|---|
@@ -15,6 +15,11 @@ Shipped ids: 467. Fixture rows: 411. Integration doc-linked ids: 167.
 | EC-CLI-016 | MOD-16 | Windows console: Unicode arrows in output | only ASCII fallback when the console can't render (anstream) — test: output bytes are valid UTF-8 | T-16-016 |
 | EC-CLI-021 | MOD-16 | any command's stdout **and stderr** over the whole EC-CLI suite (A-48: stderr added) | every byte is in 0x20..=0x7E or is `\n` (tests run piped, so no colour) · spec (A-34) | T-16-016 |
 | EC-CLI-022 | MOD-16 | `selftest --checks 5` | `differential: 5/5 agree`, total 285 · spec | T-16-107 |
+| EC-CLI-025 | MOD-16 | the first worked pin | the row above byte for byte, exit 0 · hand (calendar) | T-16-110 |
+| EC-CLI-026 | MOD-16 | the second and third worked pins | `fired = true` / `fired = false` · iana + policy rows | T-16-111 |
+| EC-CLI-027 | MOD-16 | every printed row, loaded by the MOD-18 driver | deserialises (`deny_unknown_fields`) and passes `run_case` · spec | T-16-112 |
+| EC-CLI-028 | MOD-16 | `--id JDG-1` | usage error, exit 64 · spec | T-16-113 |
+| EC-CLI-029 | MOD-16 | test-only certifier injection makes the oracle disagree | E900, exit 7, no row printed · spec | T-16-114 |
 | EC-CLI-034 | MOD-16 | Windows `cmd.exe`: `chronotary eq '0 * * * *' '0 0-23 * * *'` (arrives as ten arguments, the first is `'0`) | exit 64 and `hint: cmd.exe does not treat ' as a quote; write chronotary eq "0 * * * *" ...` · spec (A-42, tried on 12 Dec) | T-16-119 |
 | EC-CLI-037 | MOD-16 | `parse "-1 * * * *"` without `--` | exit 64 and the `put --` hint; with `--`: E014, exit 2 · spec (A-43) | T-16-122 |
 | EC-CLI-040 | MOD-16 | `chronotary` (no arguments) | help on stderr, stdout empty, exit 64 (A-46) · spec (MOD-16.4 table) | T-16-001 (extended) |
@@ -535,11 +540,6 @@ These ids are documented in the plan but not yet wired as fixture rows or integr
 | EC-CLI-020 | CLI | T-16-019 |
 | EC-CLI-023 | CLI | T-16-108 |
 | EC-CLI-024 | CLI | T-16-109 |
-| EC-CLI-025 | CLI | T-16-110 |
-| EC-CLI-026 | CLI | T-16-111 |
-| EC-CLI-027 | CLI | T-16-112 |
-| EC-CLI-028 | CLI | T-16-113 |
-| EC-CLI-029 | CLI | T-16-114 |
 | EC-CLI-030 | CLI | T-16-115 |
 | EC-CLI-031 | CLI | T-16-116 |
 | EC-CLI-032 | CLI | T-16-117 |

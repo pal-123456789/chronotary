@@ -215,7 +215,10 @@ pub fn fixtures_dir() -> PathBuf {
 pub fn zone(name: &str) -> ZoneSpec {
     match name {
         "UTC" | "utc" | "Etc/UTC" => ZoneSpec::Utc,
-        other => ZoneSpec::Iana(other.to_owned()),
+        other => match chronotary_core::tz::lookup(other) {
+            Ok((zone, _warnings)) => zone.spec().clone(),
+            Err(_) => ZoneSpec::Iana(other.to_owned()),
+        },
     }
 }
 

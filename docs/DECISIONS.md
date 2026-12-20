@@ -1489,3 +1489,34 @@ span into the separator (E014). `e006_step`, `empty_item` and `e014` now use a s
 `caret_span` that falls back to the last field byte when the span would be empty, so
 the caret stays inside the field. No fixture `expect` was changed; the existing
 parser, edge-driver and hostile suites pass.
+
+## ST-2: Node oracles (cron-parser 5.10.7 and croner 11.0.1)
+
+- **Pins and install.** `oracles/node/package.json` and `package-lock.json` pin
+  cron-parser 5.10.7, croner 11.0.1 and luxon 3.7.2 by exact version and integrity
+  hash. The packages are installed with `npm ci --ignore-scripts --cache
+  D:\co26\cache\npm` into `oracles/node/node_modules/`, which is git-ignored and never
+  committed. The harness refuses a wrong installed version. Node 24.14.1 / ICU 78.2
+  reports tzdata 2025c in `process.versions.tz`, which is recorded as
+  `oracle_tzdata` and in the aggregate manifest.
+- **Query sets.** Both Node oracles answer all six committed sets (accept, dst, k8s,
+  quartz, rare, vixie), 13,312 answers each, in the canonical alphabetical order and
+  with the same combined `queries_sha256` as the Python harnesses. This mirrors the
+  Python harness coverage; the extra k8s answers are cross-check evidence only.
+- **Profiles.** The comparator maps `cron-parser-5.10.7` (`cronparser`) and
+  `croner-11.0.1` (`cronerjs:domAndDow=0`) to core's strict POSIX dialect/runtime,
+  the `utc` policy row, and the UTC-only subset, as MOD-17 §3.3 prescribes. No core
+  production code changed. Non-UTC rows and 2025c DENY-zone rows are counted as
+  out-of-scope/skipped, never silently agreed.
+- **Rulings earned from the committed answers.** DIV-NODE-01 (Node grammar beyond
+  strict POSIX, E021), DIV-NODE-02 (NBSP accepted by both libraries, E004,
+  oracle-bug), DIV-CRONPARSER-01 (cron-parser rejects duplicate expanded list values,
+  84 rows), DIV-CRONPARSER-02 (cron-parser rejects impossible day-of-month at parse
+  time, 5 rare rows). DIV-SIX-01, DIV-EXTRAS-01 and DIV-DOMDOW-02 gained the Node
+  oracles; the croner `*,1` list rows use the DOMDOW-02 `membership_fail` outcome.
+  DIV-DST-01 and DIV-DST-02 are measured in the committed gap answers but are not
+  comparator rows because the Node profile is UTC-only.
+- **Not in this lane.** The Rust `croner` crate via an `xtask oracles` command was
+  not part of this Node-oracle task; the repository has no `oracles` xtask command on
+  this base, and no Cargo dependency was added. No tag, push, merge or plan edit was
+  made.

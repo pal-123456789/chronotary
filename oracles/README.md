@@ -11,11 +11,16 @@ files under `fixtures/oracle/answers/`. The harness files are original code
 | `quartz-2.5.2` | Maven `org.quartz-scheduler:quartz:2.5.2`, SHA-256 `452e418739c0da1bff255f7c1343dd3a92e1fdd3ceb126b185939edae9922091` (`oracles/java/PINS.txt`) | Apache-2.0 | `oracles/java/QuartzOracle.java` |
 | `cronsim-2.9` | PyPI `cronsim==2.9`, source `8cb25991fc011510f681d8ddb1ebb6b2b903f8ba`, `tzdata 2026.6` (IANA 2026f) | BSD-3-Clause | `oracles/python/run.py` |
 | `croniter-7.0.0` | PyPI `croniter==7.0.0`, source `d409aa546f8305740c7f107fe1d28fa785c12fc7`, `tzdata 2026.6` (IANA 2026f) | MIT | `oracles/python/run.py` |
+| `cron-parser-5.10.7` | npm `cron-parser@5.10.7`, integrity `sha512-ST6Y7vq40qyah/5sGTKpj2DpABiRL9khy8xC+amICUXbwAWXzzzWs11wxyV/hG+SVQHMLyUKRxBZpqElsJo8+Q==`, `luxon@3.7.2`; Node 24.14.1 ICU 78.2, tz 2025c | MIT | `oracles/node/run.mjs` |
+| `croner-11.0.1` | npm `croner@11.0.1`, integrity `sha512-/fmHcoczPy5cMcmJ6ex7J7LAwb545V1dNmRrdDGP3hwStg/06IYP56YgBySCSdWGDz2PJYQyDukaR8b8R5o2HA==`; Node 24.14.1 ICU 78.2, tz 2025c | MIT | `oracles/node/run.mjs` |
 
 Neither upstream source tree nor the Quartz jar is committed. Go verifies the
-module by `go.sum`; the Java pin is checked by the human before a run. The
+module by `go.sum`; the Java pin is checked by the human before a run; the Node
+packages are installed from the integrity-pinned `package-lock.json` with
+`--ignore-scripts` into the git-ignored `oracles/node/node_modules/`. The
 harness source, its SHA-256 and the query-file SHA-256 are recorded in the
-manifest line that starts every answer file.
+manifest line that starts every answer file; the Node line also records
+`package_lock_sha256`.
 
 ## Input and output
 
@@ -181,12 +186,76 @@ Answer fields follow MOD-00 §8.3: `qid`, `oracle`, `profile`, `status`, `result
 `local` carries the matching wall times with offsets (or `[]`). Status is one of `ok`,
 `parse_error`, `no_result` or `crashed`.
 
+## Node oracles (STRETCH ST-2)
+
+`oracles/node/run.mjs` is the one-file Node harness for cron-parser 5.10.7 and
+croner 11.0.1. It reads query JSONL from stdin or the file paths given as
+arguments and writes one manifest line per selected oracle followed by answer
+JSONL, in query order. It never writes files, never makes network calls and
+never reads the clock for an answer; the only clock use is the manifest's
+`generated_utc`. A bad query becomes a status record and never aborts the run.
+`err` is truncated to 200 ASCII-escaped characters.
+
+Environment: Node v24.14.1, npm 11.11.0, ICU 78.2, `process.versions.tz` =
+2025c. Install from the lockfile only:
+
+```powershell
+Push-Location oracles\node
+npm ci --ignore-scripts --cache D:\co26\cache\npm
+Pop-Location
+node oracles\node\run.mjs --self-test
+```
+
+`run.mjs` refuses a wrong installed version. The packages and their `luxon`
+dependency are not committed; `package.json`, `package-lock.json` and the
+integrity hashes are. The lockfile pins cron-parser 5.10.7
+(`sha512-ST6Y7vq40qyah/5sGTKpj2DpABiRL9khy8xC+amICUXbwAWXzzzWs11wxyV/hG+SVQHMLyUKRxBZpqElsJo8+Q==`),
+croner 11.0.1
+(`sha512-/fmHcoczPy5cMcmJ6ex7J7LAwb545V1dNmRrdDGP3hwStg/06IYP56YgBySCSdWGDz2PJYQyDukaR8b8R5o2HA==`)
+and luxon 3.7.2
+(`sha512-vtEhXh/gNjI9Yg1u4jX/0YVPMvxzHuGgCm6tC5kZyb08yjGWGnqAjGJvcXbqQR2P3MyMEFnRbpcdFS6PBcLqew==`).
+
+Options: `--oracle cron-parser-5.10.7|croner-11.0.1` (repeatable, default both),
+`--limit N` (the manifest hash still covers the whole input), `--stats` and
+`--self-test` (29 pinned checks). Profiles in the answer records:
+
+- `cron-parser-5.10.7`, profile `cronparser`: `CronExpressionParser.parse(expr,{currentDate,tz})`,
+  `next()`/`prev()`, `includesDate`, parse; parse-time throws become `parse_error`,
+  loop-limit and time-span exhaustion become `no_result`, and unknown zones are
+  `crashed`.
+- `croner-11.0.1`, profile `cronerjs:domAndDow=0`: `new Cron(expr,{timezone,paused:true,mode:'auto',domAndDow:false,alternativeWeekdays:false,fixedTimeRule:'single-value'})`
+  with no callback, `nextRuns`, `previousRuns`, `match`; unknown zones are
+  `crashed`.
+
+The committed answer files were produced with the canonical set order:
+
+```powershell
+cmd /c "node oracles\node\run.mjs --oracle cron-parser-5.10.7 fixtures\oracle\queries\accept.jsonl fixtures\oracle\queries\dst.jsonl fixtures\oracle\queries\k8s.jsonl fixtures\oracle\queries\quartz.jsonl fixtures\oracle\queries\rare.jsonl fixtures\oracle\queries\vixie.jsonl > fixtures\oracle\answers\cron-parser-5.10.7.jsonl"
+cmd /c "node oracles\node\run.mjs --oracle croner-11.0.1 fixtures\oracle\queries\accept.jsonl fixtures\oracle\queries\dst.jsonl fixtures\oracle\queries\k8s.jsonl fixtures\oracle\queries\quartz.jsonl fixtures\oracle\queries\rare.jsonl fixtures\oracle\queries\vixie.jsonl > fixtures\oracle\answers\croner-11.0.1.jsonl"
+```
+
+Use a binary redirect (`cmd /c` or equivalent) on Windows: PowerShell `>` can
+rewrite LF as CRLF or UTF-16. Each file has 13,312 answers and the same combined
+query digest `f2c62737cb43becafccef290dfed50cb85f8fa8854145661463511b1d3ae9984`
+as the other oracles.
+
+The comparator maps both profiles to core's strict POSIX row in the UTC subset
+(`cronparser` and `cronerjs:domAndDow=0`): non-UTC rows are `out_of_scope` and
+DENY-zone rows with the 2025c Node tzdata are `skipped_tzdata`. The committed
+answers still record the measured library gap and fold behaviour (DIV-DST-01/02):
+cron-parser shifts a gap job by the gap length and croner moves it to the first
+valid second after the gap. `oracle_tzdata` is 2025c, from `process.versions.tz`;
+both libraries use Node's ICU data. The manifest line also records
+`package_lock_sha256`. See the ST-2 section of `docs/DIVERGENCES.md` for
+DIV-NODE-01/02 and DIV-CRONPARSER-01/02.
+
 ## Query files and hashes
 
 `cargo xtask gen-queries --seed 20261218` writes the six files; a rerun is
 byte-identical. The canonical combined input order is alphabetical by set:
-`accept`, `dst`, `k8s`, `quartz`, `rare`, `vixie`. For the Python harness, `queries_sha256` in every manifest
-line is the SHA-256 of those file bytes concatenated in that order. At seed `20261218`
+`accept`, `dst`, `k8s`, `quartz`, `rare`, `vixie`. For the Python and Node
+harnesses, `queries_sha256` in every manifest line is the SHA-256 of those file
+bytes concatenated in that order. At seed `20261218`
 the combined digest is:
 
 ```

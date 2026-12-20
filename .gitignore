@@ -3,3 +3,4 @@
 /web/pkg/
 **/*.rs.bk
 .DS_Store
+/oracles/node/node_modules/

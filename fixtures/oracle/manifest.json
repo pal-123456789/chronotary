@@ -131,6 +131,60 @@
       "answer_file": "fixtures/oracle/answers/quartz-2.5.2.jsonl",
       "answer_lines": 2500,
       "answers_sha256": "581bac8eb9e3f865584f96b5a5238fa5fde5d019eea58a77d81101d374caadb4"
+    },
+    {
+      "kind": "manifest",
+      "oracle": "cron-parser-5.10.7",
+      "version": "5.10.7",
+      "runtime": "Node v24.14.1 ICU 78.2",
+      "oracle_tzdata": "2025c",
+      "script": "oracles/node/run.mjs",
+      "script_sha256": "64dc0fca0ec79f51e69d80f484ccbcfbad01eeafa676cb9c7c8dd9b5a16cc2bc",
+      "package_lock_sha256": "ff081d50fb75ed7e5459f365473bde20f42fe6eb350f581211b4a15616ea23ca",
+      "queries_sha256": "f2c62737cb43becafccef290dfed50cb85f8fa8854145661463511b1d3ae9984",
+      "sets": [
+        "accept",
+        "dst",
+        "k8s",
+        "quartz",
+        "rare",
+        "vixie"
+      ],
+      "profiles": [
+        "cronparser"
+      ],
+      "generated_utc": "2026-12-20T09:02:28Z",
+      "elapsed_ms": 30628,
+      "answer_file": "fixtures/oracle/answers/cron-parser-5.10.7.jsonl",
+      "answer_lines": 13312,
+      "answers_sha256": "4e6c451ab7893f3ef5a97cbbd758e174eee6a251012a4365021caf57e38bbf8e"
+    },
+    {
+      "kind": "manifest",
+      "oracle": "croner-11.0.1",
+      "version": "11.0.1",
+      "runtime": "Node v24.14.1 ICU 78.2",
+      "oracle_tzdata": "2025c",
+      "script": "oracles/node/run.mjs",
+      "script_sha256": "64dc0fca0ec79f51e69d80f484ccbcfbad01eeafa676cb9c7c8dd9b5a16cc2bc",
+      "package_lock_sha256": "ff081d50fb75ed7e5459f365473bde20f42fe6eb350f581211b4a15616ea23ca",
+      "queries_sha256": "f2c62737cb43becafccef290dfed50cb85f8fa8854145661463511b1d3ae9984",
+      "sets": [
+        "accept",
+        "dst",
+        "k8s",
+        "quartz",
+        "rare",
+        "vixie"
+      ],
+      "profiles": [
+        "cronerjs:domAndDow=0"
+      ],
+      "generated_utc": "2026-12-20T09:02:50Z",
+      "elapsed_ms": 14135,
+      "answer_file": "fixtures/oracle/answers/croner-11.0.1.jsonl",
+      "answer_lines": 13312,
+      "answers_sha256": "65792ce9a9035c96aa4fa901622dda581d61355fc886e159c41481e8ef54e47e"
     }
   ]
 }

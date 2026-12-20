@@ -94,6 +94,37 @@ fn answer_first(path: &str, qid: &str) -> Option<String> {
     None
 }
 
+fn answer_record(path: &str, qid: &str) -> serde_json::Value {
+    let text = fs::read_to_string(repo_root().join(path)).expect("answer file");
+    for line in text.lines().skip(1) {
+        let value: serde_json::Value = serde_json::from_str(line).expect("answer json");
+        if value.get("qid").and_then(serde_json::Value::as_str) == Some(qid) {
+            return value;
+        }
+    }
+    panic!("no answer for {qid} in {path}");
+}
+
+fn parse_code(expr: &str, dialect: Dialect, runtime: Runtime) -> String {
+    let diagnostics = parse(
+        expr,
+        &ParseOptions {
+            dialect,
+            runtime: Some(runtime),
+            zone: None,
+            limits: Limits::default(),
+        },
+    )
+    .expect_err("expression must be refused");
+    diagnostics
+        .0
+        .first()
+        .expect("a diagnostic")
+        .code
+        .as_str()
+        .to_string()
+}
+
 /// T-03-062: the Vixie DOM/DOW meaning matches the committed cronsim/robfig answers.
 #[test]
 fn t_03_062_vixie_dom_dow_matches_cronsim_and_croniter() {
@@ -220,5 +251,136 @@ fn t_17_037_printed_witnesses_equal_committed_foreign_answers() {
     assert_eq!(
         first_next("0 0 */2 * 1", Dialect::Vixie, Runtime::Cronie),
         "2026-12-21T00:00:00Z"
+    );
+}
+
+const CRON_PARSER_ANSWERS: &str = "fixtures/oracle/answers/cron-parser-5.10.7.jsonl";
+const CRONER_ANSWERS: &str = "fixtures/oracle/answers/croner-11.0.1.jsonl";
+
+/// DIV-NODE-01: Node libraries accept DOW 7 and star-step forms that strict POSIX refuses.
+#[test]
+fn node_oracles_accept_vixie_syntax_beyond_posix() {
+    for file in [CRON_PARSER_ANSWERS, CRONER_ANSWERS] {
+        let answer = answer_record(file, "Q-vixie-000002");
+        assert_eq!(answer["status"].as_str(), Some("ok"), "{file} DOW 7");
+    }
+    assert_eq!(
+        parse_code("0 0 * * 7", Dialect::Posix, Runtime::Posix),
+        "E021"
+    );
+    let parser = answer_record(CRON_PARSER_ANSWERS, "Q-vixie-000004");
+    assert_eq!(
+        parser["status"].as_str(),
+        Some("ok"),
+        "cron-parser accepts N/step"
+    );
+    let croner = answer_record(CRONER_ANSWERS, "Q-vixie-000004");
+    assert_eq!(
+        croner["status"].as_str(),
+        Some("parse_error"),
+        "croner refuses numeric-prefix steps by default (EC-STEP-03)"
+    );
+    assert_eq!(
+        parse_code("5/15 * * * *", Dialect::Posix, Runtime::Posix),
+        "E021"
+    );
+}
+
+/// DIV-CRONPARSER-01: cron-parser refuses duplicate list values while POSIX accepts them.
+#[test]
+fn cron_parser_refuses_duplicate_values_while_posix_accepts() {
+    let expr = "11-38 5 17-18,17 * *";
+    let parser = answer_record(CRON_PARSER_ANSWERS, "Q-accept-000137");
+    assert_eq!(parser["status"].as_str(), Some("parse_error"));
+    assert!(
+        parser["err"]
+            .as_str()
+            .is_some_and(|err| err.contains("duplicate values")),
+        "{}",
+        parser["err"]
+    );
+    parse_expr(expr, Dialect::Posix, Runtime::Posix);
+    let croner = answer_record(CRONER_ANSWERS, "Q-accept-000137");
+    assert_eq!(croner["status"].as_str(), Some("ok"));
+}
+
+/// DIV-CRONPARSER-02: cron-parser refuses an impossible day-of-month at parse time.
+#[test]
+fn cron_parser_refuses_impossible_day_of_month_at_parse_time() {
+    let parser = answer_record(CRON_PARSER_ANSWERS, "Q-rare-000003");
+    assert_eq!(parser["status"].as_str(), Some("parse_error"));
+    assert!(
+        parser["err"]
+            .as_str()
+            .is_some_and(|err| err.contains("Invalid explicit day of month")),
+        "{}",
+        parser["err"]
+    );
+    parse_expr("0 0 31 2 *", Dialect::Posix, Runtime::Posix);
+    let croner = answer_record(CRONER_ANSWERS, "Q-rare-000003");
+    assert_eq!(croner["status"].as_str(), Some("no_result"));
+}
+
+/// DIV-NODE-02: both Node libraries accept NBSP where core POSIX refuses E004.
+#[test]
+fn node_oracles_accept_nbsp_where_posix_refuses_e004() {
+    let expr = "0\u{00a0}0 * * *";
+    for (oracle, file) in [
+        ("cron-parser-5.10.7", CRON_PARSER_ANSWERS),
+        ("croner-11.0.1", CRONER_ANSWERS),
+    ] {
+        let answer = answer_record(file, "Q-accept-000015");
+        assert_eq!(answer["oracle"].as_str(), Some(oracle));
+        assert_eq!(answer["status"].as_str(), Some("ok"), "{oracle}");
+    }
+    assert_eq!(parse_code(expr, Dialect::Posix, Runtime::Posix), "E004");
+}
+
+/// DIV-DOMDOW-02: croner's exact-star DOW text is OR while core POSIX is AND.
+#[test]
+fn croner_exact_star_dow_text_is_or_while_posix_is_and() {
+    let croner = answer_record(CRONER_ANSWERS, "Q-vixie-000006");
+    assert_eq!(croner["status"].as_str(), Some("ok"));
+    let result = croner["result"].as_array().expect("result");
+    assert_eq!(
+        result.first().and_then(serde_json::Value::as_str),
+        Some("2026-12-19T00:00:00Z")
+    );
+    let parser = answer_record(CRON_PARSER_ANSWERS, "Q-vixie-000006");
+    assert_eq!(parser["status"].as_str(), Some("parse_error"));
+    assert_eq!(
+        first_next("0 0 1 * *,1", Dialect::Posix, Runtime::Posix),
+        "2027-01-01T00:00:00Z"
+    );
+}
+
+/// DIV-DST-01 and DIV-DST-02: committed Node answers record the two gap models.
+#[test]
+fn node_gap_answers_record_div_dst_01_and_div_dst_02() {
+    let first = |file: &str| -> Vec<String> {
+        let answer = answer_record(file, "Q-dst-004105");
+        answer["result"]
+            .as_array()
+            .expect("result")
+            .iter()
+            .filter_map(serde_json::Value::as_str)
+            .map(str::to_owned)
+            .collect()
+    };
+    assert_eq!(
+        first(CRON_PARSER_ANSWERS),
+        vec![
+            "2027-03-13T07:30:00Z",
+            "2027-03-14T07:30:00Z",
+            "2027-03-15T06:30:00Z"
+        ]
+    );
+    assert_eq!(
+        first(CRONER_ANSWERS),
+        vec![
+            "2027-03-13T07:30:00Z",
+            "2027-03-14T07:00:00Z",
+            "2027-03-15T06:30:00Z"
+        ]
     );
 }

@@ -146,16 +146,18 @@ recorded when MOD-07/MOD-08/MOD-17 land; the parser only builds `DomItem` and
 
 ## DIV-SIX-01 — six- and seven-field expressions
 
-- **Rule:** cronsim 2.9 and croniter 7.0.0 read seconds-first six/seven-field expressions;
-  Chronotary's vixie/cronie and posix profiles are five-field and refuse them with E005
-  (or, on an oracle `no_result`, the same six-field answer is a no_result_vs_error).
-- **Why:** the Python harnesses are cross-checks over the vixie-family five-field syntax;
+- **Rule:** cronsim 2.9, croniter 7.0.0, cron-parser 5.10.7 and croner 11.0.1 read
+  seconds-first six/seven-field expressions; Chronotary's vixie/cronie and posix profiles
+  are five-field and refuse them with E005 (or, on an oracle `no_result`, the same
+  six-field answer is a no_result_vs_error).
+- **Why:** the foreign harnesses are cross-checks over the vixie-family five-field syntax;
   they also expose the Quartz-style seconds field. The core profile mapping is the
   five-field vixie/posix grammar.
-- **Evidence:** `oracles/README.md` Python harness section; R-06 §2.1/§2.2; MOD-03
-  five-field rule.
+- **Evidence:** `oracles/README.md` Python and Node harness sections; R-06 §2.1/§2.2;
+  MOD-03 five-field rule; the committed Node answers (`Q-quartz-000001`,
+  `Q-accept-000009`, `Q-accept-000010`).
 - **Test:** comparator, `outcomes = ok_vs_error, no_result_vs_error, codes = E005` for
-  cronsim and both croniter profiles.
+  cronsim, both croniter profiles, cron-parser and croner.
 
 ## DIV-CRONITER-01 — croniter default accepts names and DOW 7
 
@@ -187,13 +189,16 @@ recorded when MOD-07/MOD-08/MOD-17 land; the parser only builds `DomItem` and
 
 ## DIV-EXTRAS-01 — Quartz extras in a five-field answer
 
-- **Rule:** cronsim 2.9 accepts `L`, `W` and `#`; croniter accepts those and `?`; core
-  vixie/posix refuses all of them with E020. The core k8s dialect accepts `?` and the
-  robfig quirks by design (DIV-ROBFIG-01).
+- **Rule:** cronsim 2.9 accepts `L`, `W` and `#`; croniter accepts those and `?`;
+  cron-parser 5.10.7 accepts `L`, `#` and `?` in every field; croner 11.0.1 accepts
+  `L`, `W`, `#` and `?`. Core vixie/posix refuses all of them with E020. The core k8s
+  dialect accepts `?` and the robfig quirks by design (DIV-ROBFIG-01).
 - **Why:** these are Quartz-ish extras in the cross-check libraries, not vixie syntax.
-- **Evidence:** R-06 §2.2 table (croniter/cronsim extras); MOD-03 foreign-token rule;
-  EC-DOMDOW-03 for `?`.
-- **Test:** comparator, `ok_vs_error, codes = E020` for cronsim/croniter.
+- **Evidence:** R-06 §2.2 table (cronsim/croniter extras; cron-parser/croner rows);
+  MOD-03 foreign-token rule; EC-DOMDOW-03 for `?`; `Q-accept-000008` and
+  `Q-accept-000886` in the committed Node answers.
+- **Test:** comparator, `ok_vs_error, codes = E020` for cronsim, croniter, cron-parser
+  and croner.
 
 ## DIV-CRONSIM-01 — NBSP is accepted by cronsim 2.9
 
@@ -294,6 +299,110 @@ produce list mismatches):
   only inputs Quartz accepts, so none is exercised by the P-015 comparator.
 
 - **Test:** EC-LEX / MOD-01 §18.4 TAB rows.
+
+## ST-2 — Node cross-checks (cron-parser 5.10.7 and croner 11.0.1)
+
+`oracles/node/run.mjs` answers the six query sets with the pinned npm packages
+(`cron-parser` 5.10.7 and `croner` 11.0.1, lockfile committed at
+`oracles/node/package-lock.json`). The comparator maps both profiles to core's strict
+POSIX row in the UTC subset: cron-parser as `cronparser` and croner with
+`domAndDow=false` as `cronerjs:domAndDow=0`. They are cross-checks of the exact-star
+DOM/DOW family and calendar math, not runtime authorities and not POSIX grammar
+authorities. The answer manifest records Node 24.14.1 / ICU 78.2 with `oracle_tzdata`
+2025c, so non-UTC rows and DENY-zone rows are counted as out-of-scope or
+`skipped_tzdata`, never silently compared. The committed answers still record the
+measured library gap and fold behaviour below.
+
+### DIV-NODE-01 — Node libraries accept Vixie syntax beyond strict POSIX
+
+- **Rule:** cron-parser 5.10.7 and croner 11.0.1 accept names, star-step forms, DOW 7
+  and `@` macros (cron-parser also `@minutely`, `@secondly`, `@weekdays`, `@weekends`;
+  croner refuses numeric-prefix steps by default, EC-STEP-03), while core's strict
+  POSIX profile has no names, steps, DOW 7 or macros and refuses them with E021.
+- **Why:** the Node profiles are library cross-checks mapped to the POSIX exact-star
+  row, not a POSIX grammar authority (MOD-17 §3.3).
+- **Evidence:** R-06 §2.1/§2.2 field matrix; MOD-03 EC-POSIX-001..004; measured in
+  `fixtures/oracle/answers/cron-parser-5.10.7.jsonl` and
+  `croner-11.0.1.jsonl` (`Q-vixie-000002`, `Q-accept-000013`, `Q-accept-000017`).
+- **Test:** comparator, `ok_vs_error`/`no_result_vs_error`, code E021, both Node
+  profiles.
+
+### DIV-NODE-02 — Node libraries accept NBSP as a field separator
+
+- **Rule:** both Node libraries accept U+00A0 between fields, while core refuses it
+  with E004.
+- **Why:** R-01 §2.2 allows only space and tab between fields; R-06 §5 expects
+  non-ASCII whitespace to be refused by all four oracles. The Node libraries split
+  fields with JavaScript `\s`, which includes NBSP, so this is a measured oracle bug.
+- **Evidence:** R-01 §2.2; R-06 §5; cron-parser 5.10.7 `CronExpressionParser.js:126`
+  (`split(/\s+/)`); croner 11.0.1 `CronPattern` (`match(/\S+/g)`); both committed
+  answers for `Q-accept-000015` are `ok` while core answers E004 (21 cron-parser and
+  18 croner rows in the corpus).
+- **Test:** comparator, `ok_vs_error`, code E004, both Node profiles.
+
+### DIV-CRONPARSER-01 — cron-parser refuses duplicate list values
+
+- **Rule:** cron-parser 5.10.7 expands every field to values and rejects duplicates at
+  parse time (`CronField.js:207`, "duplicate values found", for day-of-month,
+  day-of-week, hour, minute and month); core POSIX lists are sets and accept the same
+  expression, giving the same firing set.
+- **Why:** POSIX list syntax is a set of values, and core's parser canonicalises the
+  set; cron-parser's validation error is a library input-policy difference, not a
+  Chronotary runtime row.
+- **Evidence:** cron-parser 5.10.7 `dist/fields/CronField.js:207`; committed answer
+  `Q-accept-000137` (`11-38 5 17-18,17 * *`, parse_error), `Q-k8s-000665`,
+  `Q-vixie-000035`; measured 84 rows in the accept/k8s/vixie sets.
+- **Test:** comparator, `parse_error_vs_ok`, cron-parser, sets accept/k8s/vixie.
+
+### DIV-CRONPARSER-02 — cron-parser refuses an impossible day-of-month
+
+- **Rule:** cron-parser 5.10.7 rejects at parse time a day-of-month that cannot exist
+  in the selected month ("Invalid explicit day of month definition"); POSIX accepts
+  the syntax and Chronotary answers never.
+- **Why:** the same calendar-impossibility rule as cronsim 2.9 (DIV-CRONSIM-02);
+  Chronotary's decider proves never from the empty day set instead of refusing.
+- **Evidence:** R-06 EC-DOMDOW-07; committed answers `Q-rare-000003` (`0 0 31 2 *`),
+  `Q-rare-000159` (`0 0 30 2 *`) and three more rare rows.
+- **Test:** comparator, `parse_error_vs_ok`, tag `rare`, cron-parser.
+
+### DIV-DOMDOW-02 — measured Node exact-star DOW text
+
+- **Rule:** when the DOW text starts with `*` but is not exactly `*` (for example
+  `*,1`), croner with `domAndDow=false` treats the field as non-wildcard and combines
+  DOM/DOW with OR, while core POSIX uses the first-character star flag and AND.
+- **Why:** R-06 §2.3: the exact-star family (cron-parser raw `*`/`?`, croner raw `*`)
+  differs from the leading-`*` cronie rule by design; the profile picks the family.
+- **Evidence:** R-06 §2.3; croner `pattern.rs:172-176`; committed answers
+  `Q-vixie-000006` and `Q-vixie-002944` (croner first firing 2026-12-19, OR) against
+  core POSIX AND; the same seed rule was already measured for cronsim.
+- **Test:** comparator, `list_mismatch`/`membership_fail`, tag `dom-star-text`,
+  cronsim/croner.
+
+### DIV-DST-01 — cron-parser shifts a gap job by the gap length
+
+- **Rule:** on a one-hour spring gap, cron-parser 5.10.7 moves `30 2 * * *` from the
+  missing 02:30 to 03:30 (07:30Z in New York), not to the first valid minute 03:00.
+- **Why:** this is a library DST model, not a Chronotary runtime row; the Node profile
+  is compared only in the UTC subset (MOD-17 §3.3), so these rows are counted as
+  out-of-scope rather than ruled by a Chronotary row.
+- **Evidence:** R-06 §2.4 matrix and EC-DST-06; committed answer `Q-dst-004105`
+  (`30 2 * * *`, America/New_York, from 2027-03-13T00:00:00Z) is
+  `2027-03-13T07:30Z`, `2027-03-14T07:30Z`, `2027-03-15T06:30Z`.
+- **Test:** the committed Node answer files; comparator counts the non-UTC row as
+  out-of-scope.
+
+### DIV-DST-02 — croner moves a gap job to the first valid second after the gap
+
+- **Rule:** on the same spring gap, croner 11.0.1 moves `30 2 * * *` to 03:00 (07:00Z
+  in New York), the first valid second after the gap, while croniter moves a gap job
+  by its own rule.
+- **Why:** library DST models are not Chronotary runtime rows; the Node profile is
+  UTC-only in the comparator, so the measured row is out-of-scope, not silently
+  agreed.
+- **Evidence:** R-06 §2.4 matrix and EC-DST-06; committed answer `Q-dst-004105` is
+  `2027-03-13T07:30Z`, `2027-03-14T07:00Z`, `2027-03-15T06:30Z`.
+- **Test:** the committed Node answer files; comparator counts the non-UTC row as
+  out-of-scope.
 
 ## Citations
 

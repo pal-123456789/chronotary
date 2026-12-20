@@ -27,6 +27,14 @@ release notes, tag, Pages and liveness remain P-045.
 
 ### Added
 
+- **ST-2 (lane 43; pending merge):** Node foreign oracles cron-parser 5.10.7 and
+  croner 11.0.1: `oracles/node/{run.mjs,package.json,package-lock.json}`, 13,312
+  committed answers per oracle over all six query sets (26,624 new lines; 71,060
+  total), the comparator profile mapping (strict POSIX row, UTC subset), earned
+  rulings DIV-NODE-01/02 and DIV-CRONPARSER-01/02 plus the Node oracles in
+  DIV-SIX-01/DIV-EXTRAS-01/DIV-DOMDOW-02, DIV-DST-01/02 gap evidence, T-17-022 and
+  six Node divergence tests. README markers now report 6 foreign oracles and 0
+  unruled mismatches; no tag, push or plan edit.
 - **P-045a (lane 35; pending merge):** README audited against MOD-21 §13 S1-S5/§18.1/
   §18.8: G-2 first screen, badge row with measured markers and liveness badge,
   `Install`/`Stability`, What is new (three ideas), What it answers incl. the Kathmandu
@@ -171,10 +179,10 @@ release notes, tag, Pages and liveness remain P-045.
   tests; the hand table carries DIV-GHA-01, K8s accepts Unicode White_Space and the
   T-11-034 generated suite now includes GHA/K8s/Quartz (`bb2c08a`, `c99d198`, `2f46cc0`,
   merged at `dc8a410`; follow-up alignment at `637bfc6`/`4652b0d`).
-- **P-015:** the foreign-oracle comparator (<!--V:oracle_count-->4<!--/V--> foreign
-  implementations: <!--V:oracle_names-->cronsim 2.9, croniter 7.0.0, robfig/cron v3.0.1, Quartz 2.5.2<!--/V-->) over <!--V:oracle_lines-->44436<!--/V--> committed
-  answers (agree <!--V:oracle_agree-->18536<!--/V-->, unruled mismatch <!--V:agree_unruled-->0<!--/V-->,
-  <!--V:div_count-->15<!--/V--> earned rulings); CK-17-2 robfig/k8s and Quartz DIV-QZ-16
+- **P-015:** the foreign-oracle comparator (<!--V:oracle_count-->6<!--/V--> foreign
+  implementations: <!--V:oracle_names-->cronsim 2.9, croniter 7.0.0, robfig/cron v3.0.1, Quartz 2.5.2, cron-parser 5.10.7, croner 11.0.1<!--/V-->) over <!--V:oracle_lines-->71060<!--/V--> committed
+  answers (agree <!--V:oracle_agree-->20689<!--/V-->, unruled mismatch <!--V:agree_unruled-->0<!--/V-->,
+  <!--V:div_count-->19<!--/V--> earned rulings); CK-17-2 robfig/k8s and Quartz DIV-QZ-16
   records in `docs/GATES.md`; the approved uppercase-`WED` vixie fix; merged at `7c949bd`.
 - **P-034:** `cargo xtask check-history`, `cargo xtask docs-check [--verify]` with the
   oracle and evidence markers (current evidence profile

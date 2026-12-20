@@ -244,6 +244,10 @@ pub(crate) enum Profile {
     CroniterBug,
     /// croniter with `cron_bug=0` as posix, UTC subset only.
     CroniterExact,
+    /// cron-parser 5.10.7 as posix, UTC subset only.
+    Cronparser,
+    /// croner 11.0.1 with `domAndDow=0` as posix, UTC subset only.
+    Cronerjs,
 }
 
 impl Profile {
@@ -255,6 +259,8 @@ impl Profile {
             Self::Cronsim => "cronsim",
             Self::CroniterBug => "croniter:cron_bug=1",
             Self::CroniterExact => "croniter:cron_bug=0",
+            Self::Cronparser => "cronparser",
+            Self::Cronerjs => "cronerjs:domAndDow=0",
         }
     }
 
@@ -264,7 +270,7 @@ impl Profile {
             Self::Robfig => Dialect::K8s,
             Self::Quartz => Dialect::Quartz,
             Self::Cronsim | Self::CroniterBug => Dialect::Vixie,
-            Self::CroniterExact => Dialect::Posix,
+            Self::CroniterExact | Self::Cronparser | Self::Cronerjs => Dialect::Posix,
         }
     }
 
@@ -274,13 +280,16 @@ impl Profile {
             Self::Robfig => Runtime::K8s,
             Self::Quartz => Runtime::Quartz,
             Self::Cronsim | Self::CroniterBug => Runtime::Cronie,
-            Self::CroniterExact => Runtime::Posix,
+            Self::CroniterExact | Self::Cronparser | Self::Cronerjs => Runtime::Posix,
         }
     }
 
     /// Whether the profile is restricted to the UTC subset.
     pub(crate) fn is_utc_only(self) -> bool {
-        matches!(self, Self::CroniterBug | Self::CroniterExact)
+        matches!(
+            self,
+            Self::CroniterBug | Self::CroniterExact | Self::Cronparser | Self::Cronerjs
+        )
     }
 
     /// The policy row id of this profile.
@@ -289,7 +298,7 @@ impl Profile {
             Self::Robfig => "k8s",
             Self::Quartz => "quartz",
             Self::Cronsim | Self::CroniterBug => "cronie.sys",
-            Self::CroniterExact => "utc",
+            Self::CroniterExact | Self::Cronparser | Self::Cronerjs => "utc",
         }
     }
 }
@@ -305,6 +314,18 @@ pub(crate) fn profile_for(oracle: &str, profile: Option<&str>) -> Result<Profile
             Some("croniter:day_or=1,cron_bug=0") => Ok(Profile::CroniterExact),
             other => Err(format!(
                 "unknown croniter profile {other:?}: expected croniter:day_or=1,cron_bug=1 or croniter:day_or=1,cron_bug=0"
+            )),
+        },
+        "cron-parser-5.10.7" => match profile {
+            Some("cronparser") => Ok(Profile::Cronparser),
+            other => Err(format!(
+                "unknown cron-parser profile {other:?}: expected cronparser"
+            )),
+        },
+        "croner-11.0.1" => match profile {
+            Some("cronerjs:domAndDow=0") => Ok(Profile::Cronerjs),
+            other => Err(format!(
+                "unknown croner profile {other:?}: expected cronerjs:domAndDow=0"
             )),
         },
         other => Err(format!("unknown oracle id {other:?}")),
@@ -518,6 +539,7 @@ pub(crate) fn parse_answer_manifest(line: &str, path: &str) -> Result<AnswerMani
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     /// The manifest path helpers must join relative paths against the repository root.
     #[test]
@@ -533,5 +555,48 @@ mod tests {
         assert_eq!(DENY_ZONES.len(), 15);
         assert!(is_deny_zone("Europe/Dublin"));
         assert!(!is_deny_zone("America/New_York"));
+    }
+
+    /// T-17-022: every committed answer file is listed in the manifest and the reverse.
+    #[test]
+    fn t_17_022_manifest_lists_every_committed_answer_file() {
+        let root = repo_root();
+        let manifest = load_manifest(&root).expect("manifest loads");
+        let listed: BTreeMap<String, String> = manifest
+            .oracles
+            .iter()
+            .map(|entry| {
+                (
+                    Path::new(&entry.answer_file)
+                        .file_name()
+                        .and_then(|name| name.to_str())
+                        .unwrap_or("")
+                        .to_string(),
+                    entry.oracle.clone(),
+                )
+            })
+            .collect();
+        let answers = root.join("fixtures/oracle/answers");
+        let mut found = 0usize;
+        for entry in fs::read_dir(&answers).expect("answers directory") {
+            let path = entry.expect("answer entry").path();
+            if path.extension().and_then(|ext| ext.to_str()) != Some("jsonl") {
+                continue;
+            }
+            let name = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .expect("answer file name");
+            assert!(
+                listed.contains_key(name),
+                "{name} has no manifest entry; add it to fixtures/oracle/manifest.json"
+            );
+            found += 1;
+        }
+        assert_eq!(
+            found,
+            manifest.oracles.len(),
+            "every manifest oracle must have one committed answer file"
+        );
     }
 }

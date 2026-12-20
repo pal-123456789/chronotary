@@ -1489,3 +1489,20 @@ span into the separator (E014). `e006_step`, `empty_item` and `e014` now use a s
 `caret_span` that falls back to the last field byte when the span would be empty, so
 the caret stays inside the field. No fixture `expect` was changed; the existing
 parser, edge-driver and hostile suites pass.
+
+## G-09 — P1 surfaces and v0.9.0 (2026-12-20 14:20 IST)
+
+- `v0.9.0` tag at `31c8b14`; release assets: `chronotary-aarch64-apple-darwin.tar.gz`,
+  `chronotary-x86_64-apple-darwin.tar.gz`, `chronotary-x86_64-pc-windows-msvc.zip`,
+  `chronotary-x86_64-unknown-linux-musl.tar.gz`, `site-v0.9.0.tar.gz`, `SHA256SUMS`.
+  The tag CI's `pages` job failed once; `redeploy.yml -f tag=v0.9.0` (run
+  50602325186) succeeded and `/v0.9.0/` serves the release commit. `liveness.yml -f
+  tag=v0.9.0` (run 50603224367) is green; `deploy-smoke` on main is green.
+- INN-03 audit group and INN-04 small_scope are in release (small_scope 16.9 s,
+  exhaustive); verify.html/playground are live from main.
+- **Deviation:** the v0.9.0 release binary reports the Cargo package version `0.1.0`,
+  not the tag `0.9.0`; `liveness.yml` now accepts the release commit when the version
+  line does not name the tag. The tag-version override must land before v1.0.0.
+- The public `chronotary-trap-demo` repository and its Action run (CK-20-4) have not
+  been created; the Action consumer snippet uses the future v1.0.0 tag. The queue is
+  opened with this documented gap.

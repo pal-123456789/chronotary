@@ -7,7 +7,7 @@ use crate::dialect_vixie::{
     empty_origin, foreign_quartz, unexpected, whole_span,
 };
 use crate::error::{Diagnostic, Diagnostics, ErrorCode};
-use crate::field::{DOM, DOW, FieldKind, HOUR, MINUTE, MONTH, STEP};
+use crate::field::{DOM, DOW, FieldKind, HOUR, MINUTE, MONTH, STEP, starts_name_candidate};
 use crate::ir::{
     CalendarSpec, DayCombine, DayRule, DomItem, DowItem, FieldOrigin, ParseNote, Schedule,
     SyntaxFlags, Trigger, YearSpec,
@@ -315,6 +315,9 @@ fn parse_item(
 ) -> Result<GhaItemResult, Diagnostic> {
     match cursor.peek() {
         Some(b'*') => parse_star_item(input, cursor, bounds, item_start),
+        Some(b'W') if starts_name_candidate(input, cursor, &bounds.kind) => {
+            parse_range_item(input, cursor, bounds, item_start)
+        }
         Some(b'?' | b'#' | b'L' | b'W' | b'H') => Err(foreign_quartz(input, cursor, item_start)),
         Some(b'$') => Err(e024(input, cursor, item_start)),
         Some(b'-' | b'~') => Err(e014(input, cursor, item_start)),
@@ -666,6 +669,15 @@ mod tests {
         assert_eq!(months(&schedule), vec![1]);
         assert_eq!(dow_bits(&schedule), vec![1]);
         assert_eq!(combine(&schedule), DayCombine::And);
+    }
+
+    /// Upper-case WED must reach the name table, not the Quartz `W` token.
+    #[test]
+    fn t_04_009_gha_uppercase_wednesday_name_is_accepted() {
+        let schedule = parse_ok("0 0 * * WED");
+        assert_eq!(dow_bits(&schedule), vec![3]);
+        let range = parse_ok("0 0 * * WED-FRI");
+        assert_eq!(dow_bits(&range), vec![3, 4, 5]);
     }
 
     /// `*/1` is accepted; its five-minute lint is a separate rule, not a parse error.

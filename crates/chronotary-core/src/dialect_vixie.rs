@@ -3,7 +3,9 @@
 use crate::cursor::{Cursor, NumberForm};
 use crate::dialect::{Dialect, ParseOptions, Runtime};
 use crate::error::{Diagnostic, Diagnostics, ErrorCode};
-use crate::field::{DOM, DOW, DOW_POSIX, FieldKind, HOUR, MINUTE, MONTH, STEP};
+use crate::field::{
+    DOM, DOW, DOW_POSIX, FieldKind, HOUR, MINUTE, MONTH, STEP, starts_name_candidate,
+};
 use crate::hint::{colon_time_fix, damerau_levenshtein, dialect_guess, lookalike_digit_fix};
 use crate::ir::{
     Bits7, Bits12, Bits24, Bits31, Bits60, CalendarSpec, DayCombine, DayRule, DomItem, DowItem,
@@ -526,24 +528,6 @@ fn parse_item(
         }
         Some(_) => Err(e014(input, cursor, start)),
     }
-}
-
-/// Whether a three-or-more-letter name token starts at the cursor.
-///
-/// WED begins with W, so the name path must run before the single-letter Quartz
-/// W check; otherwise a valid uppercase weekday is refused (EC-VIX-014). A bare
-/// W or W5 still takes the Quartz-token path.
-fn starts_name_candidate(input: &str, cursor: &Cursor<'_>, kind: &FieldKind) -> bool {
-    if kind.names.is_empty() {
-        return false;
-    }
-    let start = usize::try_from(cursor.position()).unwrap_or(usize::MAX);
-    let bytes = input.as_bytes();
-    (0..3).all(|offset| {
-        bytes
-            .get(start.saturating_add(offset))
-            .is_some_and(u8::is_ascii_alphabetic)
-    })
 }
 
 fn parse_star_item(

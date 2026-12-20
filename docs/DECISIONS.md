@@ -1649,3 +1649,45 @@ parser, edge-driver and hostile suites pass.
   `InvalidParams`). `didClose` publishes `[]`; `didSave` republishes the stored text.
   `tests/tiers.toml` flips ST-8, `tests/claims.toml` flips C-28 and
   `docs/EDGE_CASES.md` moves EC-LSP-001..010 to the main table after T-22-001..010 pass.
+
+## P2-6 certificates (lane 47)
+
+- **Crate boundary.** `crates/chronotary-verify` is binary-only with normal dependencies
+  `chronotary-oracle`, `serde` and `serde_json`. `xtask check-deps` permits only the
+  oracle workspace edge, scans the crate for the banned crates and requires
+  `#![forbid(unsafe_code)]`; a unit test pins the manifest to those three dependencies.
+- **Certificate document.** The writer emits the fixed key order of MOD-00 §8.2 /
+  MOD-11 §18.9, no timestamps, no newline, compact JSON and the package version under
+  `chronotary`. The side `row` is the runtime's system policy row (`cronie.sys`,
+  `debian.sys`, `vixie4.sys`, `utc`, `k8s`, `quartz`, ...), matching the worked example
+  where a UTC cronie certificate carries `cronie.sys`; `offset_s` is 0 for UTC and the
+  fixed offset otherwise. For `never`, `right` is null and `right_days`/`right_times`
+  are 0, while `left_times` remains the size of the time set (1 for `0 0 30 2 *`), and
+  the claim test uses the product `left_days * left_times == 0`.
+- **Counting and claims.** Counts come from the clean-room text parse through
+  `cycle_days`/`time_set`, so the CLI and `chronotary-verify` recompute the same values;
+  the claim is the engine verdict (`equal`/`not_equal`, `subset`/`not_subset`,
+  `never`/`fires`) and negative claims carry the witness from the decision (the
+  `fires` witness uses the first firing and a null `right_fires`).
+- **Refusals and streams.** A zoned side, two different fixed offsets, or a side whose
+  dialect/runtime the oracle does not model or whose text the oracle rejects is E207
+  (exit 8) with no file written. `--emit-cert` does not change stdout; the certificate
+  is written atomically after stdout and the `certificate written: FILE` line goes to
+  stderr. A certificate refusal is also reported on stderr and only adds its exit class,
+  so stdout stays byte-identical even on refusal. The flag is defined only on `eq`,
+  `subset` and `never`; other commands get clap's unknown-argument error, exit 64.
+- **Verifier order.** Schema/unknown-key/size failures exit 64; a missing file or bad
+  usage exits 66/64; tzdata, text parsing, shared offsets, all four counts, negative
+  witness presence, the claim (with the first differing cycle day from `relate(..., 0)`)
+  and the witness fire flags are checked in that order. The negative witness presence
+  check runs before the claim truth comparison so EC-ORA-036 (a `not_equal` claim with
+  no witness on an equal pair) reports `missing witness` rather than a claim mismatch.
+  Successful and rejected lines go to stdout; structural errors and usage go to stderr.
+- **Claims and tiers.** `tests/tiers.toml` flips INN-03 to shipped and
+  `tests/claims.toml` flips C-29 with its five tests remapped to the existing audit
+  tests (`t_11_040_cycle_days...`, `t_11_041_relate...`, `t_16_100_...`, `t_16_125_...`);
+  the original C-29 names in the ledger did not exist in this tree. No new claim id is
+  added because P-055's claim column is empty. The README carries a `[C-29]` marker,
+  documents `--emit-cert`/`chronotary-verify` and removes certificates from the Not
+  shipped sentence. No fixture `expect`, plan file, tag, push, merge, rebase or reset is
+  touched.

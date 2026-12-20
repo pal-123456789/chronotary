@@ -1,6 +1,7 @@
 # Command-line reference
 
-One binary, no runtime dependencies, no network. Every command takes the shared
+One main binary (`chronotary`) plus the separate `chronotary-verify` certificate
+checker; no runtime dependencies, no network. Every command takes the shared
 options (`--format text|json|sarif`, `--color`, `--now`, `--since`, `--tz`,
 `--runtime`, `--dialect`, `--strict`, `--policy`, `--no-config` where applicable).
 `--now` is the fixed clock for deterministic output; an expression may be read from
@@ -35,6 +36,27 @@ fixed offset, no year field and no anchor; other questions get W008) and `--timi
 `--fail-on`, `--exclude`, `--runtime-crontab`, `--tz-crontab`,
 `--assume-k8s-zone`, `--collision-limit` and atomic `--output FILE`.
 
+`eq`, `subset` and `never` accept `--emit-cert FILE`: the run writes a
+`chronotary/cert/v1` certificate of the UTC or fixed-offset answer, prints
+`certificate written: FILE` on stderr, and leaves stdout byte-identical to the run
+without the flag. A zoned side, two different fixed offsets, or text the oracle
+cannot read refuses with E207, exit 8, and writes no file. The flag exists only on
+those three commands; elsewhere clap reports a usage error, exit 64.
+
+## Certificate checker (`chronotary-verify`)
+
+`chronotary-verify CERT` (or `chronotary-verify -` for stdin) re-checks a
+`chronotary/cert/v1` file using only `chronotary-oracle`. It parses both sides from
+the original text, recomputes the 146,097-day day set and the time set, compares
+`counts`, checks the claim (`equal`/`not_equal`, `subset`/`not_subset`,
+`never`/`fires`) and re-evaluates the witness at `utc + offset_s`. A success prints
+`verified: <question> <claim> (146097-day audit; tzdata 2026f)`; a false claim,
+wrong count, wrong tzdata, unreadable text, different offsets or bad witness prints
+`rejected: ...`. A missing file exits 66; a file over 64 KiB, invalid JSON, a wrong
+schema or an unknown key prints `error: not a chronotary/cert/v1 file` and exits
+64; bad usage exits 64. Exit codes: 0 verified, 1 rejected, 64 bad file or usage,
+66 missing file.
+
 ## Exit codes
 
 | Code | Meaning |
@@ -47,15 +69,16 @@ fixed offset, no year field and no anchor; other questions get W008) and `--timi
 | 5 | bad time, zone or clock input |
 | 6 | resource/input cap (for example E002, E009, E120) |
 | 7 | internal, certification or audit failure (E900, E902, E903) |
-| 8 | runtime-dependent question under `--strict` (E205) |
+| 8 | runtime-dependent question under `--strict` (E205) or a certificate refusal (E207) |
 | 9 | UNDECIDED: runtime-dependent verdict without `--strict` |
-| 64 | usage, configuration or missing required argument |
-| 66 | scan path missing (E300) |
+| 64 | usage, configuration, missing required argument or a bad certificate file |
+| 66 | scan path missing (E300) or missing certificate file |
 | 74 | output failure (E303) |
 
 Precedence is 7 > 74 > 6 > 66 > 2/4/5 > 9 > 1 > 0. `--strict` turns a
 runtime-dependent decision into E205 exit 8; an unsupported dialect is E034 exit 2
-and an unsupported translation target is E203 exit 8. Error and warning codes are
+and an unsupported translation target is E203 exit 8. `--emit-cert` on a zoned
+question or one the oracle cannot read is E207 exit 8. Error and warning codes are
 generated in `docs/ERROR_CODES.md`; the lint ids are in `docs/LINT_RULES.md`.
 
 ## Configuration and policies

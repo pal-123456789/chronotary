@@ -9,6 +9,7 @@ members = [
     "crates/chronotary-engine",
     "crates/chronotary-wasm",
     "crates/chronotary-lsp",
+    "crates/chronotary-verify",
 ]
 
 [workspace.package]

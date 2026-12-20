@@ -226,6 +226,7 @@ fn check_banned(metadata: &Value, roots: &BTreeMap<String, String>) -> (Vec<Stri
         "chronotary-scan",
         "chronotary-wasm",
         "chronotary-lsp",
+        "chronotary-verify",
     ] {
         if !roots.contains_key(root) {
             continue;
@@ -285,6 +286,15 @@ fn check_tzdata(metadata: &Value) -> (Vec<String>, Option<(String, String)>) {
     }
 }
 
+fn unsafe_source_path(root: &Path, name: &str) -> PathBuf {
+    match name {
+        "chronotary-cli" => root.join("crates/chronotary-cli/src/main.rs"),
+        "chronotary-lsp" => root.join("crates/chronotary-lsp/src/main.rs"),
+        "chronotary-verify" => root.join("crates/chronotary-verify/src/main.rs"),
+        _ => root.join("crates").join(name).join("src/lib.rs"),
+    }
+}
+
 fn check_unsafe(root: &Path, roots: &BTreeMap<String, String>) -> Vec<String> {
     let mut problems = Vec::new();
     for name in [
@@ -294,17 +304,12 @@ fn check_unsafe(root: &Path, roots: &BTreeMap<String, String>) -> Vec<String> {
         "chronotary-scan",
         "chronotary-cli",
         "chronotary-lsp",
+        "chronotary-verify",
     ] {
         if !roots.contains_key(name) {
             continue;
         }
-        let path = if name == "chronotary-cli" {
-            root.join("crates/chronotary-cli/src/main.rs")
-        } else if name == "chronotary-lsp" {
-            root.join("crates/chronotary-lsp/src/main.rs")
-        } else {
-            root.join("crates").join(name).join("src/lib.rs")
-        };
+        let path = unsafe_source_path(root, name);
         let Ok(text) = std::fs::read_to_string(&path) else {
             problems.push(format!(
                 "forbid unsafe_code: cannot read {}",
@@ -416,6 +421,36 @@ mod tests {
         assert!(
             !allowed_normal("chronotary-lsp").is_some_and(|l| l.contains(&"chronotary-oracle"))
         );
+    }
+
+    /// The verifier crate may depend on the oracle and serde only, never core or jiff.
+    #[test]
+    fn verify_crate_depends_only_on_the_oracle_and_serde() {
+        let root = super::repo_root();
+        let manifest = std::fs::read_to_string(root.join("crates/chronotary-verify/Cargo.toml"))
+            .expect("verify manifest");
+        assert!(manifest.contains("chronotary-oracle = { workspace = true }"));
+        assert!(manifest.contains("serde             = { workspace = true }"));
+        assert!(manifest.contains("serde_json        = { workspace = true }"));
+        for banned in [
+            "chronotary-core",
+            "chronotary-engine",
+            "chronotary-scan",
+            "chronotary-cli",
+            "jiff",
+            "chrono",
+            "chrono-tz",
+        ] {
+            assert!(
+                !manifest.contains(&format!("{banned} =")),
+                "verify must not depend on {banned}"
+            );
+        }
+        let main = std::fs::read_to_string(root.join("crates/chronotary-verify/src/main.rs"))
+            .expect("verify main");
+        assert!(main.contains("#![forbid(unsafe_code)]"));
+        assert!(!main.contains("chronotary_core"));
+        assert!(!main.contains("chronotary_engine"));
     }
 
     /// T-11-031: the oracle crate depends on no core code and no timezone library.

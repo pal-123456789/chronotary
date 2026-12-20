@@ -178,3 +178,22 @@ the transition cache, calendar day/time sets and `tz::resolve`; the first diverg
 is certified through the engine certifier. No wasm export was added because the P2-1
 scope names no wasm parity item. Verification output is in `docs/GATES.md`; this is a
 lane record, not a merge record.
+
+## P2-6 (lane 47, not merged)
+
+Lane 47 (base `70a4011`) implements the INN-03 certificates on top of the merged
+P-041 audit: `chronotary-verify` (new binary-only crate, workspace deps
+`chronotary-oracle`, `serde`, `serde_json`; `check-deps` allows only the oracle edge and
+now also scans the crate for banned crates and `#![forbid(unsafe_code)]`), the
+`chronotary/cert/v1` writer behind `--emit-cert FILE` on `eq`, `subset` and `never`,
+E207 refusals for zoned sides, two different fixed offsets and oracle-unreadable text,
+and the schema's exact key order with no timestamps. `--emit-cert` stays a stdout
+no-op and reports `certificate written: FILE` on stderr; other commands reject the
+flag as a clap usage error (exit 64). Tests T-11-050..057 / EC-035..042 are wired in
+`crates/chronotary-verify/tests/verify.rs` and
+`crates/chronotary-cli/tests/it/cert.rs`; the catalogue, README, CLI, ARCHITECTURE,
+DECISIONS and GATES docs are updated. `tests/tiers.toml` INN-03 and claim C-29 are
+flipped to shipped with C-29's test names pointing at the existing audit tests; no
+new claim id was added (the plan assigns none to P-055). No fixture `expect`, plan
+file, tag, push, merge, rebase or reset is touched. Verification output is in
+`docs/GATES.md`; this is a lane record, not a merge record.

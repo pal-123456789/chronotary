@@ -1,5 +1,6 @@
 //! One module per CLI command, plus shared decision and occurrence helpers.
 
+pub(crate) mod cert;
 pub(crate) mod count;
 pub(crate) mod eq;
 pub(crate) mod explain;

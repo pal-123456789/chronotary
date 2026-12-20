@@ -16,6 +16,7 @@ LSP server do I/O.
 | `chronotary-scan` | repository walk, extraction and text/JSON/SARIF reporters | yes |
 | `chronotary-cli` | `chronotary` binary; arguments, rendering, exits, selftest, demo | yes |
 | `chronotary-lsp` | `chronotary-lsp` binary; LSP 3.17 over stdio: scanner diagnostics, hover, proved quick fixes | yes (stdio; only open buffers) |
+| `chronotary-verify` | `chronotary-verify` binary; re-checks a `chronotary/cert/v1` certificate using only the oracle (no core, jiff or engine) | yes (the certificate file) |
 | `xtask` | repository automation | yes |
 
 The dependency arrows are enforced by `cargo xtask check-deps` in a later prompt.
@@ -655,3 +656,37 @@ it refuses, and which test proves each claim.
   T-13-040..044, including a 20-zone truth-table sweep; `crates/chronotary-cli/tests/it/replay.rs`
   covers T-16-106 and the CLI fold, W009 and no-affected-run paths. `tests/claims.toml`
   marks C-37 shipped and `docs/EDGE_CASES.md` lists the five EC rows.
+
+## P2-6 certificates (`--emit-cert`, `chronotary-verify`)
+
+- **Crate.** `crates/chronotary-verify` is a binary-only workspace member whose normal
+  dependencies are `chronotary-oracle`, `serde` and `serde_json`; `xtask check-deps`
+  permits only the oracle workspace edge and scans it for banned crates and
+  `#![forbid(unsafe_code)]`. It shares no code with core, jiff or the engine.
+- **Schema.** `--emit-cert FILE` on `eq`, `subset` and `never` writes
+  `chronotary/cert/v1` with the fixed key order `schema, chronotary, tzdata, question,
+  left{expr, dialect, runtime, row, offset_s}, right, claim, witness, counts{left_days,
+  right_days, left_times, right_times}` and no timestamps; stdout is unchanged and
+  stderr carries `certificate written: FILE`. `eq` and `subset` state `equal`/`not_equal`
+  and `subset`/`not_subset`; `never` states `never`/`fires` with a null right side and
+  right counts of 0.
+- **Refusals.** A zoned side, two different fixed offsets, or a side the clean-room text
+  oracle cannot read refuses with E207 (exit 8) and writes no file. The flag is absent
+  from every other command, so clap reports a usage error (exit 64).
+- **Checker.** `chronotary-verify CERT` (or `-` for stdin) validates the schema with
+  `deny_unknown_fields`, checks tzdata, parses both sides with the oracle text parser,
+  requires one shared offset, recomputes `cycle_days`/`time_set` and compares all four
+  counts, checks the claim and re-evaluates the witness at `utc + offset_s` with
+  `fires_at`. Exit codes are 0 verified, 1 rejected, 64 bad file or usage, 66 missing
+  file; the success line is `verified: <question> <claim> (146097-day audit; tzdata
+  2026f)`.
+- **CLI wiring.** `crates/chronotary-cli/src/commands/cert.rs` builds the document from
+  the engine `DecideOut` and the oracle text parse, maps each runtime to its system
+  policy row, and writes the file atomically after stdout. The commands report a
+  certificate refusal on stderr and merge its exit class, so stdout stays byte-identical
+  to the same run without the flag.
+- **Tests.** `crates/chronotary-verify/tests/verify.rs` covers T-11-050..055 and
+  057 (EC-ORA-035..040, 042) plus usage, missing file, malformed files, stdin, false
+  claims, different offsets and subset/never certificates; `crates/chronotary-cli/tests/it/cert.rs`
+  covers T-11-056 (EC-ORA-041), the exact key order, determinism, fixed offsets, the
+  oracle-unreadable refusal and the usage error on other commands.

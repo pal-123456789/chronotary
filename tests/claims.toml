@@ -267,13 +267,13 @@ tests = ["t_22_001_lsp_cp001_range_matches_sarif"]
 [[claim]]
 id = "C-29"
 tier = "P1 (INN-03)"
-shipped = false
+shipped = true
 tests = [
-    "t_11_040_audit_recomputes_eq_subset_overlap_never_rare",
-    "t_11_041_audit_disagreement_exits_seven",
-    "t_16_100_audit_flag_prints_the_audited_line",
-    "t_16_125_audit_eq_first_monday_prints_equal",
-    "t_18_150_audit_selftest_group",
+    "t_11_040_cycle_days_match_the_hand_cycle_counts",
+    "t_11_041_relate_audits_an_equal_weekday_pair",
+    "t_16_100_audit_equal_pair_prints_zero_differences",
+    "t_16_100_audit_flag_applies_to_all_five_questions",
+    "t_16_125_audited_first_monday_pair_is_equal",
 ]
 
 [[claim]]

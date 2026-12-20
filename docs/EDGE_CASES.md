@@ -2,7 +2,7 @@
 
 Generated from `specs/EDGE-CASES-*.md`, `fixtures/edge/*.toml`, the `/// EC-...` doc comments in `crates/*/tests/` and `tests/tiers.toml`.
 The main table is the shipped catalogue; the appendix lists ids whose tier is not shipped and is not counted.
-Shipped ids: 440. Fixture rows: 405. Integration doc-linked ids: 164.
+Shipped ids: 461. Fixture rows: 405. Integration doc-linked ids: 167.
 
 | ID | Source | Case | Expected | Test |
 |---|---|---|---|---|
@@ -436,6 +436,14 @@ Shipped ids: 440. Fixture rows: 405. Integration doc-linked ids: 164.
 | EC-CLI-046 | MOD-16 | stdin with one trailing line break | exactly one trailing `\n` or `\r\n` stripped · hand | T-16-122 |
 | EC-CLI-047 | MOD-16 | terminal on stdin | refused with exit 64 and the pipe hint · hand | T-16-122 |
 | EC-ORA-021 | MOD-11 | Quartz L/W audit rows | W010 on the Quartz side; audited 146097 days · spec | T-11-040/041 |
+| EC-ORA-035 | MOD-11 | the Mon–Fri `equal` certificate | `verified: eq equal ...`, exit 0 · hand (5/7 of 146,097) | T-11-050 |
+| EC-ORA-036 | MOD-11 | the same file with `claim` changed to `not_equal` and no witness | rejected (missing witness), exit 1 · spec | T-11-051 |
+| EC-ORA-037 | MOD-11 | the same file with `counts.left_days` = 104354 | `rejected: counts.left_days is 104354, recomputed 104355`, exit 1 · hand | T-11-052 |
+| EC-ORA-038 | MOD-11 | the `not_equal` certificate | verified, exit 0 · hand (2026-12-25 is a Friday) | T-11-053 |
+| EC-ORA-039 | MOD-11 | that certificate with the witness moved to 2026-12-26T00:00:00Z (Saturday) | `rejected: witness: neither side fires ...`, exit 1 · hand | T-11-054 |
+| EC-ORA-040 | MOD-11 | `tzdata` edited to `2025b` | `rejected: tzdata 2025b != 2026f`, exit 1 · spec | T-11-055 |
+| EC-ORA-041 | MOD-11 | `eq A B --tz America/New_York --emit-cert c.json` | E207, exit 8, no file written · spec | T-11-056 |
+| EC-ORA-042 | MOD-11 | a certificate with an extra key `"note"` | `error: not a chronotary/cert/v1 file`, exit 64 · spec | T-11-057 |
 | EC-TST-016 | INN-04 | MOD-18 | INN-04: every field string of length 1..4 over the documented alphabet, each Tier-A dialect | no panic; refused with a code and a caret inside the field, or the same value set as the oracle text parser · property |
 | EC-TST-017 | INN-04 | MOD-18 | INN-04: every DOM × DOW × month atom combination | bit-equal to the oracle 146,097-day set · property |
 | EC-TST-018 | INN-04 | MOD-18 | INN-04: census of equal day sets | `eq` says equal inside each class and not equal between neighbours · property |
@@ -781,14 +789,6 @@ These ids are documented in the plan but not yet wired as fixture rows or integr
 | EC-ORA-032 | ORA | T-11-047 |
 | EC-ORA-033 | ORA | T-11-048 |
 | EC-ORA-034 | ORA | T-11-049 |
-| EC-ORA-035 | ORA | T-11-050 |
-| EC-ORA-036 | ORA | T-11-051 |
-| EC-ORA-037 | ORA | T-11-052 |
-| EC-ORA-038 | ORA | T-11-053 |
-| EC-ORA-039 | ORA | T-11-054 |
-| EC-ORA-040 | ORA | T-11-055 |
-| EC-ORA-041 | ORA | T-11-056 |
-| EC-ORA-042 | ORA | T-11-057 |
 | EC-ORX-001 | ORX | T-17-001 |
 | EC-ORX-002 | ORX | T-17-002 |
 | EC-ORX-003 | ORX | T-17-003 |

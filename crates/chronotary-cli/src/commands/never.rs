@@ -58,13 +58,17 @@ pub(crate) fn run(
             write_text(&outcome, common, args.certify_trace, out);
         }
     }
-    if matches!(outcome.evidence, Evidence::RuntimeDependent { .. }) {
+    let mut result = if matches!(outcome.evidence, Evidence::RuntimeDependent { .. }) {
         Outcome::of(ExitClass::Undecided)
     } else if outcome.result {
         Outcome::of(ExitClass::NeverFires)
     } else {
         Outcome::of(ExitClass::Ok)
+    };
+    if let Some(path) = &args.emit_cert {
+        crate::commands::cert::emit_and_report(&outcome, path, color, err, &mut result);
     }
+    result
 }
 
 fn write_json(outcome: &DecideOut, common: &CommonOpts, out: &mut dyn Write) {

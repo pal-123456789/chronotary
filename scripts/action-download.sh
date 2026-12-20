@@ -38,7 +38,13 @@ gh release download "$tag" -R "$REPO" -p "$asset" -p SHA256SUMS -D "$workdir"
 cd "$workdir"
 grep " $asset\$" SHA256SUMS | $sum -c --strict -
 case "$asset" in
-  *.zip) unzip -q "$asset" ;;
+  *.zip)
+    if [ "${RUNNER_OS:-}" = "Windows" ]; then
+      powershell.exe -NoProfile -Command "Expand-Archive -LiteralPath '$asset' -DestinationPath '.' -Force"
+    else
+      unzip -q "$asset"
+    fi
+    ;;
   *) tar -xzf "$asset" ;;
 esac
 echo "$workdir" >> "$GITHUB_PATH"

@@ -86,6 +86,7 @@ it a human action.
 | ST-7 | done (merged) | systemd `OnCalendar=` Tier C subset, `.timer` scanner, CP019, EC-SD-001..013 and EC-LINT-019/119; C-16 now shipped with ST-3 |
 | P-051 | done (lane 46, not merged) | P2-2 INN-11 semantic diff lite: core `diff.rs` (Lemma D, `Synthesis`, E206), engine `ask::diff`, CLI `diff` text/JSON `chronotary/diff/v1`, T-12-040..046, EC-DEC-032..037, claim C-38; release suite and docs-check green in `D:\co26\target-lane46`; see GATES P2-2 |
 | P-054 | done (lane 49, not merged) | P2-5 INN-05 `chronotary pin`: engine `ask::pin` (core `why` + oracle `fires_at`; E900 on disagreement, E205 on runtime-dependent), CLI `pin` text/JSON `chronotary/pin/v1`, `--id` parser, T-16-110..114, EC-CLI-025..029, judge-row driver validation; release suite and docs-check green in `D:\co26\target-lane49`; see GATES P2-5 |
+| P-049 | done (lane 51, not merged) | P2-0 INN-6 2D tape in the playground: `web/tape.js` pure wall-clock geometry (`tapeWindow`, `tapeTransitions`, `tapeAnchor`, `tapePieces`, `tapeSide`, `tapeTracks`, `tapeSummary`), `#tape-canvas` and `#tape-summary`, occurrences-only data with a per-minute zone probe, Node tests `web/tape.test.mjs`, T-19-017/T-19-018 (web-check) and T-21-014 (README); release suite 1,416 tests and docs-check green in `D:\co26\target-lane51`; see GATES P2-0 |
 
 | P-053 | done (lane 50, not merged) | P2-4 INN-09 metamorphic laws MR-03, MR-07, MR-09 and MR-10: `props_metamorphic.rs` T-18-160..163, fixed-seed proptest cases, `arb_expr(dialect)` and `arb_window()`; MR-10 compares k8s/robfig 5-field with the shipped Spring 6-field seconds-first form and documents the ParseStandard boundary; MR-03 exposed and fixed GHA uppercase `WED`; C-36 unchanged; release suite 1,398 tests and docs-check green in `D:\co26\target-lane50`; see GATES P2-4 |
 | P-045a | done | Merged README/docs audit, `xtask readme-check` (T-21-001/012), first-screen CI (T-21-011), T-21-010 placeholder test, check-secrets, devcontainer, tests/README, AI_USAGE/TESTING/SECURITY, and the real playground screenshot; audit against MOD-21 §18.1/§13 S1-S5/§18.8: README is 266 lines with a 38-rendered-line first screen (G-1 block, first Monday, scan, One more), claims markers kept, `Install`/`Stability`, What is new (three ideas), What it answers incl. Kathmandu 1985-12-31T18:30:00Z, Why you can trust it (foreign engines first), hostile table, dialects, Action snippet with `fail-on: error`, Limits (W012, SC012, atomic output), Not shipped (STRETCH) last. `readme_claims` 6/6, `docs-check --verify` OK, core `meta_edge_catalogue` 7/7. `tests/README.md`, `.devcontainer`, `check-secrets`, `docs/TESTING.md`, `docs/SECURITY.md` and `docs/AI_USAGE.md` were merged at `058edef`. No P2/STRETCH/OVERDRIVE claim and no v1.0.0 tag; readme-check and the screenshot are merged; the Action version default is v1.0.0. |
@@ -235,3 +236,20 @@ Vixie, with a regression unit test. C-36 wording is unchanged (still the three A
 rows); no new claim id, EC id, fixture `expect`, plan file, tag, push, merge, rebase
 or reset is touched. Verification output is in `docs/GATES.md`; this is a lane record,
 not a merge record.
+
+## P2-0 (lane 51, not merged)
+
+Lane 51 (base `24f5907`) implements the INN-6 2D tape in the offline playground.
+`web/tape.js` holds the pure wall-clock geometry: `tapeWindow` centers 24 wall-clock
+hours on the witness or takes the next 24 hours from the run clock; `tapeTransitions`
+reads offset changes from a per-minute `* * * * *` occurrence probe; `tapePieces`
+emits strips, a film and one 10 px layer per fold, and an empty gap for a missing
+hour; `tapeSide` places holes from the existing `occurrences` data; `tapeTracks`
+colours and counts both/first/second; `tapeSummary` is the visible line and canvas
+aria-label. `web/app.js` draws `#tape-canvas` under the verdict using only the
+existing `occurrences` export (no new wasm export, core code, network request,
+framework or CSP directive); `#tape-summary` is the text line under it. T-19-017 and
+T-19-018 (web-check) pin the committed contract and its negative mutations; T-21-014
+checks the README shipped wording. `web/tape.test.mjs` is the browser-free Node test
+for the pure functions. Verification output is in `docs/GATES.md`; this is a lane
+record, not a merge record.

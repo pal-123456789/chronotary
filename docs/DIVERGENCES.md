@@ -410,9 +410,15 @@ The citation ids used by the DST policy table in `crates/chronotary-core/src/tz/
 
 | Id | Source |
 |---|---|
+| CIT-CRONIE-01 | cronie `src/entry.c` L227-279 and L638-644 (star flags, DOW x-0 wrap), L688-705 (step warning) |
 | CIT-CRONIE-03 | cronie `src/cron.c` L412-499 (time-jump handling) |
 | CIT-CRONIE-04 | cronie `src/cron.c` L613-616 (wildcard flags) |
 | CIT-CRONIE-05 | cronie `src/cron.c` L551-597 + `man/crontab.5` L184-188 (`CRON_TZ`) |
+| CIT-DEBIAN-01 | Debian cron `src/cron.c` L189-273 + `man/crontab.5` L182-196 (time-jump handling) |
+| CIT-DEBIAN-02 | Debian cron `src/entry.c` L356-590 (silent-empty reversed ranges, token junk skipping) |
+| CIT-DEBIAN-03 | Debian cron has no `CRON_TZ` (grep; `man/crontab.5` L331-350) |
+| CIT-VIXIE-01 | vixie-cron `cron.c` L160-246 (time-jump handling); `entry.c` L221-234 and L641-642 (`$`, step fill) |
+| CIT-VIXIE-03 | vixie-cron has no `CRON_TZ` (grep of the pinned source) |
 | CIT-ROBFIG-06 | robfig `spec_test.go` L113-147 (DST skip/both) |
 | CIT-GHA-02 | GitHub docs, "schedule events use UTC" |
 | CIT-GHA-05 | GitHub docs for `timezone:` ("advance to the next valid time") |

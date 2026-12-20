@@ -103,6 +103,6 @@ mod tests {
         let zone = Some(ZoneSpec::Iana("Etc/UTC".to_string()));
         let schedule = schedule("0 9 */31,2-7 * 1", Dialect::Vixie, Runtime::Cronie, zone);
         let found = lint_once(&schedule);
-        assert_eq!(rules_of(&found), vec!["CP004"]);
+        assert_eq!(rules_of(&found), vec!["CP004", "CP014"]);
     }
 }

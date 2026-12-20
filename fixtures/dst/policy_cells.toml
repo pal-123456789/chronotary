@@ -36,6 +36,36 @@ derivation = "cronie catches up a fixed job at T for a 6..180 minute forward jum
 source = "CIT-CRONIE-03"
 
 [[row]]
+id = "debian.sys"
+runtime = "debian"
+gap_small = "at_transition"
+gap_wildcard = "skip"
+gap_large = "skip"
+threshold_minutes = 179
+fold = "first_fixed_both_wildcard"
+fold_large = "both"
+fold_threshold_minutes = 181
+citations = ["CIT-DEBIAN-01"]
+evidence = "spec"
+derivation = "Debian uses the same gap machinery as cronie (CIT-DEBIAN-01), so gap_small is AtTransition, gap_wildcard Skip, gap_large Skip and the small-gap threshold is 179 minutes; its timeDiff > -180 boundary makes O = 181 the large fold, so fold_threshold_minutes is 181."
+source = "CIT-DEBIAN-01"
+
+[[row]]
+id = "vixie4.sys"
+runtime = "vixie4"
+gap_small = "at_transition"
+gap_wildcard = "skip"
+gap_large = "skip"
+threshold_minutes = 179
+fold = "first_fixed_both_wildcard"
+fold_large = "both"
+fold_threshold_minutes = 182
+citations = ["CIT-VIXIE-01"]
+evidence = "spec"
+derivation = "vixie-cron 4.x uses the same time-jump cases as cronie (CIT-VIXIE-01): gap_small AtTransition, gap_wildcard Skip, gap_large Skip, threshold 179 minutes; a fixed job fires first and a wildcard job both below the 182-minute fold threshold."
+source = "CIT-VIXIE-01"
+
+[[row]]
 id = "cronie.tz"
 runtime = "cronie"
 gap_small = "skip"
@@ -804,3 +834,115 @@ note = "fold_second"
 evidence = "hand"
 source = "CIT-AWS-02"
 derivation = "Los Angeles folds at 2027-11-07T09:00Z and 01:30 recurs; eb-scheduler takes the later instance, 01:30 - (-8 h) = 09:30Z (EC-EB-021)."
+
+[[case]]
+id = "P017-050"
+row = "vixie4.sys"
+zone = "America/New_York"
+wall = "2026-03-08T02:30:00"
+class = "fixed"
+cell = "gap_small"
+result = "one"
+instants = ["2026-03-08T07:00:00Z"]
+note = "at_transition"
+evidence = "hand"
+source = "CIT-VIXIE-01"
+derivation = "vixie4 gap_small = AtTransition and G = 60 <= 179, so the skipped 02:30 fires at T = 2026-03-08T07:00Z (CIT-VIXIE-01)."
+
+[[case]]
+id = "P017-051"
+row = "vixie4.sys"
+zone = "America/New_York"
+wall = "2026-03-08T02:30:00"
+class = "wildcard"
+cell = "gap_wildcard"
+result = "none"
+instants = []
+note = ""
+evidence = "hand"
+source = "CIT-VIXIE-01"
+derivation = "vixie4 gap_wildcard = Skip, so the skipped 02:30 has no firing (CIT-VIXIE-01)."
+
+[[case]]
+id = "P017-052"
+row = "vixie4.sys"
+zone = "Pacific/Apia"
+wall = "2011-12-30T12:00:00"
+class = "fixed"
+cell = "gap_large"
+result = "none"
+instants = []
+note = ""
+evidence = "iana"
+source = "R-05-2.6.3"
+derivation = "Apia G = 1440 > 179 (R-05 2.6.3) and vixie4 gap_large = Skip, so there is no firing (CIT-VIXIE-01)."
+
+[[case]]
+id = "P017-053"
+row = "vixie4.sys"
+zone = "America/New_York"
+wall = "2026-11-01T01:30:00"
+class = "fixed"
+cell = "fold_small"
+result = "one"
+instants = ["2026-11-01T05:30:00Z"]
+note = "fold_first"
+evidence = "hand"
+source = "CIT-VIXIE-01"
+derivation = "vixie4 fold = FirstFixedBothWildcard and O = 60 < 182, so a fixed job fires first at w - o0 = 01:30 + 4 h = 05:30Z (CIT-VIXIE-01)."
+
+[[case]]
+id = "P017-054"
+row = "debian.sys"
+zone = "America/New_York"
+wall = "2026-03-08T02:30:00"
+class = "fixed"
+cell = "gap_small"
+result = "one"
+instants = ["2026-03-08T07:00:00Z"]
+note = "at_transition"
+evidence = "hand"
+source = "CIT-DEBIAN-01"
+derivation = "Debian gap_small = AtTransition and G = 60 <= 179, so the skipped 02:30 fires at T = 2026-03-08T07:00Z (CIT-DEBIAN-01)."
+
+[[case]]
+id = "P017-055"
+row = "debian.sys"
+zone = "America/New_York"
+wall = "2026-03-08T02:30:00"
+class = "wildcard"
+cell = "gap_wildcard"
+result = "none"
+instants = []
+note = ""
+evidence = "hand"
+source = "CIT-DEBIAN-01"
+derivation = "Debian gap_wildcard = Skip, so the skipped 02:30 has no firing (CIT-DEBIAN-01)."
+
+[[case]]
+id = "P017-056"
+row = "debian.sys"
+zone = "Pacific/Apia"
+wall = "2011-12-30T12:00:00"
+class = "fixed"
+cell = "gap_large"
+result = "none"
+instants = []
+note = ""
+evidence = "iana"
+source = "R-05-2.6.3"
+derivation = "Apia G = 1440 > 179 (R-05 2.6.3) and Debian gap_large = Skip, so there is no firing (CIT-DEBIAN-01)."
+
+[[case]]
+id = "P017-057"
+row = "debian.sys"
+zone = "America/New_York"
+wall = "2026-11-01T01:30:00"
+class = "fixed"
+cell = "fold_small"
+result = "one"
+instants = ["2026-11-01T05:30:00Z"]
+note = "fold_first"
+evidence = "hand"
+source = "CIT-DEBIAN-01"
+derivation = "Debian fold = FirstFixedBothWildcard and O = 60 < 181, so a fixed job fires first at w - o0 = 01:30 + 4 h = 05:30Z (CIT-DEBIAN-01)."

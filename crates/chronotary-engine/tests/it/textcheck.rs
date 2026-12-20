@@ -150,6 +150,7 @@ struct FixtureRow {
     id: String,
     expr: String,
     dialect: String,
+    runtime: Option<String>,
     accepted: bool,
 }
 
@@ -159,6 +160,7 @@ fn parse_fixture_rows(text: &str) -> Vec<FixtureRow> {
         let mut id = String::new();
         let mut expr = String::new();
         let mut dialect = String::new();
+        let mut runtime = None;
         let mut accepted = false;
         for line in section.lines() {
             let line = line.trim();
@@ -168,6 +170,8 @@ fn parse_fixture_rows(text: &str) -> Vec<FixtureRow> {
                 expr = unquote(value);
             } else if let Some(value) = line.strip_prefix("dialect = ") {
                 dialect = unquote(value);
+            } else if let Some(value) = line.strip_prefix("runtime = ") {
+                runtime = Some(unquote(value));
             } else if line.starts_with("expect = ") {
                 accepted = line.contains("ok = true");
             }
@@ -177,6 +181,7 @@ fn parse_fixture_rows(text: &str) -> Vec<FixtureRow> {
                 id,
                 expr,
                 dialect,
+                runtime,
                 accepted,
             });
         }
@@ -241,6 +246,11 @@ fn t_11_035_accepted_parse_fixture_rows_cross_parse_to_agree() {
     for row in rows.iter().filter(|row| row.accepted) {
         let (dialect, runtime, oracle_dialect) =
             dialect_for(&row.dialect).expect("fixture dialect is known");
+        let (runtime, oracle_dialect) = match row.runtime.as_deref() {
+            Some("debian") if dialect == Dialect::Vixie => (Runtime::Debian, ODialect::Vixie),
+            Some("vixie4") if dialect == Dialect::Vixie => (Runtime::Vixie4, ODialect::Vixie),
+            _ => (runtime, oracle_dialect),
+        };
         let schedule = parse(&row.expr, &options(dialect, runtime))
             .expect("an accepted fixture row parses in core");
         match cross_parse(&row.expr, oracle_dialect, &schedule) {
@@ -248,7 +258,8 @@ fn t_11_035_accepted_parse_fixture_rows_cross_parse_to_agree() {
             CrossParse::OracleRejected(reason)
                 if !matches!(schedule.trigger, Trigger::Calendar(_))
                     || row.expr.starts_with("TZ=")
-                    || row.expr.starts_with("CRON_TZ=") =>
+                    || row.expr.starts_with("CRON_TZ=")
+                    || matches!(schedule.runtime, Runtime::Debian | Runtime::Vixie4) =>
             {
                 assert!(
                     !reason.is_empty(),

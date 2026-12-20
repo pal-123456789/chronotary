@@ -1117,6 +1117,24 @@ fn meta_of(case: &Case) -> SourceMeta {
             }
         }
     }
+    if let Some(env) = value.get("crontab_env").and_then(toml::Value::as_array) {
+        for item in env {
+            if let Some(pair) = item.as_array()
+                && let [name, value] = pair.as_slice()
+                && let (Some(name), Some(value)) = (name.as_str(), value.as_str())
+            {
+                meta.crontab_env.push((name.to_owned(), value.to_owned()));
+            }
+            if let Some(table) = item.as_table()
+                && let (Some(name), Some(value)) = (
+                    table.get("name").and_then(toml::Value::as_str),
+                    table.get("value").and_then(toml::Value::as_str),
+                )
+            {
+                meta.crontab_env.push((name.to_owned(), value.to_owned()));
+            }
+        }
+    }
     meta
 }
 

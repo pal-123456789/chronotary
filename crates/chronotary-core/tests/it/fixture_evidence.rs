@@ -450,6 +450,8 @@ fn policy_row_for(dialect: &str, runtime: Option<&str>, zone: &OZone) -> &'stati
     }
     match (dialect, runtime) {
         ("vixie", Some("cronie")) => "cronie.sys",
+        ("vixie", Some("debian")) => "debian.sys",
+        ("vixie", Some("vixie4")) => "vixie4.sys",
         ("k8s" | "robfig", _) => "k8s",
         ("quartz", _) => "quartz",
         ("gha", _) => "gha-tz",

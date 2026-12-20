@@ -191,6 +191,8 @@ shipped = true
 tests = [
     "t_14_031_registry_has_unique_ids_and_metadata",
     "t_14_030_every_registered_rule_has_a_firing_fixture_and_silence_matrix",
+    "t_14_014_cp014_fires_on_debian_junk_and_is_silent_on_plain_cronie",
+    "t_14_015_cp015_fires_on_debian_crontab_and_is_silent_on_cronie",
 ]
 
 [[claim]]

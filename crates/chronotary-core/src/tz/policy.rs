@@ -94,6 +94,30 @@ pub const ROWS: &[PolicyRow] = &[
         citations: &["CIT-CRONIE-03", "CIT-CRONIE-04"],
     },
     PolicyRow {
+        id: "debian.sys",
+        runtime: Runtime::Debian,
+        gap_small: Some(GapPolicy::AtTransition),
+        gap_large: Some(GapPolicy::Skip),
+        threshold_minutes: Some(179),
+        gap_wildcard: Some(GapPolicy::Skip),
+        fold: Some(FoldPolicy::FirstFixedBothWildcard),
+        fold_large: Some(FoldPolicy::Both),
+        fold_threshold_minutes: Some(181),
+        citations: &["CIT-DEBIAN-01"],
+    },
+    PolicyRow {
+        id: "vixie4.sys",
+        runtime: Runtime::Vixie4,
+        gap_small: Some(GapPolicy::AtTransition),
+        gap_large: Some(GapPolicy::Skip),
+        threshold_minutes: Some(179),
+        gap_wildcard: Some(GapPolicy::Skip),
+        fold: Some(FoldPolicy::FirstFixedBothWildcard),
+        fold_large: Some(FoldPolicy::Both),
+        fold_threshold_minutes: Some(182),
+        citations: &["CIT-VIXIE-01"],
+    },
+    PolicyRow {
         id: "cronie.tz",
         runtime: Runtime::Cronie,
         gap_small: Some(GapPolicy::Skip),
@@ -509,7 +533,7 @@ mod tests {
     }
 
     #[test]
-    /// STRETCH runtimes other than ST-3 must not be compiled into the shipped policy table.
+    /// The shipped policy table lists the debian, vixie4, AWS, systemd and base rows. Only Spring remains absent.
     fn policy_table_contains_only_shipped_rows() {
         let ids: Vec<&str> = policy_table().iter().map(|row| row.id).collect();
         assert_eq!(
@@ -517,6 +541,8 @@ mod tests {
             vec![
                 "utc",
                 "cronie.sys",
+                "debian.sys",
+                "vixie4.sys",
                 "cronie.tz",
                 "k8s",
                 "gha-tz",
@@ -525,9 +551,15 @@ mod tests {
                 "eb-scheduler"
             ]
         );
-        for stretch in ["debian.sys", "vixie4.sys", "spring"] {
+        for stretch in ["spring"] {
             assert!(row(stretch).is_none(), "{stretch} must be absent");
         }
+        let debian = row("debian.sys").expect("debian.sys row");
+        assert_eq!(debian.fold_threshold_minutes, Some(181));
+        assert_eq!(debian.gap_wildcard, Some(GapPolicy::Skip));
+        let vixie4 = row("vixie4.sys").expect("vixie4.sys row");
+        assert_eq!(vixie4.fold_threshold_minutes, Some(182));
+        assert_eq!(vixie4.fold, Some(FoldPolicy::FirstFixedBothWildcard));
     }
 
     #[test]
@@ -568,14 +600,32 @@ mod tests {
     }
 
     #[test]
-    /// Debian and vixie4 are STRETCH runtimes and must be refused before a row is picked.
-    fn t_08_060_debian_runtime_is_refused_until_stretch_ships() {
+    /// Debian and vixie4 parse and select their own system-zone DST rows.
+    fn t_08_060_debian_runtime_selects_its_row() {
+        let new_york = zone("America/New_York");
+        for (runtime, id) in [
+            (Runtime::Debian, "debian.sys"),
+            (Runtime::Vixie4, "vixie4.sys"),
+        ] {
+            let options = ParseOptions {
+                dialect: Dialect::Vixie,
+                runtime: Some(runtime),
+                ..ParseOptions::default()
+            };
+            let schedule = crate::parse("0 0 * * *", &options).expect("runtime is accepted");
+            assert_eq!(schedule.runtime, runtime);
+            assert_eq!(
+                default_row(runtime, &new_york).expect("row").id,
+                id,
+                "{runtime:?}"
+            );
+        }
         let options = ParseOptions {
             dialect: Dialect::Vixie,
-            runtime: Some(Runtime::Debian),
+            runtime: Some(Runtime::K8s),
             ..ParseOptions::default()
         };
-        let error = crate::parse("0 0 * * *", &options).expect_err("debian is refused");
+        let error = crate::parse("0 0 * * *", &options).expect_err("wrong runtime is refused");
         assert_eq!(
             error.0.first().map(|diagnostic| diagnostic.code),
             Some(ErrorCode::RuntimeNotAllowed.into())

@@ -1599,3 +1599,11 @@ parser, edge-driver and hostile suites pass.
   regenerated from the new page because the visible result now includes the charts; it
   is 1440 × 1500 and was taken with the same headless Chrome flags as the previous
   image.
+
+## ST-4 (2026-12-20): Debian and vixie4 runtimes
+
+- `--runtime debian|vixie4` is now accepted under the vixie dialect; `VIXIE_RUNTIMES` lists cronie, debian and vixie4. E204 remains for a runtime outside the dialect (for example `--dialect vixie --runtime k8s`).
+- Debian follows `entry.c`: a reversed range sets no bits and records CP014; `*x` is the star range and `5:30` is minute 5, both with CP014; alphanumeric junk attached to a number is still E006. vixie4 follows `entry.c`: `$` is the whole DOM field (DOM_LAST, not DOM_STAR), a step above the stop index fills the range, and macro star flags come from the per-runtime table.
+- Policy rows `debian.sys` (fold threshold 181) and `vixie4.sys` (fold threshold 182) are in core and the oracle table, the policy-cell fixture and `docs/DST_POLICY.md`.
+- CP014 reports parser notes; CP015 reports a `CRON_TZ=` line in a Debian/vixie4 crontab. The scanner now carries the selected crontab runtime into extracted schedules and findings; Debian/vixie4 treat `CRON_TZ=` as a plain variable and use the system zone. `docs/EDGE_CASES.md`, `tests/tiers.toml` (ST-4 shipped), claims C-11/C-19 and the README/SELFTEST/SOUNDNESS/ERROR_CODES/support-matrix wording are updated.
+- Fixture flips: EC-VIX-042 (E204 -> accepted) and EC-LINT-128 (CP014 companion) carry a `revised` reason.

@@ -28,9 +28,7 @@ struct MacroRow {
     name: &'static str,
     expansion: &'static str,
     cronie: Flags,
-    #[expect(dead_code, reason = "used by the runtime switches in P-010")]
     debian: Flags,
-    #[expect(dead_code, reason = "used by the runtime switches in P-010")]
     vixie4: Flags,
     class: DstClass,
 }
@@ -118,6 +116,7 @@ struct ParsedField {
     origin: FieldOrigin,
     notes: Vec<ParseNote>,
     nondeterministic: bool,
+    dom_last: bool,
 }
 
 struct ItemResult {
@@ -133,6 +132,12 @@ struct ItemRange {
     lo: u32,
     hi: u32,
     step: u32,
+}
+
+#[derive(Clone, Copy)]
+enum TailMode {
+    StarOnly,
+    Numeric,
 }
 
 pub(crate) fn whole_span(input: &str) -> Span {
@@ -285,9 +290,14 @@ fn parse_five(
     } else {
         DayCombine::Or
     };
+    let dom_items = if dom.dom_last {
+        vec![DomItem::Last { offset: 0 }]
+    } else {
+        vec![DomItem::Days(bits31(&dom.values)?)]
+    };
     let day = DayRule {
         combine,
-        dom: vec![DomItem::Days(bits31(&dom.values)?)],
+        dom: dom_items,
         dow: vec![DowItem::Days(bits7(&dow.values)?)],
     };
     let calendar = CalendarSpec {
@@ -377,6 +387,11 @@ fn parse_field(
     if runtime == Runtime::Posix {
         validate_posix_field(input, field, kind)?;
     }
+    // CIT-VIXIE-01: vixie4 accepts `$` only as the whole DOM field and sets
+    // DOM_LAST without DOM_STAR, so the OR rule still applies to a restricted DOW.
+    if kind.name == "day-of-month" && runtime == Runtime::Vixie4 && text == "$" {
+        return Ok(dom_last_field(field));
+    }
     let mut cursor = Cursor::new(input, field.start);
     let mut values = Vec::new();
     let mut notes = Vec::new();
@@ -420,7 +435,24 @@ fn parse_field(
         },
         notes,
         nondeterministic,
+        dom_last: false,
     })
+}
+
+fn dom_last_field(field: Field) -> ParsedField {
+    ParsedField {
+        values: Vec::new(),
+        origin: FieldOrigin {
+            first_char_star: false,
+            is_exact_star_or_q: false,
+            had_step_gt1: false,
+            robfig_star_bit: false,
+            text: field_span(field),
+        },
+        notes: Vec::new(),
+        nondeterministic: false,
+        dom_last: true,
+    }
 }
 
 fn validate_posix_field(input: &str, field: Field, kind: &FieldKind) -> Result<(), Diagnostic> {
@@ -522,25 +554,83 @@ fn parse_star_item(
     start: u32,
 ) -> Result<ItemResult, Diagnostic> {
     cursor.eat(b'*');
-    let step = if cursor.eat(b'/') {
+    let step_present = cursor.eat(b'/');
+    let step = if step_present {
         parse_step(input, cursor)?
     } else {
         1
     };
+    if cursor.peek() == Some(b'/') {
+        return Err(e014(input, cursor, start));
+    }
+    let mode = if step_present {
+        TailMode::Numeric
+    } else {
+        TailMode::StarOnly
+    };
+    let junk = tail_junk(input, cursor, kind, runtime, start, mode)?;
+    let mut result = emit_item(
+        input,
+        cursor,
+        kind,
+        runtime,
+        ItemRange {
+            start,
+            lo: kind.lo,
+            hi: kind.hi,
+            step,
+        },
+    )?;
+    if let Some(note) = junk {
+        result.notes.push(note);
+    }
+    Ok(result)
+}
+
+/// Debian skips the rest of a token after a valid item and records CP014.
+/// `Numeric` mirrors the alphanumeric token reader: trailing letters attached
+/// to a number are still an error, while punctuation junk is ignored.
+fn tail_junk(
+    input: &str,
+    cursor: &mut Cursor<'_>,
+    kind: &FieldKind,
+    runtime: Runtime,
+    start: u32,
+    mode: TailMode,
+) -> Result<Option<ParseNote>, Diagnostic> {
     match cursor.peek() {
-        Some(b'/') => Err(e014(input, cursor, start)),
-        Some(b',' | b' ' | b'\t') | None => emit_item(
-            input,
-            cursor,
-            kind,
-            runtime,
-            ItemRange {
-                start,
-                lo: kind.lo,
-                hi: kind.hi,
-                step,
-            },
-        ),
+        None | Some(b',' | b' ' | b'\t') => Ok(None),
+        Some(b'/') if matches!(mode, TailMode::Numeric) => Err(e014(input, cursor, start)),
+        Some(byte) if runtime == Runtime::Debian => {
+            let allowed = match mode {
+                TailMode::StarOnly => true,
+                TailMode::Numeric => !byte.is_ascii_alphanumeric() && byte != b'-',
+            };
+            if !allowed {
+                return Err(unexpected(input, cursor, kind, start));
+            }
+            let junk_start = cursor.position();
+            loop {
+                match cursor.peek() {
+                    None | Some(b' ' | b'\t') => break,
+                    Some(byte) => {
+                        cursor.eat(byte);
+                    }
+                }
+            }
+            let span = cursor.span_from(junk_start);
+            let text = input
+                .get(
+                    usize::try_from(span.start).unwrap_or(0)
+                        ..usize::try_from(span.end).unwrap_or(0),
+                )
+                .unwrap_or("");
+            Ok(Some(ParseNote {
+                lint: LintId::CP014,
+                span,
+                fact: format!("ignores trailing junk `{text}` after a valid item"),
+            }))
+        }
         _ => Err(unexpected(input, cursor, kind, start)),
     }
 }
@@ -588,27 +678,34 @@ fn parse_range_item(
     if has_range {
         return finish_range(input, cursor, kind, runtime, start, lo, hi);
     }
-    match cursor.peek() {
-        Some(b',' | b' ' | b'\t') | None => emit_item(
-            input,
-            cursor,
-            kind,
-            runtime,
-            ItemRange {
-                start,
-                lo,
-                hi: lo,
-                step: 1,
-            },
-        ),
-        Some(b'?' | b'#' | b'L' | b'W') => Err(foreign_quartz(input, cursor, start)),
-        _ => Err(unexpected(input, cursor, kind, start)),
+    let junk = match cursor.peek() {
+        Some(b',' | b' ' | b'\t') | None => None,
+        Some(b'?' | b'#' | b'L' | b'W') if runtime != Runtime::Debian => {
+            return Err(foreign_quartz(input, cursor, start));
+        }
+        _ => tail_junk(input, cursor, kind, runtime, start, TailMode::Numeric)?,
+    };
+    let mut result = emit_item(
+        input,
+        cursor,
+        kind,
+        runtime,
+        ItemRange {
+            start,
+            lo,
+            hi: lo,
+            step: 1,
+        },
+    )?;
+    if let Some(note) = junk {
+        result.notes.push(note);
     }
+    Ok(result)
 }
 
 fn finish_range(
     input: &str,
-    cursor: &Cursor<'_>,
+    cursor: &mut Cursor<'_>,
     kind: &FieldKind,
     runtime: Runtime,
     start: u32,
@@ -616,22 +713,29 @@ fn finish_range(
     hi: u32,
 ) -> Result<ItemResult, Diagnostic> {
     match cursor.peek() {
-        Some(b'-') => Err(e014(input, cursor, start)),
-        Some(b'?' | b'#' | b'L' | b'W') => Err(foreign_quartz(input, cursor, start)),
-        Some(b',' | b' ' | b'\t') | None => emit_item(
-            input,
-            cursor,
-            kind,
-            runtime,
-            ItemRange {
-                start,
-                lo,
-                hi,
-                step: 1,
-            },
-        ),
-        _ => Err(unexpected(input, cursor, kind, start)),
+        Some(b'-') => return Err(e014(input, cursor, start)),
+        Some(b'?' | b'#' | b'L' | b'W') if runtime != Runtime::Debian => {
+            return Err(foreign_quartz(input, cursor, start));
+        }
+        _ => {}
     }
+    let junk = tail_junk(input, cursor, kind, runtime, start, TailMode::Numeric)?;
+    let mut result = emit_item(
+        input,
+        cursor,
+        kind,
+        runtime,
+        ItemRange {
+            start,
+            lo,
+            hi,
+            step: 1,
+        },
+    )?;
+    if let Some(note) = junk {
+        result.notes.push(note);
+    }
+    Ok(result)
 }
 
 fn finish_item(
@@ -642,10 +746,18 @@ fn finish_item(
     range: ItemRange,
 ) -> Result<ItemResult, Diagnostic> {
     match cursor.peek() {
-        Some(b'/') => Err(e014(input, cursor, range.start)),
-        Some(b')' | b',' | b' ' | b'\t') | None => emit_item(input, cursor, kind, runtime, range),
-        _ => Err(unexpected(input, cursor, kind, range.start)),
+        Some(b'/') => return Err(e014(input, cursor, range.start)),
+        Some(b')' | b',' | b' ' | b'\t') | None => {
+            return emit_item(input, cursor, kind, runtime, range);
+        }
+        _ => {}
     }
+    let junk = tail_junk(input, cursor, kind, runtime, range.start, TailMode::Numeric)?;
+    let mut result = emit_item(input, cursor, kind, runtime, range)?;
+    if let Some(note) = junk {
+        result.notes.push(note);
+    }
+    Ok(result)
 }
 
 fn parse_value(
@@ -740,41 +852,74 @@ fn emit_item(
     let mut hi = hi;
     if lo > hi {
         if kind.name == "day-of-week" && hi == 0 && runtime == Runtime::Cronie {
+            // CIT-CRONIE-01: cronie wraps DOW x-0 to x-7, so fri-sun is 5-7.
             hi = 7;
+        } else if runtime == Runtime::Debian {
+            // CIT-DEBIAN-02: Debian has no reversed-range check; the loop sets no bits.
+            return Ok(ItemResult {
+                values: Vec::new(),
+                step_gt1: step > 1,
+                notes: vec![ParseNote {
+                    lint: LintId::CP014,
+                    span,
+                    fact: "reversed range is empty: this field matches no value".to_string(),
+                }],
+                nondeterministic: false,
+            });
         } else {
             return Err(Diagnostic::new(ErrorCode::RangeReversed)
                 .span(span)
                 .echo(input));
         }
     }
-    let mut values = Vec::new();
-    let mut notes = Vec::new();
-    if step > 1 && step > hi.saturating_sub(lo) {
-        values.push(u8::try_from(lo).unwrap_or(0));
-        notes.push(ParseNote {
-            lint: LintId::CP014,
-            span,
-            fact: format!("step larger than range: only {lo} is set"),
-        });
-    } else {
-        let mut value = lo;
-        loop {
-            values.push(u8::try_from(value).unwrap_or(0));
-            let Some(next) = value.checked_add(step) else {
-                break;
-            };
-            if next > hi {
-                break;
-            }
-            value = next;
-        }
-    }
+    let (values, notes) = item_values(kind, runtime, lo, hi, step, span);
     Ok(ItemResult {
         values,
         step_gt1: step > 1,
         notes,
         nondeterministic: false,
     })
+}
+
+fn item_values(
+    kind: &FieldKind,
+    runtime: Runtime,
+    lo: u32,
+    hi: u32,
+    step: u32,
+    span: Span,
+) -> (Vec<u8>, Vec<ParseNote>) {
+    let mut values = Vec::new();
+    let mut notes = Vec::new();
+    if runtime == Runtime::Vixie4 && step > 1 && step > hi.saturating_sub(kind.lo) {
+        // CIT-VIXIE-01: vixie4 set_range fills start..stop when the step exceeds stop-low.
+        for value in lo..=hi {
+            values.extend(u8::try_from(value).ok());
+        }
+        return (values, notes);
+    }
+    if runtime != Runtime::Vixie4 && step > 1 && step > hi.saturating_sub(lo) {
+        // CIT-CRONIE-01 / CIT-DEBIAN-02: cronie and Debian warn and set only the low value.
+        values.extend(u8::try_from(lo).ok());
+        notes.push(ParseNote {
+            lint: LintId::CP014,
+            span,
+            fact: format!("step larger than range: only {lo} is set"),
+        });
+        return (values, notes);
+    }
+    let mut value = lo;
+    loop {
+        values.extend(u8::try_from(value).ok());
+        let Some(next) = value.checked_add(step) else {
+            break;
+        };
+        if next > hi {
+            break;
+        }
+        value = next;
+    }
+    (values, notes)
 }
 
 pub(crate) fn item_token(input: &str, start: u32) -> &str {
@@ -1008,10 +1153,25 @@ fn macro_schedule(
     runtime: Runtime,
 ) -> Result<Schedule, Diagnostics> {
     let (calendar, mut flags) = parse_calendar(row.expansion, runtime)?;
-    flags.min.first_char_star = row.cronie & MIN_STAR != 0;
-    flags.hour.first_char_star = row.cronie & HR_STAR != 0;
-    flags.dom.first_char_star = row.cronie & DOM_STAR != 0;
-    flags.dow.first_char_star = row.cronie & DOW_STAR != 0;
+    // CIT-CRONIE-01 / CIT-DEBIAN-01 / CIT-VIXIE-01: macro star flags differ per runtime.
+    let macro_flags = match runtime {
+        Runtime::Debian => row.debian,
+        Runtime::Vixie4 => row.vixie4,
+        Runtime::Cronie
+        | Runtime::Posix
+        | Runtime::Gha
+        | Runtime::Robfig
+        | Runtime::K8s
+        | Runtime::Quartz
+        | Runtime::EventbridgeRule
+        | Runtime::EventbridgeScheduler
+        | Runtime::Spring
+        | Runtime::Systemd => row.cronie,
+    };
+    flags.min.first_char_star = macro_flags & MIN_STAR != 0;
+    flags.hour.first_char_star = macro_flags & HR_STAR != 0;
+    flags.dom.first_char_star = macro_flags & DOM_STAR != 0;
+    flags.dow.first_char_star = macro_flags & DOW_STAR != 0;
     if flags.dst_class() != row.class {
         return Err(Diagnostics::one(
             Diagnostic::new(ErrorCode::InternalInvariant)
@@ -1110,6 +1270,40 @@ mod tests {
             .into_iter()
             .next()
             .expect("one diagnostic")
+    }
+
+    fn parse_runtime_ok(input: &str, runtime: Runtime) -> Schedule {
+        parse(
+            input,
+            &ParseOptions {
+                runtime: Some(runtime),
+                ..ParseOptions::default()
+            },
+        )
+        .unwrap_or_else(|error| panic!("expected success for {input} under {runtime:?}: {error}"))
+    }
+
+    fn parse_runtime_err(input: &str, runtime: Runtime) -> Diagnostic {
+        parse(
+            input,
+            &ParseOptions {
+                runtime: Some(runtime),
+                ..ParseOptions::default()
+            },
+        )
+        .expect_err("expected a diagnostic")
+        .0
+        .into_iter()
+        .next()
+        .expect("one diagnostic")
+    }
+
+    fn has_cp014(schedule: &Schedule) -> bool {
+        schedule
+            .flags
+            .notes
+            .iter()
+            .any(|note| note.lint == LintId::CP014)
     }
 
     fn calendar(schedule: &Schedule) -> &CalendarSpec {
@@ -1351,6 +1545,19 @@ mod tests {
         assert_eq!(diagnostic.code, ErrorCode::TrailingGarbage.into());
     }
 
+    /// T-03-024: Debian skips junk after a star and records CP014.
+    #[test]
+    fn t_03_024_debian_star_junk_is_whole_range_with_cp014() {
+        let schedule = parse_runtime_ok("*x * * * *", Runtime::Debian);
+        assert_eq!(minutes(&schedule), (0u8..=59).collect::<Vec<_>>());
+        assert!(has_cp014(&schedule));
+        assert_eq!(schedule.runtime, Runtime::Debian);
+        assert_eq!(
+            parse_runtime_err("*x * * * *", Runtime::Vixie4).code,
+            ErrorCode::TrailingGarbage.into()
+        );
+    }
+
     #[test]
     fn t_03_025_colon_time_hint() {
         let diagnostic = parse_err("5:30 * * * *");
@@ -1358,11 +1565,72 @@ mod tests {
         assert_eq!(diagnostic.hint.as_deref(), Some("30 5 * * *"));
     }
 
+    /// T-03-026: Debian reads 5:30 as minute 5 and records CP014.
+    #[test]
+    fn t_03_026_debian_colon_junk_is_minute_five_with_cp014() {
+        let schedule = parse_runtime_ok("5:30 * * * *", Runtime::Debian);
+        assert_eq!(minutes(&schedule), vec![5]);
+        assert!(has_cp014(&schedule));
+        assert_eq!(
+            parse_runtime_err("5x * * * *", Runtime::Debian).code,
+            ErrorCode::TrailingGarbage.into()
+        );
+    }
+
+    /// T-03-027: Debian accepts a reversed range as an empty set.
+    #[test]
+    fn t_03_027_debian_reversed_range_is_empty_with_cp014() {
+        let schedule = parse_runtime_ok("10-5 * * * *", Runtime::Debian);
+        assert!(minutes(&schedule).is_empty());
+        assert!(has_cp014(&schedule));
+        assert_eq!(
+            parse_runtime_err("10-5 * * * *", Runtime::Vixie4).code,
+            ErrorCode::RangeReversed.into()
+        );
+    }
+
+    /// T-03-028: vixie4 accepts `$` as the last DOM and keeps the OR rule for a restricted DOW.
+    #[test]
+    fn t_03_028_vixie4_dollar_is_last_dom() {
+        let schedule = parse_runtime_ok("0 0 $ * *", Runtime::Vixie4);
+        assert_eq!(
+            calendar(&schedule).day.dom,
+            vec![DomItem::Last { offset: 0 }]
+        );
+        assert_eq!(combine(&schedule), DayCombine::And);
+        assert_eq!(dow_bits(&schedule), (1u8..=7).collect::<Vec<_>>());
+        let or_form = parse_runtime_ok("0 0 $ * 5", Runtime::Vixie4);
+        assert_eq!(combine(&or_form), DayCombine::Or);
+        assert_eq!(
+            parse_runtime_err("0 0 $ * *", Runtime::Cronie).code,
+            ErrorCode::DollarNotInRuntime.into()
+        );
+        assert_eq!(
+            parse_runtime_err("0 0 $,1 * *", Runtime::Vixie4).code,
+            ErrorCode::DollarNotInRuntime.into()
+        );
+    }
+
     #[test]
     fn t_03_029_dollar_is_e024() {
         let diagnostic = parse_err("0 0 $ * *");
         assert_eq!(diagnostic.code, ErrorCode::DollarNotInRuntime.into());
         assert_eq!(diagnostic.hint.as_deref(), Some("use `L` in Quartz"));
+    }
+
+    /// T-03-030: vixie4 fills every hour when the step exceeds the stop index.
+    #[test]
+    fn t_03_030_vixie4_step_above_stop_fills_all_hours() {
+        let schedule = parse_runtime_ok("0 */100 * * *", Runtime::Vixie4);
+        assert_eq!(hours(&schedule), (0u8..=23).collect::<Vec<_>>());
+        assert!(!has_cp014(&schedule));
+        let cronie = parse_ok("0 */100 * * *");
+        assert_eq!(hours(&cronie), vec![0]);
+        assert!(has_cp014(&cronie));
+        let limited = parse_runtime_ok("10-50/45 * * * *", Runtime::Vixie4);
+        assert_eq!(minutes(&limited), vec![10]);
+        let filled = parse_runtime_ok("0-30/45 * * * *", Runtime::Vixie4);
+        assert_eq!(minutes(&filled), (0u8..=30).collect::<Vec<_>>());
     }
 
     #[test]
@@ -1447,6 +1715,24 @@ mod tests {
                 row.name
             );
         }
+        for runtime in [Runtime::Debian, Runtime::Vixie4] {
+            for row in MACROS {
+                let macro_schedule = parse_runtime_ok(row.name, runtime);
+                let expansion_schedule = parse_runtime_ok(row.expansion, runtime);
+                assert_eq!(
+                    macro_schedule.flags.dst_class(),
+                    row.class,
+                    "{} {runtime:?}",
+                    row.name
+                );
+                let left = calendar(&macro_schedule);
+                let right = calendar(&expansion_schedule);
+                assert_eq!(left.minutes, right.minutes, "{} {runtime:?}", row.name);
+                assert_eq!(left.hours, right.hours, "{} {runtime:?}", row.name);
+                assert_eq!(left.months, right.months, "{} {runtime:?}", row.name);
+                assert_eq!(left.day, right.day, "{} {runtime:?}", row.name);
+            }
+        }
     }
 
     #[test]
@@ -1483,13 +1769,26 @@ mod tests {
     fn t_03_068_step_sixty_note() {
         let schedule = parse_ok("*/60 * * * *");
         assert_eq!(minutes(&schedule), vec![0]);
-        assert!(
-            schedule
-                .flags
-                .notes
-                .iter()
-                .any(|note| note.lint == LintId::CP014)
-        );
+        assert!(has_cp014(&schedule));
+    }
+
+    /// T-03-067: Debian does not wrap fri-sun, so the DOW set is empty and CP014 is recorded.
+    #[test]
+    fn t_03_067_debian_fri_sun_is_empty_dow_with_cp014() {
+        let schedule = parse_runtime_ok("0 9 * * fri-sun", Runtime::Debian);
+        assert!(dow_bits(&schedule).is_empty());
+        assert!(has_cp014(&schedule));
+        let cronie = parse_ok("0 9 * * fri-sun");
+        assert_eq!(dow_bits(&cronie), vec![5, 6, 7]);
+        assert!(!has_cp014(&cronie));
+    }
+
+    /// T-03-069: vixie4 `*/60` fills all minutes where cronie keeps only minute 0.
+    #[test]
+    fn t_03_069_vixie4_step_sixty_fills_all_minutes() {
+        let schedule = parse_runtime_ok("*/60 * * * *", Runtime::Vixie4);
+        assert_eq!(minutes(&schedule), (0u8..=59).collect::<Vec<_>>());
+        assert!(!has_cp014(&schedule));
     }
 
     #[test]
@@ -1813,18 +2112,20 @@ mod tests {
     }
 
     #[test]
-    fn runtime_switches_are_refused_until_st4() {
+    fn runtime_switches_accept_debian_and_vixie4_and_refuse_other_dialects_runtimes() {
         for runtime in [Runtime::Debian, Runtime::Vixie4] {
-            let options = ParseOptions {
-                runtime: Some(runtime),
-                ..ParseOptions::default()
-            };
-            let error = parse("0 0 * * *", &options).expect_err("stretch runtimes must be refused");
-            assert_eq!(error.0[0].code, ErrorCode::RuntimeNotAllowed.into());
-            assert_eq!(
-                error.0[0].hint.as_deref(),
-                Some("runtime must be one of: cronie")
-            );
+            let schedule = parse_runtime_ok("0 0 * * *", runtime);
+            assert_eq!(schedule.runtime, runtime);
         }
+        let options = ParseOptions {
+            runtime: Some(Runtime::K8s),
+            ..ParseOptions::default()
+        };
+        let error = parse("0 0 * * *", &options).expect_err("k8s runtime under vixie is refused");
+        assert_eq!(error.0[0].code, ErrorCode::RuntimeNotAllowed.into());
+        assert_eq!(
+            error.0[0].hint.as_deref(),
+            Some("runtime must be one of: cronie, debian, vixie4")
+        );
     }
 }

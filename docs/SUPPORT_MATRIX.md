@@ -31,7 +31,7 @@ A shipped column renders its real cell; `aws` ships with ST-3 and `systemd` with
 | `~` (cronie random) | S (time questions E200) | E021 | E006 | E014 | E006 | refused(E006) | n/a |
 | `H`, `R` (Jenkins/hash) | E040 | E040 | E020 | E015 | E015 | refused(E015) | n/a |
 | `TZ=` / `CRON_TZ=` prefix | E005 | E005 | E021 | S* (CP010 in k8s) | E015 | refused(E005) | n/a |
-| `$` (last day, Vixie 4) | E024 (vixie4 is E204 until ST-4) | E024 | E024 | E014 | E006 | refused(E006) | n/a |
+| `$` (last day, Vixie 4) | E024 under cronie/debian; S under vixie4 | E024 | E024 | E014 | E006 | refused(E006) | n/a |
 | DOW `7` | S (= Sunday) | E021 | E010 | E010 | S (= Saturday) | S (= Saturday) | n/a |
 | DOW `0` | S | S | S | S | E027 | refused(E027) | n/a |
 | `rate()` / `at()` | E005 | E005 | E005 | E005 | E005 | S (at needs eventbridge-scheduler) | n/a |

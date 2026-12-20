@@ -219,6 +219,8 @@ struct LintMeta {
     k8s_deadline: Option<i64>,
     #[serde(default)]
     k8s_concurrency_policy: Option<String>,
+    #[serde(default)]
+    crontab_env: Vec<Vec<String>>,
 }
 
 #[derive(Deserialize)]
@@ -782,16 +784,26 @@ fn build_meta(meta: Option<&LintMeta>) -> SourceMeta {
     let Some(meta) = meta else {
         return SourceMeta::default();
     };
-    let kind = if meta.kind.as_deref() == Some("k8s-cron-job") {
-        SourceKind::K8sCronJob
-    } else {
-        SourceKind::Expression
+    let kind = match meta.kind.as_deref() {
+        Some("k8s-cron-job") => SourceKind::K8sCronJob,
+        Some("crontab") => SourceKind::Crontab,
+        Some("cron-d") => SourceKind::CronD,
+        _ => SourceKind::Expression,
     };
+    let crontab_env = meta
+        .crontab_env
+        .iter()
+        .filter_map(|pair| match pair.as_slice() {
+            [name, value] => Some((name.clone(), value.clone())),
+            _ => None,
+        })
+        .collect();
     SourceMeta {
         kind,
         k8s_time_zone: meta.k8s_time_zone.clone(),
         k8s_deadline: meta.k8s_deadline,
         k8s_concurrency_policy: meta.k8s_concurrency_policy.clone(),
+        crontab_env,
         ..SourceMeta::default()
     }
 }

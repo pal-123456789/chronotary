@@ -275,6 +275,16 @@ fn expand(
     if base.end < base.start {
         return Err(reject("range"));
     }
+    // R-01 3 Q03: vixie4 fills start..stop when step > stop-low (the stop index).
+    if dialect == ODialect::Vixie {
+        let low = bounds(dialect, kind).0;
+        if step > 1 && step > base.end.saturating_sub(low) {
+            for value in base.start..=base.end {
+                values.push(value);
+            }
+            return Ok(());
+        }
+    }
     let mut current = u32::from(base.start);
     let end = u32::from(base.end);
     while current <= end {
@@ -384,6 +394,10 @@ fn parse_dom_side(
     dialect: ODialect,
     text: &str,
 ) -> Result<(Vec<ODom>, Vec<u8>, bool), OracleError> {
+    // R-01 3 Q16: vixie4 `$` is the whole DOM field and sets DOM_LAST, not DOM_STAR.
+    if dialect == ODialect::Vixie && text == "$" {
+        return Ok((vec![ODom::Last(0)], Vec::new(), false));
+    }
     let (values, star) = parse_field_values(dialect, FieldKind::Dom, text)?;
     let days = to_u8s(&values)?;
     let rules = days.iter().map(|day| ODom::Day(*day)).collect();

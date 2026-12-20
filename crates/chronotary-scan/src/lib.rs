@@ -652,9 +652,12 @@ fn extract_for(
         SourceKind::K8sCronJob => {
             extract::k8s::extract_k8s_with_budget(text, rel, &opts.limits.yaml)
         }
-        SourceKind::Crontab | SourceKind::CronD => {
-            extract::crontab::extract_crontab_inner(text, rel, classified.system_tab)
-        }
+        SourceKind::Crontab | SourceKind::CronD => extract::crontab::extract_crontab_inner_runtime(
+            text,
+            rel,
+            classified.system_tab,
+            opts.runtime_crontab,
+        ),
         SourceKind::Timer => extract::systemd::extract_systemd(text, rel),
         SourceKind::Terraform => extract::aws::extract_terraform(text, rel),
         SourceKind::Sam => extract::aws::extract_sam(text, rel, &opts.limits.yaml),

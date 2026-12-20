@@ -278,6 +278,8 @@ fn own_rule(row: &FixtureRow) -> Option<String> {
         1..=12 => number,
         101..=112 => number - 100,
         13 | 113 | 29 | 39 | 38 => 13,
+        14 | 114 => 14,
+        15 | 115 => 15,
         16 | 116 => 16,
         17 | 117 => 17,
         18 | 118 => 18,
@@ -345,7 +347,7 @@ fn silence_matrix() {
 #[test]
 fn t_14_031_registry_has_unique_ids_and_metadata() {
     let all = rules();
-    assert_eq!(all.len(), 26);
+    assert_eq!(all.len(), 28);
     let mut previous = "";
     for rule in all {
         assert!(rule.id > previous, "{} is not after {previous}", rule.id);
@@ -357,7 +359,10 @@ fn t_14_031_registry_has_unique_ids_and_metadata() {
         assert!(!rule.area.is_empty());
     }
     let ids: BTreeSet<&str> = all.iter().map(|rule| rule.id).collect();
-    for absent in ["CP014", "CP015", "CP025"] {
+    for present in ["CP014", "CP015", "CP019"] {
+        assert!(ids.contains(present), "{present} must be registered");
+    }
+    for absent in ["CP025"] {
         assert!(!ids.contains(absent), "{absent} must not be registered");
     }
     assert!(

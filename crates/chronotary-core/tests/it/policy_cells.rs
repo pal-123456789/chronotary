@@ -12,7 +12,7 @@ use std::collections::BTreeSet;
 
 const POLICY_CELLS: &str = include_str!("../../../../fixtures/dst/policy_cells.toml");
 
-const REQUIRED_CELLS: [(&str, &[&str]); 8] = [
+const REQUIRED_CELLS: [(&str, &[&str]); 10] = [
     ("utc", &["normal", "gap_small", "fold_small"]),
     (
         "cronie.sys",
@@ -23,6 +23,14 @@ const REQUIRED_CELLS: [(&str, &[&str]); 8] = [
             "fold_small",
             "fold_large",
         ],
+    ),
+    (
+        "debian.sys",
+        &["gap_small", "gap_wildcard", "gap_large", "fold_small"],
+    ),
+    (
+        "vixie4.sys",
+        &["gap_small", "gap_wildcard", "gap_large", "fold_small"],
     ),
     (
         "cronie.tz",
@@ -146,6 +154,8 @@ fn load_policy_fixture() -> PolicyFixture {
 fn parse_runtime(text: &str) -> Runtime {
     match text {
         "cronie" => Runtime::Cronie,
+        "debian" => Runtime::Debian,
+        "vixie4" => Runtime::Vixie4,
         "gha" => Runtime::Gha,
         "k8s" => Runtime::K8s,
         "quartz" => Runtime::Quartz,

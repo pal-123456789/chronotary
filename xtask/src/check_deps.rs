@@ -225,6 +225,7 @@ fn check_banned(metadata: &Value, roots: &BTreeMap<String, String>) -> (Vec<Stri
         "chronotary-engine",
         "chronotary-scan",
         "chronotary-wasm",
+        "chronotary-lsp",
     ] {
         if !roots.contains_key(root) {
             continue;
@@ -292,12 +293,15 @@ fn check_unsafe(root: &Path, roots: &BTreeMap<String, String>) -> Vec<String> {
         "chronotary-engine",
         "chronotary-scan",
         "chronotary-cli",
+        "chronotary-lsp",
     ] {
         if !roots.contains_key(name) {
             continue;
         }
         let path = if name == "chronotary-cli" {
             root.join("crates/chronotary-cli/src/main.rs")
+        } else if name == "chronotary-lsp" {
+            root.join("crates/chronotary-lsp/src/main.rs")
         } else {
             root.join("crates").join(name).join("src/lib.rs")
         };
@@ -404,6 +408,14 @@ mod tests {
         assert!(allowed_dev("chronotary-scan", "chronotary-engine"));
         assert!(allowed_dev("chronotary-scan", "chronotary-oracle"));
         assert!(!allowed_dev("chronotary-scan", "chronotary-cli"));
+        assert!(
+            allowed_normal("chronotary-lsp")
+                .is_some_and(|l| l == ["chronotary-core", "chronotary-scan"])
+        );
+        assert!(!allowed_normal("chronotary-lsp").is_some_and(|l| l.contains(&"chronotary-cli")));
+        assert!(
+            !allowed_normal("chronotary-lsp").is_some_and(|l| l.contains(&"chronotary-oracle"))
+        );
     }
 
     /// T-11-031: the oracle crate depends on no core code and no timezone library.

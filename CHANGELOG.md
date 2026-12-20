@@ -41,6 +41,13 @@ release notes, tag, Pages and liveness remain P-045.
   per-runtime macros; `debian.sys`/`vixie4.sys` DST rows in core, oracle and fixtures;
   CP014/CP015 lints (27 shipped rules); scanner crontab runtime metadata and
   `CRON_TZ=`-ignored handling; README Not shipped/claim wording and docs updated.
+
+- **ST-8 (lane 42; pending merge):** `chronotary-lsp` (synchronous LSP 3.17 over
+  stdio, no tokio): in-memory scanner diagnostics with SARIF-identical UTF-16 ranges,
+  hover with the next five runs and evidence, proof-gated CP004/CP003/SC004 quick
+  fixes, 1 MiB and 200-document caps, didOpen/didChange/didSave/didClose handling and
+  T-22-001..010; scan gains `extract_in_memory` and `scan_document`; claim C-28, the
+  ST-8 tier and EC-LSP-001..010 move to shipped.
 - **P-045a (lane 35; pending merge):** README audited against MOD-21 §13 S1-S5/§18.1/
   §18.8: G-2 first screen, badge row with measured markers and liveness badge,
   `Install`/`Stability`, What is new (three ideas), What it answers incl. the Kathmandu

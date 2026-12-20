@@ -261,8 +261,8 @@ tests = ["t_20_003_stale_marker_value_is_detected_by_the_diff"]
 [[claim]]
 id = "C-28"
 tier = "STRETCH ST-8"
-shipped = false
-tests = ["t_22_001_lsp_diagnostics_until_st8"]
+shipped = true
+tests = ["t_22_001_lsp_cp001_range_matches_sarif"]
 
 [[claim]]
 id = "C-29"

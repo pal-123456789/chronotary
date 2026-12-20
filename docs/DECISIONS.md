@@ -1607,3 +1607,42 @@ parser, edge-driver and hostile suites pass.
 - Policy rows `debian.sys` (fold threshold 181) and `vixie4.sys` (fold threshold 182) are in core and the oracle table, the policy-cell fixture and `docs/DST_POLICY.md`.
 - CP014 reports parser notes; CP015 reports a `CRON_TZ=` line in a Debian/vixie4 crontab. The scanner now carries the selected crontab runtime into extracted schedules and findings; Debian/vixie4 treat `CRON_TZ=` as a plain variable and use the system zone. `docs/EDGE_CASES.md`, `tests/tiers.toml` (ST-4 shipped), claims C-11/C-19 and the README/SELFTEST/SOUNDNESS/ERROR_CODES/support-matrix wording are updated.
 - Fixture flips: EC-VIX-042 (E204 -> accepted) and EC-LINT-128 (CP014 companion) carry a `revised` reason.
+
+## ST-8 LSP (2026-12-20)
+
+- **Dependencies.** `crates/chronotary-lsp` depends on `chronotary-core`,
+  `chronotary-scan`, `lsp-server 0.10`, `lsp-types 0.97`, `serde_json`, `anyhow` and
+  `jiff`. The manifest sketch in `specs/CARGO-MANIFESTS.md` §9 omitted `chronotary-scan`
+  and `jiff`; MOD-00 §4 requires scan and core, and `jiff::Timestamp` is the type of
+  core's `explain`/`decide_eq` API (the same reason the CLI and wasm depend on jiff).
+  `lsp-server` and `lsp-types` are declared once in `[workspace.dependencies]` and
+  used with `workspace = true`. There is no tokio; `check-deps` now bans it for the LSP
+  crate as well.
+- **Scan surface.** A-36's `extract_in_memory(path_hint, text) -> Vec<Extracted>` is
+  public, with `Extracted` and its fields public. `scan_document(uri, path_hint, text,
+  opts, recheck)` runs the same classification, extraction, parse and lint pipeline as a
+  file scan without touching the filesystem, so CP and SC findings keep the exact SARIF
+  UTF-16 positions and SC004/SC005/SC008/SC010/SC012 findings are available to the
+  editor. `rule_help_uri` exposes the existing SARIF help URL for `codeDescription`.
+- **Diagnostics and limits.** The server keeps at most 200 open buffers of at most
+  1 MiB each in a `BTreeMap`. A larger buffer is not stored and publishes one SC002
+  diagnostic at 0:0 with the message `file too large: ...`; the 201st document is not
+  stored and receives one Information diagnostic `document limit reached`. Diagnostics
+  map Finding severity error/warning/note to LSP 1/2/3 (Information) and source
+  `chronotary`. `failOn` is read and used to filter hover lint notes; it does not hide
+  scanner diagnostics such as the SC002 note.
+- **Hover.** The system clock is read only in the LSP I/O boundary. Hover renders the
+  core `explain` sentence, next five runs (local date/time with the zone abbreviation
+  and UTC HH:MM), `Evidence: exact (period proof; tzdata 2026f; from ...)` and lint
+  notes at or above `failOn`. Positions outside an extracted cron value return `null`.
+- **Proof-gated actions.** CP004 offers `Make the OR portable: 1-31/2` only for a DOM
+  star-step, only in a Kubernetes/robfig buffer, and only when `decide_eq` returns equal
+  with exact evidence both for original vs edited under the document runtime and for
+  edited under k8s vs edited under cronie. A crontab gets the CP004 diagnostic only.
+  CP003 removes a redundant day-of-month only after the same exact equality proof; SC004
+  wraps the unquoted cron scalar in single quotes.
+- **Protocol.** Unknown requests get `MethodNotFound`; malformed params are logged to
+  stderr and the loop continues (notifications are ignored, requests get
+  `InvalidParams`). `didClose` publishes `[]`; `didSave` republishes the stored text.
+  `tests/tiers.toml` flips ST-8, `tests/claims.toml` flips C-28 and
+  `docs/EDGE_CASES.md` moves EC-LSP-001..010 to the main table after T-22-001..010 pass.

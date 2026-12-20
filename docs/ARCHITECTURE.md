@@ -2,7 +2,8 @@
 
 Chronotary is a notary for cron: it answers exact questions about when schedules fire,
 with a proof or a certified counterexample. It is a pure function from
-`(text, dialect, runtime, zone, instant)` to answers; only the CLI and scanner do I/O.
+`(text, dialect, runtime, zone, instant)` to answers; only the CLI, the scanner and the
+LSP server do I/O.
 
 ## Crates (P-000 skeleton)
 
@@ -14,11 +15,15 @@ with a proof or a certified counterexample. It is a pure function from
 | `chronotary-wasm` | JSON-in/JSON-out wasm exports (`version`, `decide`, `explain`, `lint`, `translate`, `occurrences`) over core and the engine certifier | none |
 | `chronotary-scan` | repository walk, extraction and text/JSON/SARIF reporters | yes |
 | `chronotary-cli` | `chronotary` binary; arguments, rendering, exits, selftest, demo | yes |
+| `chronotary-lsp` | `chronotary-lsp` binary; LSP 3.17 over stdio: scanner diagnostics, hover, proved quick fixes | yes (stdio; only open buffers) |
 | `xtask` | repository automation | yes |
 
 The dependency arrows are enforced by `cargo xtask check-deps` in a later prompt.
 The oracle never depends on core, jiff or chrono; the engine depends on core, oracle and
-jiff only to name `jiff::Timestamp`; scan and cli never depend on each other.
+jiff only to name `jiff::Timestamp`; scan and cli never depend on each other. The LSP
+server depends on core and scan (plus `lsp-server`, `lsp-types`, `serde_json` and the
+`jiff::Timestamp` type of core's `explain` API), never on the CLI or the oracle, and
+never on tokio.
 
 ## P-000 file map and R-5 extras
 
@@ -600,3 +605,32 @@ it refuses, and which test proves each claim.
 - `fixtures/oracle/divergences.toml` — DIV-NODE-01/02 and DIV-CRONPARSER-01/02,
   plus the Node oracles added to the shared DIV-SIX-01, DIV-EXTRAS-01 and
   DIV-DOMDOW-02 selectors; `docs/DIVERGENCES.md` documents each one.
+
+## ST-8: LSP (MOD-22)
+
+- **Crate.** `crates/chronotary-lsp` (binary `chronotary-lsp`; `src/main.rs`,
+  `src/server.rs`, `src/docs.rs`) is a synchronous, single-threaded LSP 3.17 server over
+  stdio. It uses `lsp-server 0.10` and `lsp-types 0.97`; there is no tokio.
+- **Buffers.** The server keeps a `BTreeMap` of at most 200 open documents, each at most
+  1 MiB. A larger buffer stores nothing and publishes one SC002 diagnostic at 0:0. No
+  filesystem walk, no network, and only open buffers are scanned.
+- **Diagnostics.** `chronotary-scan` exposes `extract_in_memory(path_hint, text)` and
+  `scan_document(uri, path_hint, text, opts, recheck)`; the LSP server runs the scanner's
+  in-memory pipeline so CP and SC findings carry the same UTF-16 positions as SARIF,
+  with `source = "chronotary"` and `codeDescription.href` pointing at
+  `docs/LINT_RULES.md#<rule>-<slug>`.
+- **Hover.** Over an extracted cron value, the server calls core `explain` with the
+  system clock, renders the sentence, next five runs (local abbreviation and UTC),
+  period-proof evidence and lint notes, and returns the value's range.
+- **Code actions.** CP004 offers `Make the OR portable: 1-31/2` only in a Kubernetes or
+  robfig document after exact `decide_eq` proofs (original vs edited under the document
+  runtime, edited under k8s vs edited under cronie); a crontab receives only the
+  diagnostic. CP003 (day-of-month 1-31) and SC004 (unquoted cron in a workflow) are
+  proof-gated the same way.
+- **Protocol handling.** Unknown requests get `MethodNotFound`; malformed params are
+  logged and ignored (notifications) or answered with `InvalidParams` (requests) while
+  the loop continues. `didClose` publishes `[]`. `initializationOptions` accepts
+  `runtimeCrontab`, `assumeK8sZone` and `failOn`.
+- **Tests.** `crates/chronotary-lsp/tests/it/protocol.rs` runs the server in-process over
+  `lsp_server::Connection::memory()`: T-22-001..010 (EC-LSP-001..010), plus a didChange
+  and didSave test. Editor setup is in `docs/EDITORS.md`.

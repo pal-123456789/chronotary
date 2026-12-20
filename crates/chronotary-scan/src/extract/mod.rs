@@ -18,7 +18,7 @@ use crate::meta::{SourceKind, SourceMeta};
 
 /// One extracted schedule candidate.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Extracted {
+pub struct Extracted {
     /// The schedule expression.
     pub expr: String,
     /// Dialect.

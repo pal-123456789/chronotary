@@ -8,6 +8,7 @@ members = [
     "xtask",
     "crates/chronotary-engine",
     "crates/chronotary-wasm",
+    "crates/chronotary-lsp",
 ]
 
 [workspace.package]
@@ -36,6 +37,8 @@ anstyle      = "1.0"
 anyhow       = "1.0"
 toml         = { version = "1.2", default-features = false, features = ["std", "parse", "serde"] }
 wasm-bindgen = "=0.2.130"
+lsp-server   = "0.10"
+lsp-types    = "0.97"
 tz-rs        = "=0.7.3"
 tzdb_data    = "=0.2.6"
 sha2         = "0.10"

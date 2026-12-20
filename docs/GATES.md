@@ -1254,3 +1254,24 @@ This is a lane record, not a merge record.
 - **Selftest:** `chronotary selftest --checks 5` -> `cases: 60/60 ok`, `differential: 5/5 agree`, `witnesses: 200/200 certified`, `audit: 20/20 agree`, `selftest: OK (285 checks)`.
 - **Checks:** `cargo fmt --all --check` clean; `cargo clippy --workspace --all-targets --locked -- -D warnings` clean; `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked` clean; `cargo xtask check-deps`, `check-secrets`, `check-workflows`, `check-fixture-flips`, `check-history` all OK; `cargo xtask docs-check --verify` prints `xtask readme-check: OK (6 annotated blocks)` then `xtask docs-check: OK`.
 - **Not touched:** plan files, tags, push, merge, rebase or reset; no tag is claimed.
+
+## ST-8 — LSP (lane 42, 2026-12-20)
+
+- **Base:** lane 42 at `31c8b14`; target `D:\co26\target-lane42`. Implementation commits
+  `131112e` (scan in-memory API), `c97f4fc` (lsp crate), `e701f55` (protocol tests);
+  the docs/flip commit follows. No push, merge, rebase, reset or tag.
+- **Protocol tests:** `cargo test -p chronotary-lsp --locked` -> 11 passed, 0 failed
+  (T-22-001..010 plus didChange/didSave). Release `cargo test --workspace --release
+  --locked` -> 1250 tests, 0 failed (lsp 0 unit + 11 integration; core 578+125, CLI
+  28+285, engine 4+10, oracle 28+5, scan 46+28, wasm 17, xtask 85).
+- **Meta and claims:** `meta_edge_catalogue` -> 7 passed; `fixture rows: 348,
+  doc-linked: 157`; LSP: 10 shipped, 0 fixture, 10 doc-linked; shipped catalogue 396.
+  `readme_claims` -> 6 passed. Tiers ST-8 and claim C-28 are shipped; EC-LSP-001..010
+  are in the main table and `docs/EDITORS.md` documents Neovim, Helix and VS Code.
+- **Docs markers:** `cargo xtask docs-check` refreshed 24 markers in `README.md`
+  (`test_count` 1250, `ec_count` 396); `cargo xtask docs-check --verify` is OK.
+- **Other checks:** `cargo fmt --all -- --check`, `cargo clippy --workspace
+  --all-targets --locked -- -D warnings`, `RUSTDOCFLAGS="-D warnings" cargo doc
+  --workspace --no-deps --locked`, `check-deps`, `check-secrets`, `check-workflows`,
+  `check-fixture-flips` and `check-history` are green. No fixture `expect` changed.
+- **Not touched:** plan files, other lanes, tags.

@@ -2,7 +2,7 @@
 
 Generated from `specs/EDGE-CASES-*.md`, `fixtures/edge/*.toml`, the `/// EC-...` doc comments in `crates/*/tests/` and `tests/tiers.toml`.
 The main table is the shipped catalogue; the appendix lists ids whose tier is not shipped and is not counted.
-Shipped ids: 422. Fixture rows: 384. Integration doc-linked ids: 138.
+Shipped ids: 432. Fixture rows: 394. Integration doc-linked ids: 148.
 
 | ID | Source | Case | Expected | Test |
 |---|---|---|---|---|
@@ -445,22 +445,22 @@ Shipped ids: 422. Fixture rows: 384. Integration doc-linked ids: 138.
 | EC-SD-011 | MOD-06 | `Sat *-*-1..7 18:00` | first Saturday of each month (AND) | T-06-040 |
 | EC-SD-012 | MOD-06 | `*-*-* 01:30` tz America/New_York on 2027-11-07 | one firing at 01:30 EDT = 05:30Z (first instance) | T-06-041 |
 | EC-SD-013 | MOD-06 | `%H:00` | E056 | T-06-042 |
+| EC-LSP-001 | MOD-22 | open a workflow with `30 2 * * *` and NY `timezone:` | CP001 diagnostic at the same range as SARIF | T-22-001 |
+| EC-LSP-002 | MOD-22 | hover over the cron value | markdown with next 5 | T-22-002 |
+| EC-LSP-003 | MOD-22 | 2 MiB document | one diagnostic "file too large" (SC002), no crash | T-22-003 |
+| EC-LSP-004 | MOD-22 | emoji before the value | UTF-16 range correct | T-22-004 |
+| EC-LSP-005 | MOD-22 | malformed JSON-RPC | server logs and continues | T-22-005 |
+| EC-LSP-006 | MOD-22 | didClose | diagnostics `[]` published · spec (LSP 3.17) | T-22-006 |
+| EC-LSP-007 | MOD-22 | the 201st document opened | not stored; one Information diagnostic "document limit reached" · spec | T-22-007 |
+| EC-LSP-008 | MOD-22 | hover outside any cron value | `null` · spec | T-22-008 |
+| EC-LSP-009 | MOD-22 | CP004 code action: `0 0 */2 * 1` in a CronJob manifest; and the same text in a crontab | manifest: action offered, edit `0 0 1-31/2 * 1`; crontab: diagnostic only, no action · hand (MOD-14 CP004 message) | T-22-009 |
+| EC-LSP-010 | MOD-22 | an unknown request method | MethodNotFound error response, server continues · spec | T-22-010 |
 
 ## Planned, not shipped (not counted)
 
 | ID | Tier | Source | Case | Expected |
 |---|---|---|---|---|
 | EC-DEC-014 | ST-6 | MOD-10 | `rare` quartz-equivalent AND (spring) Friday 13th; tier ST-6, counted only once the `spring` dialect ships (A-48) | 688 per 400 y |
-| EC-LSP-001 | ST-8 | MOD-22 | open a workflow with `30 2 * * *` and NY `timezone:` | CP001 diagnostic at the same range as SARIF |
-| EC-LSP-002 | ST-8 | MOD-22 | hover over the cron value | markdown with next 5 |
-| EC-LSP-003 | ST-8 | MOD-22 | 2 MiB document | one diagnostic "file too large" (SC002), no crash |
-| EC-LSP-004 | ST-8 | MOD-22 | emoji before the value | UTF-16 range correct |
-| EC-LSP-005 | ST-8 | MOD-22 | malformed JSON-RPC | server logs and continues |
-| EC-LSP-006 | ST-8 | MOD-22 | didClose | diagnostics `[]` published · spec (LSP 3.17) |
-| EC-LSP-007 | ST-8 | MOD-22 | the 201st document opened | not stored; one Information diagnostic "document limit reached" · spec |
-| EC-LSP-008 | ST-8 | MOD-22 | hover outside any cron value | `null` · spec |
-| EC-LSP-009 | ST-8 | MOD-22 | CP004 code action: `0 0 */2 * 1` in a CronJob manifest; and the same text in a crontab | manifest: action offered, edit `0 0 1-31/2 * 1`; crontab: diagnostic only, no action · hand (MOD-14 CP004 message) |
-| EC-LSP-010 | ST-8 | MOD-22 | an unknown request method | MethodNotFound error response, server continues · spec |
 | EC-SP-001 | ST-6 | MOD-05 | spring `0 0 0 31W * *` | skips months where the 31st is a Sunday |
 | EC-SP-006 | ST-6 | MOD-05 | spring DOW `*/2` | MON, WED, FRI, SUN |
 

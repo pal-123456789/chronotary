@@ -18,11 +18,12 @@ use chronotary_core::{
 };
 use jiff::Timestamp;
 
+pub use extract::Extracted;
 pub use finding::{Confidence, Finding};
 pub use meta::{LineEnding, SourceKind, SourceMeta};
 pub use report::{LINT_URI, render_json, render_lint_sarif, render_sarif, render_text};
 
-use extract::{Extracted, Extraction};
+use extract::Extraction;
 use finding::{FindingDraft, canonical_expr, fingerprint, zone_name};
 
 /// Output format requested by the caller.
@@ -312,6 +313,80 @@ pub fn scan(
     Ok(report)
 }
 
+/// Extract schedules from an in-memory document, classified by its path hint.
+pub fn extract_in_memory(path_hint: &str, text: &str) -> Vec<Extracted> {
+    let rel = path_hint.replace('\\', "/");
+    let content = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let Some(classified) = classify::classify_detail(&rel, content.as_bytes()) else {
+        return Vec::new();
+    };
+    let opts = ScanOptions::default();
+    extract_for(&rel, content, &opts, classified).schedules
+}
+
+/// Scan one in-memory document exactly like a file, without touching the filesystem.
+pub fn scan_document(
+    uri: &str,
+    path_hint: &str,
+    text: &str,
+    opts: &ScanOptions,
+    recheck: Option<&dyn Recheck>,
+) -> Result<FileReport, ScanError> {
+    let rel = path_hint.replace('\\', "/");
+    if u64::try_from(text.len()).unwrap_or(u64::MAX) > opts.limits.max_file_bytes {
+        return Ok(single_finding_report(
+            &rel,
+            uri,
+            None,
+            FindingDraft::at(
+                "SC002",
+                1,
+                1,
+                1,
+                2,
+                format!(
+                    "file skipped: larger than {} bytes",
+                    opts.limits.max_file_bytes
+                ),
+            ),
+        ));
+    }
+    let (bom, content) = match text.strip_prefix('\u{feff}') {
+        Some(rest) => (true, rest),
+        None => (false, text),
+    };
+    let Some(classified) = classify::classify_detail(&rel, content.as_bytes()) else {
+        if bom {
+            return Ok(single_finding_report(
+                &rel,
+                uri,
+                None,
+                FindingDraft::at("SC007", 1, 1, 1, 2, "byte-order mark stripped".to_string()),
+            ));
+        }
+        return Ok(FileReport {
+            path: rel,
+            uri: uri.to_string(),
+            kind: None,
+            findings: Vec::new(),
+            schedules: Vec::new(),
+        });
+    };
+    let processed = process_classified(&rel, uri, content, bom, classified, opts, recheck)?;
+    Ok(processed.report.unwrap_or(FileReport {
+        path: rel,
+        uri: uri.to_string(),
+        kind: None,
+        findings: Vec::new(),
+        schedules: Vec::new(),
+    }))
+}
+
+/// The help URL of one scanner or lint rule at a release version.
+pub fn rule_help_uri(rule: &str, version: &str) -> Option<String> {
+    meta::rule(rule).map(|meta| meta.help_uri(version))
+}
+
 struct ScanRun<'a> {
     opts: &'a ScanOptions,
     recheck: Option<&'a dyn Recheck>,
@@ -576,11 +651,11 @@ fn process_file(
             notes: Vec::new(),
         });
     };
-    process_classified(file, &uri, text, bom, classified, opts, recheck)
+    process_classified(&file.rel, &uri, text, bom, classified, opts, recheck)
 }
 
 fn process_classified(
-    file: &walk::WalkFile,
+    rel: &str,
     uri: &str,
     text: &str,
     bom: bool,
@@ -606,7 +681,7 @@ fn process_classified(
             .notes
             .push(ScanNote::new(uri, 1, 1, "classified by content"));
     }
-    let extraction = extract_for(&file.rel, text, opts, classified);
+    let extraction = extract_for(rel, text, opts, classified);
     parts.drafts.extend(extraction.findings);
     for mut note in extraction.notes {
         note.file = uri.to_string();
@@ -619,7 +694,7 @@ fn process_classified(
         .map(|draft| finish_finding(draft, uri, Some(kind)))
         .collect();
     let report = FileReport {
-        path: file.rel.clone(),
+        path: rel.to_string(),
         uri: uri.to_string(),
         kind: Some(kind),
         findings,

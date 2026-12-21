@@ -326,6 +326,20 @@ mod tests {
         }
     }
 
+    /// `EventBridge` rules run in UTC only: a zero offset counts as UTC, any other does not.
+    #[test]
+    fn eventbridge_rule_accepts_only_a_utc_zone() {
+        let rule = |offset_seconds| {
+            parse_with(
+                "cron(0 12 * * ? *)",
+                Runtime::EventbridgeRule,
+                Some(ZoneSpec::Fixed { offset_seconds }),
+            )
+        };
+        assert!(rule(0).is_ok());
+        assert!(rule(3_600).is_err());
+    }
+
     /// T-06-003 / EC-EB-003: AWS 1-5 is SUN-THU and CP012 reports the paste error.
     #[test]
     fn t_06_003_aws_weekday_numbering_is_sunday_to_thursday() {

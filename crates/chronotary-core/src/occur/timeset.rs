@@ -21,7 +21,9 @@ pub struct TimeSet {
 impl TimeSet {
     /// The first matching second of the day at or after `sod`.
     pub fn next_tod_at_or_after(&self, sod: u32) -> Option<u32> {
-        if sod >= SECONDS_PER_DAY {
+        // WHY: with every set non-empty the loop below ends in a few steps; an empty set
+        // would walk every minute of the day first (and Kani could not bound it).
+        if sod >= SECONDS_PER_DAY || self.has_empty_set() {
             return None;
         }
         let mut hour = u8::try_from(sod.checked_div(SECONDS_PER_HOUR)?).ok()?;
@@ -62,7 +64,9 @@ impl TimeSet {
 
     /// The last matching second of the day at or before `sod`.
     pub fn prev_tod_at_or_before(&self, sod: u32) -> Option<u32> {
-        if sod >= SECONDS_PER_DAY {
+        // WHY: with every set non-empty the loop below ends in a few steps; an empty set
+        // would walk every minute of the day first (and Kani could not bound it).
+        if sod >= SECONDS_PER_DAY || self.has_empty_set() {
             return None;
         }
         let mut hour = u8::try_from(sod.checked_div(SECONDS_PER_HOUR)?).ok()?;
@@ -98,6 +102,10 @@ impl TimeSet {
             };
             return seconds_of_day(hour, minute, previous_second);
         }
+    }
+
+    fn has_empty_set(&self) -> bool {
+        self.hours.is_empty() || self.minutes.is_empty() || self.seconds.is_empty()
     }
 
     /// The first matching second of the day.

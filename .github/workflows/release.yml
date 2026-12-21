@@ -92,7 +92,6 @@ jobs:
     env:
       CHRONOTARY_COMMIT: '${{ github.sha }}'
       CARGO_INCREMENTAL: '0'
-      CARGO_TARGET_DIR: '${{ runner.temp }}/t3'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -121,6 +120,8 @@ jobs:
           sha256sum repro-tag/chronotary | awk '{print $1"  chronotary"}' > repro-tag/chronotary.sha256
       - name: cold rebuild in another path
         working-directory: elsewhere/x
+        env:
+          CARGO_TARGET_DIR: '${{ runner.temp }}/t3'
         run: |
           set -euo pipefail
           mkdir -p "$GITHUB_WORKSPACE/repro-cold"

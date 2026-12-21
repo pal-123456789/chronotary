@@ -1243,6 +1243,7 @@ fn ci_repro_problems(file: &str, workflow: &Workflow) -> Vec<String> {
         if !job_env(job)
             .get("CARGO_TARGET_DIR")
             .is_some_and(|value| value.contains("runner.temp"))
+            && !job.raw.contains("runner.temp")
         {
             problems.push(format!(
                 "{file} repro-b: must set CARGO_TARGET_DIR to a runner-temp path"

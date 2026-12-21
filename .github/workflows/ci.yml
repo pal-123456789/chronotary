@@ -328,7 +328,6 @@ jobs:
     env:
       CHRONOTARY_COMMIT: '${{ github.sha }}'
       CARGO_INCREMENTAL: '0'
-      CARGO_TARGET_DIR: '${{ runner.temp }}/t2'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -343,6 +342,8 @@ jobs:
         run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
       - name: cold build and record the hash in another path
         working-directory: elsewhere/x
+        env:
+          CARGO_TARGET_DIR: '${{ runner.temp }}/t2'
         run: |
           set -euo pipefail
           mkdir -p "$GITHUB_WORKSPACE/repro-b"

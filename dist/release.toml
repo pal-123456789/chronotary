@@ -1,0 +1,7 @@
+# The release whose assets the committed manifests under dist/ describe.
+# archive_layout = 1: archives hold only the binary (v0.9.0 and earlier).
+# archive_layout = 2: archives also hold completions/ and man/ (OD-11 onwards).
+# sums is the committed byte copy of that release's SHA256SUMS asset.
+tag = "v0.9.0"
+archive_layout = 1
+sums = "dist/sums/v0.9.0.SHA256SUMS"

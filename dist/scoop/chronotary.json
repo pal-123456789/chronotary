@@ -1,0 +1,14 @@
+{
+  "version": "0.9.0",
+  "description": "A notary for cron: every answer about when a schedule fires comes with a proof or a counterexample.",
+  "homepage": "https://github.com/pal-123456789/chronotary",
+  "license": "MIT|Apache-2.0",
+  "architecture": { "64bit": {
+      "url": "https://github.com/pal-123456789/chronotary/releases/download/v0.9.0/chronotary-x86_64-pc-windows-msvc.zip",
+      "hash": "cdbd73ebe9562b7f48e212edf7177c3ccf2ca14be5d90a2d4beec2bffb9a866b" } },
+  "bin": "chronotary.exe",
+  "checkver": { "github": "https://github.com/pal-123456789/chronotary" },
+  "autoupdate": { "architecture": { "64bit": {
+      "url": "https://github.com/pal-123456789/chronotary/releases/download/v$version/chronotary-x86_64-pc-windows-msvc.zip" } },
+      "hash": { "url": "$baseurl/SHA256SUMS" } }
+}

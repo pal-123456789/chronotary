@@ -1,0 +1,46 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH chronotary-policies 1 2026-12-21 "chronotary-policies " 
+.SH NAME
+chronotary\-policies \- Print the DST policy table with citations
+.SH SYNOPSIS
+\fBchronotary\-policies\fR [\fB\-\-runtime\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Print the DST policy table with citations
+.SH OPTIONS
+.TP
+\fB\-\-runtime\fR \fI<RUNTIME>\fR
+Show only rows for this runtime
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+cronie: cronie
+.IP \(bu 2
+debian: Debian cron
+.IP \(bu 2
+vixie4: vixie\-cron 4.x
+.IP \(bu 2
+posix: POSIX cron
+.IP \(bu 2
+gha: GitHub Actions
+.IP \(bu 2
+robfig: robfig/cron without Kubernetes validation
+.IP \(bu 2
+k8s: Kubernetes `CronJob`
+.IP \(bu 2
+quartz: Quartz
+.IP \(bu 2
+eventbridge\-rule: `EventBridge` rule
+.IP \(bu 2
+eventbridge\-scheduler: `EventBridge` Scheduler
+.IP \(bu 2
+spring: Spring
+.IP \(bu 2
+systemd: systemd
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)

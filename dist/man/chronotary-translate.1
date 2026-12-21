@@ -1,0 +1,142 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH chronotary-translate 1 2026-12-21 "chronotary-translate " 
+.SH NAME
+chronotary\-translate \- Translate a schedule to another dialect, proving it equal or refusing
+.SH SYNOPSIS
+\fBchronotary\-translate\fR [\fB\-\-from\-runtime\fR] [\fB\-\-to\-runtime\fR] [\fB\-\-tz\fR] [\fB\-\-to\-tz\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fB\-\-from\fR> <\fB\-\-to\fR> <\fIEXPR\fR> 
+.SH DESCRIPTION
+Translate a schedule to another dialect, proving it equal or refusing
+.SH OPTIONS
+.TP
+\fB\-\-from\fR \fI<FROM>\fR
+Source dialect of the expression
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+vixie: Vixie/cronie syntax
+.IP \(bu 2
+posix: Strict POSIX syntax
+.IP \(bu 2
+gha: GitHub Actions syntax
+.IP \(bu 2
+k8s: Kubernetes `CronJob` syntax
+.IP \(bu 2
+robfig: Kubernetes dialect with the robfig runtime alias
+.IP \(bu 2
+quartz: Quartz syntax
+.IP \(bu 2
+aws: AWS `EventBridge` syntax
+.IP \(bu 2
+spring: Spring syntax
+.IP \(bu 2
+systemd: systemd syntax
+.RE
+.TP
+\fB\-\-to\fR \fI<TO>\fR
+Target dialect of the translation
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+vixie: Vixie/cronie syntax
+.IP \(bu 2
+posix: Strict POSIX syntax
+.IP \(bu 2
+gha: GitHub Actions syntax
+.IP \(bu 2
+k8s: Kubernetes `CronJob` syntax
+.IP \(bu 2
+robfig: Kubernetes dialect with the robfig runtime alias
+.IP \(bu 2
+quartz: Quartz syntax
+.IP \(bu 2
+aws: AWS `EventBridge` syntax
+.IP \(bu 2
+spring: Spring syntax
+.IP \(bu 2
+systemd: systemd syntax
+.RE
+.TP
+\fB\-\-from\-runtime\fR \fI<FROM_RUNTIME>\fR
+Runtime of the source expression
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+cronie: cronie
+.IP \(bu 2
+debian: Debian cron
+.IP \(bu 2
+vixie4: vixie\-cron 4.x
+.IP \(bu 2
+posix: POSIX cron
+.IP \(bu 2
+gha: GitHub Actions
+.IP \(bu 2
+robfig: robfig/cron without Kubernetes validation
+.IP \(bu 2
+k8s: Kubernetes `CronJob`
+.IP \(bu 2
+quartz: Quartz
+.IP \(bu 2
+eventbridge\-rule: `EventBridge` rule
+.IP \(bu 2
+eventbridge\-scheduler: `EventBridge` Scheduler
+.IP \(bu 2
+spring: Spring
+.IP \(bu 2
+systemd: systemd
+.RE
+.TP
+\fB\-\-to\-runtime\fR \fI<TO_RUNTIME>\fR
+Runtime of the target expression
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+cronie: cronie
+.IP \(bu 2
+debian: Debian cron
+.IP \(bu 2
+vixie4: vixie\-cron 4.x
+.IP \(bu 2
+posix: POSIX cron
+.IP \(bu 2
+gha: GitHub Actions
+.IP \(bu 2
+robfig: robfig/cron without Kubernetes validation
+.IP \(bu 2
+k8s: Kubernetes `CronJob`
+.IP \(bu 2
+quartz: Quartz
+.IP \(bu 2
+eventbridge\-rule: `EventBridge` rule
+.IP \(bu 2
+eventbridge\-scheduler: `EventBridge` Scheduler
+.IP \(bu 2
+spring: Spring
+.IP \(bu 2
+systemd: systemd
+.RE
+.TP
+\fB\-\-tz\fR \fI<ZONE>\fR
+Zone of the source expression
+.TP
+\fB\-\-to\-tz\fR \fI<ZONE>\fR
+Zone of the target expression
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+<\fIEXPR\fR>
+The schedule expression

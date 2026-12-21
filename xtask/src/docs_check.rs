@@ -712,7 +712,7 @@ fn rewrite_markers(text: &str, values: &BTreeMap<String, String>) -> (String, Ve
     (output, problems, replaced)
 }
 
-fn unified_diff(path: &str, old: &str, new: &str) -> String {
+pub(crate) fn unified_diff(path: &str, old: &str, new: &str) -> String {
     let old_lines: Vec<&str> = old.lines().collect();
     let new_lines: Vec<&str> = new.lines().collect();
     let mut prefix = 0usize;

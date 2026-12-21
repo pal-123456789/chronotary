@@ -1,0 +1,88 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH chronotary-never 1 2026-12-21 "chronotary-never " 
+.SH NAME
+chronotary\-never \- Decide whether a schedule ever fires at or after now
+.SH SYNOPSIS
+\fBchronotary\-never\fR [\fB\-\-dialect\fR] [\fB\-\-runtime\fR] [\fB\-\-tz\fR] [\fB\-\-certify\-trace\fR] [\fB\-\-audit\fR] [\fB\-\-emit\-cert\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIEXPR\fR> 
+.SH DESCRIPTION
+Decide whether a schedule ever fires at or after now
+.SH OPTIONS
+.TP
+\fB\-\-dialect\fR \fI<DIALECT>\fR [default: vixie]
+Dialect of the expression
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+vixie: Vixie/cronie syntax
+.IP \(bu 2
+posix: Strict POSIX syntax
+.IP \(bu 2
+gha: GitHub Actions syntax
+.IP \(bu 2
+k8s: Kubernetes `CronJob` syntax
+.IP \(bu 2
+robfig: Kubernetes dialect with the robfig runtime alias
+.IP \(bu 2
+quartz: Quartz syntax
+.IP \(bu 2
+aws: AWS `EventBridge` syntax
+.IP \(bu 2
+spring: Spring syntax
+.IP \(bu 2
+systemd: systemd syntax
+.RE
+.TP
+\fB\-\-runtime\fR \fI<RUNTIME>\fR
+Runtime of the expression
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+cronie: cronie
+.IP \(bu 2
+debian: Debian cron
+.IP \(bu 2
+vixie4: vixie\-cron 4.x
+.IP \(bu 2
+posix: POSIX cron
+.IP \(bu 2
+gha: GitHub Actions
+.IP \(bu 2
+robfig: robfig/cron without Kubernetes validation
+.IP \(bu 2
+k8s: Kubernetes `CronJob`
+.IP \(bu 2
+quartz: Quartz
+.IP \(bu 2
+eventbridge\-rule: `EventBridge` rule
+.IP \(bu 2
+eventbridge\-scheduler: `EventBridge` Scheduler
+.IP \(bu 2
+spring: Spring
+.IP \(bu 2
+systemd: systemd
+.RE
+.TP
+\fB\-\-tz\fR \fI<ZONE>\fR
+Zone of the expression
+.TP
+\fB\-\-certify\-trace\fR
+Print the text\-oracle cross\-parse trace
+.TP
+\fB\-\-audit\fR
+Re\-derive the answer over all 146097 days with the independent oracle
+.TP
+\fB\-\-emit\-cert\fR \fI<FILE>\fR
+Write a `chronotary/cert/v1` certificate to this file
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+<\fIEXPR\fR>
+The schedule expression

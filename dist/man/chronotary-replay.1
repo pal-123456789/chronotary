@@ -1,0 +1,85 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH chronotary-replay 1 2026-12-21 "chronotary-replay " 
+.SH NAME
+chronotary\-replay \- Show one schedule through a DST transition under several runtimes
+.SH SYNOPSIS
+\fBchronotary\-replay\fR [\fB\-\-dialect\fR] [\fB\-\-runtime\fR] [\fB\-\-runtimes\fR] [\fB\-\-around\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fB\-\-tz\fR> <\fIEXPR\fR> 
+.SH DESCRIPTION
+Show one schedule through a DST transition under several runtimes
+.SH OPTIONS
+.TP
+\fB\-\-dialect\fR \fI<DIALECT>\fR [default: vixie]
+Dialect of the expression
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+vixie: Vixie/cronie syntax
+.IP \(bu 2
+posix: Strict POSIX syntax
+.IP \(bu 2
+gha: GitHub Actions syntax
+.IP \(bu 2
+k8s: Kubernetes `CronJob` syntax
+.IP \(bu 2
+robfig: Kubernetes dialect with the robfig runtime alias
+.IP \(bu 2
+quartz: Quartz syntax
+.IP \(bu 2
+aws: AWS `EventBridge` syntax
+.IP \(bu 2
+spring: Spring syntax
+.IP \(bu 2
+systemd: systemd syntax
+.RE
+.TP
+\fB\-\-runtime\fR \fI<RUNTIME>\fR
+Runtime of the expression
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+cronie: cronie
+.IP \(bu 2
+debian: Debian cron
+.IP \(bu 2
+vixie4: vixie\-cron 4.x
+.IP \(bu 2
+posix: POSIX cron
+.IP \(bu 2
+gha: GitHub Actions
+.IP \(bu 2
+robfig: robfig/cron without Kubernetes validation
+.IP \(bu 2
+k8s: Kubernetes `CronJob`
+.IP \(bu 2
+quartz: Quartz
+.IP \(bu 2
+eventbridge\-rule: `EventBridge` rule
+.IP \(bu 2
+eventbridge\-scheduler: `EventBridge` Scheduler
+.IP \(bu 2
+spring: Spring
+.IP \(bu 2
+systemd: systemd
+.RE
+.TP
+\fB\-\-tz\fR \fI<ZONE>\fR
+The zone whose transition is replayed
+.TP
+\fB\-\-runtimes\fR \fI<LIST>\fR [default: cronie.sys,k8s,gha\-tz,quartz]
+Comma\-separated runtime aliases or policy row ids
+.TP
+\fB\-\-around\fR \fI<AROUND>\fR [default: next]
+`next` or a local date `YYYY\-MM\-DD`
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+<\fIEXPR\fR>
+The schedule expression

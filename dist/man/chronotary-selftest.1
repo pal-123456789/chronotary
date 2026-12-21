@@ -1,0 +1,22 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH chronotary-selftest 1 2026-12-21 "chronotary-selftest " 
+.SH NAME
+chronotary\-selftest \- Prove the install works: judge cases, oracle differential and witnesses
+.SH SYNOPSIS
+\fBchronotary\-selftest\fR [\fB\-\-checks\fR] [\fB\-\-seed\fR] [\fB\-\-hostile\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Prove the install works: judge cases, oracle differential and witnesses
+.SH OPTIONS
+.TP
+\fB\-\-checks\fR \fI<N>\fR
+Number of differential checks
+.TP
+\fB\-\-seed\fR \fI<N>\fR
+Differential seed
+.TP
+\fB\-\-hostile\fR
+Also run the 80 hostile rows of the plan
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help

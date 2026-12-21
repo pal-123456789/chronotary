@@ -735,27 +735,6 @@ fn coverage_problems(file: &str, workflow: &Workflow) -> Vec<String> {
     problems
 }
 
-fn deploy_smoke_script_problems() -> Vec<String> {
-    let script = repo_root().join(".github/scripts/deploy-smoke.sh");
-    let Ok(text) = std::fs::read_to_string(&script) else {
-        return vec!["deploy-smoke.sh cannot be read".to_string()];
-    };
-    let mut problems = Vec::new();
-    for needle in [
-        "coverage/index.html",
-        "coverage/coverage.json",
-        "served_coverage_commit",
-        "EXPECTED_COMMIT",
-    ] {
-        if !text.contains(needle) {
-            problems.push(format!(
-                "deploy-smoke.sh: must check the live coverage report (`{needle}`)"
-            ));
-        }
-    }
-    problems
-}
-
 fn deploy_smoke_problems(file: &str, workflow: &Workflow) -> Vec<String> {
     if file != "ci.yml" || !workflow.jobs.iter().any(|job| job.name == "pages") {
         return Vec::new();
@@ -790,10 +769,40 @@ fn deploy_smoke_problems(file: &str, workflow: &Workflow) -> Vec<String> {
             .map(|step| step.run.as_str())
             .collect::<Vec<_>>()
             .join("\n");
-        for needle in ["xtask facts", "xtask web-check"] {
+        for needle in [
+            "xtask book --out out/site/book --check",
+            "xtask facts",
+            "xtask web-check",
+        ] {
             if !runs.contains(needle) {
                 problems.push(format!("{file} site: must run `{needle}`"));
             }
+        }
+        if !site.raw.contains("mdbook@0.5.4") {
+            problems.push(format!("{file} site: must install mdbook@0.5.4"));
+        }
+    }
+    problems
+}
+
+fn deploy_smoke_script_problems(text: &str) -> Vec<String> {
+    let mut problems = Vec::new();
+    for needle in [
+        "coverage/index.html",
+        "coverage/coverage.json",
+        "served_coverage_commit",
+        "EXPECTED_COMMIT",
+        "book/book.json",
+        "book/index.html",
+        "SOUNDNESS.html",
+        "dialects/vixie.html",
+        "deploy-smoke-book.mjs",
+        "snapshot-book.json",
+    ] {
+        if !text.contains(needle) {
+            problems.push(format!(
+                ".github/scripts/deploy-smoke.sh: must check the book (`{needle}`)"
+            ));
         }
     }
     problems
@@ -1553,7 +1562,7 @@ fn problems_for(file: &str, text: &str) -> Vec<String> {
     problems.extend(release_repro_problems(file, &workflow, text));
     problems.extend(deploy_smoke_problems(file, &workflow));
     if file == "ci.yml" {
-        problems.extend(deploy_smoke_script_problems());
+        problems.extend(deploy_smoke_script_problems(text));
     }
     problems.extend(action_e2e_problems(file, &workflow));
     problems.extend(readme_first_screen_problems(file, &workflow));
@@ -1624,6 +1633,9 @@ pub fn run() -> Result<ExitCode> {
     }
     if let Ok(text) = std::fs::read_to_string(root.join("action.yml")) {
         problems.extend(action_manifest_problems(&text));
+    }
+    if let Ok(text) = std::fs::read_to_string(root.join(".github/scripts/deploy-smoke.sh")) {
+        problems.extend(deploy_smoke_script_problems(&text));
     }
     for problem in &problems {
         println!("problem: {problem}");
@@ -2090,7 +2102,10 @@ jobs:
         with:
           name: coverage-site
           path: out/site/coverage
-      - run: cargo xtask facts --site out/site && cargo xtask web-check out/site
+      - uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: 'wasm-bindgen@0.2.130,mdbook@0.5.4'
+      - run: cargo xtask book --out out/site/book --check && cargo xtask facts --site out/site && cargo xtask web-check out/site
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: [test, lint, xtask, selftest, coverage, site]

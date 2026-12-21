@@ -2,6 +2,7 @@
 
 mod anti_laws;
 mod audit;
+mod book_commands;
 mod cert;
 mod cli_exit_codes;
 mod decide_cli;

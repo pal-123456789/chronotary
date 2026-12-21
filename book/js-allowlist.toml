@@ -1,0 +1,57 @@
+# mdBook 0.5.4 JavaScript allowlist for the book under /book/.
+# Every hash was taken from a real `mdbook build` of this book with
+# `hash-files = false`. A changed hash is refused by web-check so an mdBook
+# upgrade forces a review. The reason column says why the file is accepted:
+# the content it handles is our own static text, the CSP blocks inline
+# handlers, and `book/` has its own 2.5 MB budget.
+#
+# `searcher.js`, `elasticlunr.min.js` and `mark.min.js` are listed with their
+# 0.5.4 hashes. The 2.5 MB budget fallback disables search, so those three are
+# not emitted in this build; if search is enabled again they are already
+# covered. `book.js`, `clipboard.min.js` and `highlight.js` are emitted.
+
+[[file]]
+path = "book.js"
+sha256 = "609e4cb80f92aa954a3f48869c751f6f8848433604f1297bb70fde0e3e58a569"
+reason = "mdBook 0.5.4 sidebar, theme toggle and navigation; our static text only"
+
+[[file]]
+path = "searcher.js"
+sha256 = "b7551e8be39c55b55f61618fda226c3e058ac5e5d720875f8fed10ffb85e99d4"
+reason = "mdBook 0.5.4 search client; absent while search is off for the size budget"
+
+[[file]]
+path = "elasticlunr.min.js"
+sha256 = "ef4e11c157b1e2e89782d30bd726f2d5ff7834ea5e26ad02474325f8b1f126c9"
+reason = "mdBook 0.5.4 search index engine; absent while search is off for the size budget"
+
+[[file]]
+path = "highlight.js"
+sha256 = "abc7f01d0ce8c64e4ba9e131d651e48ae1a567b2a1254fea8aab03502288de58"
+reason = "mdBook 0.5.4 syntax highlighter; static code blocks only"
+
+[[file]]
+path = "clipboard.min.js"
+sha256 = "1626706afc88d95ebe1173b553ec732c6dc82a576989315fdf5e7779af738a44"
+reason = "mdBook 0.5.4 copy button; copies our static code blocks"
+
+[[file]]
+path = "mark.min.js"
+sha256 = "09e88c2cfaf23ea8a37b5681433eafea97033af632ecc948c8c1ee9944647743"
+reason = "mdBook 0.5.4 search term marker; absent while search is off for the size budget"
+
+# `toc.js` is generated from SUMMARY.md: its one `this.innerHTML = '...'`
+# literal changes whenever a chapter title changes. The file with that single
+# literal blanked must hash to this template hash; the literal itself is parsed
+# and limited to ol/li/a/span/strong/div, class/href and relative links that
+# resolve to files in the output.
+[toc]
+template_sha256 = "dfac290ebbc5901fbbbc9f7aaab78b188dce80f86865a5963720967bf444dc57"
+reason = "mdBook 0.5.4 sidebar HTML template; only the generated chapter list changes"
+
+# mdBook 0.5.4's prev/next navigation has exactly one inline style attribute.
+# `book/chronotary.css` defines `.chronotary-clear { clear: both; }`.
+[[rewrite]]
+from = '<div style="clear: both"></div>'
+to = '<div class="chronotary-clear"></div>'
+reason = "mdBook 0.5.4 prev/next clear div; the class lives in book/chronotary.css"

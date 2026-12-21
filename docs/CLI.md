@@ -92,8 +92,8 @@ chronotary lint --path PATH --fix [--dry-run] [--portable] [--format text|json|s
   `schedules`, `fixes[{file, line, col, rule, kind, from, to, outcome, proofs,
   audit, witness, also_cleared, reason}]`, `files_changed[]` and
   `remaining[{file, line, col, rule, severity, message}]`. The schema is
-  [docs/schemas/lint-fix.json](schemas/lint-fix.json); the outcome words are
-  listed in [docs/LINT_RULES.md](LINT_RULES.md).
+  [docs/schemas/lint-fix.json](https://github.com/pal-123456789/chronotary/blob/main/docs/schemas/lint-fix.json);
+  the outcome words are listed in [docs/LINT_RULES.md](LINT_RULES.md).
 - SARIF results for a `would-fix` gain a SARIF 2.1.0 `fixes` array whose
   `deletedRegion` is the schedule content inside its quotes (UTF-16 columns).
   A refused fix never gets a `fixes` entry; its witness is in
@@ -144,7 +144,7 @@ schema or an unknown key prints `error: not a chronotary/cert/v1 file` and exits
 ## Exit codes
 
 | Code | Meaning |
-|---:|---|
+|---|---|
 | 0 | equal / yes / no finding / success |
 | 1 | not equal / finding / refused translation |
 | 2 | parse or input error |

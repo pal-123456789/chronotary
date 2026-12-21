@@ -1,6 +1,8 @@
 //! `cargo xtask readme-check [--first-screen] [--dry-run]`: execute the README examples.
 
+use crate::book::{LineOrigin, expand_includes_with_origins};
 use anyhow::{Context, Result};
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
@@ -24,9 +26,43 @@ struct Annotation {
     trimmed: bool,
 }
 
+/// Where one source line lives, including the file that included it.
+#[derive(Debug, Clone)]
+struct SourceRef {
+    file: String,
+    line: usize,
+    included_by: Option<String>,
+}
+
+impl SourceRef {
+    fn at(&self, line: usize) -> String {
+        match &self.included_by {
+            Some(parent) => format!("{}:{} (included by {parent})", self.file, line),
+            None => format!("{}:{}", self.file, line),
+        }
+    }
+}
+
+fn source_for(label: &str, origins: Option<&[LineOrigin]>, line: usize) -> SourceRef {
+    if let Some(origins) = origins
+        && let Some(origin) = origins.get(line.saturating_sub(1))
+    {
+        return SourceRef {
+            file: origin.file.clone(),
+            line: origin.line,
+            included_by: origin.included_by.clone(),
+        };
+    }
+    SourceRef {
+        file: label.to_string(),
+        line,
+        included_by: None,
+    }
+}
+
 #[derive(Debug, Clone)]
 struct Block {
-    command_line: usize,
+    source: SourceRef,
     args: Vec<String>,
     output: Vec<String>,
     annotation: Annotation,
@@ -135,15 +171,15 @@ fn parse_annotation_field<'a>(
     rest: &'a str,
     fields: &mut AnnotationFields,
     text: &str,
-    line: usize,
+    location: &str,
 ) -> std::result::Result<&'a str, String> {
     if let Some(after) = rest.strip_prefix("exit=") {
         let (value, tail) = split_first_word(after);
-        let parsed = value.parse::<i32>().map_err(|_| {
-            format!("README.md:{line}: exit must be a number in annotation `{text}`")
-        })?;
+        let parsed = value
+            .parse::<i32>()
+            .map_err(|_| format!("{location}: exit must be a number in annotation `{text}`"))?;
         if fields.exit.replace(parsed).is_some() {
-            return Err(format!("README.md:{line}: duplicate exit in annotation"));
+            return Err(format!("{location}: duplicate exit in annotation"));
         }
         return Ok(tail);
     }
@@ -151,28 +187,24 @@ fn parse_annotation_field<'a>(
         let (value, tail) = split_first_word(after);
         if !EVIDENCE_CLASSES.contains(&value) {
             return Err(format!(
-                "README.md:{line}: unknown evidence class `{value}` in annotation"
+                "{location}: unknown evidence class `{value}` in annotation"
             ));
         }
         if fields.evidence.replace(value.to_string()).is_some() {
-            return Err(format!(
-                "README.md:{line}: duplicate evidence in annotation"
-            ));
+            return Err(format!("{location}: duplicate evidence in annotation"));
         }
         return Ok(tail);
     }
     if let Some(after) = rest.strip_prefix("contains=") {
         let (value, tail) = quoted_value(after)
-            .ok_or_else(|| format!("README.md:{line}: contains= needs a quoted string"))?;
+            .ok_or_else(|| format!("{location}: contains= needs a quoted string"))?;
         if !tail.is_empty() && !tail.starts_with(char::is_whitespace) {
             return Err(format!(
-                "README.md:{line}: unexpected text after contains= in annotation"
+                "{location}: unexpected text after contains= in annotation"
             ));
         }
         if fields.contains.replace(value).is_some() {
-            return Err(format!(
-                "README.md:{line}: duplicate contains in annotation"
-            ));
+            return Err(format!("{location}: duplicate contains in annotation"));
         }
         return Ok(tail.trim_start());
     }
@@ -182,30 +214,33 @@ fn parse_annotation_field<'a>(
         fields.trimmed = true;
         return Ok(after.trim_start());
     }
-    Err(format!(
-        "README.md:{line}: unknown annotation token in `{text}`"
-    ))
+    Err(format!("{location}: unknown annotation token in `{text}`"))
 }
 
-fn parse_annotation(text: &str, line: usize) -> std::result::Result<Annotation, String> {
+fn parse_annotation_at(text: &str, location: &str) -> std::result::Result<Annotation, String> {
     let body = text
         .strip_prefix("<!--run ")
         .and_then(|rest| rest.strip_suffix("-->"))
-        .ok_or_else(|| format!("README.md:{line}: malformed annotation `{text}`"))?;
+        .ok_or_else(|| format!("{location}: malformed annotation `{text}`"))?;
     let mut rest = body.trim();
     let mut fields = AnnotationFields::default();
     while !rest.is_empty() {
-        rest = parse_annotation_field(rest, &mut fields, text, line)?;
+        rest = parse_annotation_field(rest, &mut fields, text, location)?;
     }
     let exit = fields
         .exit
-        .ok_or_else(|| format!("README.md:{line}: annotation lacks exit=N"))?;
+        .ok_or_else(|| format!("{location}: annotation lacks exit=N"))?;
     Ok(Annotation {
         exit,
         evidence: fields.evidence,
         contains: fields.contains,
         trimmed: fields.trimmed,
     })
+}
+
+#[cfg(test)]
+fn parse_annotation(text: &str, line: usize) -> std::result::Result<Annotation, String> {
+    parse_annotation_at(text, &format!("README.md:{line}"))
 }
 
 fn split_words(line: &str) -> std::result::Result<Vec<String>, String> {
@@ -261,6 +296,7 @@ fn split_words(line: &str) -> std::result::Result<Vec<String>, String> {
     Ok(words)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn parse_block(
     parsed: &mut ParsedReadme,
     lines: &[&str],
@@ -268,20 +304,27 @@ fn parse_block(
     content: &[&str],
     annotation_index: Option<usize>,
     inside_details: bool,
+    label: &str,
+    origins: Option<&[LineOrigin]>,
 ) {
     let first = content.first().copied().unwrap_or("");
     let is_chronotary = first.starts_with("$ chronotary ");
     let Some(annotation_index) = annotation_index else {
         if is_chronotary && !inside_details {
+            let source = source_for(label, origins, fence_index + 2);
             parsed.problems.push(format!(
-                "README.md:{}: unannotated `$ chronotary` block outside <details>",
-                fence_index + 2
+                "{}: unannotated `$ chronotary` block outside <details>",
+                source.at(source.line)
             ));
         }
         return;
     };
     let annotation_line = annotation_index + 1;
-    let annotation = match parse_annotation(lines[annotation_index].trim(), annotation_line) {
+    let annotation_source = source_for(label, origins, annotation_line);
+    let annotation = match parse_annotation_at(
+        lines[annotation_index].trim(),
+        &annotation_source.at(annotation_source.line),
+    ) {
         Ok(annotation) => annotation,
         Err(problem) => {
             parsed.problems.push(problem);
@@ -290,15 +333,17 @@ fn parse_block(
     };
     if !is_chronotary {
         parsed.problems.push(format!(
-            "README.md:{annotation_line}: dangling annotation (the block below does not start with `$ chronotary `)"
+            "{}: dangling annotation (the block below does not start with `$ chronotary `)",
+            annotation_source.at(annotation_source.line)
         ));
         return;
     }
     let command_line = fence_index + 2;
+    let source = source_for(label, origins, command_line);
     let arguments = first.strip_prefix("$ chronotary ").unwrap_or("");
     match split_words(arguments) {
         Ok(args) => parsed.blocks.push(Block {
-            command_line,
+            source,
             args,
             output: content
                 .iter()
@@ -310,11 +355,11 @@ fn parse_block(
         }),
         Err(problem) => parsed
             .problems
-            .push(format!("README.md:{command_line}: {problem}")),
+            .push(format!("{}: {problem}", source.at(source.line))),
     }
 }
 
-fn parse_readme(text: &str) -> ParsedReadme {
+fn parse_document(text: &str, label: &str, origins: Option<&[LineOrigin]>) -> ParsedReadme {
     let lines: Vec<&str> = text
         .lines()
         .map(|line| line.strip_suffix('\r').unwrap_or(line))
@@ -325,9 +370,10 @@ fn parse_readme(text: &str) -> ParsedReadme {
     while index < lines.len() {
         if let Some(marker) = fence_marker(lines[index]) {
             let Some(end) = find_closing_fence(&lines, index, marker) else {
+                let source = source_for(label, origins, index + 1);
                 parsed
                     .problems
-                    .push(format!("README.md:{}: unclosed fenced block", index + 1));
+                    .push(format!("{}: unclosed fenced block", source.at(source.line)));
                 break;
             };
             let annotation_index = index
@@ -340,6 +386,8 @@ fn parse_readme(text: &str) -> ParsedReadme {
                 &lines[index + 1..end],
                 annotation_index,
                 details > 0,
+                label,
+                origins,
             );
             index = end + 1;
             continue;
@@ -350,15 +398,20 @@ fn parse_readme(text: &str) -> ParsedReadme {
                 .get(index + 1)
                 .is_some_and(|line| fence_marker(line).is_some());
             if !next_is_fence {
+                let source = source_for(label, origins, index + 1);
                 parsed.problems.push(format!(
-                    "README.md:{}: dangling annotation (not directly above a fenced block)",
-                    index + 1
+                    "{}: dangling annotation (not directly above a fenced block)",
+                    source.at(source.line)
                 ));
             }
         }
         index += 1;
     }
     parsed
+}
+
+fn parse_readme(text: &str) -> ParsedReadme {
+    parse_document(text, "README.md", None)
 }
 
 fn normalized_output(text: &str) -> Vec<String> {
@@ -385,16 +438,16 @@ fn normalized_expected(lines: &[String]) -> Vec<String> {
 
 fn compare_problem(block: &Block, expected: &[String], actual: &[String]) -> String {
     let mut message = format!(
-        "README.md:{}: stdout differs from the README block",
-        block.command_line
+        "{}: stdout differs from the documented block",
+        block.source.at(block.source.line)
     );
     for (index, expected_line) in expected.iter().enumerate() {
         let actual_line = actual.get(index);
         if actual_line != Some(expected_line) {
             let _ = write!(
                 message,
-                "\n  README.md:{}: expected {:?}, got {:?}",
-                block.command_line + 1 + index,
+                "\n  {}: expected {:?}, got {:?}",
+                block.source.at(block.source.line + 1 + index),
                 expected_line,
                 actual_line.map(String::as_str)
             );
@@ -404,8 +457,8 @@ fn compare_problem(block: &Block, expected: &[String], actual: &[String]) -> Str
     if actual.len() > expected.len() {
         let _ = write!(
             message,
-            "\n  README.md:{}: unexpected output line {:?}",
-            block.command_line + 1 + expected.len(),
+            "\n  {}: unexpected output line {:?}",
+            block.source.at(block.source.line + 1 + expected.len()),
             actual[expected.len()]
         );
     }
@@ -418,10 +471,11 @@ where
 {
     let mut problems = Vec::new();
     for block in blocks {
+        let location = block.source.at(block.source.line);
         let output = match run(&block.args) {
             Ok(output) => output,
             Err(problem) => {
-                problems.push(format!("README.md:{}: {problem}", block.command_line));
+                problems.push(format!("{location}: {problem}"));
                 continue;
             }
         };
@@ -432,17 +486,14 @@ where
                 format!("\n  stderr: {}", output.stderr.trim())
             };
             problems.push(format!(
-                "README.md:{}: exit code {}, expected {}{detail}",
-                block.command_line, output.exit_code, block.annotation.exit
+                "{location}: exit code {}, expected {}{detail}",
+                output.exit_code, block.annotation.exit
             ));
         }
         if let Some(contains) = &block.annotation.contains
             && !output.stdout.contains(contains)
         {
-            problems.push(format!(
-                "README.md:{}: stdout does not contain {:?}",
-                block.command_line, contains
-            ));
+            problems.push(format!("{location}: stdout does not contain {contains:?}"));
         }
         if !block.annotation.trimmed && !block.inside_details {
             let expected = normalized_expected(&block.output);
@@ -594,6 +645,66 @@ fn run_first_screen(
     Ok(ExitCode::SUCCESS)
 }
 
+/// Every `.md` under `book/src/` reachable from `SUMMARY.md`, expanded.
+fn collect_book_documents(root: &Path) -> Result<Vec<(String, String, Vec<LineOrigin>)>> {
+    let book_src = root.join("book/src");
+    let summary_path = book_src.join("SUMMARY.md");
+    let summary = std::fs::read_to_string(&summary_path)
+        .with_context(|| format!("read {}", summary_path.display()))?;
+    let mut targets = Vec::new();
+    for line in summary.lines() {
+        let mut rest = line;
+        while let Some(open) = rest.find("](") {
+            let after = &rest[open + 2..];
+            let Some(close) = after.find(')') else {
+                break;
+            };
+            let target = after[..close].trim();
+            let path_part = target.split('#').next().unwrap_or(target);
+            if Path::new(path_part)
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("md"))
+                && !path_part.starts_with("http")
+            {
+                targets.push(book_src.join(path_part));
+            }
+            rest = &after[close + 1..];
+        }
+    }
+    let mut seen = BTreeSet::new();
+    let mut documents = Vec::new();
+    let root_canonical = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+    for target in targets {
+        let canonical = target
+            .canonicalize()
+            .with_context(|| format!("SUMMARY.md target not found: {}", target.display()))?;
+        if !seen.insert(canonical.clone()) {
+            continue;
+        }
+        let label = canonical
+            .strip_prefix(&root_canonical)
+            .unwrap_or(&canonical)
+            .to_string_lossy()
+            .replace('\\', "/");
+        let (text, origins) = expand_includes_with_origins(&canonical)?;
+        documents.push((label, text, origins));
+    }
+    Ok(documents)
+}
+
+/// Count the annotated command blocks in the expanded book.
+pub(crate) fn book_annotated_count(root: &Path) -> Result<usize> {
+    let mut count = 0usize;
+    for (label, text, origins) in collect_book_documents(root)? {
+        let parsed = parse_document(&text, &label, Some(&origins));
+        if !parsed.problems.is_empty() {
+            anyhow::bail!("{}", parsed.problems.join("\n"));
+        }
+        count = count.saturating_add(parsed.blocks.len());
+    }
+    Ok(count)
+}
+
 /// Run the README examples and return exit code 0 or 1.
 pub(crate) fn run(args: &[String]) -> Result<ExitCode> {
     let options = match parse_options(args) {
@@ -614,21 +725,37 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode> {
         };
     }
     let parsed = parse_readme(&text);
-    if !parsed.problems.is_empty() {
-        return Ok(fail(&parsed.problems));
+    let mut problems = parsed.problems;
+    let readme_blocks = parsed.blocks;
+    let mut book_blocks = 0usize;
+    let documents = collect_book_documents(&root)?;
+    let mut book_parsed = Vec::new();
+    for (label, document, origins) in &documents {
+        let parsed_doc = parse_document(document, label, Some(origins));
+        problems.extend(parsed_doc.problems.iter().cloned());
+        book_blocks = book_blocks.saturating_add(parsed_doc.blocks.len());
+        book_parsed.push(parsed_doc);
+    }
+    if !problems.is_empty() {
+        return Ok(fail(&problems));
     }
     if options.dry_run {
         println!(
-            "xtask readme-check: OK ({} annotated blocks; dry run)",
-            parsed.blocks.len()
+            "xtask readme-check: OK ({} README blocks + {book_blocks} book blocks; dry run)",
+            readme_blocks.len()
         );
         return Ok(ExitCode::SUCCESS);
     }
-    let problems = execute_blocks(&parsed.blocks, |arguments| run_chronotary(arguments, &root));
+    let mut problems = execute_blocks(&readme_blocks, |arguments| run_chronotary(arguments, &root));
+    for parsed_doc in &book_parsed {
+        problems.extend(execute_blocks(&parsed_doc.blocks, |arguments| {
+            run_chronotary(arguments, &root)
+        }));
+    }
     if problems.is_empty() {
         println!(
-            "xtask readme-check: OK ({} annotated blocks)",
-            parsed.blocks.len()
+            "xtask readme-check: OK ({} README blocks + {book_blocks} book blocks)",
+            readme_blocks.len()
         );
         Ok(ExitCode::SUCCESS)
     } else {

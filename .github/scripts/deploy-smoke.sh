@@ -97,6 +97,40 @@ if [ "$matched" != "1" ]; then
   exit 1
 fi
 
+# OD-10.T8: the book manifest and three pages are served byte for byte.
+if [ ! -f "$SITE_DIR/book/book.json" ]; then
+  echo "deploy-smoke: CI artifact lacks $SITE_DIR/book/book.json"
+  exit 1
+fi
+book_matched=0
+attempt=1
+while [ "$attempt" -le "$POLL_ATTEMPTS" ]; do
+  curl -fsS "$BASE_URL/book/book.json?cb=${RUN_ID}-book-${attempt}" -o "$tmp/served-book.json" || true
+  if cmp -s "$tmp/served-book.json" "$SITE_DIR/book/book.json"; then
+    book_matched=1
+    break
+  fi
+  if [ "$attempt" -lt "$POLL_ATTEMPTS" ]; then
+    sleep "$POLL_SECONDS"
+  fi
+  attempt=$((attempt + 1))
+done
+if [ "$book_matched" != "1" ]; then
+  echo "deploy-smoke: served book/book.json differs from the CI artifact"
+  exit 1
+fi
+for page in index.html SOUNDNESS.html dialects/vixie.html; do
+  curl -fsS "$BASE_URL/book/$page?cb=$RUN_ID" -o "$tmp/served-book-page.html"
+  if ! cmp -s "$tmp/served-book-page.html" "$SITE_DIR/book/$page"; then
+    echo "deploy-smoke: served book/$page differs from the CI artifact"
+    exit 1
+  fi
+  if ! grep -qF "$CSP_META" "$tmp/served-book-page.html"; then
+    echo "EC-REL-016: CSP meta missing in book/$page"
+    exit 1
+  fi
+done
+
 asset_dir="$(jq -r .asset_dir "$SITE_DIR/build.json")"
 wasm_path="$asset_dir/chronotary_wasm_bg.wasm"
 content_type="$(curl -fsSI "$BASE_URL/$wasm_path" | tr -d '\r' | awk -F': ' 'tolower($1)=="content-type"{print tolower($2)}')"
@@ -162,6 +196,16 @@ if [ "$LOCAL" != "1" ]; then
       echo "EC-REL-015: snapshot $tag serves $got, tag is $want"
       exit 1
     fi
+    # OD-10.E13: a snapshot made after OD-10 carries /book/; when it does,
+    # its manifest must name the snapshot's commit.
+    if curl -fsS "$BASE_URL/$tag/book/book.json?cb=$RUN_ID" -o "$tmp/snapshot-book.json"; then
+      snapshot_schema="$(jq -r .schema "$tmp/snapshot-book.json")"
+      snapshot_commit="$(jq -r .commit "$tmp/snapshot-book.json")"
+      if [ "$snapshot_schema" != "chronotary/book/v1" ] || [ "$snapshot_commit" != "$want" ]; then
+        echo "EC-REL-015: snapshot $tag book schema/commit mismatch ($snapshot_schema, $snapshot_commit)"
+        exit 1
+      fi
+    fi
   done
 fi
 
@@ -177,6 +221,7 @@ if [ -z "${CHROME_BIN:-}" ]; then
   echo "deploy-smoke: no headless Chrome found (set CHROME_BIN)"
   exit 1
 fi
+export CHROME_BIN
 
 chrome_profile="$tmp/chrome-profile"
 for attempt in 1 2 3 4; do
@@ -206,6 +251,12 @@ if ! grep -q 'id="wasm-hash-status">match<' "$tmp/vdom.html"; then
 fi
 if ! grep -q 'data-ready="1"' "$tmp/vdom.html"; then
   echo "deploy-smoke: verify.html did not initialise (data-ready=1 missing)"
+  exit 1
+fi
+
+# OD-10.T8: load book/index.html and observe securitypolicyviolation events.
+if ! node .github/scripts/deploy-smoke-book.mjs "$HEADLESS_BASE_URL/book/index.html?cb=$RUN_ID"; then
+  echo "deploy-smoke: book render or CSP check failed"
   exit 1
 fi
 

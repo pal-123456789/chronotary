@@ -12,10 +12,11 @@ use std::process::{Command, ExitCode};
 const USAGE: &str = "usage: cargo xtask docs-check [--verify] [--mutants FILE]";
 const MARKER_OPEN: &str = "<!--V:";
 const MARKER_CLOSE: &str = "<!--/V-->";
-const MARKER_NAMES: [&str; 23] = [
+const MARKER_NAMES: [&str; 24] = [
     "advisories",
     "advisories_ignored",
     "agree_unruled",
+    "book_commands",
     "census_classes",
     "cov_core",
     "cov_exclusions",
@@ -741,6 +742,12 @@ pub(crate) fn collect_all(root: &Path) -> Result<Collected, Vec<String>> {
             values.insert("cov_exclusions".to_string(), fact.exclusions.to_string());
         }
         Err(message) => problems.push(message),
+    }
+    match readme_check::book_annotated_count(root) {
+        Ok(count) => {
+            values.insert("book_commands".to_string(), count.to_string());
+        }
+        Err(error) => problems.push(format!("book commands: {error}")),
     }
     match run_comparator(root) {
         Ok(stdout) => match oracle_result(root, &stdout) {

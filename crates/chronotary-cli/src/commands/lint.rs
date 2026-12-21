@@ -186,6 +186,7 @@ fn expression_runtimes(schedule: &Schedule, portable: bool) -> Vec<(Dialect, Run
     runtimes
 }
 
+#[allow(clippy::too_many_lines)]
 fn run_path(
     args: &LintArgs,
     common: &CommonOpts,

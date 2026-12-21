@@ -1,7 +1,7 @@
 //! CP003: an OR day rule whose day-of-month side makes the weekday side redundant.
 
 use crate::error::Diagnostics;
-use crate::ir::{DayCombine, DayRule, DomItem, LintId, Schedule};
+use crate::ir::{DayCombine, DayRule, DomItem, LintId, Schedule, Trigger};
 use crate::lint::{LintCtx, LintFinding, calendar};
 
 /// Check CP003 for one schedule.
@@ -59,6 +59,28 @@ pub(crate) fn check(
         help: None,
         evidence: None,
     }])
+}
+
+/// The rule's own suggestion: the And form with the redundant side starred.
+///
+/// Shared by `chronotary explain` and `fix_candidates`.
+pub(crate) fn suggestion(schedule: &Schedule, finding: &LintFinding) -> Option<String> {
+    if finding.rule != LintId::CP003 {
+        return None;
+    }
+    let Trigger::Calendar(calendar) = &schedule.trigger else {
+        return None;
+    };
+    if calendar.day.combine != DayCombine::Or {
+        return None;
+    }
+    let star_dow = !dom_full(&calendar.day.dom) && finding.message.contains("day-of-week part");
+    let span = if star_dow {
+        schedule.flags.dow.text
+    } else {
+        schedule.flags.dom.text
+    };
+    crate::lint::fix::replace_source(schedule, span, "*")
 }
 
 fn dom_full(items: &[DomItem]) -> bool {

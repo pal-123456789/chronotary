@@ -5,7 +5,7 @@ use std::fs;
 
 use chronotary_core::{
     Dialect, Limits, LineEnding, LintFinding, ParseOptions, Runtime, ScheduleRef, SourceKind,
-    SourceMeta, ZoneSpec, lint, parse, rules,
+    SourceMeta, ZoneSpec, fix_candidates, lint, parse, rules,
 };
 use jiff::Timestamp;
 use proptest::prelude::*;
@@ -442,5 +442,52 @@ fn lint_fixture_rows_match_their_expectations() {
             row.id,
             row.derivation().unwrap_or("")
         );
+    }
+}
+
+/// OD-01.T13: candidates exist only for the six fixable rules and every
+/// candidate parses in the schedule's own dialect and runtime.
+#[test]
+fn t_01_013_candidate_design_rule_over_the_lint_fixture_zoo() {
+    let allowed = ["CP003", "CP004", "CP012", "CP016", "CP026", "CP028"];
+    for row in load_lint_rows() {
+        if row.value.get("jobs").is_some() {
+            continue;
+        }
+        let Some(expr) = row.value.get("expr").and_then(toml::Value::as_str) else {
+            continue;
+        };
+        let dialect = row
+            .value
+            .get("dialect")
+            .and_then(toml::Value::as_str)
+            .expect("dialect");
+        let runtime = row
+            .value
+            .get("runtime")
+            .and_then(toml::Value::as_str)
+            .expect("runtime");
+        let tz = row.value.get("tz").and_then(toml::Value::as_str);
+        let schedule = parse_job(expr, dialect, runtime, tz);
+        let findings = run_row(&row);
+        for candidate in fix_candidates(&schedule, &findings) {
+            let id = candidate.rule.to_string();
+            assert!(allowed.contains(&id.as_str()), "case {}: {id}", row.id);
+            parse(
+                &candidate.text,
+                &ParseOptions {
+                    dialect: dialect_of(dialect),
+                    runtime: Some(runtime_of(runtime)),
+                    zone: tz.map(|name| ZoneSpec::Iana(name.to_string())),
+                    limits: Limits::default(),
+                },
+            )
+            .unwrap_or_else(|error| {
+                panic!(
+                    "case {}: candidate {:?} for {id} does not parse: {error:?}",
+                    row.id, candidate.text
+                )
+            });
+        }
     }
 }

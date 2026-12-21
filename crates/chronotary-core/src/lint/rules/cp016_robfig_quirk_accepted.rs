@@ -37,6 +37,72 @@ pub(crate) fn check(
     Ok(findings)
 }
 
+/// The portability candidate: the canonical IR rendered in the same dialect.
+/// This drops the quirks (`*-5` tails, `+`, empty list items, `?` in minutes,
+/// Unicode separators) without changing what the runtime reads.
+pub(crate) fn suggestion(schedule: &Schedule) -> Option<String> {
+    let text = crate::ir::to_dialect_text(schedule, schedule.dialect).ok()?;
+    let text = normalize_full_k8s_fields(schedule, text);
+    (text != schedule.source).then_some(text)
+}
+
+/// MOD-02's renderer keeps a non-star flag on a full time field (`0-59`).
+/// CP016's candidate is the canonical spelling, which writes such a field as
+/// `*`; the expected OD-01 texts depend on that. This adapts only the k8s
+/// five-field form, where `*` and the full range are the same reading.
+fn normalize_full_k8s_fields(schedule: &Schedule, text: String) -> String {
+    use crate::ir::{Bits7, Bits12, Bits24, Bits31, Bits60, Trigger};
+    if schedule.dialect != crate::dialect::Dialect::K8s {
+        return text;
+    }
+    let Trigger::Calendar(calendar) = &schedule.trigger else {
+        return text;
+    };
+    let mut fields: Vec<String> = text.split_ascii_whitespace().map(str::to_string).collect();
+    if fields.len() != 5 {
+        return text;
+    }
+    let monthday_full = day_dom_bits(&calendar.day).is_some_and(|bits| bits == Bits31::full());
+    let weekday_full = day_dow_bits(&calendar.day).is_some_and(|bits| bits == Bits7::full());
+    let replacements = [
+        calendar.minutes == Bits60::full(),
+        calendar.hours == Bits24::full(),
+        monthday_full,
+        calendar.months == Bits12::full(),
+        weekday_full,
+    ];
+    for (index, replace) in replacements.into_iter().enumerate() {
+        if replace && let Some(field) = fields.get_mut(index) {
+            *field = "*".to_string();
+        }
+    }
+    fields.join(" ")
+}
+
+fn day_dom_bits(day: &crate::ir::DayRule) -> Option<crate::ir::Bits31> {
+    let mut bits = crate::ir::Bits31::empty();
+    for item in &day.dom {
+        if let crate::ir::DomItem::Days(days) = item {
+            bits = bits.union(*days);
+        } else {
+            return None;
+        }
+    }
+    Some(bits)
+}
+
+fn day_dow_bits(day: &crate::ir::DayRule) -> Option<crate::ir::Bits7> {
+    let mut bits = crate::ir::Bits7::empty();
+    for item in &day.dow {
+        if let crate::ir::DowItem::Days(days) = item {
+            bits = bits.union(*days);
+        } else {
+            return None;
+        }
+    }
+    Some(bits)
+}
+
 fn meaning(fact: &str) -> &'static str {
     if fact.contains("ignores the rest of a range after a star head") || fact.contains("? as *") {
         "a wildcard field"

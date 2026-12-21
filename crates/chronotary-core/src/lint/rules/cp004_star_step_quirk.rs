@@ -54,6 +54,38 @@ pub(crate) fn check(
     }])
 }
 
+/// The portability candidate: replace only the star-headed day field by an
+/// explicit range with the same step (`*/2` becomes `1-31/2` or `0-6/2`).
+pub(crate) fn suggestion(schedule: &Schedule) -> Option<String> {
+    let monthday_text = field_text(schedule, &schedule.flags.dom);
+    let weekday_text = field_text(schedule, &schedule.flags.dow);
+    let (dom, text, span) = if star_step(monthday_text).is_some() && !other_open(weekday_text) {
+        (true, monthday_text, schedule.flags.dom.text)
+    } else if star_step(weekday_text).is_some() && !other_open(monthday_text) {
+        (false, weekday_text, schedule.flags.dow.text)
+    } else {
+        return None;
+    };
+    let rest = text.strip_prefix("*/")?;
+    if rest.is_empty() || rest.bytes().any(|byte| !byte.is_ascii_digit()) {
+        return None;
+    }
+    let quartz_weekdays = !dom
+        && matches!(
+            schedule.dialect,
+            crate::dialect::Dialect::Quartz | crate::dialect::Dialect::Aws
+        );
+    let (start, end) = if dom {
+        (1, 31)
+    } else if quartz_weekdays {
+        (1, 7)
+    } else {
+        (0, 6)
+    };
+    let replacement = format!("{start}-{end}/{rest}");
+    crate::lint::fix::replace_source(schedule, span, &replacement)
+}
+
 fn star_step(text: &str) -> Option<u32> {
     let rest = text.strip_prefix("*/")?;
     let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();

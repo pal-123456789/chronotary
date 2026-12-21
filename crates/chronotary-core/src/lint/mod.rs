@@ -1,6 +1,7 @@
 //! The lint engine: a data registry of rules, one function per rule, and the
 //! shared context and helpers they use.
 
+pub mod fix;
 mod min_gap;
 mod registry;
 mod rules;

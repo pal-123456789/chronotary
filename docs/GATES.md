@@ -1,18 +1,14 @@
 # Gates
 
-> **Checkpoint status (2026-12-21 02:00 IST):** `main` is at `9009090` (P2-3 merged).
-> The latest release is **v1.0.1** at `24f5907`; its 6 assets are published and the
-> root Pages site serves v1.0.1, with `/v1.0.1/`, `/v1.0.0/` and `/v0.9.0/` live; the
-> v1.0.1 liveness run 50668438960 is green and the site shows `v1.0.1` with the
-> "Copy CLI command" button. The suite is 1,417 tests, 483 shipped edge cases, 6
-> foreign oracles; selftest 20,280 checks. ST-2..ST-8 and P2-1/2/3/4/5/6/7 are
-> merged; P2-0 (lane 51) and P2-8 (lane 53) are saved as pushed branch checkpoints.
-> Remaining: P2-0, P2-8, OD-01..OD-12, the 488 deferred P0 fixture rows, Q-2 g
-> cronie-sim, P-019's rare-DST note, P-035's mutation score (run 50641477973 failed:
-> shard 1 failed, others cancelled, summary skipped; no score claimed), P-046 human
-> video/form rows and P-019T/P-047/P-047V/P-047S. The v1.0.0 and v0.9.0 tags,
-> releases, snapshots and liveness runs remain historical evidence. "Lane N" and
-> "pending merge" wording below is historical lane evidence.
+> **Day-2 status (2026-12-21 09:20 IST):** `main` is at `b506a06`; the latest release
+> is **v1.1.1** at `4b32afd`, 6 assets published, root and `/v1.1.1/` live, tag CI
+> run 50689716361 green. All P2-0..P2-8 are merged: 2D tape, replay, diff, executable
+> README/C-39, `pin`, certificates/verify, Quartz text specials and deploy-smoke
+> Node 24 parity + 3-OS Action e2e. The suite is 1,428 tests, 483 shipped edge cases,
+> 6 foreign oracles, 488 deferred P0 rows; selftest 20,280 checks. Remaining:
+> OD-01..OD-12, the 488 deferred P0 fixture rows, Q-2 g, P-019 rare-DST note, P-035
+> mutation score (run 50641477973 failed; no score), P-046 human video/form rows and
+> P-019T/P-047/P-047V/P-047S. v1.0.1/v1.0.0/v0.9.0 remain historical evidence.
 
 Every gate is a deadline, not a start time. Commands are run by the human or the agent
 and the actual output is recorded here. A cut row removes its items from the gate list
@@ -1688,3 +1684,18 @@ This is a lane record, not a merge record.
   `cargo xtask check-workflows` and the shell tests.
 - **Not touched:** plan files, tags, push, merge, rebase, reset, `tests/claims.toml`,
   `tests/tiers.toml`, `fixtures/edge/*.toml` or existing test expectations.
+
+
+## G-10 — v1.1.1 (2026-12-21 09:20 IST)
+
+- Tags: v1.1.0 at `05b1974` (all P2) and v1.1.1 at `4b32afd` (deploy-smoke parity
+  rebuild). Tag CI run 50689716361 green; main CI run 50689747582 green at `b506a06`.
+- v1.1.1 root Pages and `/v1.1.1/` serve `tag: v1.1.1`, `commit: 4b32afd`.
+- The v1.1.0 deploy-smoke failure was a stale cached CLI build reporting `0.1.0`
+  against wasm `v1.1.0`; v1.1.1 clears `chronotary-core`/`chronotary-cli` before the
+  parity build. The v1.1.1 tag still contains a generated `chronotary.sarif` sample;
+  `b506a06` removes it on main (tags are not moved).
+- Action e2e passed on ubuntu, macos and windows; Action fixes: workspace SARIF,
+  checkable summary file, PowerShell zip extraction, wasm lint span parity.
+- Remaining: OD-01..OD-12, 488 deferred P0 rows, Q-2 g, P-019 note, P-035 mutation
+  score, human P-019T/P-046/P-047/P-047V/P-047S.

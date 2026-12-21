@@ -1,5 +1,22 @@
 # Plan status audit
 
+## Final state (21 December 2026, supersedes the tables below)
+
+The tables further down are lane-by-lane history; their "active", "queued", "pending merge" and
+count wording is as of when each row was written.
+
+| Item | State at the final tag |
+|---|---|
+| P0 and P1 prompts | merged |
+| P2-0..P2-8, ST-2..ST-8 | merged |
+| OD-01, 02, 03, 06, 07, 09, 10, 11 | merged |
+| OD-04 Kani harnesses | merged; claim C-54 stays unshipped (no full green Kani run) |
+| OD-05 mutation gate | infrastructure merged; no mutation score is measured or claimed |
+| OD-08 benchmarks | not merged (two zoned rows are over budget) |
+| OD-12 systemd oracle | not merged (CI harness not proven) |
+| cronie-sim, parse-fuzz (C-42) | not shipped |
+| Deferred P0 fixture ids | 293, classified in `tests/deferred_classification.toml` |
+
 This is the live, evidence-based audit of the build against the read-only plan in
 `D:\codeOlympics-Ref` (the PROMPT-INDEX rows and the master-plan queue). It is updated
 after every merge. A row is not "done" until its commit, tests and gate/check evidence

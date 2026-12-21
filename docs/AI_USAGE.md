@@ -16,13 +16,14 @@ window opened.
 
 The builder agent typed the Rust implementations against the module specifications,
 drafted tests from the edge-case tables, and drafted the documentation and commit
-messages. The human directed the work, chose the plan amendments, reviewed the
-modules and approved the expected values and the final submission.
+messages. The human directed the work and relayed plan questions and answers.
+The plan and the pre-kickoff research were written with Claude. On the last day
+Claude (Claude Code) audited the tree, fixed the defects it found (see the 1.4.1
+entry in CHANGELOG.md) and prepared the release and the video.
 
 ## What the human decided and checked
 
-The human chose the plan decisions, reviewed each merged module, approved fixture
-expectations from their derivations, ran the gate checkpoints, and made the release
+The human chose the lane and the product, made the plan decisions and the release
 and submission decisions. No fixture `expect` is changed without a `revised` reason.
 
 ## Why correctness does not depend on trusting the AI

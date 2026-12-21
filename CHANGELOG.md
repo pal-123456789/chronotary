@@ -1,8 +1,20 @@
 # Changelog
 
-All notable changes to Chronotary. The package version is `0.1.0`; there is no release
-tag yet and no release assets are published. Dates are the 72-hour build window
+All notable changes to Chronotary. Source builds report version `0.1.0`; release binaries
+report their tag. Releases are on the GitHub releases page. Dates are the 72-hour build window
 (18-21 December 2026).
+
+## [1.4.1] - 2026-12-21
+
+### Fixed
+- Runtime-dependent DST cells (GitHub Actions, Spring, AWS `at()`) no longer report a firing
+  every second on a fall-back night: a fold now has exactly its two candidate instants.
+- The time-of-day search returns at once for an empty set.
+- The `diff_eq` fuzz harness treats cronie random `~` as outside the oracle's model.
+- Coverage gate: the Kani-only proofs file is excluded with a stated reason.
+- README claim ids, sample scan output and release wording corrected.
+
+## Lane history (historical; "pending merge" wording is superseded, all listed lanes are merged)
 
 ## [0.1.0] — 2026-12-20 (checkpoint; not tagged)
 

@@ -46,7 +46,7 @@ function checkVersions() {
     if (have !== wanted) {
       fail(
         `oracle version mismatch: ${name}@${have}, need @${wanted}. ` +
-          'Run `npm ci --ignore-scripts --cache D:\\co26\\cache\\npm` in oracles/node.',
+          'Run `npm ci --ignore-scripts --cache <tools>\\cache\\npm` in oracles/node.',
       );
     }
   }

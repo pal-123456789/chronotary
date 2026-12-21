@@ -26,7 +26,8 @@ end
 
 complete -c chronotary -n "__fish_chronotary_needs_command" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_needs_command" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -89,7 +90,8 @@ systemd\t'systemd'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand parse" -l tz -d 'Zone used when the expression does not carry its own' -r
 complete -c chronotary -n "__fish_chronotary_using_subcommand parse" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand parse" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -174,7 +176,8 @@ complete -c chronotary -n "__fish_chronotary_using_subcommand eq" -l since -d 'D
 complete -c chronotary -n "__fish_chronotary_using_subcommand eq" -l emit-cert -d 'Write a `chronotary/cert/v1` certificate to this file' -r
 complete -c chronotary -n "__fish_chronotary_using_subcommand eq" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand eq" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -260,7 +263,8 @@ complete -c chronotary -n "__fish_chronotary_using_subcommand overlap" -l right-
 complete -c chronotary -n "__fish_chronotary_using_subcommand overlap" -l since -d 'Domain start for the decision (default: `--now`)' -r
 complete -c chronotary -n "__fish_chronotary_using_subcommand overlap" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand overlap" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -348,7 +352,8 @@ complete -c chronotary -n "__fish_chronotary_using_subcommand subset" -l since -
 complete -c chronotary -n "__fish_chronotary_using_subcommand subset" -l emit-cert -d 'Write a `chronotary/cert/v1` certificate to this file' -r
 complete -c chronotary -n "__fish_chronotary_using_subcommand subset" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand subset" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -390,7 +395,8 @@ complete -c chronotary -n "__fish_chronotary_using_subcommand never" -l tz -d 'Z
 complete -c chronotary -n "__fish_chronotary_using_subcommand never" -l emit-cert -d 'Write a `chronotary/cert/v1` certificate to this file' -r
 complete -c chronotary -n "__fish_chronotary_using_subcommand never" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand never" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -431,7 +437,8 @@ systemd\t'systemd'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand rare" -l tz -d 'Zone of the expression' -r
 complete -c chronotary -n "__fish_chronotary_using_subcommand rare" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand rare" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -452,7 +459,8 @@ complete -c chronotary -n "__fish_chronotary_using_subcommand selftest" -l check
 complete -c chronotary -n "__fish_chronotary_using_subcommand selftest" -l seed -d 'Differential seed' -r
 complete -c chronotary -n "__fish_chronotary_using_subcommand selftest" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand selftest" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -493,7 +501,8 @@ complete -c chronotary -n "__fish_chronotary_using_subcommand next" -l tz -d 'Zo
 complete -c chronotary -n "__fish_chronotary_using_subcommand next" -l count -d 'Number of occurrences to print' -r
 complete -c chronotary -n "__fish_chronotary_using_subcommand next" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand next" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -533,7 +542,8 @@ complete -c chronotary -n "__fish_chronotary_using_subcommand prev" -l tz -d 'Zo
 complete -c chronotary -n "__fish_chronotary_using_subcommand prev" -l count -d 'Number of occurrences to print' -r
 complete -c chronotary -n "__fish_chronotary_using_subcommand prev" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand prev" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -575,7 +585,8 @@ complete -c chronotary -n "__fish_chronotary_using_subcommand list" -l to -d 'En
 complete -c chronotary -n "__fish_chronotary_using_subcommand list" -l count -d 'Maximum number of occurrences to print' -r
 complete -c chronotary -n "__fish_chronotary_using_subcommand list" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand list" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -616,7 +627,8 @@ complete -c chronotary -n "__fish_chronotary_using_subcommand count" -l from -d 
 complete -c chronotary -n "__fish_chronotary_using_subcommand count" -l to -d 'End of the half-open window' -r
 complete -c chronotary -n "__fish_chronotary_using_subcommand count" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand count" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -633,7 +645,8 @@ complete -c chronotary -n "__fish_chronotary_using_subcommand count" -s h -l hel
 complete -c chronotary -n "__fish_chronotary_using_subcommand count" -s V -l version -d 'Print version'
 complete -c chronotary -n "__fish_chronotary_using_subcommand version" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand version" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -650,7 +663,8 @@ complete -c chronotary -n "__fish_chronotary_using_subcommand version" -s h -l h
 complete -c chronotary -n "__fish_chronotary_using_subcommand version" -s V -l version -d 'Print version'
 complete -c chronotary -n "__fish_chronotary_using_subcommand completions" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand completions" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -667,7 +681,8 @@ complete -c chronotary -n "__fish_chronotary_using_subcommand completions" -s h 
 complete -c chronotary -n "__fish_chronotary_using_subcommand completions" -s V -l version -d 'Print version'
 complete -c chronotary -n "__fish_chronotary_using_subcommand man" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand man" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -696,7 +711,8 @@ spring\t'Spring'
 systemd\t'systemd'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand policies" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand policies" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -741,7 +757,8 @@ complete -c chronotary -n "__fish_chronotary_using_subcommand lint" -l rules -d 
 complete -c chronotary -n "__fish_chronotary_using_subcommand lint" -l disable -d 'Skip these rules (comma-separated ids, e.g. CP008)' -r
 complete -c chronotary -n "__fish_chronotary_using_subcommand lint" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand lint" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -770,7 +787,8 @@ complete -c chronotary -n "__fish_chronotary_using_subcommand scan" -l collision
 complete -c chronotary -n "__fish_chronotary_using_subcommand scan" -l exclude -d 'Glob pattern to exclude (repeatable)' -r
 complete -c chronotary -n "__fish_chronotary_using_subcommand scan" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand scan" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -787,7 +805,8 @@ complete -c chronotary -n "__fish_chronotary_using_subcommand scan" -s h -l help
 complete -c chronotary -n "__fish_chronotary_using_subcommand scan" -s V -l version -d 'Print version'
 complete -c chronotary -n "__fish_chronotary_using_subcommand demo" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand demo" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -828,7 +847,8 @@ complete -c chronotary -n "__fish_chronotary_using_subcommand explain" -l tz -d 
 complete -c chronotary -n "__fish_chronotary_using_subcommand explain" -l next -d 'Number of next firings to print (default 5, at most 1000)' -r
 complete -c chronotary -n "__fish_chronotary_using_subcommand explain" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand explain" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -868,7 +888,8 @@ complete -c chronotary -n "__fish_chronotary_using_subcommand why" -l tz -d 'Zon
 complete -c chronotary -n "__fish_chronotary_using_subcommand why" -l at -d 'The instant to explain; it must carry Z or an offset' -r
 complete -c chronotary -n "__fish_chronotary_using_subcommand why" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand why" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -909,7 +930,8 @@ complete -c chronotary -n "__fish_chronotary_using_subcommand replay" -l runtime
 complete -c chronotary -n "__fish_chronotary_using_subcommand replay" -l around -d '`next` or a local date `YYYY-MM-DD`' -r
 complete -c chronotary -n "__fish_chronotary_using_subcommand replay" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand replay" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -970,7 +992,8 @@ complete -c chronotary -n "__fish_chronotary_using_subcommand translate" -l tz -
 complete -c chronotary -n "__fish_chronotary_using_subcommand translate" -l to-tz -d 'Zone of the target expression' -r
 complete -c chronotary -n "__fish_chronotary_using_subcommand translate" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand translate" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -1062,7 +1085,8 @@ spring\t'Spring syntax'
 systemd\t'systemd syntax'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand diff" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand diff" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"
@@ -1103,7 +1127,8 @@ systemd\t'systemd'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand pin" -l tz -d 'Zone of the expression' -r
 complete -c chronotary -n "__fish_chronotary_using_subcommand pin" -l format -d 'Output format' -r -f -a "text\t'Human-readable text'
 json\t'One JSON document on stdout'
-sarif\t'SARIF 2.1.0 for `lint` and `scan`'"
+sarif\t'SARIF 2.1.0 for `lint` and `scan`'
+github\t'GitHub workflow-command annotations for `lint` and `scan`'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand pin" -l color -d 'Colour policy for diagnostics' -r -f -a "auto\t'Colour only on a terminal and without `NO_COLOR`'
 always\t'Colour unless `NO_COLOR` is set'
 never\t'Never colour'"

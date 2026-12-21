@@ -11,9 +11,7 @@ Answers exact questions about cron schedules
 .TP
 \fB\-\-format\fR \fI<FORMAT>\fR [default: text]
 Output format
-.br
 
-.br
 \fIPossible values:\fR
 .RS 14
 .IP \(bu 2
@@ -22,13 +20,13 @@ text: Human\-readable text
 json: One JSON document on stdout
 .IP \(bu 2
 sarif: SARIF 2.1.0 for `lint` and `scan`
+.IP \(bu 2
+github: GitHub workflow\-command annotations for `lint` and `scan`
 .RE
 .TP
 \fB\-\-color\fR \fI<COLOR>\fR [default: auto]
 Colour policy for diagnostics
-.br
 
-.br
 \fIPossible values:\fR
 .RS 14
 .IP \(bu 2
@@ -53,9 +51,7 @@ The anchor for an anchored schedule
 .TP
 \fB\-\-fold\fR \fI<FOLD>\fR
 Which occurrence of an ambiguous local instant to use
-.br
 
-.br
 \fIPossible values:\fR
 .RS 14
 .IP \(bu 2

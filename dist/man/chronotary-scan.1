@@ -14,9 +14,7 @@ Write the report atomically to this file instead of stdout
 .TP
 \fB\-\-fail\-on\fR \fI<FAIL_ON>\fR [default: warning]
 Lowest finding severity that makes the command exit 1
-.br
 
-.br
 \fIPossible values:\fR
 .RS 14
 .IP \(bu 2
@@ -31,9 +29,7 @@ never: Never fail on findings
 .TP
 \fB\-\-runtime\-crontab\fR \fI<RUNTIME_CRONTAB>\fR [default: cronie]
 Runtime used for crontab files
-.br
 
-.br
 \fIPossible values:\fR
 .RS 14
 .IP \(bu 2
@@ -59,5 +55,5 @@ Glob pattern to exclude (repeatable)
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)
 .TP
-[\fIPATH\fR] [default: .]
-Repository or file to scan (default: the current directory)
+[\fIPATH\fR]
+Repository, file, or paths to scan (default: the current directory)

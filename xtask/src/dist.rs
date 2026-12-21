@@ -189,14 +189,23 @@ fn generate_shell_outputs(root: &Path, binary: &Path, out: &Path) -> Result<()> 
         write_file(&out.join("completions").join(file), &bytes)?;
     }
     let top = run_binary(root, binary, &["man"])?;
-    write_file(&out.join("man").join("chronotary.1"), &top)?;
+    write_file(&out.join("man").join("chronotary.1"), &sanitize_man(&top))?;
     let help = run_binary(root, binary, &["--help"])?;
     let help = String::from_utf8(help).context("the help output must be UTF-8")?;
     for sub in subcommands_from_help(&help) {
         let page = run_binary(root, binary, &["man", &sub])?;
-        write_file(&out.join("man").join(format!("chronotary-{sub}.1")), &page)?;
+        write_file(
+            &out.join("man").join(format!("chronotary-{sub}.1")),
+            &sanitize_man(&page),
+        )?;
     }
     Ok(())
+}
+
+fn sanitize_man(bytes: &[u8]) -> Vec<u8> {
+    String::from_utf8_lossy(bytes)
+        .replace(".br\n\n.br\n", "\n")
+        .into_bytes()
 }
 
 fn load_release(root: &Path) -> Result<ReleaseConfig> {

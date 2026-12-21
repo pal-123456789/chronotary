@@ -1,6 +1,7 @@
 //! `cargo xtask docs-check [--verify]`: rewrite `<!--V:name-->value<!--/V-->` markers.
 
 use crate::cov_gate;
+use crate::mutants;
 use crate::readme_check;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
@@ -12,7 +13,7 @@ use std::process::{Command, ExitCode};
 const USAGE: &str = "usage: cargo xtask docs-check [--verify] [--mutants FILE]";
 const MARKER_OPEN: &str = "<!--V:";
 const MARKER_CLOSE: &str = "<!--/V-->";
-const MARKER_NAMES: [&str; 24] = [
+const MARKER_NAMES: [&str; 28] = [
     "advisories",
     "advisories_ignored",
     "agree_unruled",
@@ -28,6 +29,10 @@ const MARKER_NAMES: [&str; 24] = [
     "ec_count",
     "ec_fixture_rows",
     "evidence_profile",
+    "mutation_kill",
+    "mutants_as_of",
+    "mutants_equivalent",
+    "mutants_total",
     "oracle_agree",
     "oracle_count",
     "oracle_names",
@@ -565,9 +570,9 @@ fn count_test_lines(text: &str) -> usize {
         .count()
 }
 
-/// Reads a marker that is already present in README or docs/TESTING.md.
+/// Reads a marker that is already present in README or a docs page.
 fn existing_marker(root: &Path, name: &str) -> Option<String> {
-    for relative in ["README.md", "docs/TESTING.md"] {
+    for relative in ["README.md", "docs/TESTING.md", "docs/MUTANTS.md"] {
         let Ok(text) = std::fs::read_to_string(root.join(relative)) else {
             continue;
         };
@@ -699,9 +704,78 @@ fn supply_chain_values(root: &Path) -> Result<BTreeMap<String, String>, String> 
     Ok(values)
 }
 
+/// The mutation markers, read from `docs/mutants/summary.json` when it exists.
+///
+/// `--mutants FILE` still accepts a raw cargo-mutants `outcomes.json` for the
+/// P1 score, but the committed summary is the normal source of all four values.
+fn mutation_values(
+    root: &Path,
+    outcomes: Option<&Path>,
+) -> Result<BTreeMap<String, String>, String> {
+    let mut values = BTreeMap::new();
+    let summary_path = root.join(mutants::DEFAULT_SUMMARY);
+    if summary_path.is_file() {
+        let summary = mutants::Summary::load(&summary_path)
+            .map_err(|error| format!("{}: {error}", summary_path.display()))?;
+        let triage_path = root.join(mutants::DEFAULT_TRIAGE);
+        let triage = mutants::load_triage(&triage_path)
+            .map_err(|error| format!("{}: {error}", triage_path.display()))?;
+        values.insert(
+            "mutation_kill".to_string(),
+            summary
+                .score_permille
+                .map_or_else(|| "not recorded".to_string(), mutants::format_permille),
+        );
+        values.insert(
+            "mutants_total".to_string(),
+            summary
+                .caught
+                .saturating_add(summary.missed)
+                .saturating_add(summary.timeout)
+                .to_string(),
+        );
+        values.insert(
+            "mutants_equivalent".to_string(),
+            mutants::equivalent_count(&summary, &triage).to_string(),
+        );
+        values.insert("mutants_as_of".to_string(), summary.commit.clone());
+    }
+    if let Some(path) = outcomes {
+        let counts = mutants::counts_from_outcomes_file(path)
+            .map_err(|error| format!("{}: {error}", path.display()))?;
+        values.insert(
+            "mutation_kill".to_string(),
+            counts
+                .score_permille()
+                .map_or_else(|| "not recorded".to_string(), mutants::format_permille),
+        );
+        values.insert("mutants_total".to_string(), counts.viable().to_string());
+    }
+    for name in [
+        "mutation_kill",
+        "mutants_total",
+        "mutants_equivalent",
+        "mutants_as_of",
+    ] {
+        if !values.contains_key(name) {
+            let fallback = match name {
+                "mutants_total" | "mutants_equivalent" => "0",
+                _ => "not recorded",
+            };
+            let value = existing_marker(root, name).unwrap_or_else(|| fallback.to_string());
+            values.insert(name.to_string(), value);
+        }
+    }
+    Ok(values)
+}
+
 /// Collects every marker value and the oracle rows used by `facts.json`.
 #[expect(clippy::too_many_lines)]
 pub(crate) fn collect_all(root: &Path) -> Result<Collected, Vec<String>> {
+    collect_all_with(root, None)
+}
+
+fn collect_all_with(root: &Path, outcomes: Option<&Path>) -> Result<Collected, Vec<String>> {
     let mut values = BTreeMap::new();
     let mut problems = Vec::new();
     let mut oracles = Vec::new();
@@ -749,6 +823,10 @@ pub(crate) fn collect_all(root: &Path) -> Result<Collected, Vec<String>> {
         }
         Err(error) => problems.push(format!("book commands: {error}")),
     }
+    match mutation_values(root, outcomes) {
+        Ok(result) => values.extend(result),
+        Err(message) => problems.push(message),
+    }
     match run_comparator(root) {
         Ok(stdout) => match oracle_result(root, &stdout) {
             Ok(result) => {
@@ -771,8 +849,11 @@ pub(crate) fn collect_all(root: &Path) -> Result<Collected, Vec<String>> {
     }
 }
 
-fn collect_values(root: &Path) -> Result<BTreeMap<String, String>, Vec<String>> {
-    collect_all(root).map(|collected| collected.values)
+fn collect_values_with(
+    root: &Path,
+    outcomes: Option<&Path>,
+) -> Result<BTreeMap<String, String>, Vec<String>> {
+    collect_all_with(root, outcomes).map(|collected| collected.values)
 }
 
 fn rewrite_markers(text: &str, values: &BTreeMap<String, String>) -> (String, Vec<String>, usize) {
@@ -884,8 +965,9 @@ struct Change {
     new: String,
 }
 
-fn parse_options(args: &[String]) -> std::result::Result<bool, String> {
+fn parse_options(args: &[String]) -> std::result::Result<(bool, Option<PathBuf>), String> {
     let mut verify = false;
+    let mut mutants = None;
     let mut index = 0usize;
     while index < args.len() {
         match args[index].as_str() {
@@ -894,15 +976,16 @@ fn parse_options(args: &[String]) -> std::result::Result<bool, String> {
                 index += 1;
             }
             "--mutants" => {
-                if args.get(index + 1).is_none() {
+                let Some(value) = args.get(index + 1) else {
                     return Err(format!("missing value for --mutants\n{USAGE}"));
-                }
+                };
+                mutants = Some(PathBuf::from(value));
                 index += 2;
             }
             other => return Err(format!("unknown argument `{other}`\n{USAGE}")),
         }
     }
-    Ok(verify)
+    Ok((verify, mutants))
 }
 
 fn display_file(root: &Path, path: &Path) -> String {
@@ -985,8 +1068,8 @@ fn write_changes(changes: &[Change], replaced: usize) -> Result<ExitCode> {
 
 /// Run the docs marker check and return exit code 0 or 1.
 pub fn run(args: &[String]) -> Result<ExitCode> {
-    let verify = match parse_options(args) {
-        Ok(verify) => verify,
+    let (verify, mutants_path) = match parse_options(args) {
+        Ok(options) => options,
         Err(message) => {
             eprintln!("{message}");
             return Ok(ExitCode::from(64));
@@ -997,7 +1080,7 @@ pub fn run(args: &[String]) -> Result<ExitCode> {
     if readme_code != ExitCode::SUCCESS {
         return Ok(readme_code);
     }
-    let values = match collect_values(&root) {
+    let values = match collect_values_with(&root, mutants_path.as_deref()) {
         Ok(values) => values,
         Err(problems) => return Ok(fail(&problems)),
     };
@@ -1328,5 +1411,62 @@ summary cronsim-2.9 cronsim vixie: agree=1 ruled=1 mismatch=1 not-computable=1 d
         let names = markers.get("oracle_names").expect("oracle_names marker");
         assert!(names.contains("cronsim"), "{names}");
         assert!(names.contains("robfig"), "{names}");
+    }
+
+    /// The four mutation markers come from the committed summary and triage ledger.
+    #[test]
+    fn mutation_markers_are_read_from_the_committed_summary() {
+        let root = temp_root("mutation-markers");
+        fs::create_dir_all(root.join("docs/mutants")).expect("mutants dir");
+        fs::create_dir_all(root.join("tests")).expect("tests dir");
+        let key = "src/civil.rs: replace + with - in f #1";
+        let summary = serde_json::json!({
+            "schema": "chronotary/mutants/v1",
+            "commit": "abc1234",
+            "run_url": "",
+            "cargo_mutants": "27.1.0",
+            "mode": "full",
+            "shards": 8,
+            "scope": ["src/**/*.rs"],
+            "scope_sha256": "hash",
+            "total": 1000,
+            "caught": 900,
+            "missed": 100,
+            "timeout": 0,
+            "unviable": 0,
+            "score_permille": 900,
+            "survivors": [{"key": key, "name": "src/civil.rs:42:17: replace + with - in f", "outcome": "missed"}],
+            "seen": [key]
+        });
+        fs::write(
+            root.join("docs/mutants/summary.json"),
+            serde_json::to_string_pretty(&summary).expect("summary JSON"),
+        )
+        .expect("summary");
+        fs::write(
+            root.join("tests/mutants-triage.toml"),
+            format!(
+                "[[survivor]]\nkey = \"{key}\"\nstatus = \"equivalent\"\nkind = \"performance-only\"\nargument = \"allocation only\"\nreviewed_by = \"human\"\nfirst_seen = \"abc1234\"\n"
+            ),
+        )
+        .expect("triage");
+        let values = super::mutation_values(&root, None).expect("mutation markers");
+        assert_eq!(
+            values.get("mutation_kill").map(String::as_str),
+            Some("90.0%")
+        );
+        assert_eq!(
+            values.get("mutants_total").map(String::as_str),
+            Some("1000")
+        );
+        assert_eq!(
+            values.get("mutants_equivalent").map(String::as_str),
+            Some("1")
+        );
+        assert_eq!(
+            values.get("mutants_as_of").map(String::as_str),
+            Some("abc1234")
+        );
+        let _ = fs::remove_dir_all(&root);
     }
 }

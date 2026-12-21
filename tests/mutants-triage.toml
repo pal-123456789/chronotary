@@ -1,0 +1,9 @@
+# tests/mutants-triage.toml: one [[survivor]] row per survivor ever seen.
+#
+# key = "<file>: <description> #<ordinal>" over the full cargo-mutants list.
+# status = "killed" | "equivalent". A killed row names a deterministic test fn
+# in crates/**/*.rs or an EC id from a fixtures/edge/*.toml [[case]] row.
+# Equivalent rows carry kind, argument and reviewed_by; only the human sets
+# reviewed_by = "human".
+#
+# No full mutation run has completed in this tree yet, so there are no rows.

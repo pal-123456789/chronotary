@@ -1,4 +1,4 @@
-# tests/claims.toml: every README claim C-01..C-48, its tier, whether it is
+# tests/claims.toml: every README claim C-01..C-51, its tier, whether it is
 # shipped in this build, and the exact Rust fn names its Tests column binds.
 # The claims test (readme_claims.rs) rejects a range, a wildcard, a missing
 # fn, an #[ignore]d fn, and a marker for an unshipped claim.
@@ -510,4 +510,16 @@ tests = [
     "t_10_004_book_commands_run",
     "t_10_005_dialect_chapters_match_shipped_dialects",
     "t_10_009_book_has_no_rust_blocks_and_mathjax_off",
+]
+
+[[claim]]
+id = "C-52"
+tier = "OVERDRIVE OD-05 (infrastructure; score not measured)"
+shipped = false
+tests = [
+    "od_05_t1_parse_name_accepts_the_documented_format",
+    "od_05_t4_merge_accepts_nested_shards_and_rejects_missing_or_duplicates",
+    "od_05_t5_gate_reports_each_edge_and_accepts_a_clean_summary",
+    "od_05_t6_scope_hash_tracks_changes_and_new_files",
+    "od_05_t7_report_is_stable_and_verify_rejects_edits",
 ]

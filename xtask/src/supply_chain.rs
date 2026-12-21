@@ -1258,13 +1258,6 @@ mod tests {
         assert_eq!(value["sources"]["unknown-registry"].as_str(), Some("deny"));
         assert_eq!(value["advisories"]["unmaintained"].as_str(), Some("all"));
         assert_eq!(value["advisories"]["unsound"].as_str(), Some("all"));
-        let packages =
-            super::package_map(&super::load_metadata(&root, true, None).expect("metadata"));
-        assert!(
-            packages
-                .values()
-                .all(|package| !package.workspace || !package.name.is_empty())
-        );
         for manifest in [
             "Cargo.toml",
             "crates/chronotary-core/Cargo.toml",

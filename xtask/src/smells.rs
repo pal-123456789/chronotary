@@ -71,7 +71,7 @@ crates/chronotary-wasm/src/lib.rs crates/chronotary-wasm/src/req.rs xtask/src/ma
 xtask/src/test_all.rs xtask/src/check_deps.rs xtask/src/check_history.rs
 xtask/src/check_fixture_flips.rs xtask/src/smells.rs xtask/src/docs_check.rs
 xtask/src/wasm.rs xtask/src/gen_queries.rs xtask/src/oracles.rs
-xtask/src/dst_table.rs xtask/src/release_notes.rs xtask/src/mutants_summary.rs
+xtask/src/dst_table.rs xtask/src/release_notes.rs xtask/src/mutants_summary.rs xtask/src/mutants.rs
 xtask/src/facts.rs xtask/src/web_check.rs xtask/src/agreement.rs
 xtask/src/check_workflows.rs xtask/src/check_secrets.rs xtask/src/cov_gate.rs
 xtask/src/cov_site.rs xtask/src/readme_check.rs

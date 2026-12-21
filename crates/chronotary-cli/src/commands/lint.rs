@@ -186,6 +186,7 @@ fn expression_runtimes(schedule: &Schedule, portable: bool) -> Vec<(Dialect, Run
     runtimes
 }
 
+#[allow(clippy::too_many_lines)]
 fn run_path(
     args: &LintArgs,
     common: &CommonOpts,
@@ -234,15 +235,12 @@ fn run_path(
                 fix::summary_line(&run.entries, run.files_changed.len())
             );
         }
-        Format::Json => {
+        Format::Json | Format::Github => {
             let _ = out.write_all(fix::render_path_json(&run).as_bytes());
         }
         Format::Sarif => {
             let text = chronotary_scan::render_sarif(&run.report, env!("CARGO_PKG_VERSION"));
             let _ = out.write_all(text.as_bytes());
-        }
-        Format::Github => {
-            let _ = out.write_all(fix::render_path_json(&run).as_bytes());
         }
     }
     for diagnostic in &run.write_diagnostics {

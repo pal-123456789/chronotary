@@ -137,6 +137,60 @@ failures, if any, are written to `target/chronotary/small_scope_failures.txt`.
 The `audit_minute_sweep` deep check is still pending. The audit group, hostile
 suite, meta-test and claims ledger run by default.
 
+## Kani
+
+`crates/chronotary-core/src/proofs.rs` holds the OD-04 bounded proofs. The module is
+compiled only under `#[cfg(kani)]`, so an ordinary `cargo test`, clippy or rustdoc
+never builds it. The CI job is `.github/workflows/kani.yml` (one matrix group per
+harness family, `kani-version` 0.68.0, run from `crates/chronotary-core`). The
+registry test `cargo test -p xtask --test kani_registry` fails if a proof is missing
+from this table, a table row names no proof, or a harness is matched by zero or two
+matrix groups.
+
+| Harness | Property | Domain | Unwind | Solver | Measured |
+|---|---|---|---|---:|---|---|
+| `kani_civil_anchors` | 1970-01-01 = 0, 2000-03-01 = 11,017, both domain bounds, weekday 4 and 5 | concrete | — | default | not run locally |
+| `kani_civil_round_trip_from_date` | `civil_from_days(days_from_civil(y,m,d)) == (y,m,d)` | -9999..=9999, valid month and day | — | kissat | not run locally |
+| `kani_civil_round_trip_from_day` | `days_from_civil(civil_from_days(z)) == z` and a valid date | -4,371,587..=2,932,896 | — | kissat | not run locally |
+| `kani_civil_successor` | the next calendar date is exactly day `z + 1`, across month and year ends | same date domain, `y < 9999` | — | kissat | not run locally |
+| `kani_period_400_years` | `days_from_civil(y+400,m,d) - days_from_civil(y,m,d) == 146,097` | `y <= 9599`, valid month and day | — | kissat | not run locally |
+| `kani_year_length` | one year is `365 + is_leap(y)` days | -9999..=9998 | — | kissat | not run locally |
+| `kani_leap_rule` | the leap rule and the written-out month table | -9999..=9999, months 1..=12 | — | default | not run locally |
+| `kani_weekday_successor` | `weekday_iso(z+1) == weekday_iso(z) % 7 + 1` and 1..=7 | -4,371,587..=2,932,895 | — | default | not run locally |
+| `kani_cycle_round_trip` | `unix_day_of(cycle_index(z), cycle_day(z)) == z` and `cycle_day(z) < 146,097` | -4,371,587..=2,932,896 | — | kissat | not run locally |
+| `kani_floor_div_mod` | `a == b*floor_div(a,b) + floor_mod(a,b)` and `0 <= floor_mod(a,b) < b` | `\|a\| <= 2^40`, `b` in {7, 400, 86,400, 146,097} | — | kissat | not run locally |
+| `kani_bits60_ops` | insert/membership/scan/count agree with the masked raw word | every masked `Bits60` word, every `u8` value | 65 | default | not run locally |
+| `kani_bits24_ops` | insert/membership/scan/count agree with the masked raw word | every masked `Bits24` word, every `u8` value | 65 | default | not run locally |
+| `kani_bits31_ops` | insert/membership/scan/count agree with the masked raw word, I-02 holds | every masked `Bits31` word, every `u8` value | 65 | default | not run locally |
+| `kani_bits12_ops` | insert/membership/scan/count agree with the masked raw word, I-02 holds | every masked `Bits12` word, every `u8` value | 65 | default | not run locally |
+| `kani_bits7_ops` | insert/membership/scan/count agree with the masked raw word, I-02 holds | every masked `Bits7` word, every `u8` value | 65 | default | not run locally |
+| `kani_tod_next` | `Some(t)` is in range, in the sets and minimal; `None` means no later second is in the sets | symbolic hour/minute/second sets, `sod < 86,400` | 70 | default | not run locally |
+| `kani_instant_no_overflow` | `day*86,400 + sod - offset` with `checked_*` is `Some` | day domain, `sod < 86,400`, `\|offset\| <= 93,600` | — | default | not run locally |
+| `kani_count_no_overflow` | `days * per_day` is `Some` in `u64` | `days <= 146,097,000`, `per_day <= 86,400` | — | default | not run locally |
+
+The table starts from the OD-04.3 estimates and the design's division-heavy solver
+rule. No harness was run on the build machine: Kani and CBMC are not installed, and
+`cargo kani setup` takes hours, so the design runs Kani only in CI. The measured
+column therefore says `not run locally` until the first green `kani` run replaces it
+with the real matrix times; no time or result is fabricated.
+
+The claim row is pending: "The date formulas behind the 400-year proof, the weekday
+rule and the five field bitsets (seconds to weekdays; not the 146,097-day `DaySet`)
+are proved with the Kani model checker for every date from
+<!--V:kani_year_min-->-9999<!--/V--> to <!--V:kani_year_max-->9999<!--/V--> and
+every field value, including the absence of overflow." `tests/claims.toml` keeps
+C-51 `shipped = false` until the `kani` CI job is green; the byte-identical claim in
+`README.md` is added only by that flip. Backing tests: `kani_registry` (T1/T2) and
+the E1-E12 unit tests (T3); the deliberate T5 harness is under
+`#[cfg(kani_selfcheck)]` and never runs in CI.
+
+Not proved: `DaySet` (146,097 bits in 2,283 words is too large for a symbolic
+model). Its word operations stay covered by the small-scope checks and the MOD-07
+proptests. If Kani cannot build the core crate on its pinned toolchain, the design's
+fallback is `verify/kani-shim/`, a separate workspace that includes the same
+`cal/civil.rs`, `cal/cycle.rs` and `ir/bits.rs` source files; that fallback is not
+present because it has not been needed yet.
+
 ## Metamorphic laws (P2-4, INN-09)
 
 `crates/chronotary-core/tests/it/props_metamorphic.rs` holds T-18-160..163. Each

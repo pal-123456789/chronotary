@@ -501,3 +501,15 @@ tests = [
     "t_20_043_supply_chain_advisory_sets_and_ignores",
     "t_20_044_lexical_census_ignores_comments_strings_and_lifetimes",
 ]
+
+[[claim]]
+id = "C-51"
+tier = "OVERDRIVE OD-04"
+shipped = false
+tests = [
+    "t_04_101_kani_edge_lower_date_bound_is_minus_4371587",
+    "t_04_102_kani_edge_upper_date_bound_is_2932896",
+    "t_04_104_kani_edge_leap_day_and_its_successor",
+    "t_04_106_kani_edge_weekday_anchors_are_thursday_and_friday",
+    "t_04_112_kani_edge_floor_div_and_mod_agree_on_negative_one",
+]

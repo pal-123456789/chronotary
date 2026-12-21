@@ -12,7 +12,7 @@ use std::process::{Command, ExitCode};
 const USAGE: &str = "usage: cargo xtask docs-check [--verify] [--mutants FILE]";
 const MARKER_OPEN: &str = "<!--V:";
 const MARKER_CLOSE: &str = "<!--/V-->";
-const MARKER_NAMES: [&str; 23] = [
+const MARKER_NAMES: [&str; 25] = [
     "advisories",
     "advisories_ignored",
     "agree_unruled",
@@ -27,6 +27,8 @@ const MARKER_NAMES: [&str; 23] = [
     "ec_count",
     "ec_fixture_rows",
     "evidence_profile",
+    "kani_year_max",
+    "kani_year_min",
     "oracle_agree",
     "oracle_count",
     "oracle_names",
@@ -531,6 +533,20 @@ fn fixture_row_count(root: &Path) -> Result<String, String> {
     Ok(count.to_string())
 }
 
+/// The Kani year bound from `proofs.rs`, so the claim marker can never drift from the proof.
+fn kani_bound(root: &Path, name: &str) -> Result<String, String> {
+    let path = root.join("crates/chronotary-core/src/proofs.rs");
+    let text =
+        std::fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+    let needle = format!("const {name}: i32 =");
+    text.lines()
+        .find_map(|line| {
+            let rest = line.trim().strip_prefix(&needle)?;
+            Some(rest.trim().trim_end_matches(';').trim().to_string())
+        })
+        .ok_or_else(|| format!("{}: missing `{needle}`", path.display()))
+}
+
 fn test_count(root: &Path) -> Result<String, String> {
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
     let output = Command::new(cargo)
@@ -711,6 +727,8 @@ pub(crate) fn collect_all(root: &Path) -> Result<Collected, Vec<String>> {
         ("ec_count", edge_catalogue_count(root)),
         ("ec_fixture_rows", fixture_row_count(root)),
         ("test_count", test_count(root)),
+        ("kani_year_min", kani_bound(root, "Y_MIN")),
+        ("kani_year_max", kani_bound(root, "Y_MAX")),
     ] {
         match result {
             Ok(value) => {

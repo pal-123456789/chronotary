@@ -785,7 +785,11 @@ fn deploy_smoke_problems(file: &str, workflow: &Workflow) -> Vec<String> {
     problems
 }
 
-fn deploy_smoke_script_problems(text: &str) -> Vec<String> {
+fn deploy_smoke_script_problems() -> Vec<String> {
+    let script = repo_root().join(".github/scripts/deploy-smoke.sh");
+    let Ok(text) = std::fs::read_to_string(&script) else {
+        return vec!["deploy-smoke.sh cannot be read".to_string()];
+    };
     let mut problems = Vec::new();
     for needle in [
         "coverage/index.html",
@@ -1562,7 +1566,7 @@ fn problems_for(file: &str, text: &str) -> Vec<String> {
     problems.extend(release_repro_problems(file, &workflow, text));
     problems.extend(deploy_smoke_problems(file, &workflow));
     if file == "ci.yml" {
-        problems.extend(deploy_smoke_script_problems(text));
+        problems.extend(deploy_smoke_script_problems());
     }
     problems.extend(action_e2e_problems(file, &workflow));
     problems.extend(readme_first_screen_problems(file, &workflow));
@@ -1634,9 +1638,7 @@ pub fn run() -> Result<ExitCode> {
     if let Ok(text) = std::fs::read_to_string(root.join("action.yml")) {
         problems.extend(action_manifest_problems(&text));
     }
-    if let Ok(text) = std::fs::read_to_string(root.join(".github/scripts/deploy-smoke.sh")) {
-        problems.extend(deploy_smoke_script_problems(&text));
-    }
+    problems.extend(deploy_smoke_script_problems());
     for problem in &problems {
         println!("problem: {problem}");
     }

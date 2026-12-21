@@ -19,6 +19,7 @@ fn stderr(output: &Output) -> String {
     String::from_utf8_lossy(&output.stderr).into_owned()
 }
 
+/// EC-DST-051
 /// T-08-062: the Lord Howe 30-minute fold is a robfig odd change and W011 names DIV-K8S-30.
 #[test]
 fn t_08_062_lord_howe_next_warns_w011() {
@@ -50,6 +51,7 @@ fn t_08_062_lord_howe_next_warns_w011() {
     assert!(err.contains("DIV-K8S-30"), "stderr was {err:?}");
 }
 
+/// EC-DST-052
 /// T-08-063: Chatham's 45-minute offset is a robfig odd change; the skipped day is not run.
 #[test]
 fn t_08_063_chatham_next_warns_w011() {
@@ -76,6 +78,7 @@ fn t_08_063_chatham_next_warns_w011() {
     assert!(err.contains("DIV-K8S-30"), "stderr was {err:?}");
 }
 
+/// EC-DST-053
 /// T-08-064: Quartz Nuuk counts 24 runs and W011 names the midnight gap DIV-QZ-30.
 #[test]
 fn t_08_064_nuuk_count_warns_w011() {
@@ -100,6 +103,7 @@ fn t_08_064_nuuk_count_warns_w011() {
     assert!(err.contains("DIV-QZ-30"), "stderr was {err:?}");
 }
 
+/// EC-DST-054
 /// T-08-065: Quartz Troll's two-hour gap is a long gap, W011 names DIV-QZ-31.
 #[test]
 fn t_08_065_troll_next_warns_w011() {
@@ -147,6 +151,7 @@ fn assert_no_w011(dialect: &str, expr: &str, zone: &str, now: &str) {
     assert_eq!(output.status.code(), Some(0), "{zone} {expr}");
 }
 
+/// EC-DST-055
 /// T-08-066: ordinary one-hour changes on the hour produce no W011.
 #[test]
 fn t_08_066_ordinary_changes_have_no_w011() {
@@ -161,6 +166,7 @@ fn t_08_066_ordinary_changes_have_no_w011() {
     }
 }
 
+/// EC-DST-057
 /// T-08-068: with --strict, W011 becomes E205 and exit 8.
 #[test]
 fn t_08_068_strict_turns_w011_into_e205() {
@@ -182,6 +188,7 @@ fn t_08_068_strict_turns_w011_into_e205() {
     assert!(err.contains("E205"), "stderr was {err:?}");
 }
 
+/// EC-DST-056
 /// T-08-067: Santiago's midnight gap is on the hour, so robfig has no W011.
 #[test]
 fn t_08_067_santiago_has_no_w011() {
@@ -206,6 +213,7 @@ fn t_08_067_santiago_has_no_w011() {
     assert!(output.stderr.is_empty(), "stderr was {:?}", stderr(&output));
 }
 
+/// EC-DST-058
 /// T-08-071: cronie `0 2,3` prints 07:00Z once and W012 reports two starts.
 #[test]
 fn t_08_071_cronie_two_and_three_warns_w012() {
@@ -233,6 +241,7 @@ fn t_08_071_cronie_two_and_three_warns_w012() {
     );
 }
 
+/// EC-DST-059
 /// T-08-072: cronie `30 2` starts once, so there is no W012.
 #[test]
 fn t_08_072_cronie_single_run_has_no_w012() {
@@ -255,6 +264,7 @@ fn t_08_072_cronie_single_run_has_no_w012() {
     );
 }
 
+/// EC-DST-060
 /// T-08-073: cronie `0,30 2` catches up two skipped times and warns W012.
 #[test]
 fn t_08_073_cronie_zero_and_thirty_warns_w012() {
@@ -278,6 +288,7 @@ fn t_08_073_cronie_zero_and_thirty_warns_w012() {
     );
 }
 
+/// EC-DST-061
 /// T-08-074: a wildcard cronie job is not caught up and prints 05, 06, 07, 08Z.
 #[test]
 fn t_08_074_cronie_wildcard_has_no_w012() {

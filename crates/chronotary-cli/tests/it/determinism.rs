@@ -151,6 +151,7 @@ fn t_18_300_twenty_commands_are_byte_identical_under_host_env_variants() {
     }
 }
 
+/// EC-TST-005
 /// T-18-301: the Asia/Kolkata host zone does not leak into the overlap output.
 #[test]
 fn t_18_301_asia_kolkata_host_zone_does_not_change_overlap() {
@@ -168,6 +169,7 @@ fn t_18_301_asia_kolkata_host_zone_does_not_change_overlap() {
     assert_eq!(plain.stdout, kolkata.stdout);
 }
 
+/// EC-TST-010
 /// T-18-302: determinism command 9 is identical under TZ=Asia/Kolkata.
 #[test]
 fn t_18_302_command_nine_is_identical_under_asia_kolkata() {

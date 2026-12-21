@@ -239,6 +239,7 @@ fn ck_15_2_scan_sarif_output_is_valid_and_atomic() {
     assert!(!tmp.exists(), "the temporary file must be renamed away");
 }
 
+/// EC-CLI-039
 /// EC-CLI-049: a failed `--output` rename is E303 exit 74 and leaves no temp file.
 #[test]
 fn t_16_124_scan_output_failure_is_e303_exit_74() {

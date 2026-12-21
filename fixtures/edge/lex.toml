@@ -1,0 +1,318 @@
+[[case]]
+id = "EC-LEX-005"
+op = "parse"
+expr = "\u0000 * * * *"
+dialect = "vixie"
+expect = { ok = false, code = "E003" }
+derivation = "R-01 2.1 and MOD-01 EC-LEX-005: NUL is a control character at column 1 and is refused as E003."
+source = "MOD-01 EC-LEX-005"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-007"
+op = "parse"
+expr = "0 * * * *\u007f"
+dialect = "vixie"
+expect = { ok = false, code = "E003" }
+derivation = "R-01 2.1 and MOD-01 EC-LEX-007: DEL at column 10 is a control character refused as E003."
+source = "MOD-01 EC-LEX-007"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-008"
+op = "parse"
+expr = "٥ * * * *"
+dialect = "vixie"
+expect = { ok = false, code = "E004" }
+derivation = "R-01 2.1 and MOD-01 EC-LEX-008: U+0665 ARABIC-INDIC DIGIT FIVE is a non-ASCII digit refused as E004."
+source = "MOD-01 EC-LEX-008"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-009"
+op = "parse"
+expr = "０ * * * *"
+dialect = "vixie"
+expect = { ok = false, code = "E004" }
+derivation = "R-01 2.1 and MOD-01 EC-LEX-009: U+FF10 FULLWIDTH DIGIT ZERO is not an ASCII token and is refused as E004."
+source = "MOD-01 EC-LEX-009"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-010"
+op = "parse"
+expr = "0 * * * *"
+dialect = "vixie"
+expect = { ok = false, code = "E004" }
+derivation = "R-01 2.1 and MOD-01 EC-LEX-010: U+00A0 NO-BREAK SPACE is not an accepted separator and is refused as E004."
+source = "MOD-01 EC-LEX-010"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-011"
+op = "parse"
+expr = "0 * * * *‮"
+dialect = "vixie"
+expect = { ok = false, code = "E004" }
+derivation = "R-01 2.1 and MOD-01 EC-LEX-011: U+202E RIGHT-TO-LEFT OVERRIDE is a bidi control refused as E004."
+source = "MOD-01 EC-LEX-011"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-012"
+op = "parse"
+expr = "0​ * * * *"
+dialect = "vixie"
+expect = { ok = false, code = "E004" }
+derivation = "R-01 2.1 and MOD-01 EC-LEX-012: U+200B ZERO WIDTH SPACE is not an accepted separator and is refused as E004."
+source = "MOD-01 EC-LEX-012"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-013"
+op = "parse"
+expr = "0 * * * *　"
+dialect = "vixie"
+expect = { ok = false, code = "E004" }
+derivation = "R-01 2.1 and MOD-01 EC-LEX-013: U+3000 IDEOGRAPHIC SPACE is not an accepted separator and is refused as E004."
+source = "MOD-01 EC-LEX-013"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-014"
+op = "parse"
+expr = "0\t*\t*\t*\t*"
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 2.3: cronie accepts TAB as a field separator, so the five fields parse with minute 0."
+source = "MOD-01 EC-LEX-014"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-015"
+op = "parse"
+expr = "0\t* * * *"
+dialect = "gha"
+expect = { ok = false, code = "E003" }
+derivation = "R-02 and DIV-GHA-TAB: GitHub Actions uses space-separated fields only, so TAB is a control character refused as E003."
+source = "MOD-01 EC-LEX-015"
+evidence = "spec"
+cites = ["R-02", "DIV-GHA-TAB"]
+
+[[case]]
+id = "EC-LEX-016"
+op = "parse"
+expr = "12345678901 * * * *"
+dialect = "vixie"
+expect = { ok = false, code = "E008" }
+derivation = "R-01 2.2 and MOD-01 EC-LEX-016: an eleven-digit number exceeds the ten-digit numeric limit and is E008."
+source = "MOD-01 EC-LEX-016"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-017"
+op = "parse"
+expr = "9999999999 * * * *"
+dialect = "vixie"
+expect = { ok = false, code = "E010" }
+derivation = "R-01 2.2 and MOD-01 EC-LEX-017: a ten-digit number is within the digit limit but outside 0-59, so it is E010 rather than E008."
+source = "MOD-01 EC-LEX-017"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-018"
+op = "parse"
+expr = "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 * * * *"
+dialect = "vixie"
+expect = { ok = false, code = "E009" }
+derivation = "R-01 2.1 and MOD-01 EC-LEX-018: a list of 257 items exceeds the 256-item list limit and is E009."
+source = "MOD-01 EC-LEX-018"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-019"
+op = "parse"
+expr = "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 * * * *"
+dialect = "vixie"
+expect = { ok = true }
+derivation = "R-01 2.1: exactly 256 list items is the inclusive boundary and the minute field accepts them."
+source = "MOD-01 EC-LEX-019"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-020"
+op = "parse"
+expr = "3O * * * *"
+dialect = "vixie"
+expect = { ok = false, code = "E006" }
+derivation = "R-01 2.2 and MOD-01 EC-LEX-020: the letter O in a numeric field is a bad operand refused as E006 with the 30 suggestion."
+source = "MOD-01 EC-LEX-020"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-021"
+op = "parse"
+expr = "5:30 * * * *"
+dialect = "vixie"
+expect = { ok = false, code = "E006" }
+derivation = "R-01 2.2 and MOD-01 EC-LEX-021: a clock-like 5:30 is not a valid field and is refused as E006."
+source = "MOD-01 EC-LEX-021"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-022"
+op = "parse"
+expr = "0 0 * janaury *"
+dialect = "vixie"
+expect = { ok = false, code = "E015" }
+derivation = "R-01 2.3 and MOD-01 EC-LEX-022: janaury is not a month name, so the month field is E015."
+source = "MOD-01 EC-LEX-022"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-023"
+op = "parse"
+expr = "0 0 * ju *"
+dialect = "vixie"
+expect = { ok = false, code = "E015" }
+derivation = "R-01 2.3 and MOD-01 EC-LEX-023: ju is not a month name and ties JUN and JUL, so it is E015 with no unique hint."
+source = "MOD-01 EC-LEX-023"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-024"
+op = "parse"
+expr = "0 0 ? * MON"
+dialect = "vixie"
+expect = { ok = false, code = "E020" }
+derivation = "R-01 and MOD-01 EC-LEX-024: ? in a vixie day field is Quartz syntax and is refused as E020 with the dialect hint."
+source = "MOD-01 EC-LEX-024"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-025"
+op = "parse"
+expr = "H H * * *"
+dialect = "vixie"
+expect = { ok = false, code = "E040" }
+derivation = "R-01 and MOD-01 EC-LEX-025: Jenkins H is not a vixie token and is refused as E040."
+source = "MOD-01 EC-LEX-025"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-026"
+op = "parse"
+expr = "0 0 * aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa *"
+dialect = "vixie"
+expect = { ok = false, code = "E015" }
+derivation = "R-01 2.3 and MOD-01 EC-LEX-026: a 200-character name exceeds the name length bound, so it is E015 with no hint."
+source = "MOD-01 EC-LEX-026"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-027"
+op = "parse"
+expr = "0¥\u0000 * * * *"
+dialect = "vixie"
+expect = { ok = false, code = "E004" }
+derivation = "R-01 2.1 and MOD-01 EC-LEX-027: the non-ASCII byte at column 2 is earlier than the NUL at column 4, so E004 wins."
+source = "MOD-01 EC-LEX-027"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-028"
+op = "parse"
+expr = "0 * * * *\r\n"
+dialect = "vixie"
+expect = { ok = false, code = "E003" }
+derivation = "R-01 2.1 and MOD-01 EC-LEX-028: CR in a CLI argument is a control character at the carriage-return position and is E003."
+source = "MOD-01 EC-LEX-028"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-029"
+op = "parse"
+expr = "1 2 3 4 ５"
+dialect = "vixie"
+expect = { ok = false, code = "E004" }
+derivation = "R-01 2.1 and MOD-01 EC-LEX-029: U+FF15 FULLWIDTH DIGIT FIVE is non-ASCII at column 9 and is E004."
+source = "MOD-01 EC-LEX-029"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-030"
+op = "parse"
+expr = "0 0 * * mon−fri"
+dialect = "vixie"
+expect = { ok = false, code = "E004" }
+derivation = "R-01 2.1 and MOD-01 EC-LEX-030: U+2212 MINUS SIGN is not the ASCII hyphen and is refused as E004."
+source = "MOD-01 EC-LEX-030"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-031"
+op = "parse"
+expr = "l5 * * * *"
+dialect = "vixie"
+expect = { ok = false, code = "E006" }
+derivation = "R-01 2.2 and MOD-01 EC-LEX-031: the letter l in a numeric field is a bad operand refused as E006 with the 15 suggestion."
+source = "MOD-01 EC-LEX-031"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-032"
+op = "parse"
+expr = "17:05 * * * *"
+dialect = "vixie"
+expect = { ok = false, code = "E006" }
+derivation = "R-01 2.2 and MOD-01 EC-LEX-032: 17:05 is not a valid vixie minute field and is refused as E006."
+source = "MOD-01 EC-LEX-032"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-033"
+op = "parse"
+expr = "0 0 * ju *"
+dialect = "vixie"
+expect = { ok = false, code = "E015" }
+derivation = "R-01 2.3 and MOD-01 EC-LEX-033: the ambiguous month ju is E015 with no unique hint."
+source = "MOD-01 EC-LEX-033"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]
+
+[[case]]
+id = "EC-LEX-034"
+op = "parse"
+expr = "0 0 * * thrusday"
+dialect = "vixie"
+expect = { ok = false, code = "E015" }
+derivation = "R-01 2.3 and MOD-01 EC-LEX-034: thrusday is not a weekday name and is E015 with the THU hint."
+source = "MOD-01 EC-LEX-034"
+evidence = "spec"
+cites = ["R-01", "MOD-01"]

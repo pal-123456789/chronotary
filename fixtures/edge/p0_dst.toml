@@ -1,0 +1,239 @@
+[[case]]
+id = "EC-DST-011"
+op = "next"
+expr = "0,30 2 * * *"
+dialect = "vixie"
+runtime = "cronie"
+tz = "America/New_York"
+now = "2026-03-08T00:00:00Z"
+n = 1
+expect = { instants = ["2026-03-08T07:00:00Z"] }
+derivation = "MOD-08 EC-DST-011: at the New York gap both 02:00 and 02:30 map to the transition instant 07:00Z and deduplicate to one start."
+source = "MOD-08 EC-DST-011"
+evidence = "spec"
+cites = ["R-04", "R-05"]
+
+[[case]]
+id = "EC-DST-012"
+op = "next"
+expr = "0 2 * * *"
+dialect = "vixie"
+runtime = "cronie"
+tz = "Australia/Lord_Howe"
+now = "2026-10-03T12:00:00Z"
+n = 1
+expect = { instants = ["2026-10-03T15:30:00Z"] }
+derivation = "MOD-08 EC-DST-012: the Lord Howe 30-minute gap on 2026-10-04 moves 02:00 to 15:30Z on 3 October under the Shift row."
+source = "MOD-08 EC-DST-012"
+evidence = "spec"
+cites = ["R-04", "R-05"]
+
+[[case]]
+id = "EC-DST-015"
+op = "next"
+expr = "30 2 * * *"
+dialect = "vixie"
+runtime = "cronie"
+tz = "Antarctica/Troll"
+now = "2026-03-28T03:00:00Z"
+n = 1
+expect = { instants = ["2026-03-29T01:00:00Z"] }
+derivation = "MOD-08 EC-DST-015: the Troll 120-minute gap is at or below the 179-minute cronie threshold, so 02:30 runs at the transition instant 2026-03-29T01:00Z."
+source = "MOD-08 EC-DST-015"
+evidence = "spec"
+cites = ["R-04", "R-05"]
+
+[[case]]
+id = "EC-DST-020"
+op = "next"
+expr = "30 1 * * *"
+dialect = "vixie"
+runtime = "cronie"
+tz = "America/New_York"
+now = "2026-11-01T04:00:00Z"
+n = 1
+expect = { instants = ["2026-11-01T05:30:00Z"] }
+derivation = "MOD-08 EC-DST-020: cronie.sys fixes the repeated 01:30 job to the first pass, 05:30Z, on 2026-11-01."
+source = "MOD-08 EC-DST-020"
+evidence = "spec"
+cites = ["R-04", "R-05"]
+
+[[case]]
+id = "EC-DST-021"
+op = "next"
+expr = "30 * * * *"
+dialect = "vixie"
+runtime = "cronie"
+tz = "America/New_York"
+now = "2026-11-01T05:00:00Z"
+n = 2
+expect = { instants = ["2026-11-01T05:30:00Z", "2026-11-01T06:30:00Z"] }
+derivation = "MOD-08 EC-DST-021: the cronie wildcard hour fires at :30 in both passes of the 01:00 fold, giving 05:30Z and 06:30Z."
+source = "MOD-08 EC-DST-021"
+evidence = "spec"
+cites = ["R-04", "R-05"]
+
+[[case]]
+id = "EC-DST-022"
+op = "next"
+expr = "30 0-23 * * *"
+dialect = "vixie"
+runtime = "cronie"
+tz = "America/New_York"
+now = "2026-11-01T05:00:00Z"
+n = 2
+expect = { instants = ["2026-11-01T05:30:00Z", "2026-11-01T07:30:00Z"] }
+derivation = "MOD-08 EC-DST-022: the fixed 0-23 hour list fires only the first 01:30 at 05:30Z and skips the repeated pass, so the next is 02:30 EST at 07:30Z."
+source = "MOD-08 EC-DST-022"
+evidence = "spec"
+cites = ["R-04", "R-05"]
+
+[[case]]
+id = "EC-DST-023"
+op = "next"
+expr = "45 1 * * *"
+dialect = "k8s"
+runtime = "k8s"
+tz = "Australia/Lord_Howe"
+now = "2026-04-04T14:00:00Z"
+n = 2
+expect = { instants = ["2026-04-04T14:45:00Z", "2026-04-04T15:15:00Z"] }
+derivation = "MOD-08 EC-DST-023: the 30-minute Lord Howe fold repeats 01:45 at 14:45Z and 15:15Z and Kubernetes fires both passes."
+source = "MOD-08 EC-DST-023"
+evidence = "spec"
+cites = ["R-04", "R-05"]
+
+[[case]]
+id = "EC-DST-025"
+op = "next"
+expr = "30 1 * * *"
+dialect = "k8s"
+runtime = "k8s"
+tz = "Africa/Casablanca"
+now = "2026-09-20T00:00:00Z"
+n = 2
+expect = { instants = ["2026-09-20T00:30:00Z", "2026-09-20T01:30:00Z"] }
+derivation = "MOD-08 EC-DST-025: the 2026-09-20 Casablanca abolition fold repeats 01:30 at 00:30Z and 01:30Z and Kubernetes fires both."
+source = "MOD-08 EC-DST-025"
+evidence = "spec"
+cites = ["R-04", "R-05"]
+
+[[case]]
+id = "EC-DST-026"
+op = "next"
+expr = "30 1 * * *"
+dialect = "vixie"
+runtime = "cronie"
+tz = "America/Vancouver"
+now = "2026-11-01T00:00:00Z"
+n = 1
+expect = { instants = ["2026-11-01T08:30:00Z"] }
+derivation = "MOD-08 EC-DST-026: Vancouver has no fold at 01:30 on 2026-11-01, so every policy agrees on the single instant 08:30Z."
+source = "MOD-08 EC-DST-026"
+evidence = "spec"
+cites = ["R-04", "R-05"]
+
+[[case]]
+id = "EC-DST-031"
+op = "next"
+expr = "0 30 1 * * ?"
+dialect = "quartz"
+runtime = "quartz"
+tz = "America/New_York"
+now = "2026-11-01T00:00:00Z"
+n = 1
+expect = { instants = ["2026-11-01T06:30:00Z"] }
+derivation = "MOD-08 EC-DST-031: Quartz runs the repeated 01:30 on the second pass only, 06:30Z, as confirmed on Quartz 2.5.2."
+source = "MOD-08 EC-DST-031"
+evidence = "spec"
+cites = ["R-04", "R-05"]
+
+[[case]]
+id = "EC-DST-032"
+op = "next"
+expr = "*-*-* 01:30"
+dialect = "systemd"
+runtime = "systemd"
+tz = "America/New_York"
+now = "2027-11-07T00:00:00Z"
+n = 1
+expect = { instants = ["2027-11-07T05:30:00Z"] }
+derivation = "MOD-08 EC-DST-032: systemd fires the repeated 01:30 at the first pass, 2027-11-07T05:30Z."
+source = "MOD-08 EC-DST-032"
+evidence = "spec"
+cites = ["R-04", "R-05"]
+
+[[case]]
+id = "EC-DST-033"
+op = "next"
+expr = "cron(30 1 * * ? *)"
+dialect = "aws"
+runtime = "eventbridge-scheduler"
+tz = "America/Los_Angeles"
+now = "2027-11-07T00:00:00Z"
+n = 1
+expect = { instants = ["2027-11-07T09:30:00Z"] }
+derivation = "MOD-08 EC-DST-033: EventBridge Scheduler fires the second pass of 01:30 Los Angeles, which is 09:30Z on 2027-11-07."
+source = "MOD-08 EC-DST-033"
+evidence = "spec"
+cites = ["R-04", "R-05"]
+
+[[case]]
+id = "EC-DST-042"
+op = "next"
+expr = "30 2 * * *"
+dialect = "gha"
+runtime = "gha"
+tz = "America/New_York"
+now = "2026-03-08T00:00:00Z"
+n = 1
+expect = { instants = ["2026-03-08T07:00:00Z"] }
+derivation = "MOD-08 EC-DST-042: GitHub Actions advances the missing 02:30 to 03:00 EDT at the transition instant 07:00Z (CIT-GHA-05)."
+source = "MOD-08 EC-DST-042"
+evidence = "spec"
+cites = ["R-04", "R-05"]
+
+[[case]]
+id = "EC-DST-044"
+op = "next"
+expr = "30 1 * * *"
+dialect = "k8s"
+runtime = "k8s"
+tz = "Africa/Casablanca"
+now = "2026-09-20T00:00:00Z"
+n = 2
+expect = { instants = ["2026-09-20T00:30:00Z", "2026-09-20T01:30:00Z"] }
+derivation = "MOD-08 EC-DST-044: the Casablanca fold on 2026-09-20 repeats 01:30 at 00:30Z and 01:30Z under the k8s Both row."
+source = "MOD-08 EC-DST-044"
+evidence = "spec"
+cites = ["R-04", "R-05"]
+
+[[case]]
+id = "EC-DST-046"
+op = "next"
+expr = "45 1 * * *"
+dialect = "k8s"
+runtime = "k8s"
+tz = "Australia/Lord_Howe"
+now = "2026-04-04T14:00:00Z"
+n = 2
+expect = { instants = ["2026-04-04T14:45:00Z", "2026-04-04T15:15:00Z"] }
+derivation = "MOD-08 EC-DST-046: the 30-minute Lord Howe fold on 2026-04-04 fires both 14:45Z and 15:15Z under k8s."
+source = "MOD-08 EC-DST-046"
+evidence = "spec"
+cites = ["R-04", "R-05"]
+
+[[case]]
+id = "EC-DST-050"
+op = "next"
+expr = "0 30 * * * ?"
+dialect = "quartz"
+runtime = "quartz"
+tz = "America/New_York"
+now = "2027-11-07T04:00:00Z"
+n = 4
+expect = { instants = ["2027-11-07T04:30:00Z", "2027-11-07T06:30:00Z", "2027-11-07T07:30:00Z", "2027-11-07T08:30:00Z"] }
+derivation = "MOD-08 EC-DST-050: Quartz omits the first 01:30 pass at 05:30Z and then fires at 04:30Z, 06:30Z, 07:30Z and 08:30Z (foreign quartz-2.5.2)."
+source = "MOD-08 EC-DST-050"
+evidence = "spec"
+cites = ["R-04", "R-05"]

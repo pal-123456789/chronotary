@@ -276,6 +276,7 @@ fn t_10_039_since_moves_the_domain_start_and_the_witness() {
     assert!(text.contains("2026-12-26T09:00:00Z"));
 }
 
+/// EC-CLI-018
 /// `CHRONOTARY_NOW` must be the fallback when `--now` is absent.
 #[test]
 fn t_16_017_chronotary_now_matches_the_now_flag() {
@@ -295,6 +296,7 @@ fn t_16_017_chronotary_now_matches_the_now_flag() {
     assert_eq!(env.stdout, flag.stdout);
 }
 
+/// EC-CLI-048
 /// A bad `CHRONOTARY_NOW` is E110 exit 5 and names the variable on both paths.
 #[test]
 fn t_16_017_bad_chronotary_now_is_e110_exit_5() {
@@ -455,12 +457,13 @@ fn policy_what_if_marks_json_evidence_text() {
     );
 }
 
+/// EC-CLI-013
 /// The full selftest must print the judge groups and end with the contract OK line.
 /// T-16-105
 #[test]
 fn t_16_013_selftest_skeleton_ends_with_the_ok_line() {
     let output = run(&["selftest"]);
-    assert_eq!(status(&output), Some(0));
+    assert_eq!(status(&output), Some(0), "selftest must exit 0");
     assert!(output.stderr.is_empty());
     let text = stdout(&output);
     let lines: Vec<&str> = text.lines().collect();

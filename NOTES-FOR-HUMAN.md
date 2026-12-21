@@ -8,7 +8,7 @@ The full suite is **1,239 tests**; the selftest is 60/60 cases, 20,000/20,000
 differential checks, 200/200 witnesses, 20/20 audit pairs and 90/90 hostile rows
 (`20,280` checks; 285 with `--checks 5`). **Still open:** P-035, P-045a/P-045, the
 human gates P-043/P-044/P-046/P-047/P-047V/P-047S, the P-019 rare-DST note, and the
-527 P0 fixture ids listed as deferred in `docs/EDGE_CASES.md`. The mutation workflow is
+293 P0 fixture ids listed as deferred and classified in `docs/EDGE_CASES.md` and `tests/deferred_classification.toml`. The mutation workflow is
 nightly/manual only; no mutation score is claimed. The sections below are historical
 lane/ruling records; their "lane N", "not merged" and "pending" wording describes the
 lane base at the time and is superseded by this current-state block, README and

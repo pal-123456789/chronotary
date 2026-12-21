@@ -19,6 +19,7 @@ mod common;
 
 mod claims;
 mod count;
+mod deferred_classification;
 mod differential;
 mod dst_truth;
 mod edge_driver;

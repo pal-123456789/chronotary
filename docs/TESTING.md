@@ -13,6 +13,7 @@ comes from a derivation, an oracle or a specification, never from pasting output
 | Properties and anti-laws | `crates/chronotary-core/tests/it/props.rs`, `props_metamorphic.rs`, CLI `anti_laws.rs` | metamorphic rewrites, vacuity counters, MR-03/07/09/10 and the three AM laws |
 | Oracle differential | `crates/chronotary-core/tests/it/oracle_differential*.rs` | core vs the independent oracle over committed answers |
 | Meta-test | `crates/chronotary-core/tests/it/meta_edge_catalogue.rs` | every shipped edge id has a test and every test names a known id |
+| Deferred classification | `tests/deferred_classification.toml`, `crates/chronotary-core/tests/it/deferred_classification.rs` | every deferred P0 id has one reason and a `covered_by` reference that resolves to an existing test prefix or repository path |
 | Claims | `tests/claims.toml`, CLI `readme_claims.rs` | each README claim names live tests and unshipped claims are absent |
 | Executable README | `crates/chronotary-cli/tests/it/readme_commands.rs` | every annotated README command returns its documented exit code and output, with its evidence class and determinism (T-21-005..008) |
 | LSP protocol | `crates/chronotary-lsp/tests/it/protocol.rs` | the in-memory language server over `Connection::memory()`: diagnostics, hover, actions and limits |
@@ -36,6 +37,26 @@ cargo xtask test-all                               # fmt, clippy, release suite,
 `--hostile` runs the 90 hostile rows. The debug differential samples 10% of the
 lines and one in sixteen small-scope strings; `full_run()` in the test helper makes
 the release build run every line.
+
+## Deferred P0 ids and their enforced reasons
+
+`docs/EDGE_CASES.md` keeps a "Deferred fixture wiring" table for P0 ids that are
+documented by the plan but are not yet a fixture row or an integration doc link in
+this tree. Lane 56 closes the earlier open-ended list: every remaining id has
+exactly one `[[entry]]` in `tests/deferred_classification.toml` with an area, a
+category, a prose reason and a `covered_by` value. The meta-test
+(`t_18_149_every_deferred_id_has_an_enforced_classification`) reads both files and
+fails when a deferred id has no entry, an entry names a shipped or absent id, the
+reason is shorter than 30 characters, the category is unknown, or `covered_by`
+does not resolve to an existing `t_mm_nnn*` test function prefix or repository
+path. `t_18_150` is the negative test for a missing entry, a nonexistent test id
+and a nonexistent path. The current snapshot is 669 shipped ids, 561 fixture rows,
+224 integration doc-linked ids and 293 classified deferred ids.
+
+The core edge driver also accepts the `tz` op (zone lookup with expected `W004`
+warnings) and an optional `anchor` field on `next`/`prev`/`list`/`count`, so the
+anchored `@every`, zone-lookup and time-zone error rows run through the same
+`fixtures/edge/*.toml` path as every other case.
 
 ## Measured times on the build machine
 

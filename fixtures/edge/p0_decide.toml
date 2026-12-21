@@ -1,0 +1,194 @@
+[[case]]
+id = "EC-DEC-001"
+op = "eq"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "0 * * * *", dialect = "vixie", runtime = "cronie", tz = "America/New_York" }
+right = { expr = "0 0-23 * * *", dialect = "vixie", runtime = "cronie", tz = "America/New_York" }
+expect = { exit = 1, verdict = "not_equal", witness = "2027-11-07T06:00:00Z", certified = true }
+derivation = "R-01 D-07: the wildcard minute fires on the second 01:00 pass of the 2027-11-07 fold while the fixed hour list fires once, so the second pass at 06:00Z differs."
+source = "MOD-10 EC-DEC-001"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-DEC-002"
+op = "eq"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "30 2,3 * * *", dialect = "vixie", runtime = "cronie", tz = "America/New_York" }
+right = { expr = "30 3 * * *", dialect = "vixie", runtime = "cronie", tz = "America/New_York" }
+expect = { exit = 1, verdict = "not_equal", witness = "2026-12-19T07:30:00Z", certified = true }
+derivation = "R-05 2.4: the left fires at 02:30 and 03:30 New York while the right fires only at 03:30; the first left-only instant after 18 December is 2026-12-19T07:30Z (02:30 EST)."
+source = "MOD-10 EC-DEC-002"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-DEC-005"
+op = "eq"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "15 * * * *", dialect = "vixie", runtime = "cronie", tz = "UTC" }
+right = { expr = "0 * * * *", dialect = "vixie", runtime = "cronie", tz = "Asia/Kathmandu" }
+expect = { exit = 0, verdict = "equal", evidence_prefix = "exact (period proof;" }
+derivation = "R-05: Kathmandu is +05:45 in 2026, so every Kathmandu hour starts at minute 15 in UTC; the two schedules are equal."
+source = "MOD-10 EC-DEC-005"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-DEC-006"
+op = "eq"
+now = "1970-01-01T00:00:00Z"
+left = { expr = "15 * * * *", dialect = "vixie", runtime = "cronie", tz = "UTC" }
+right = { expr = "0 * * * *", dialect = "vixie", runtime = "cronie", tz = "Asia/Kathmandu" }
+expect = { exit = 1, verdict = "not_equal", witness = "1970-01-01T00:15:00Z", certified = true }
+derivation = "R-05: Kathmandu was +05:30 until 1986, so in 1970 the Kathmandu hour starts at minute 30 UTC while the left fires at minute 15; the first difference is 1970-01-01T00:15Z."
+source = "MOD-10 EC-DEC-006"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-DEC-009"
+op = "eq"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "0 0 */2 * 1", dialect = "vixie", runtime = "cronie" }
+right = { expr = "0 0 */2 * 1", dialect = "k8s", runtime = "k8s" }
+expect = { exit = 1, verdict = "not_equal", witness = "2026-12-19T00:00:00Z", certified = true }
+derivation = "R-01 2.4 and R-02: vixie ANDs the odd-day DOM with Monday while robfig ORs them, so Saturday 19 December 2026 at 00:00Z fires only on the k8s side."
+source = "MOD-10 EC-DEC-009"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-DEC-013"
+op = "rare"
+expr = "0 0 13 * 5"
+dialect = "vixie"
+runtime = "cronie"
+now = "2026-12-18T18:00:00Z"
+expect = { per_cycle = 24983 }
+derivation = "R-01 2.4: vixie ORs the 13th with Friday; 4800 month-thirteenths plus 20871 Fridays minus 688 Friday-the-13ths gives 24983 days per 400 years."
+source = "MOD-10 EC-DEC-013"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-DEC-015"
+op = "rare"
+expr = "0 0 29 2 *"
+dialect = "vixie"
+runtime = "cronie"
+now = "2026-12-18T18:00:00Z"
+expect = { per_cycle = 97, longest_gap_days = 2921 }
+derivation = "R-05: 29 February occurs 97 times in the 400-year cycle; the longest firing-to-firing gap runs from 2096-02-29 to 2104-02-29, 2921 days."
+source = "MOD-10 EC-DEC-015"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-DEC-016"
+op = "overlap"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "0 * * * *", dialect = "vixie", runtime = "cronie", tz = "UTC" }
+right = { expr = "0 * * * *", dialect = "vixie", runtime = "cronie", tz = "Asia/Kathmandu" }
+expect = { verdict = "no_overlap" }
+derivation = "R-05: Kathmandu is +05:45, so its minute-0 firing is at UTC minute 15, and an hourly schedule at UTC minute 0 never shares an instant with it."
+source = "MOD-10 EC-DEC-016"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-DEC-017"
+op = "subset"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "0 9 * * 1", dialect = "vixie", runtime = "cronie" }
+right = { expr = "0 9 * * 1-5", dialect = "vixie", runtime = "cronie" }
+expect = { verdict = "subset" }
+derivation = "R-05: Monday 09:00 is a subset of Monday-Friday 09:00 because every Monday is in the five weekday set."
+source = "MOD-10 EC-DEC-017"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-DEC-018"
+op = "subset"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "0 9 * * 1-5", dialect = "vixie", runtime = "cronie" }
+right = { expr = "0 9 * * 1", dialect = "vixie", runtime = "cronie" }
+expect = { verdict = "not_subset", witness = "2026-12-22T09:00:00Z" }
+derivation = "R-05: Tuesday 22 December 2026 at 09:00Z is fired by the left Monday-Friday schedule but not by the right Monday-only schedule."
+source = "MOD-10 EC-DEC-018"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-DEC-019"
+op = "eq"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "0 0 0 1 1 ? 2027", dialect = "quartz", runtime = "quartz" }
+right = { expr = "0 0 1 1 *", dialect = "vixie", runtime = "cronie" }
+expect = { exit = 1, verdict = "not_equal", witness = "2028-01-01T00:00:00Z", certified = true }
+derivation = "R-03: the Quartz side is restricted to 2027, so on 2028-01-01 the vixie side fires and the exhausted Quartz side does not; that is the first difference after 2026-12-18."
+source = "MOD-10 EC-DEC-019"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-DEC-021"
+op = "eq"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "30 1 * * *", dialect = "gha", runtime = "gha", tz = "America/New_York" }
+right = { expr = "30 1 * * *", dialect = "k8s", runtime = "k8s", tz = "America/New_York" }
+expect = { exit = 9, verdict = "not_equal" }
+derivation = "R-05 2.4: the only possible difference is the repeated 01:30 at the New York fold, where GitHub Actions is uncited, so the verdict is runtime-dependent and exits 9."
+source = "MOD-10 EC-DEC-021"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-DEC-022"
+op = "eq"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "30 2 * * *", dialect = "gha", runtime = "gha", tz = "America/New_York" }
+right = { expr = "30 2 * * *", dialect = "k8s", runtime = "k8s", tz = "America/New_York" }
+expect = { exit = 1, verdict = "not_equal", witness = "2027-03-14T07:00:00Z", certified = true }
+derivation = "R-05 and CIT-GHA-05: GitHub Actions advances the missing 02:30 to 03:00 EDT at 07:00Z while Kubernetes skips it, so 2027-03-14T07:00Z is the first difference."
+source = "MOD-10 EC-DEC-022"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-DEC-027"
+op = "eq"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "*/20 * * * * ?", dialect = "quartz", runtime = "quartz" }
+right = { expr = "* * * * *", dialect = "vixie", runtime = "cronie" }
+expect = { exit = 1, verdict = "not_equal", witness = "2026-12-18T18:00:20Z", certified = true }
+derivation = "R-03 and R-01: the Quartz seconds schedule fires at :20 while the vixie every-minute schedule fires only at second 0, so 18:00:20Z is the first left-only instant."
+source = "MOD-10 EC-DEC-027"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-DEC-049"
+op = "eq"
+now = "2026-12-18T18:00:00Z"
+left = { expr = "30 1 * * *", dialect = "gha", runtime = "gha", tz = "America/New_York" }
+right = { expr = "30 1 * * *", dialect = "gha", runtime = "gha", tz = "America/New_York" }
+expect = { exit = 0, verdict = "equal", evidence_prefix = "exact (period proof;" }
+derivation = "A-43 identity rule: two byte-identical gha schedules with the same zone are equal before any scan, including the strict mode."
+source = "MOD-10 EC-DEC-049"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-DEC-038"
+op = "rare"
+expr = "0 0 */2 * 1"
+dialect = "vixie"
+runtime = "cronie"
+now = "2026-12-18T18:00:00Z"
+expect = { per_cycle = 10640 }
+derivation = "R-01 2.4 and R-05: vixie ANDs odd days with Monday; 104355 odd days times 20871 Mondays divided by 146097 gives 10640 per cycle."
+source = "MOD-10 EC-DEC-038"
+evidence = "spec"
+cites = ["R-05"]

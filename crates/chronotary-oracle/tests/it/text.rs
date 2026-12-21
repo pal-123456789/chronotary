@@ -760,6 +760,7 @@ fn t_11_033_text_parser_hand_table_matches_the_research_tables() {
     }
 }
 
+/// EC-ORA-031
 /// Cronie keeps a first-character star side even when its step leaves fixed
 /// days, so the two day sides must combine with AND.
 /// T-11-046
@@ -772,6 +773,7 @@ fn t_11_046_cronie_star_step_keeps_odd_dom_days() {
     assert_eq!(schedule.dow, vec![ODow::Day(1)]);
 }
 
+/// EC-ORA-032
 /// robfig clears the star bit when a step is above one, so the same text
 /// combines the two day sides with OR.
 /// T-11-047
@@ -784,6 +786,7 @@ fn t_11_047_k8s_star_step_clears_the_star_side() {
     assert_eq!(schedule.dow, vec![ODow::Day(1)]);
 }
 
+/// EC-ORA-033
 /// Quartz numbers Sunday as one, which the oracle stores as ISO day seven.
 /// T-11-048
 #[test]

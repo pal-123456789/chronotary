@@ -53,6 +53,8 @@ pub struct Case {
     #[serde(default)]
     pub at: Option<String>,
     #[serde(default)]
+    pub anchor: Option<String>,
+    #[serde(default)]
     pub tree: Option<String>,
     #[serde(default)]
     pub meta: Option<toml::Value>,
@@ -172,6 +174,8 @@ pub struct Expect {
     pub right_only: Option<Vec<PieceExpect>>,
     #[serde(default)]
     pub first: Option<String>,
+    #[serde(default)]
+    pub warnings: Option<Vec<String>>,
 }
 
 /// One row plus the place it came from, for the failure block.
@@ -644,8 +648,59 @@ fn run_parse(case: &Case) -> Result<(), CaseFailure> {
     }
 }
 
-fn eval_ctx<'a>(schedule: &Schedule) -> Result<EvalCtx<'a>, CaseFailure2> {
-    EvalCtx::for_schedule(schedule, None, None, Limits::default()).map_err(|diagnostics| {
+fn run_tz(case: &Case) -> Result<(), CaseFailure> {
+    let name = case.tz.clone().unwrap_or_default();
+    match chronotary_core::tz::lookup(&name) {
+        Ok((_zone, warnings)) => {
+            if case.expect.ok == Some(false) {
+                return Err(CaseFailure::new(case, "ok = false", "ok = true"));
+            }
+            let actual: Vec<String> = warnings
+                .iter()
+                .map(|diagnostic| diagnostic.code.as_str().to_owned())
+                .collect();
+            if let Some(expected) = &case.expect.warnings {
+                if expected != &actual {
+                    return Err(CaseFailure::new(
+                        case,
+                        &format!("warnings {expected:?}"),
+                        &format!("warnings {actual:?}"),
+                    ));
+                }
+            } else if !actual.is_empty() {
+                return Err(CaseFailure::new(
+                    case,
+                    "no warnings",
+                    &format!("warnings {actual:?}"),
+                ));
+            }
+            Ok(())
+        }
+        Err(diagnostic) => {
+            if case.expect.ok == Some(true) {
+                return Err(CaseFailure::new(
+                    case,
+                    "ok = true",
+                    &format!("code {}", diagnostic.code.as_str()),
+                ));
+            }
+            if let Some(expected) = &case.expect.code
+                && expected != diagnostic.code.as_str()
+            {
+                return Err(CaseFailure::new(
+                    case,
+                    &format!("code {expected}"),
+                    &format!("code {}", diagnostic.code.as_str()),
+                ));
+            }
+            Ok(())
+        }
+    }
+}
+
+fn eval_ctx<'a>(case: &Case, schedule: &Schedule) -> Result<EvalCtx<'a>, CaseFailure2> {
+    let anchor = case.anchor.as_deref().map(t);
+    EvalCtx::for_schedule(schedule, None, anchor, Limits::default()).map_err(|diagnostics| {
         CaseFailure2(
             diagnostics
                 .0
@@ -663,7 +718,7 @@ fn run_next_prev(case: &Case, forward: bool) -> Result<(), CaseFailure> {
     let dialect = case.dialect.clone().unwrap_or_else(|| "vixie".to_owned());
     let schedule = parse_schedule(&expr, &dialect, case.runtime.as_deref(), case.tz.as_deref())
         .map_err(|diagnostics| CaseFailure::new(case, "parse ok", &format!("{diagnostics}")))?;
-    let ctx = eval_ctx(&schedule).map_err(|error| CaseFailure::new(case, "ctx", &error.0))?;
+    let ctx = eval_ctx(case, &schedule).map_err(|error| CaseFailure::new(case, "ctx", &error.0))?;
     let mut cursor = t(case.now.as_deref().unwrap_or("2026-12-18T18:00:00Z"));
     let count = case.n.unwrap_or(1);
     let mut actual = Vec::new();
@@ -694,7 +749,7 @@ fn run_list(case: &Case) -> Result<(), CaseFailure> {
     let dialect = case.dialect.clone().unwrap_or_else(|| "vixie".to_owned());
     let schedule = parse_schedule(&expr, &dialect, case.runtime.as_deref(), case.tz.as_deref())
         .map_err(|diagnostics| CaseFailure::new(case, "parse ok", &format!("{diagnostics}")))?;
-    let ctx = eval_ctx(&schedule).map_err(|error| CaseFailure::new(case, "ctx", &error.0))?;
+    let ctx = eval_ctx(case, &schedule).map_err(|error| CaseFailure::new(case, "ctx", &error.0))?;
     let from = t(case.from.as_deref().unwrap_or("2026-12-18T18:00:00Z"));
     let to = t(case.to.as_deref().unwrap_or("2026-12-19T18:00:00Z"));
     let mut actual = Vec::new();
@@ -714,7 +769,7 @@ fn run_count(case: &Case) -> Result<(), CaseFailure> {
     let dialect = case.dialect.clone().unwrap_or_else(|| "vixie".to_owned());
     let schedule = parse_schedule(&expr, &dialect, case.runtime.as_deref(), case.tz.as_deref())
         .map_err(|diagnostics| CaseFailure::new(case, "parse ok", &format!("{diagnostics}")))?;
-    let ctx = eval_ctx(&schedule).map_err(|error| CaseFailure::new(case, "ctx", &error.0))?;
+    let ctx = eval_ctx(case, &schedule).map_err(|error| CaseFailure::new(case, "ctx", &error.0))?;
     let from = t(case.from.as_deref().unwrap_or("2026-12-18T18:00:00Z"));
     let to = t(case.to.as_deref().unwrap_or("2026-12-19T18:00:00Z"));
     let actual = count(&schedule, from, to, &ctx)
@@ -1220,7 +1275,7 @@ fn run_why(case: &Case) -> Result<(), CaseFailure> {
     let dialect = case.dialect.clone().unwrap_or_else(|| "vixie".to_owned());
     let schedule = parse_schedule(&expr, &dialect, case.runtime.as_deref(), case.tz.as_deref())
         .map_err(|diagnostics| CaseFailure::new(case, "parse ok", &format!("{diagnostics}")))?;
-    let ctx = eval_ctx(&schedule).map_err(|error| CaseFailure::new(case, "ctx", &error.0))?;
+    let ctx = eval_ctx(case, &schedule).map_err(|error| CaseFailure::new(case, "ctx", &error.0))?;
     let at = t(case.at.as_deref().unwrap_or("2026-12-18T18:00:00Z"));
     let trace = why(&schedule, at, &ctx)
         .map_err(|diagnostics| CaseFailure::new(case, "why", &format!("{diagnostics}")))?;
@@ -1464,6 +1519,7 @@ fn run_lint(case: &Case) -> Result<(), CaseFailure> {
 pub fn run_case(case: &Case) -> Result<(), CaseFailure> {
     match case.op.as_str() {
         "parse" => run_parse(case),
+        "tz" => run_tz(case),
         "next" => run_next_prev(case, true),
         "prev" => run_next_prev(case, false),
         "list" => run_list(case),

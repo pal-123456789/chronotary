@@ -1,18 +1,47 @@
 # Gates
 
-> **Day-2 status (2026-12-21 09:20 IST):** `main` is at `b506a06`; the latest release
-> is **v1.1.1** at `4b32afd`, 6 assets published, root and `/v1.1.1/` live, tag CI
-> run 50689716361 green. All P2-0..P2-8 are merged: 2D tape, replay, diff, executable
-> README/C-39, `pin`, certificates/verify, Quartz text specials and deploy-smoke
-> Node 24 parity + 3-OS Action e2e. The suite is 1,428 tests, 483 shipped edge cases,
-> 6 foreign oracles, 488 deferred P0 rows; selftest 20,280 checks. Remaining:
-> OD-01..OD-12, the 488 deferred P0 fixture rows, Q-2 g, P-019 rare-DST note, P-035
-> mutation score (run 50641477973 failed; no score), P-046 human video/form rows and
-> P-019T/P-047/P-047V/P-047S. v1.0.1/v1.0.0/v0.9.0 remain historical evidence.
+> **Day-2 status (2026-12-21 12:30 IST):** `main` includes P2-0..P2-8, ST-2..ST-8,
+> OD-07 and OD-11. The latest release is **v1.1.1** at `4b32afd`; root and
+> `/v1.1.1/` are live. The suite is 1,470 tests, 684 shipped edge cases with 561
+> fixture rows, 6 foreign oracles, and 293 classified deferred P0 rows; selftest
+> 20,280 checks. Remaining: OD-01..OD-06, OD-08..OD-10 and OD-12, the 293
+> classified deferred rows, Q-2 g, P-019 rare-DST note, P-035 mutation score
+> (run 50641477973 failed; no score), P-046 human video/form rows and
+> P-019T/P-047/P-047V/P-047S.
 
 Every gate is a deadline, not a start time. Commands are run by the human or the agent
 and the actual output is recorded here. A cut row removes its items from the gate list
 (A-52 Q-05) and the cut is logged in `docs/DECISIONS.md`.
+
+## Lane 56 — P0 fixture wiring and enforced classification (not merged)
+
+- **Base:** `lane56`, base `main` `b506a06`; `CARGO_TARGET_DIR=D:\co26\target-lane56`.
+  No push, merge, rebase, reset or tag.
+- **Catalogue:** 669 shipped ids, 561 fixture rows, 224 integration doc-linked ids;
+  293 ids remain deferred and each has one enforced classification in
+  `tests/deferred_classification.toml`. The 485-row deferred table also contained six
+  duplicate ids that were already shipped; lane 56 newly moved 186 ids (156 fixture
+  rows including the six existing LINT rows, and 30 integration doc links) and left
+  293 classified entries.
+- **Runner support:** the core edge driver accepts the `tz` op (with `warnings`
+  expectations), an optional `anchor` for anchored triggers, and a `warnings` key.
+  The new fixture files are `lex.toml`, `p0_parse.toml`, `p0_tz.toml`,
+  `p0_occ.toml`, `p0_decide.toml`, `p0_translate.toml`, `p0_why.toml` and
+  `p0_dst.toml`. Every new row has a written derivation and an explicit `expect`.
+- **Classification enforcement:** `t_18_149_every_deferred_id_has_an_enforced_classification`
+  passes with `deferred ids: 293, classifications: 293`; `t_18_150` rejects a missing
+  entry, a nonexistent test id and a nonexistent path. The meta-test reports
+  `fixture rows: 561, doc-linked: 224`, and the catalogue meta-test passes.
+- **Checks:** `cargo fmt --all -- --check` OK; `cargo clippy --workspace --all-targets
+  --locked -- -D warnings` OK; `RUSTDOCFLAGS="-D warnings" cargo doc --workspace
+  --no-deps --locked` OK; `cargo test --workspace --release --locked` OK (1,430 tests:
+  30 + 324 + 657 + 146 + 7 + 10 + 11 + 28 + 8 + 55 + 29 + 2 + 13 + 18 + 92); `xtask
+  check-deps`, `check-secrets`, `check-workflows`, `check-fixture-flips` and
+  `check-history` OK; `cargo xtask docs-check --verify` OK (31 markers updated in
+  CHANGELOG and README).
+- **Readme claims:** `readme_claims` 8/8 passes after rewording two catalogue case
+  cells that quoted banned phrases; the CLI parse driver skips only NUL-containing
+  rows because an OS argv cannot carry NUL, while the core driver still checks them.
 
 ## G-01 — skeleton + placeholder live — GREEN
 

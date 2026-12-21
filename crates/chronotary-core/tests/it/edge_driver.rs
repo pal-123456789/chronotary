@@ -41,6 +41,7 @@ fn edge_fixture_rows_match_their_written_expectations() {
     assert!(!rows.is_empty(), "the driver must have rows to check");
 }
 
+/// EC-TST-012
 /// T-18-007: an unknown key in a fixture row fails with `deny_unknown_fields`.
 #[test]
 fn t_18_007_unknown_key_fails_loading() {
@@ -60,6 +61,7 @@ evidence = "hand"
     assert!(error.contains("expct"), "{error}");
 }
 
+/// EC-TST-007
 /// T-18-004: a row without `derivation` fails loading and names the id.
 #[test]
 fn t_18_004_missing_derivation_fails_loading_naming_the_id() {
@@ -78,6 +80,7 @@ evidence = "hand"
     assert!(error.contains("derivation"), "{error}");
 }
 
+/// EC-TST-008
 /// T-18-005: a derivation containing "pasted" fails loading.
 #[test]
 fn t_18_005_derivation_with_pasted_fails_loading() {
@@ -102,6 +105,7 @@ fn judge_row(id: &str, expect_ok: bool) -> String {
     )
 }
 
+/// EC-TST-015
 /// T-18-146: a judge row may omit derivation/evidence, while the same row in
 /// any other fixture file fails to load.
 #[test]

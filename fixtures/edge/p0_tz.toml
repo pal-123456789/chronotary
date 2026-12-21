@@ -1,0 +1,109 @@
+[[case]]
+id = "EC-TZ-001"
+op = "tz"
+tz = "Asia/Kolkatta"
+expect = { ok = false, code = "E100" }
+derivation = "MOD-08 EC-TZ-001: Asia/Kolkatta is not a zone name; the lookup returns E100 with the closest-name suggestion."
+source = "MOD-08 EC-TZ-001"
+evidence = "spec"
+cites = ["R-04", "R-07"]
+
+[[case]]
+id = "EC-TZ-002"
+op = "tz"
+tz = "EST5EDT,M3.2.0,M11.1.0"
+expect = { ok = false, code = "E101" }
+derivation = "MOD-08 EC-TZ-002: a POSIX TZ rule string is not an IANA zone name and is refused as E101."
+source = "MOD-08 EC-TZ-002"
+evidence = "spec"
+cites = ["R-04", "R-07"]
+
+[[case]]
+id = "EC-TZ-003"
+op = "tz"
+tz = "Eastern Standard Time"
+expect = { ok = false, code = "E101" }
+derivation = "MOD-08 EC-TZ-003: a Windows display name is not an IANA zone name and is refused as E101."
+source = "MOD-08 EC-TZ-003"
+evidence = "spec"
+cites = ["R-04", "R-07"]
+
+[[case]]
+id = "EC-TZ-004"
+op = "tz"
+tz = "US/Eastern"
+expect = { ok = true, warnings = ["W004"] }
+derivation = "MOD-08 EC-TZ-004: US/Eastern is a tzdata link and is accepted with the W004 canonical-name warning."
+source = "MOD-08 EC-TZ-004"
+evidence = "spec"
+cites = ["R-04", "R-07"]
+
+[[case]]
+id = "EC-TZ-005"
+op = "tz"
+tz = "+05:30"
+expect = { ok = true, warnings = [] }
+derivation = "MOD-08 EC-TZ-005: a +HH:MM offset is a fixed zone and is accepted without a link warning."
+source = "MOD-08 EC-TZ-005"
+evidence = "spec"
+cites = ["R-04", "R-07"]
+
+[[case]]
+id = "EC-TZ-008"
+op = "tz"
+tz = "GMT"
+expect = { ok = true, warnings = ["W004"] }
+derivation = "MOD-08 EC-TZ-008: GMT is a tzdata backward link and is accepted with the W004 canonical-name warning."
+source = "MOD-08 EC-TZ-008"
+evidence = "spec"
+cites = ["R-04", "R-07"]
+
+[[case]]
+id = "EC-TZ-009"
+op = "tz"
+tz = "+26:00"
+expect = { ok = false, code = "E101" }
+derivation = "MOD-08 EC-TZ-009: +26:00 is outside the fixed offset range and is refused as E101."
+source = "MOD-08 EC-TZ-009"
+evidence = "spec"
+cites = ["R-04", "R-07"]
+
+[[case]]
+id = "EC-TZ-010"
+op = "tz"
+tz = "america/new_york"
+expect = { ok = false, code = "E100" }
+derivation = "MOD-08 EC-TZ-010: IANA names are case-sensitive, so lowercase america/new_york is E100."
+source = "MOD-08 EC-TZ-010"
+evidence = "spec"
+cites = ["R-04", "R-07"]
+
+[[case]]
+id = "EC-TZ-011"
+op = "tz"
+tz = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+expect = { ok = false, code = "E101" }
+derivation = "MOD-08 EC-TZ-011: a 65-byte zone string exceeds the 64-byte limit and is E101."
+source = "MOD-08 EC-TZ-011"
+evidence = "spec"
+cites = ["R-04", "R-07"]
+
+[[case]]
+id = "EC-TZ-012"
+op = "tz"
+tz = "Local"
+expect = { ok = false, code = "E101" }
+derivation = "MOD-08 EC-TZ-012: Local is not an IANA zone name and is refused with the instruction to name the zone."
+source = "MOD-08 EC-TZ-012"
+evidence = "spec"
+cites = ["R-04", "R-07"]
+
+[[case]]
+id = "EC-TZ-014"
+op = "tz"
+tz = "UTC"
+expect = { ok = true, warnings = [] }
+derivation = "MOD-08 EC-TZ-014: UTC is canonical and is accepted without a W004 link warning."
+source = "MOD-08 EC-TZ-014"
+evidence = "spec"
+cites = ["R-04", "R-07"]

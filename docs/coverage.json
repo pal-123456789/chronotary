@@ -748,7 +748,12 @@
       ]
     }
   ],
-  "exclusions": [],
+  "exclusions": [
+    {
+      "path": "crates/chronotary-core/src/proofs.rs",
+      "reason": "Kani proof harnesses: compiled only under cfg(kani), so llvm-cov never builds them"
+    }
+  ],
   "default_exclusions": [
     "tests/",
     "examples/",

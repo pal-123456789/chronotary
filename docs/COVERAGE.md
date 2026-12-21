@@ -139,7 +139,9 @@ A source file's trailing unit-test module starts at a column-0 `#[cfg(test)]` fo
 
 ## Exclusions
 
-None.
+| Path | Reason |
+|---|---|
+| `crates/chronotary-core/src/proofs.rs` | Kani proof harnesses: compiled only under cfg(kani), so llvm-cov never builds them |
 
 cargo-llvm-cov default exclusions (not counted): `tests/`, `examples/`, `benches/`, `tests.rs`, `*_tests.rs`.
 

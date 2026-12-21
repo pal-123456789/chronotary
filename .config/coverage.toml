@@ -13,3 +13,7 @@ file_floor_bp = 7000
 # [[exclude]]
 # path = "crates/chronotary-core/src/<file>.rs"
 # reason = "<why this file cannot be measured>"
+
+[[exclude]]
+path = "crates/chronotary-core/src/proofs.rs"
+reason = "Kani proof harnesses: compiled only under cfg(kani), so llvm-cov never builds them"

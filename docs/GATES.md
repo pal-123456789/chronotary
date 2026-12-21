@@ -1967,3 +1967,13 @@ This is a lane record, not a merge record.
   the 293 deferred P0 ids, Q-2 g, P-019 rare-DST note, mutation score, human
   P-019T/P-046/P-047 gates. OD-05 mutation merge/report infrastructure is on main
   but no score is claimed.
+
+
+## v1.4.0 — OD-02/03/04 integrated (2026-12-21)
+
+- Adds OD-02 real-world corpus study (C-52), OD-03 differential fuzzing and
+  stable replay (C-53), OD-04 Kani bounded proof harnesses (C-54, pending CI run).
+- OD-08 benchmarks and OD-12 systemd oracle are complete on local lanes but are
+  not merged in v1.4.0; their claims/results are unclaimed.
+- Final checks: docs-check, CI, tag v1.4.0 release, root redeploy, liveness,
+  trap demo @v1.4.0.

@@ -161,21 +161,21 @@ The `fuzz/` workspace has three libFuzzer targets (`diff_parse`, `diff_next`, `d
 permissions: { contents: read, security-events: write }
 steps:
   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-  - uses: pal-123456789/chronotary@v1.3.0
+  - uses: pal-123456789/chronotary@v1.4.0
     with:
       fail-on: error
 ```
 
 Errors block; warnings appear as code-scanning alerts. Tighten with `fail-on: warning` once clean, or silence a rule with `args: --disable CP009`.
 Code-scanning alerts need public repos or GitHub Code Security on private ones; without it set `upload-sarif: false`. The text report is always written to the job summary.
-The `version` input defaults to `v1.3.0` (the P-045 tag-pin); the one consumer line used everywhere is `uses: pal-123456789/chronotary@v1.3.0`. The `annotations` input (default `true`) emits GitHub workflow-command annotations for findings; set it to `false` on private repositories without code scanning.
+The `version` input defaults to `v1.4.0` (the P-045 tag-pin); the one consumer line used everywhere is `uses: pal-123456789/chronotary@v1.4.0`. The `annotations` input (default `true`) emits GitHub workflow-command annotations for findings; set it to `false` on private repositories without code scanning.
 
 `chronotary scan --format github` prints one annotation per finding (`::error`, `::warning`, `::notice`) with the rule title, position and help, then the text summary; `lint EXPR --format github` does the same without a file. `chronotary scan PATH...` accepts several paths inside the current folder and merges them into one sorted report. The repository ships `.pre-commit-hooks.yaml`:
 
 ```yaml
 repos:
   - repo: https://github.com/pal-123456789/chronotary
-    rev: v1.3.0
+    rev: v1.4.0
     hooks: [{ id: chronotary }]
 ```
 
@@ -207,18 +207,18 @@ Executable documentation is prior art (trycmd, cram), never claimed as new; CI h
 - **Autofix scope (OD-01):** with the rules shipped in OD-01, only Kubernetes and robfig schedules receive applied fixes. Under `cronie`, `posix` and `gha` a `*/n` day field already reads as AND, so the CP004 candidate is not equal there and is refused with a witness. The crontab and GitHub Actions splice paths exist and apply as soon as a rule yields equal candidates for those runtimes. `--fix` does not lock files: a write by another program between the final re-read and the atomic rename is not detected (the E304 check covers the earlier window). Replacing by rename breaks a hard link; on Unix the new file belongs to the user who ran `--fix` (mode bits are copied, owner and ACLs are not).
 
 ## Install
-The v1.3.0 tag, its 6 release assets, the root Pages site and the liveness dispatch are live. The release publishes Windows x86_64 MSVC, Linux x86_64 musl, two macOS tarballs, `site-v1.0.0.tar.gz` and `SHA256SUMS`.
+The v1.4.0 tag, its 6 release assets, the root Pages site and the liveness dispatch are live. The release publishes Windows x86_64 MSVC, Linux x86_64 musl, two macOS tarballs, `site-v1.0.0.tar.gz` and `SHA256SUMS`.
 
 | Channel | Command |
 |---|---|
-| Release binary (P1) | download `chronotary-x86_64-pc-windows-msvc.zip` or `chronotary-x86_64-unknown-linux-musl.tar.gz` and `SHA256SUMS` from the v1.3.0 release; `sha256sum -c --ignore-missing SHA256SUMS` (Linux) or compare `Get-FileHash .\chronotary-x86_64-pc-windows-msvc.zip` with its line (Windows) |
-| From source (P0) | `cargo install --git https://github.com/pal-123456789/chronotary --tag v1.3.0 --locked chronotary-cli` |
+| Release binary (P1) | download `chronotary-x86_64-pc-windows-msvc.zip` or `chronotary-x86_64-unknown-linux-musl.tar.gz` and `SHA256SUMS` from the v1.4.0 release; `sha256sum -c --ignore-missing SHA256SUMS` (Linux) or compare `Get-FileHash .\chronotary-x86_64-pc-windows-msvc.zip` with its line (Windows) |
+| From source (P0) | `cargo install --git https://github.com/pal-123456789/chronotary --tag v1.4.0 --locked chronotary-cli` |
 | `cargo binstall` (OD-11) | from a checkout of the tag, `cargo binstall --manifest-path crates/chronotary-cli/Cargo.toml chronotary-cli --no-confirm` (never compiles from source; the package metadata disables the compile strategy) |
 | Scoop, local manifest (OD-11) | download [`chronotary.json`](https://github.com/pal-123456789/chronotary/releases/latest/download/chronotary.json) from the release assets, then `scoop install .\chronotary.json` |
 | Homebrew, local formula (OD-11) | download [`chronotary.rb`](https://github.com/pal-123456789/chronotary/releases/latest/download/chronotary.rb), run `brew tap-new --no-git local/chronotary`, copy it into the tap's `Formula/`, then `brew install local/chronotary/chronotary` and `brew test local/chronotary/chronotary` |
 | Completions (OD-11) | `chronotary completions bash` (also `zsh`, `fish`, `powershell`) |
 | Man pages (OD-11) | `chronotary man` and `chronotary man <command>` |
-| GitHub Action (P1) | `uses: pal-123456789/chronotary@v1.3.0` |
+| GitHub Action (P1) | `uses: pal-123456789/chronotary@v1.4.0` |
 | Browser (P1) | <https://pal-123456789.github.io/chronotary/> (no install) |
 
 Shell completions (bash, zsh, fish, PowerShell) and man pages come from the same definition as the parser; bash, fish and PowerShell completion is exercised in real shells in CI. The Homebrew formula and Scoop manifest attached to each release, and the `cargo binstall` metadata, are installed and run in CI. [C-48]
@@ -248,7 +248,7 @@ Run on <!--V:corpus_rows-->1394<!--/V--> public schedules from licensed reposito
 - **Not stable:** human text output wording, except the first verdict line (`EQUAL` / `NOT EQUAL` / `RUNTIME-DEPENDENT`) and the `evidence:` prefix.
 - **tzdata updates** are minor releases. The tzdata version is in every JSON output (`"tzdata"`) and in `--version`.
 - A breaking change to a JSON schema creates `v2` alongside `v1` for one minor release.
-- This tree is the v1.3.0 tag; the release assets and the root Pages site serve that tag; `/v1.0.0/` remains the frozen 1.0.0 snapshot.
+- This tree is the v1.4.0 tag; the release assets and the root Pages site serve that tag; `/v1.0.0/` remains the frozen 1.0.0 snapshot.
 
 ## Design decisions
 - **Rust workspace, no async:** one binary, no runtime dependencies; see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -305,21 +305,21 @@ Build the server with `cargo install --path crates/chronotary-lsp --locked`, the
 ## Live, verify, releases
 - Playground: <https://pal-123456789.github.io/chronotary/> (auto-runs example 1 with the demo clock).
 - Verify: <https://pal-123456789.github.io/chronotary/verify.html> recomputes the served WASM SHA-256 and compares it with `build.json`; `facts.json` records the same CI run's measurements.
-- Releases: <https://github.com/pal-123456789/chronotary/releases>; the liveness badge is in the first-screen badge row. The v1.3.0 tag, its 6 assets, the root site and the liveness runs are live; `/v1.0.0/` and `/v0.9.0/` are frozen snapshots.
-- Status: this tree includes P-035, P-045a, `readme-check`, the executable README tests (`readme_commands`), the agreement matrix, release notes, P2-0 2D tape in the playground, the P2-1 `replay`, P2-2 `diff`, P2-4 metamorphic law tests, P2-5 `pin`, P2-6 certificates (`--emit-cert`, `chronotary-verify`), P2-7 Quartz text specials, P2-8 deploy-smoke Node 24 parity and the three-OS Action end-to-end matrix, OD-01 certified `lint --fix`, OD-02 real-world corpus, OD-03 differential fuzzing (three libFuzzer targets, stable corpus replay and `fuzz.yml`), OD-06 coverage gate and its `/coverage/` report job, OD-07 GitHub annotations/multi-path scan/pre-commit, OD-09 supply chain (cargo-deny, cargo-audit, CycloneDX SBOM, reproducibility jobs and `docs/REPRODUCE.md`), OD-10 the Chronotary Book under `/book/`, OD-11 distribution (completions, man pages, cargo-binstall metadata, Scoop manifest and Homebrew formula), all merged prompts through P-042b, and the v1.3.0 release. P-046 human rows (video and submission) and the remaining OVERDRIVE items (OD-04, OD-05, OD-08, OD-12) are not claimed.
+- Releases: <https://github.com/pal-123456789/chronotary/releases>; the liveness badge is in the first-screen badge row. The v1.4.0 tag, its 6 assets, the root site and the liveness runs are live; `/v1.0.0/` and `/v0.9.0/` are frozen snapshots.
+- Status: this tree includes P-035, P-045a, `readme-check`, the executable README tests (`readme_commands`), the agreement matrix, release notes, P2-0 2D tape in the playground, the P2-1 `replay`, P2-2 `diff`, P2-4 metamorphic law tests, P2-5 `pin`, P2-6 certificates (`--emit-cert`, `chronotary-verify`), P2-7 Quartz text specials, P2-8 deploy-smoke Node 24 parity and the three-OS Action end-to-end matrix, OD-01 certified `lint --fix`, OD-02 real-world corpus, OD-03 differential fuzzing (three libFuzzer targets, stable corpus replay and `fuzz.yml`), OD-06 coverage gate and its `/coverage/` report job, OD-07 GitHub annotations/multi-path scan/pre-commit, OD-09 supply chain (cargo-deny, cargo-audit, CycloneDX SBOM, reproducibility jobs and `docs/REPRODUCE.md`), OD-10 the Chronotary Book under `/book/`, OD-11 distribution (completions, man pages, cargo-binstall metadata, Scoop manifest and Homebrew formula), all merged prompts through P-042b, and the v1.4.0 release. P-046 human rows (video and submission) and the remaining OVERDRIVE items (OD-04, OD-05, OD-08, OD-12) are not claimed.
 
 ## No Rust here?
 1. **Codespaces:** open the repository, then `cargo test --workspace --locked`.
 2. **Docker:** `docker run --rm -v "${PWD}:/w" -w /w -e CARGO_TARGET_DIR=/tmp/t rust:1.98 cargo test --workspace --locked` (PowerShell or bash; in cmd.exe write `%cd%` instead of `${PWD}`).
 3. **Windows with Rust:** install the Visual Studio C++ Build Tools (the linker), then use the G-1 block above.
-4. **Windows binary:** `curl.exe -LO https://github.com/pal-123456789/chronotary/releases/download/v1.3.0/chronotary-x86_64-pc-windows-msvc.zip; Expand-Archive chronotary-x86_64-pc-windows-msvc.zip -DestinationPath .; .\chronotary.exe selftest` (the zip is unsigned; verify it against `SHA256SUMS`).
-5. **Linux binary:** `curl -LO https://github.com/pal-123456789/chronotary/releases/download/v1.3.0/chronotary-x86_64-unknown-linux-musl.tar.gz; tar xzf chronotary-x86_64-unknown-linux-musl.tar.gz; ./chronotary selftest`.
-6. **macOS binary:** `tar xzf chronotary-aarch64-apple-darwin.tar.gz` (or `chronotary-x86_64-apple-darwin.tar.gz`), then `xattr -d com.apple.quarantine ./chronotary 2>/dev/null; ./chronotary selftest` (unsigned binary). The v1.3.0 tag is live; this binary is unsigned, so use the source route if your policy requires signatures.
+4. **Windows binary:** `curl.exe -LO https://github.com/pal-123456789/chronotary/releases/download/v1.4.0/chronotary-x86_64-pc-windows-msvc.zip; Expand-Archive chronotary-x86_64-pc-windows-msvc.zip -DestinationPath .; .\chronotary.exe selftest` (the zip is unsigned; verify it against `SHA256SUMS`).
+5. **Linux binary:** `curl -LO https://github.com/pal-123456789/chronotary/releases/download/v1.4.0/chronotary-x86_64-unknown-linux-musl.tar.gz; tar xzf chronotary-x86_64-unknown-linux-musl.tar.gz; ./chronotary selftest`.
+6. **macOS binary:** `tar xzf chronotary-aarch64-apple-darwin.tar.gz` (or `chronotary-x86_64-apple-darwin.tar.gz`), then `xattr -d com.apple.quarantine ./chronotary 2>/dev/null; ./chronotary selftest` (unsigned binary). The v1.4.0 tag is live; this binary is unsigned, so use the source route if your policy requires signatures.
 
 The release page is <https://github.com/pal-123456789/chronotary/releases>. The first run of `cargo test` downloads crates; later runs are offline.
 
 ## Not shipped (STRETCH)
-The following are not shipped and no claim is made for them: OD-04, OD-05, OD-08 and OD-12 (the remaining OVERDRIVE items). OD-01 certified `lint --fix` ships [C-49]; OD-02 real-world corpus ships: `cargo xtask corpus verify|stats`, the committed rows under `fixtures/corpus/` and [docs/CORPUS.md](docs/CORPUS.md) [C-52]; OD-03 differential fuzzing ships: `fuzz/` has three libFuzzer targets, `fixtures/fuzz-corpus/` keeps every input and `cargo test` replays it [C-53]; OD-06 coverage gate ships: `cargo xtask cov-gate` enforces 90 % product-line coverage and a 70 % per-file floor in core and oracle, and `cargo xtask cov-site` publishes the line-by-line report under `/coverage/` [C-43]; OD-07 GitHub annotations, multi-path scan and the pre-commit hook ship; OD-09 supply chain ships: `deny.toml`, the supply-chain and reproducibility CI jobs, the CycloneDX SBOM asset and [docs/REPRODUCE.md](docs/REPRODUCE.md) [C-50]; OD-10 the Chronotary Book under `/book/` ships [C-51]; OD-11 distribution ships: completions, man pages, `cargo binstall` metadata and the Scoop and Homebrew manifests attached to releases [C-48]. All six dialects and runtimes, Debian/Vixie4, AWS EventBridge, Spring, systemd, `replay`, `diff`, `pin`, the executable README tests (`readme_commands`), the LSP, the certificates (`--emit-cert` and `chronotary-verify`) and the playground 2D tape and timeline/heatmap ship. Translation into AWS remains an unshipped target. The shipped surfaces refuse loudly; `translate` to an unshipped target returns E203/exit 8. The v1.3.0 tag, its release assets, Pages and liveness dispatch are live.
+The following are not shipped and no claim is made for them: OD-04, OD-05, OD-08 and OD-12 (the remaining OVERDRIVE items). OD-01 certified `lint --fix` ships [C-49]; OD-02 real-world corpus ships: `cargo xtask corpus verify|stats`, the committed rows under `fixtures/corpus/` and [docs/CORPUS.md](docs/CORPUS.md) [C-52]; OD-03 differential fuzzing ships: `fuzz/` has three libFuzzer targets, `fixtures/fuzz-corpus/` keeps every input and `cargo test` replays it [C-53]; OD-06 coverage gate ships: `cargo xtask cov-gate` enforces 90 % product-line coverage and a 70 % per-file floor in core and oracle, and `cargo xtask cov-site` publishes the line-by-line report under `/coverage/` [C-43]; OD-07 GitHub annotations, multi-path scan and the pre-commit hook ship; OD-09 supply chain ships: `deny.toml`, the supply-chain and reproducibility CI jobs, the CycloneDX SBOM asset and [docs/REPRODUCE.md](docs/REPRODUCE.md) [C-50]; OD-10 the Chronotary Book under `/book/` ships [C-51]; OD-11 distribution ships: completions, man pages, `cargo binstall` metadata and the Scoop and Homebrew manifests attached to releases [C-48]. All six dialects and runtimes, Debian/Vixie4, AWS EventBridge, Spring, systemd, `replay`, `diff`, `pin`, the executable README tests (`readme_commands`), the LSP, the certificates (`--emit-cert` and `chronotary-verify`) and the playground 2D tape and timeline/heatmap ship. Translation into AWS remains an unshipped target. The shipped surfaces refuse loudly; `translate` to an unshipped target returns E203/exit 8. The v1.4.0 tag, its release assets, Pages and liveness dispatch are live.
 
 ---
 

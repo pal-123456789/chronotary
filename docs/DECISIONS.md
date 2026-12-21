@@ -1803,3 +1803,69 @@ parser, edge-driver and hostile suites pass.
 - **No claims flipped.** P2-8 assigns no claim id; `tests/claims.toml` and
   `tests/tiers.toml` are untouched, no fixture `expect` changed, and no plan file,
   tag, push, merge, rebase or reset is touched.
+
+## OD-11 distribution (lane 58, 2026-12-21)
+
+- **Base and scope.** Lane 58 starts at `main` `b506a06` on branch `lane58`; no
+  push, merge, rebase, reset, tag or plan edit. The item adds `completions` and
+  `man`, `xtask dist`, the committed `dist/` tree, the three release/CI workflow
+  changes, offline tests, EC ids and the README/docs updates.
+- **Single parser definition.** `args::command()` returns
+  `<Cli as CommandFactory>::command()`. Clap 4.6 has only a global
+  `subcommand_help_heading`, so `chronotary --help` moves the `completions` and
+  `man` lines from `Commands:` into a `Setup:` block after the command list in
+  the rendered text; the parser itself stays the source. The man generator gets
+  `version(env!("CARGO_PKG_VERSION"))` with `long_version(None)`, so no build
+  commit or date other than the fixed `MAN_DATE` (`2026-12-21`) reaches a page.
+  Subcommand pages are renamed to `chronotary-<sub>`; clap 4.6's `Command::name`
+  takes `&'static str`, so the one process-scoped label is leaked deliberately.
+- **Output rule.** Both commands render into memory before writing (clap_complete
+  panics on write errors), treat `BrokenPipe` as success, return E303/74 for any
+  other write failure, and skip config, stdin and clock reads. Non-text
+  `--format` is refused with the fixed messages and status 64.
+- **xtask dist.** It builds the debug CLI, runs the four completion generators,
+  `man` and one page per subcommand parsed from the `Commands:` and `Setup:`
+  help sections, and renders the Scoop and Homebrew manifests from
+  `dist/release.toml`, the committed sums copy and the package fields.
+  `--check` writes into a scratch directory and prints unified diffs of changed
+  or missing generated files. `--release TAG --sums FILE --out DIR` writes only
+  `chronotary.json` and `chronotary.rb`. A release tag equal to `release.toml`'s
+  tag uses its `archive_layout`; any other tag uses layout 2 (archives with
+  `completions/` and `man/`). The committed manifests describe `v0.9.0`
+  (`archive_layout = 1`) and its sums copy is the byte copy of the live v0.9.0
+  `SHA256SUMS` asset (SHA-256
+  `37c78f9276ddb0aea4fa6d90160f0c945104ba6b6b44303ba91e233901c06e2a`).
+- **Release wiring.** `release.yml` archives copy `dist/completions` and
+  `dist/man` next to the root binary; Linux uses GNU tar with deterministic
+  flags and macOS uses `gtar` (bsdtar has no `--sort`); the Windows zip keeps
+  `Compress-Archive` and is not claimed reproducible. The publish job runs
+  `cargo xtask dist --release "$TAG" --sums dist/SHA256SUMS --out dist-out` after
+  writing `SHA256SUMS`, attests `dist-out/*` separately and uploads both
+  manifests; they stay outside `SHA256SUMS` because they contain its hashes.
+- **Install workflow.** `dist-install.yml` triggers on `release: published`
+  (including prereleases) and `workflow_dispatch` with `tag`. The Ubuntu leg
+  compares `dist/sums/<tag>.SHA256SUMS` with the live asset before checking out
+  the tag for `cargo binstall`; macOS uses `brew tap-new --no-git` with the
+  release-asset formula, `brew style`, install and test; Windows verifies the zip
+  with `sha256sum -c` and installs Scoop from the pinned `ScoopInstaller/Install`
+  commit `e983215f03f87e63e341337fe106fb5fc9c35bd1` after checking the
+  installer's committed SHA-256, then runs `chronotary --version`. macOS has no
+  `sha256sum` by default, so its leg uses `shasum -a 256 -c` on the one selected
+  asset line. The binstall leg passes `--pkg-url` because an rc tag is not the
+  package version.
+- **EC ids and claim.** OD-11.E1..E15 map to EC-REL-024..EC-REL-038 in
+  `docs/EDGE_CASES.md`; the catalogue meta-test is green at 498 shipped ids and
+  203 doc-linked ids. Claim C-48 is added to `tests/claims.toml` with the
+  offline tests T1-T3, T7 and T8 (the `T11` BrokenPipe unit tests and the
+  workflow guards are additional). The live `dist-install` run, `brew install`,
+  Scoop install and binstall install are CI-only and were not executed from this
+  lane (no push/tag); `check-workflows` guards their shape, and the rc dry run
+  remains the merge-manager step.
+- **Workflow guards.** `check_workflows` now requires the `dist-shells` and
+  `dist-pwsh` jobs, `cargo xtask dist --check` in the `xtask` job, the archive
+  contents and tag-time manifest steps in `release.yml`, and the sums/asset
+  verification and install commands in `dist-install.yml`. Three new tests pin
+  those rules; the existing synthetic workflow fixtures were extended so the
+  older guard tests keep testing their own rules.
+- **Not touched.** No fixture `expect`, `tests/tiers.toml`, plan file, tag, push,
+  merge, rebase or reset.

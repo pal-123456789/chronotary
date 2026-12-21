@@ -13,6 +13,7 @@ mod docs_check;
 mod dogfood;
 mod facts;
 mod gen_queries;
+mod mutants;
 mod mutants_summary;
 mod readme_check;
 mod release_notes;
@@ -28,7 +29,7 @@ mod zones;
 
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: cargo xtask <command>\ncommands: agreement, check-deps, check-fixture-flips, check-history, check-secrets, check-workflows, dist, docs-check, dogfood, facts, gen-queries, mutants-summary, readme-check, release-notes, repro-compare, sbom-check, smells, supply-chain, test-all, wasm, web-check";
+const USAGE: &str = "usage: cargo xtask <command>\ncommands: agreement, check-deps, check-fixture-flips, check-history, check-secrets, check-workflows, dist, docs-check, dogfood, facts, gen-queries, mutants-gate, mutants-merge, mutants-rekey, mutants-report, mutants-summary, readme-check, release-notes, repro-compare, sbom-check, smells, supply-chain, test-all, wasm, web-check";
 
 fn main() -> anyhow::Result<ExitCode> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -44,6 +45,10 @@ fn main() -> anyhow::Result<ExitCode> {
         Some("dogfood") => Ok(dogfood::run(&args[1..])),
         Some("facts") => Ok(facts::run(&args[1..])),
         Some("gen-queries") => gen_queries::run(&args[1..]),
+        Some("mutants-gate") => mutants::run_gate(&args[1..]),
+        Some("mutants-merge") => mutants::run_merge(&args[1..]),
+        Some("mutants-rekey") => mutants::run_rekey(&args[1..]),
+        Some("mutants-report") => mutants::run_report(&args[1..]),
         Some("mutants-summary") => mutants_summary::run(&args[1..]),
         Some("readme-check") => readme_check::run(&args[1..]),
         Some("release-notes") => release_notes::run(&args[1..]),

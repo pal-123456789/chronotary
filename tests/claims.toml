@@ -1,4 +1,4 @@
-# tests/claims.toml: every README claim C-01..C-48, its tier, whether it is
+# tests/claims.toml: every README claim C-01..C-51, its tier, whether it is
 # shipped in this build, and the exact Rust fn names its Tests column binds.
 # The claims test (readme_claims.rs) rejects a range, a wildcard, a missing
 # fn, an #[ignore]d fn, and a marker for an unshipped claim.
@@ -495,4 +495,16 @@ tests = [
     "t_20_042_repro_compare_reports_hash_and_toolchain",
     "t_20_043_supply_chain_advisory_sets_and_ignores",
     "t_20_044_lexical_census_ignores_comments_strings_and_lifetimes",
+]
+
+[[claim]]
+id = "C-51"
+tier = "OVERDRIVE OD-05"
+shipped = false
+tests = [
+    "od_05_t1_parse_name_accepts_the_documented_format",
+    "od_05_t4_merge_accepts_nested_shards_and_rejects_missing_or_duplicates",
+    "od_05_t5_gate_reports_each_edge_and_accepts_a_clean_summary",
+    "od_05_t6_scope_hash_tracks_changes_and_new_files",
+    "od_05_t7_report_is_stable_and_verify_rejects_edits",
 ]

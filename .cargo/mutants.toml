@@ -4,5 +4,9 @@ examine_globs = [
   "crates/chronotary-core/src/occur/**/*.rs",
   "crates/chronotary-core/src/tz/resolve.rs",
   "crates/chronotary-core/src/dialect_*.rs",
+  "crates/chronotary-core/src/precheck.rs",
+  "crates/chronotary-core/src/cursor.rs",
 ]
+exclude_re = ["impl .*Display for", "impl .*Debug for"]
+sharding = "round-robin"
 # No timeout key: cargo-mutants derives its timeout from the measured baseline.

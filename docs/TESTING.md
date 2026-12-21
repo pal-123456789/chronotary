@@ -101,11 +101,17 @@ present.
 ## Mutation scope
 
 `.cargo/mutants.toml` scopes mutation testing to `cal/`, `decide/`, `occur/`,
-`tz/resolve.rs` and the dialect parsers. The formula is
-`caught / (caught + missed + timeout)`, with timeout and unviable counts printed
-beside it. The workflow is nightly/manual; no mutation score is claimed until a run
-completes and its outcome is recorded. A surviving mutant needs a test or an
-explanation in this file of why it is equivalent.
+`tz/resolve.rs`, the dialect parsers, `precheck.rs` and `cursor.rs`. The formula is
+`floor(1000 * caught / (caught + missed + timeout))`, with timeout and unviable
+counts printed beside it; timeouts count as not caught and unviable mutants stay
+outside the denominator. The workflow is nightly, manual and push-to-main with a
+dynamic 8..12-shard matrix, plus a four-shard PR diff job. The gate and report
+commands are `mutants-gate`, `mutants-report` and `mutants-rekey`; the generated
+report is [MUTANTS.md](MUTANTS.md). No mutation score is claimed until a full run
+completes and its summary is recorded. Every surviving mutant is listed in
+[MUTANTS.md](MUTANTS.md): either killed by a deterministic test or recorded as
+equivalent in `tests/mutants-triage.toml` with a human-reviewed argument.
+`docs-check` reads the four markers from `docs/mutants/summary.json`.
 
 ## small_scope (INN-04)
 

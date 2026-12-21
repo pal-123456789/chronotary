@@ -1951,3 +1951,19 @@ This is a lane record, not a merge record.
 - **Not touched:** plan files, tags, push, merge, rebase or reset; no fixture
   `expect` changed; the README coverage numbers come from the local run at the
   base commit and will be refreshed from a green `main` artifact on merge.
+
+
+## v1.3.0 — final integrated checkpoint (2026-12-21)
+
+- Includes OD-01 certified lint --fix (C-49), OD-06 product-line coverage gate
+  and /coverage/ report (C-43), OD-07 GitHub annotations/multi-path scan/pre-commit,
+  OD-09 supply chain/deny/audit/SBOM/reproducibility (C-50), OD-10 The Chronotary
+  Book under /book/ (C-51), OD-11 distribution (C-48), 186 newly wired P0 fixtures
+  with 293 enforced deferred classifications, all P2/ST surfaces and the v1.2.1
+  build-version parity fix.
+- Final CI must be green before the tag; root Pages must be redeployed to v1.3.0;
+  liveness v1.3.0 and trap-demo @v1.3.0 are the final checks.
+- Not shipped: OD-02, OD-03, OD-04, OD-08 (benchmarks, over budget), OD-12,
+  the 293 deferred P0 ids, Q-2 g, P-019 rare-DST note, mutation score, human
+  P-019T/P-046/P-047 gates. OD-05 mutation merge/report infrastructure is on main
+  but no score is claimed.

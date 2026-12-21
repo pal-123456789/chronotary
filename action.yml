@@ -9,7 +9,7 @@ inputs:
     default: "."
   version:
     description: Release tag of Chronotary to download; `latest` is opt-in.
-    default: "v1.2.1"
+    default: "v1.3.0"
   fail-on:
     description: Lowest finding severity that fails the job (error, warning, note or never).
     default: "error"

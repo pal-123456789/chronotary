@@ -92,10 +92,12 @@ fn finding_for(
         Some((quartz, vixie)) => {
             format!("{dialect} numbers weekdays SUN=1: \"{text}\" is {quartz}, not {vixie}.")
         }
-        None => format!(
-            "{dialect} weekday field \"{text}\": {}.",
-            fact.unwrap_or("check the weekday numbering")
-        ),
+        // WHY: a parser note can come from the day-of-month field (`1,L`), so it is
+        // labelled by its text only; the weekday label is kept for the weekday check.
+        None => match fact {
+            Some(fact) => format!("{dialect} field \"{text}\": {fact}."),
+            None => format!("{dialect} weekday field \"{text}\": check the weekday numbering."),
+        },
     };
     LintFinding {
         rule: LintId::CP012,

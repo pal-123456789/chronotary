@@ -4,7 +4,14 @@ All notable changes to Chronotary. Source builds report version `0.1.0`; release
 report their tag. Releases are on the GitHub releases page. Dates are the 72-hour build window
 (18-21 December 2026).
 
-## [Unreleased]
+## [1.4.2] - 2026-12-21
+
+The v1.4.1 tag was not published: its CI stopped on a stale README coverage marker.
+
+### Fixed
+- README coverage exclusion count; CP012 labels a day-of-month note by its text, not as a weekday field.
+- README Limits now state the GitHub Actions day-field assumption (DIV-GHA-01) and the Quartz version
+  needed for `L`/`W` in a list.
 
 ### Fixed
 - Fuzz harness: Debian reversed ranges (empty by design, CIT-DEBIAN-02) and firings before

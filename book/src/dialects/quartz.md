@@ -83,7 +83,7 @@ count (`E005`) and the other codes in [ERROR_CODES.md](../ERROR_CODES.md).
 <!--run exit=1-->
 ```console
 $ chronotary lint "0 0 9 15W,LW * ?" --dialect quartz --runtime quartz --now 2026-12-18T18:00:00Z
-warning  CP012  quartz weekday field "15W,LW": requires Quartz >= 2.5.0.
+warning  CP012  quartz field "15W,LW": requires Quartz >= 2.5.0.
     help: Use names (`MON-FRI`).
 1 findings (0 errors, 1 warnings, 0 notes)
 ```

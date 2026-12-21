@@ -401,6 +401,10 @@ fn is_unmodelled(reason: &'static str) -> bool {
     matches!(reason, "macro" | "prefix")
 }
 
+fn is_random(schedule: &Schedule) -> bool {
+    matches!(&schedule.trigger, Trigger::Calendar(calendar) if calendar.nondeterministic)
+}
+
 fn mismatch(detail: impl AsRef<str>) -> Outcome {
     Outcome::Mismatch(escape_for_display(detail.as_ref()).into_owned())
 }
@@ -420,8 +424,10 @@ fn parse_side(input: &DiffInput, text: &str) -> Result<(Schedule, OracleSchedule
             first_message(&diagnostics)
         ))),
         (Ok(_), Err(OracleFailure::Unsupported)) => Err(Outcome::Skip("oracle unmodelled")),
-        (Ok(_), Err(OracleFailure::Rejected(reason))) => {
-            if is_unmodelled(reason) {
+        (Ok(schedule), Err(OracleFailure::Rejected(reason))) => {
+            // WHY: the oracle has no syntax for cronie's random `~` by design, and the
+            // product refuses to decide such schedules (E200). Found by the diff_eq fuzzer.
+            if is_unmodelled(reason) || is_random(&schedule) {
                 Err(Outcome::Skip("oracle unmodelled"))
             } else {
                 Err(mismatch(format!(

@@ -1,5 +1,7 @@
 # Gates
 
+> **This is the historical gate log written during the build.** Each entry describes the tree at the time it was written; the current state is in the README.
+
 > **Day-2 status (2026-12-21 12:30 IST):** `main` includes P2-0..P2-8, ST-2..ST-8,
 > OD-07 and OD-11. The latest release is **v1.1.1** at `4b32afd`; root and
 > `/v1.1.1/` are live. The suite is 1,470 tests, 684 shipped edge cases with 561

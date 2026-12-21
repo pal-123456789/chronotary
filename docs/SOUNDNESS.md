@@ -3,9 +3,9 @@
 This file explains why Chronotary's decisions are exact for what the current tree
 claims, where each claim's proof or test lives, what the independent oracle does and
 does not prove, and what is deliberately out of scope. It is a prose argument over the
-executable test suite, not a machine-checked proof of the implementation. This draft
-is limited to the tree in lane 19 at `ee7b134` plus the INN-05, INN-06, INN-09 and
-SOUNDNESS changes; it does not claim items that are still only queued in the plan.
+executable test suite, not a machine-checked proof of the implementation. It covers
+the final tree of 21 December 2026; items that are not built are listed in the README
+under "Not shipped".
 
 ## What we decide
 
@@ -40,11 +40,12 @@ sides, cross-checks the text parser, and certifies a witness before printing it.
    the fixed-offset unit tests in `decide/fixed.rs`.
 4. **Zones (Theorem 2).** The plan's zoned argument composes periodic offsets, the
    calendar predicate and bounded-neighbourhood policies after a zone's last explicit
-   transition. **The zoned decider is not merged in this lane (P-019).** The current
-   core returns `E101` for an IANA zone on `eq`, `overlap`, `subset` and `never`; the
-   executable guards are `a_zoned_schedule_is_refused_until_the_zoned_decider_exists`
-   and `zoned_eq_is_refused_with_e101_until_the_zoned_decider_lands`. Do not cite this
-   paragraph as evidence for a zoned verdict in this tree.
+   transition. The zoned decider (`crates/chronotary-core/src/decide/zoned.rs`) scans
+   day by day from `from` to 2200-01-01, where the bundled tzdata has no further
+   explicit transitions, and then one 400-year period; where that argument does not
+   apply it falls back to a scan of a fixed window and labels the answer `checked`
+   rather than `exact`. Every witness it prints is re-checked by the independent oracle.
+   The README's New York example is one of its verdicts.
 5. **Policies are functions.** A policy row maps `(wall time, covering transition,
    wildcard class)` to a firing rule, with no hidden state. Core and oracle each keep
    an independent table written from the cited research; `T-11-030` compares the two
@@ -180,21 +181,9 @@ is a planned surface, not a verdict; no code or output is claimed for it here.
 
 ## Out of scope in this tree
 
-The following plan items are **not merged in lane 19** and are not claimed as done by
-this file: P-018 (occurrence engine and next/prev/list/count CLI), P-019 (zoned decider,
-finite spans and the remaining contexts), P-020 (translator), P-021 (explain/why and
-first lints), P-030 (full lint rules and silence matrix), P-031's scanner crate is
-present but its CLI `scan` wiring and Recheck path are P-032; P-032/P-033 (full edge
-driver, hostile suite, claims ledger, support matrix), P-034 (`check-history`,
-`docs-check` markers, generated docs and CI wiring), P-035 (freeze sweep), P-040/P-042
-(site, facts and deploy checks), P-041 (audit/rare), and P-045a/P-045 (final docs,
-agreement command and release). The post-G-09 P2/STRETCH/OVERDRIVE queue is not open
-here; its surfaces are absent, not silently approximated.
-
-This lane adds no production parser/decider change. It adds test-only checks, the
-three anti-law fixture rows, the cited evidence metadata on four existing parse rows,
-two citation refinements on existing hand derivations, the T-11-030 policy-table
-comparison, this document, and the decision log entry.
+What is not built (mutation score, a complete Kani run, the benchmarks, the systemd foreign
+oracle, translation into AWS) is listed in the README under "Not shipped". Those surfaces are
+absent or refuse with a named error; none is approximated.
 
 ## What the audit proves and what it trusts (INN-03)
 

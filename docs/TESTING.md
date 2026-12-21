@@ -42,7 +42,7 @@ the release build run every line.
 
 `docs/EDGE_CASES.md` keeps a "Deferred fixture wiring" table for P0 ids that are
 documented by the plan but are not yet a fixture row or an integration doc link in
-this tree. Lane 56 closes the earlier open-ended list: every remaining id has
+this tree. The final tree closes the earlier open-ended list: every remaining id has
 exactly one `[[entry]]` in `tests/deferred_classification.toml` with an area, a
 category, a prose reason and a `covered_by` value. The meta-test
 (`t_18_149_every_deferred_id_has_an_enforced_classification`) reads both files and

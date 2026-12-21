@@ -845,7 +845,7 @@ it refuses, and which test proves each claim.
   `workflow_dispatch` with `tag`). `check-workflows` enforces the job shape, the
   checksum-before-extract order and the committed-sums comparison.
 
-## OD-01 (lane 57): certified autofix `lint --fix`
+## OD-01: certified autofix `lint --fix`
 
 - `crates/chronotary-core/src/lint/fix.rs` — pure `FixCandidate`/`FixKind` and
   `fix_candidates`; `cp003`, `cp004`, `cp012`, `cp016`, `cp026` and `cp028` each

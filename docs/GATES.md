@@ -1790,3 +1790,14 @@ This is a lane record, not a merge record.
   (`v0.9.1-rcN`) is a merge-manager step.
 - **Not touched:** plan files, tags, push, merge, rebase, reset,
   `tests/tiers.toml`, `fixtures/edge/*.toml` or existing test expectations.
+
+
+## G-10 — v1.2.0 (2026-12-21 13:20 IST)
+
+- Tag v1.2.0 at `fb8d13f`: includes OD-07, OD-11 distribution, 186 newly wired P0
+  fixtures and 293 enforced deferred classifications (684 shipped edge ids / 561
+  fixture rows / 239 doc links), plus the sanitized man pages and regenerated
+  dist artifacts. Main CI run 50750755916 is green.
+- README/action default set to v1.2.0; snapshots include v1.2.0.
+- Remaining after v1.2.0: OD-01..OD-06, OD-08..OD-10, OD-12; 293 classified
+  deferred rows; Q-2 g; P-019 note; P-035 mutation score; human P-019T/P-046/P-047.

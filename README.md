@@ -157,21 +157,21 @@ The four classes of the brief, three examples each (input, code, exit):
 permissions: { contents: read, security-events: write }
 steps:
   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-  - uses: pal-123456789/chronotary@v1.1.1
+  - uses: pal-123456789/chronotary@v1.2.0
     with:
       fail-on: error
 ```
 
 Errors block; warnings appear as code-scanning alerts. Tighten with `fail-on: warning` once clean, or silence a rule with `args: --disable CP009`.
 Code-scanning alerts need public repos or GitHub Code Security on private ones; without it set `upload-sarif: false`. The text report is always written to the job summary.
-The `version` input defaults to `v1.1.1` (the P-045 tag-pin); the one consumer line used everywhere is `uses: pal-123456789/chronotary@v1.1.1`. The `annotations` input (default `true`) emits GitHub workflow-command annotations for findings; set it to `false` on private repositories without code scanning.
+The `version` input defaults to `v1.2.0` (the P-045 tag-pin); the one consumer line used everywhere is `uses: pal-123456789/chronotary@v1.2.0`. The `annotations` input (default `true`) emits GitHub workflow-command annotations for findings; set it to `false` on private repositories without code scanning.
 
 `chronotary scan --format github` prints one annotation per finding (`::error`, `::warning`, `::notice`) with the rule title, position and help, then the text summary; `lint EXPR --format github` does the same without a file. `chronotary scan PATH...` accepts several paths inside the current folder and merges them into one sorted report. The repository ships `.pre-commit-hooks.yaml`:
 
 ```yaml
 repos:
   - repo: https://github.com/pal-123456789/chronotary
-    rev: v1.1.1
+    rev: v1.2.0
     hooks: [{ id: chronotary }]
 ```
 
@@ -201,18 +201,18 @@ Executable documentation is prior art (trycmd, cram), never claimed as new; CI h
 - **Built and shipped (INN-04):** the bounded-exhaustive `small_scope` test checks <!--V:small_scope_strings-->1579682<!--/V--> single-field strings, <!--V:day_rules-->1243<!--/V--> day-rule combinations over all 146,097 days and <!--V:census_classes-->1091<!--/V--> census classes; release runs every string in under 20 seconds. The `audit_minute_sweep` deep check is not built. The remaining 293 deferred P0 ids are classified with enforced reasons in `tests/deferred_classification.toml` and listed in [docs/EDGE_CASES.md](docs/EDGE_CASES.md). No mutation score is claimed.
 
 ## Install
-The v1.1.1 tag, its 6 release assets, the root Pages site and the liveness dispatch are live. The release publishes Windows x86_64 MSVC, Linux x86_64 musl, two macOS tarballs, `site-v1.0.0.tar.gz` and `SHA256SUMS`.
+The v1.2.0 tag, its 6 release assets, the root Pages site and the liveness dispatch are live. The release publishes Windows x86_64 MSVC, Linux x86_64 musl, two macOS tarballs, `site-v1.0.0.tar.gz` and `SHA256SUMS`.
 
 | Channel | Command |
 |---|---|
-| Release binary (P1) | download `chronotary-x86_64-pc-windows-msvc.zip` or `chronotary-x86_64-unknown-linux-musl.tar.gz` and `SHA256SUMS` from the v1.1.1 release; `sha256sum -c --ignore-missing SHA256SUMS` (Linux) or compare `Get-FileHash .\chronotary-x86_64-pc-windows-msvc.zip` with its line (Windows) |
-| From source (P0) | `cargo install --git https://github.com/pal-123456789/chronotary --tag v1.1.1 --locked chronotary-cli` |
+| Release binary (P1) | download `chronotary-x86_64-pc-windows-msvc.zip` or `chronotary-x86_64-unknown-linux-musl.tar.gz` and `SHA256SUMS` from the v1.2.0 release; `sha256sum -c --ignore-missing SHA256SUMS` (Linux) or compare `Get-FileHash .\chronotary-x86_64-pc-windows-msvc.zip` with its line (Windows) |
+| From source (P0) | `cargo install --git https://github.com/pal-123456789/chronotary --tag v1.2.0 --locked chronotary-cli` |
 | `cargo binstall` (OD-11) | from a checkout of the tag, `cargo binstall --manifest-path crates/chronotary-cli/Cargo.toml chronotary-cli --no-confirm` (never compiles from source; the package metadata disables the compile strategy) |
 | Scoop, local manifest (OD-11) | download [`chronotary.json`](https://github.com/pal-123456789/chronotary/releases/latest/download/chronotary.json) from the release assets, then `scoop install .\chronotary.json` |
 | Homebrew, local formula (OD-11) | download [`chronotary.rb`](https://github.com/pal-123456789/chronotary/releases/latest/download/chronotary.rb), run `brew tap-new --no-git local/chronotary`, copy it into the tap's `Formula/`, then `brew install local/chronotary/chronotary` and `brew test local/chronotary/chronotary` |
 | Completions (OD-11) | `chronotary completions bash` (also `zsh`, `fish`, `powershell`) |
 | Man pages (OD-11) | `chronotary man` and `chronotary man <command>` |
-| GitHub Action (P1) | `uses: pal-123456789/chronotary@v1.1.1` |
+| GitHub Action (P1) | `uses: pal-123456789/chronotary@v1.2.0` |
 | Browser (P1) | <https://pal-123456789.github.io/chronotary/> (no install) |
 
 Shell completions (bash, zsh, fish, PowerShell) and man pages come from the same definition as the parser; bash, fish and PowerShell completion is exercised in real shells in CI. The Homebrew formula and Scoop manifest attached to each release, and the `cargo binstall` metadata, are installed and run in CI. [C-48]
@@ -223,7 +223,7 @@ Shell completions (bash, zsh, fish, PowerShell) and man pages come from the same
 - **Not stable:** human text output wording, except the first verdict line (`EQUAL` / `NOT EQUAL` / `RUNTIME-DEPENDENT`) and the `evidence:` prefix.
 - **tzdata updates** are minor releases. The tzdata version is in every JSON output (`"tzdata"`) and in `--version`.
 - A breaking change to a JSON schema creates `v2` alongside `v1` for one minor release.
-- This tree is the v1.1.1 tag; the release assets and the root Pages site serve that tag; `/v1.0.0/` remains the frozen 1.0.0 snapshot.
+- This tree is the v1.2.0 tag; the release assets and the root Pages site serve that tag; `/v1.0.0/` remains the frozen 1.0.0 snapshot.
 
 ## Design decisions
 - **Rust workspace, no async:** one binary, no runtime dependencies; see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -277,21 +277,21 @@ Build the server with `cargo install --path crates/chronotary-lsp --locked`, the
 ## Live, verify, releases
 - Playground: <https://pal-123456789.github.io/chronotary/> (auto-runs example 1 with the demo clock).
 - Verify: <https://pal-123456789.github.io/chronotary/verify.html> recomputes the served WASM SHA-256 and compares it with `build.json`; `facts.json` records the same CI run's measurements.
-- Releases: <https://github.com/pal-123456789/chronotary/releases>; the liveness badge is in the first-screen badge row. The v1.1.1 tag, its 6 assets, the root site and the liveness runs are live; `/v1.0.0/` and `/v0.9.0/` are frozen snapshots.
-- Status: this tree includes P-035, P-045a, `readme-check`, the executable README tests (`readme_commands`), the agreement matrix, release notes, P2-0 2D tape in the playground, the P2-1 `replay`, P2-2 `diff`, P2-4 metamorphic law tests, P2-5 `pin`, P2-6 certificates (`--emit-cert`, `chronotary-verify`), P2-7 Quartz text specials, P2-8 deploy-smoke Node 24 parity and the three-OS Action end-to-end matrix, OD-07 GitHub annotations/multi-path scan/pre-commit, OD-11 distribution (completions, man pages, cargo-binstall metadata, Scoop manifest and Homebrew formula), all merged prompts through P-042b, and the v1.1.1 release. P-046 human rows (video and submission) and the remaining OVERDRIVE items (OD-01..OD-06, OD-08..OD-10, OD-12) are not claimed.
+- Releases: <https://github.com/pal-123456789/chronotary/releases>; the liveness badge is in the first-screen badge row. The v1.2.0 tag, its 6 assets, the root site and the liveness runs are live; `/v1.0.0/` and `/v0.9.0/` are frozen snapshots.
+- Status: this tree includes P-035, P-045a, `readme-check`, the executable README tests (`readme_commands`), the agreement matrix, release notes, P2-0 2D tape in the playground, the P2-1 `replay`, P2-2 `diff`, P2-4 metamorphic law tests, P2-5 `pin`, P2-6 certificates (`--emit-cert`, `chronotary-verify`), P2-7 Quartz text specials, P2-8 deploy-smoke Node 24 parity and the three-OS Action end-to-end matrix, OD-07 GitHub annotations/multi-path scan/pre-commit, OD-11 distribution (completions, man pages, cargo-binstall metadata, Scoop manifest and Homebrew formula), all merged prompts through P-042b, and the v1.2.0 release. P-046 human rows (video and submission) and the remaining OVERDRIVE items (OD-01..OD-06, OD-08..OD-10, OD-12) are not claimed.
 
 ## No Rust here?
 1. **Codespaces:** open the repository, then `cargo test --workspace --locked`.
 2. **Docker:** `docker run --rm -v "${PWD}:/w" -w /w -e CARGO_TARGET_DIR=/tmp/t rust:1.98 cargo test --workspace --locked` (PowerShell or bash; in cmd.exe write `%cd%` instead of `${PWD}`).
 3. **Windows with Rust:** install the Visual Studio C++ Build Tools (the linker), then use the G-1 block above.
-4. **Windows binary:** `curl.exe -LO https://github.com/pal-123456789/chronotary/releases/download/v1.1.1/chronotary-x86_64-pc-windows-msvc.zip; Expand-Archive chronotary-x86_64-pc-windows-msvc.zip -DestinationPath .; .\chronotary.exe selftest` (the zip is unsigned; verify it against `SHA256SUMS`).
-5. **Linux binary:** `curl -LO https://github.com/pal-123456789/chronotary/releases/download/v1.1.1/chronotary-x86_64-unknown-linux-musl.tar.gz; tar xzf chronotary-x86_64-unknown-linux-musl.tar.gz; ./chronotary selftest`.
-6. **macOS binary:** `tar xzf chronotary-aarch64-apple-darwin.tar.gz` (or `chronotary-x86_64-apple-darwin.tar.gz`), then `xattr -d com.apple.quarantine ./chronotary 2>/dev/null; ./chronotary selftest` (unsigned binary). The v1.1.1 tag is live; this binary is unsigned, so use the source route if your policy requires signatures.
+4. **Windows binary:** `curl.exe -LO https://github.com/pal-123456789/chronotary/releases/download/v1.2.0/chronotary-x86_64-pc-windows-msvc.zip; Expand-Archive chronotary-x86_64-pc-windows-msvc.zip -DestinationPath .; .\chronotary.exe selftest` (the zip is unsigned; verify it against `SHA256SUMS`).
+5. **Linux binary:** `curl -LO https://github.com/pal-123456789/chronotary/releases/download/v1.2.0/chronotary-x86_64-unknown-linux-musl.tar.gz; tar xzf chronotary-x86_64-unknown-linux-musl.tar.gz; ./chronotary selftest`.
+6. **macOS binary:** `tar xzf chronotary-aarch64-apple-darwin.tar.gz` (or `chronotary-x86_64-apple-darwin.tar.gz`), then `xattr -d com.apple.quarantine ./chronotary 2>/dev/null; ./chronotary selftest` (unsigned binary). The v1.2.0 tag is live; this binary is unsigned, so use the source route if your policy requires signatures.
 
 The release page is <https://github.com/pal-123456789/chronotary/releases>. The first run of `cargo test` downloads crates; later runs are offline.
 
 ## Not shipped (STRETCH)
-The following are not shipped and no claim is made for them: OD-01..OD-06, OD-08..OD-10 and OD-12 (the remaining OVERDRIVE items). OD-07 GitHub annotations, multi-path scan and the pre-commit hook ship; OD-11 distribution ships: completions, man pages, `cargo binstall` metadata and the Scoop and Homebrew manifests attached to releases [C-48]. All six dialects and runtimes, Debian/Vixie4, AWS EventBridge, Spring, systemd, `replay`, `diff`, `pin`, the executable README tests (`readme_commands`), the LSP, the certificates (`--emit-cert` and `chronotary-verify`) and the playground 2D tape and timeline/heatmap ship. Translation into AWS remains an unshipped target. The shipped surfaces refuse loudly; `translate` to an unshipped target returns E203/exit 8. The v1.1.1 tag, its release assets, Pages and liveness dispatch are live.
+The following are not shipped and no claim is made for them: OD-01..OD-06, OD-08..OD-10 and OD-12 (the remaining OVERDRIVE items). OD-07 GitHub annotations, multi-path scan and the pre-commit hook ship; OD-11 distribution ships: completions, man pages, `cargo binstall` metadata and the Scoop and Homebrew manifests attached to releases [C-48]. All six dialects and runtimes, Debian/Vixie4, AWS EventBridge, Spring, systemd, `replay`, `diff`, `pin`, the executable README tests (`readme_commands`), the LSP, the certificates (`--emit-cert` and `chronotary-verify`) and the playground 2D tape and timeline/heatmap ship. Translation into AWS remains an unshipped target. The shipped surfaces refuse loudly; `translate` to an unshipped target returns E203/exit 8. The v1.2.0 tag, its release assets, Pages and liveness dispatch are live.
 
 ---
 

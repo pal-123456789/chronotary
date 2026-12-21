@@ -149,7 +149,7 @@ The four classes of the brief, three examples each (input, code, exit):
 `chronotary selftest --hostile` runs all 90 rows and prints `hostile: OK (90 rows)` [C-04]. The full set is in `fixtures/edge/hostile.toml`; every row asserts its exact exit/code and printable ASCII output.
 
 ## Fuzzing [C-53]
-Coverage-guided fuzzing compares the engine's parse, next-run and equivalence answers with the independent oracle; all <!--V:fuzz_corpus_files-->10<!--/V--> kept inputs replay in `cargo test`.
+Coverage-guided fuzzing compares the engine's parse, next-run and equivalence answers with the independent oracle; all <!--V:fuzz_corpus_files-->13<!--/V--> kept inputs replay in `cargo test`.
 The `fuzz/` workspace has three libFuzzer targets (`diff_parse`, `diff_next`, `diff_eq`) driven by `.github/workflows/fuzz.yml`; every kept input is committed under `fixtures/fuzz-corpus/` and replayed by `cargo test -p chronotary-engine --test it fuzz_replay` without nightly Rust. The triage table and the exact CI bound are in [docs/TESTING.md](docs/TESTING.md). No fuzz run is claimed in this tree; the workflow is the surface that produces one.
 
 ## Dialects and runtimes

@@ -4,6 +4,13 @@ All notable changes to Chronotary. Source builds report version `0.1.0`; release
 report their tag. Releases are on the GitHub releases page. Dates are the 72-hour build window
 (18-21 December 2026).
 
+## [Unreleased]
+
+### Fixed
+- Fuzz harness: Debian reversed ranges (empty by design, CIT-DEBIAN-02) and firings before
+  1970-01-01T00:00Z (outside the supported span) are classified, not reported as mismatches.
+  The three CI crash inputs are kept in `fixtures/fuzz-corpus/` and replay in `cargo test`.
+
 ## [1.4.1] - 2026-12-21
 
 ### Fixed

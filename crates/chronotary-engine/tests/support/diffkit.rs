@@ -427,7 +427,10 @@ fn parse_side(input: &DiffInput, text: &str) -> Result<(Schedule, OracleSchedule
         (Ok(schedule), Err(OracleFailure::Rejected(reason))) => {
             // WHY: the oracle has no syntax for cronie's random `~` by design, and the
             // product refuses to decide such schedules (E200). Found by the diff_eq fuzzer.
-            if is_unmodelled(reason) || is_random(&schedule) {
+            // WHY: Debian accepts a reversed range as an empty field (CIT-DEBIAN-02,
+            // T-03-027); the oracle's grammar has no Debian quirks. Found by diff_parse.
+            let debian_range = input.runtime == Runtime::Debian && reason == "range";
+            if is_unmodelled(reason) || is_random(&schedule) || debian_range {
                 Err(Outcome::Skip("oracle unmodelled"))
             } else {
                 Err(mismatch(format!(
@@ -601,11 +604,13 @@ pub fn check_next_with(
             return mismatch(format!("prev {value}: oracle fire set is {set:?}"));
         }
     } else {
+        // WHY: core's span starts at 1970-01-01T00:00Z (A-52 Q-09: prev before it is
+        // SpanExhausted), so oracle firings before the epoch are outside the question.
         let Ok(set) = oracle_set(
             &oracle_schedule,
             &zone,
             row,
-            input.instant.saturating_sub(window),
+            input.instant.saturating_sub(window).max(0),
             input.instant,
         ) else {
             return Outcome::Skip("rd");

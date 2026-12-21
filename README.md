@@ -316,7 +316,7 @@ Build the server with `cargo install --path crates/chronotary-lsp --locked`, the
 - Playground: <https://pal-123456789.github.io/chronotary/> (auto-runs example 1 with the demo clock).
 - Verify: <https://pal-123456789.github.io/chronotary/verify.html> recomputes the served WASM SHA-256 and compares it with `build.json`; `facts.json` records the same CI run's measurements.
 - Releases: <https://github.com/pal-123456789/chronotary/releases>; the liveness badge is in the first-screen badge row. `/v1.0.0/` and `/v0.9.0/` are frozen snapshots.
-- Status: what is built and what is not is listed in [docs/PLAN-STATUS.md](docs/PLAN-STATUS.md) (for example, plan item P2-0 2D tape ships in the playground); the changes are in [CHANGELOG.md](CHANGELOG.md).
+- Status: what is built is listed under "What works now" and what is not under "Not shipped" (for example, plan item P2-0 2D tape ships in the playground); the changes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## No Rust here?
 1. **Codespaces:** open the repository, then `cargo test --workspace --locked`.
@@ -329,7 +329,7 @@ Build the server with `cargo install --path crates/chronotary-lsp --locked`, the
 The release page is <https://github.com/pal-123456789/chronotary/releases>. The first run of `cargo test` downloads crates; later runs are offline.
 
 ## Not shipped
-No claim is made for the items below; [docs/PLAN-STATUS.md](docs/PLAN-STATUS.md) lists each one.
+No claim is made for the items below.
 - **Mutation score:** the mutation workflow and gate exist; no score has been measured.
 - **Kani proofs:** the harnesses are in `crates/chronotary-core/src/proofs.rs`; no complete green Kani run is claimed.
 - **Benchmarks and the systemd foreign oracle:** built on branches, not merged.

@@ -9,6 +9,6 @@ the git history of this file and in `docs/DECISIONS.md` and `docs/GATES.md`.
 - MOD-11 §18.3 says no fold after 1970 is larger than two hours; `Antarctica/Vostok` has a
   seven-hour fold. The code probes one day each side and T-11-043 asserts the measured value.
 
-## Not done (also listed in `docs/PLAN-STATUS.md`)
+## Not done (also listed in the README "Not shipped" section)
 - Mutation score, a full green Kani run, OD-08 benchmarks, OD-12 systemd oracle, `cronie-sim`.
 - Fuzz: the Debian runtime needs its own oracle grammar (vixie4 step-fill rule must not apply to Debian); a `diff_next` input timed out. Both are listed in the README Fuzzing section.

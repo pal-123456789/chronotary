@@ -47,8 +47,8 @@ fixture ids (lane 56). No v1.0.0 tag or release is claimed.
 
 This checkpoint supersedes the earlier checkpoint entries below. Earlier `lane N` /
 `awaiting merge` wording is historical evidence of the lane base, not the current merge
-state; [README.md](README.md) and [docs/PLAN-STATUS.md](docs/PLAN-STATUS.md) carry the
-current row-by-row state. The final judge path and README/docs audit are P-045a; the
+state; [README.md](README.md) carries the
+current state. The final judge path and README/docs audit are P-045a; the
 release notes, tag, Pages and liveness remain P-045.
 
 ### Added

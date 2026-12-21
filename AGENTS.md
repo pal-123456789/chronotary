@@ -38,7 +38,6 @@ P-033 (`f2c010d`), the docs refresh and the P-045a submission docs at `058edef`;
   nightly/manual only; no mutation score is claimed. No v1.0.0 tag or release is
   claimed.
 - **Status sources:** [README.md](README.md) for the current checkpoint,
-  [docs/PLAN-STATUS.md](docs/PLAN-STATUS.md) for the row-by-row state,
   [NOTES-FOR-HUMAN.md](NOTES-FOR-HUMAN.md) for rulings and evidence records, and
   [docs/GATES.md](docs/GATES.md) for the exact gate outputs. Older "lane N",
   "awaiting merge" and "not merged on this base" wording in historical lane notes is

@@ -9,7 +9,7 @@
 > earlier 527-id gap with 186 newly wired ids and enforced classifications).
 > Mutation runs are nightly/manual
 > only. "Lane N", "awaiting merge" and "absent on this base" wording below is historical
-> lane evidence; the current merge status is in README.md and docs/PLAN-STATUS.md.
+> lane evidence; the current merge status is in README.md.
 
 ## 2026-12-18 — H0 / P-000
 

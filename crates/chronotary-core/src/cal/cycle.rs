@@ -215,4 +215,10 @@ mod tests {
         assert_eq!(days_from_civil(2027, 2, 1), 20_850);
         assert_eq!(civil_from_days(20_850), (2027, 2, 1));
     }
+
+    /// OD-04.E7: the day before the cycle origin is the last cycle day, not 0 or -1.
+    #[test]
+    fn t_04_107_kani_edge_day_before_cycle_origin_is_last_cycle_day() {
+        assert_eq!(cycle_day(11_016), 146_096);
+    }
 }

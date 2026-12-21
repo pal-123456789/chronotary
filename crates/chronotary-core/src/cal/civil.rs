@@ -301,4 +301,52 @@ mod tests {
         let (year, month, date) = civil_from_days(-1_000_000);
         assert_eq!(days_from_civil(year, month, date), -1_000_000);
     }
+
+    /// OD-04.E1: the lower year bound must be exactly -4,371,587 or the proof range is wrong.
+    #[test]
+    fn t_04_101_kani_edge_lower_date_bound_is_minus_4371587() {
+        assert_eq!(days_from_civil(-9999, 1, 1), -4_371_587);
+    }
+
+    /// OD-04.E2: the upper year bound must be exactly 2,932,896 or the proof range is wrong.
+    #[test]
+    fn t_04_102_kani_edge_upper_date_bound_is_2932896() {
+        assert_eq!(days_from_civil(9999, 12, 31), 2_932_896);
+    }
+
+    /// OD-04.E3: the day before the epoch is 31 December 1969, not 1 January 1970.
+    #[test]
+    fn t_04_103_kani_edge_day_before_epoch_is_1969_december_31() {
+        assert_eq!(civil_from_days(-1), (1969, 12, 31));
+    }
+
+    /// OD-04.E4: the leap day and the day after it pin the 2000 leap year.
+    #[test]
+    fn t_04_104_kani_edge_leap_day_and_its_successor() {
+        assert_eq!(civil_from_days(11_016), (2000, 2, 29));
+        assert_eq!(civil_from_days(11_017), (2000, 3, 1));
+    }
+
+    /// OD-04.E5: the proleptic Gregorian leap rule must reject 1900 and accept 2000 and -4.
+    #[test]
+    fn t_04_105_kani_edge_leap_rule_century_and_negative_year() {
+        assert!(!is_leap(1900));
+        assert!(is_leap(2000));
+        assert!(is_leap(-4));
+    }
+
+    /// OD-04.E6: the two published weekday anchors must be Thursday and Friday.
+    #[test]
+    fn t_04_106_kani_edge_weekday_anchors_are_thursday_and_friday() {
+        assert_eq!(weekday_iso(0), 4);
+        assert_eq!(days_from_civil(2026, 12, 18), 20_805);
+        assert_eq!(weekday_iso(20_805), 5);
+    }
+
+    /// OD-04.E12: floor division and modulus must agree on the cycle length.
+    #[test]
+    fn t_04_112_kani_edge_floor_div_and_mod_agree_on_negative_one() {
+        assert_eq!(floor_div(-1, 146_097), -1);
+        assert_eq!(floor_mod(-1, 146_097), 146_096);
+    }
 }

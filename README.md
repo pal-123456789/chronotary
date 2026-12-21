@@ -4,7 +4,7 @@ A notary for cron: every answer about when a schedule fires comes with a proof o
 
 [![The playground answering "first Monday": the exact cron line, and the proof that Kubernetes has none](docs/assets/playground.png)](https://pal-123456789.github.io/chronotary/)
 
-**Live:** <!--V:test_count-->1470<!--/V--> tests · <!--V:ec_count-->684<!--/V--> named edge cases · <!--V:oracle_count-->6<!--/V--> foreign oracles · mutation not recorded · 0 unsafe · [playground](https://pal-123456789.github.io/chronotary/) · [verify](https://pal-123456789.github.io/chronotary/verify.html) · [releases](https://github.com/pal-123456789/chronotary/releases) · [![liveness](https://github.com/pal-123456789/chronotary/actions/workflows/liveness.yml/badge.svg?branch=main)](https://github.com/pal-123456789/chronotary/actions/workflows/liveness.yml)
+**Live:** <!--V:test_count-->1509<!--/V--> tests · <!--V:ec_count-->684<!--/V--> named edge cases · <!--V:oracle_count-->6<!--/V--> foreign oracles · mutation not recorded · 0 unsafe · [playground](https://pal-123456789.github.io/chronotary/) · [verify](https://pal-123456789.github.io/chronotary/verify.html) · [releases](https://github.com/pal-123456789/chronotary/releases) · [![liveness](https://github.com/pal-123456789/chronotary/actions/workflows/liveness.yml/badge.svg?branch=main)](https://github.com/pal-123456789/chronotary/actions/workflows/liveness.yml)
 
 ```text
 cargo test --workspace --locked                    # the whole suite, one command. Needs Rust >= 1.98 (rustup update stable); the first run downloads crates, later runs are offline

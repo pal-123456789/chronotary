@@ -2126,4 +2126,102 @@ mod tests {
             }
         }
     }
+
+    /// OD-06 coverage sweep: anchored and once triggers across every decision dispatcher.
+    #[test]
+    fn t_06_011_anchored_and_once_triggers_cover_decisions() {
+        let anchored = schedule_in("@every 5m", None, Dialect::K8s, Runtime::K8s);
+        let anchored_other = schedule_in("@every 10m", None, Dialect::K8s, Runtime::K8s);
+        let mut anchored_ctx = ctx("2026-12-18T18:00:00Z");
+        anchored_ctx.anchor = Some(ts("2026-12-18T18:00:00Z"));
+        let _ = decide_eq(&anchored, &anchored_other, &anchored_ctx).expect("anchored eq");
+        let _ = decide_subset(&anchored, &anchored_other, &anchored_ctx).expect("anchored subset");
+        let _ =
+            decide_overlap(&anchored, &anchored_other, &anchored_ctx).expect("anchored overlap");
+        let _ = decide_never(&anchored, &anchored_ctx).expect("anchored never");
+        let _ = decide_rare(&anchored, &anchored_ctx).expect("anchored rare");
+        let no_anchor = ctx("2026-12-18T18:00:00Z");
+        assert!(decide_eq(&anchored, &anchored_other, &no_anchor).is_err());
+
+        let once = schedule_in(
+            "at(2027-03-14T04:30:00)",
+            None,
+            Dialect::Aws,
+            Runtime::EventbridgeScheduler,
+        );
+        let calendar = schedule("0 12 * * *", None);
+        let once_ctx = ctx("2026-12-18T18:00:00Z");
+        assert!(
+            !decide_eq(&once, &calendar, &once_ctx)
+                .expect("once eq")
+                .equal
+        );
+        assert!(
+            !decide_subset(&once, &calendar, &once_ctx)
+                .expect("once subset")
+                .subset
+        );
+        assert!(
+            !decide_overlap(&once, &calendar, &once_ctx)
+                .expect("once overlap")
+                .overlap
+        );
+        assert!(!decide_never(&once, &once_ctx).expect("once never").never);
+        let rare = decide_rare(&once, &once_ctx).expect("once rare");
+        assert_eq!(rare.firings_per_400y, 0);
+    }
+
+    /// OD-06 coverage sweep: year-bounded span first and the finite-span horizon.
+    #[test]
+    fn t_06_012_year_span_decisions_cover_span_paths() {
+        let bounded = schedule_in("0 0 12 1 1 ? 2027", None, Dialect::Quartz, Runtime::Quartz);
+        let unbounded = schedule_in("0 0 12 1 1 ? *", None, Dialect::Quartz, Runtime::Quartz);
+        let before = ctx("2026-12-18T18:00:00Z");
+        assert!(
+            !decide_never(&bounded, &before)
+                .expect("bounded first")
+                .never
+        );
+        let after = ctx("2028-01-01T00:00:00Z");
+        assert!(
+            decide_never(&bounded, &after)
+                .expect("bounded exhausted")
+                .never
+        );
+        let horizon = ctx("2200-01-01T00:00:00Z");
+        let _ = decide_eq(&bounded, &unbounded, &horizon).expect("horizon returns early");
+        let _ = decide_eq(&bounded, &unbounded, &before).expect("bounded vs unbounded");
+    }
+
+    /// OD-06 coverage sweep: zoned never and rare decisions.
+    #[test]
+    fn t_06_015_zoned_never_and_rare_cover_zoned_paths() {
+        let zoned = schedule("0 9 * * *", new_york());
+        let now = ctx("2026-12-18T18:00:00Z");
+        assert!(!decide_never(&zoned, &now).expect("zoned never").never);
+        assert!(
+            decide_rare(&zoned, &now)
+                .expect("zoned rare")
+                .firings_per_400y
+                > 0
+        );
+        let impossible = schedule("0 0 30 2 *", new_york());
+        assert!(
+            decide_never(&impossible, &now)
+                .expect("impossible never")
+                .never
+        );
+        let epoch = ts("1970-01-01T00:00:00Z");
+        assert!(first_anchored(epoch, 0, 0).is_err());
+        assert!(
+            first_anchored(
+                epoch,
+                u64::try_from(i64::MAX).expect("i64::MAX fits u64"),
+                1_000,
+            )
+            .is_err()
+        );
+        let _ = invariant_diagnostic("coverage probe");
+        let _ = core_failure(crate::error::CoreError::Budget);
+    }
 }

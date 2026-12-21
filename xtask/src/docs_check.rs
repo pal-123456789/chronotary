@@ -1,5 +1,6 @@
 //! `cargo xtask docs-check [--verify]`: rewrite `<!--V:name-->value<!--/V-->` markers.
 
+use crate::cov_gate;
 use crate::readme_check;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
@@ -11,11 +12,14 @@ use std::process::{Command, ExitCode};
 const USAGE: &str = "usage: cargo xtask docs-check [--verify] [--mutants FILE]";
 const MARKER_OPEN: &str = "<!--V:";
 const MARKER_CLOSE: &str = "<!--/V-->";
-const MARKER_NAMES: [&str; 20] = [
+const MARKER_NAMES: [&str; 23] = [
     "advisories",
     "advisories_ignored",
     "agree_unruled",
     "census_classes",
+    "cov_core",
+    "cov_exclusions",
+    "cov_oracle",
     "day_rules",
     "dep_count",
     "dep_unsafe",
@@ -722,6 +726,21 @@ pub(crate) fn collect_all(root: &Path) -> Result<Collected, Vec<String>> {
         Ok(result) => values.extend(result),
         Err(message) => problems.push(message),
     }
+    match cov_gate::coverage_fact(root) {
+        Ok(fact) => {
+            let as_of = cov_gate::short_commit(&fact.commit);
+            values.insert(
+                "cov_core".to_string(),
+                format!("{} % (as of {as_of})", cov_gate::percent(fact.core_bp)),
+            );
+            values.insert(
+                "cov_oracle".to_string(),
+                format!("{} % (as of {as_of})", cov_gate::percent(fact.oracle_bp)),
+            );
+            values.insert("cov_exclusions".to_string(), fact.exclusions.to_string());
+        }
+        Err(message) => problems.push(message),
+    }
     match run_comparator(root) {
         Ok(stdout) => match oracle_result(root, &stdout) {
             Ok(result) => {
@@ -915,6 +934,20 @@ fn collect_changes(
     Ok((problems, changes, replaced))
 }
 
+fn coverage_doc_change(root: &Path, changes: &mut Vec<Change>) -> Result<(), String> {
+    let expected = cov_gate::render_coverage_doc(root)?;
+    let path = root.join("docs/COVERAGE.md");
+    let old = std::fs::read_to_string(&path).unwrap_or_default();
+    if old != expected {
+        changes.push(Change {
+            path,
+            old,
+            new: expected,
+        });
+    }
+    Ok(())
+}
+
 fn verify_changes(root: &Path, changes: &[Change]) -> ExitCode {
     if changes.is_empty() {
         println!("xtask docs-check: OK");
@@ -968,12 +1001,15 @@ pub fn run(args: &[String]) -> Result<ExitCode> {
             "collector produced an unregistered marker `{name}`"
         )]));
     }
-    let (problems, changes, replaced) = match collect_changes(&root, &values) {
+    let (problems, mut changes, replaced) = match collect_changes(&root, &values) {
         Ok(result) => result,
         Err(message) => return Ok(fail(&[message])),
     };
     if !problems.is_empty() {
         return Ok(fail(&problems));
+    }
+    if let Err(message) = coverage_doc_change(&root, &mut changes) {
+        return Ok(fail(&[message]));
     }
     if verify {
         Ok(verify_changes(&root, &changes))

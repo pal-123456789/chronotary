@@ -1881,3 +1881,73 @@ This is a lane record, not a merge record.
   guarded by `cargo xtask check-workflows` and the new guard tests.
 - **Not touched:** plan files, tags, push, merge, rebase, reset,
   `tests/tiers.toml`, `fixtures/edge/*.toml` or existing test expectations.
+
+## OD-06 (lane 61) — coverage gate and `/coverage/` report
+
+Lane base `1fb6955`; verification with `CARGO_TARGET_DIR=D:\co26\target-lane61`.
+This is a lane record, not a merge record.
+
+- **Measured locally (debug, same features as `cargo test --workspace --locked`):**
+  `cargo-llvm-cov 0.9.3`, `rustc 1.98.0`, 103 measured files.
+  `chronotary-core` 17,365 of 19,279 product lines = **90.07 %** (9,007 bp);
+  `chronotary-oracle` 1,223 of 1,298 = **94.22 %** (9,422 bp). Every measured
+  file is at or above the 70.00 % floor; exclusions are empty. All-line figures
+  for the snapshot are core 25,438 of 27,461 (92.63 %) and oracle 1,675 of 1,750.
+  The full HTML tree was 5.6 MB, over the 3 MB budget, so the CI command and the
+  documented local command use `--uncovered-only`; the rendered tree is 837,085
+  bytes over 101 pages.
+- **Negative gate probes:** before the coverage sweep, the same command failed
+  with `chronotary-core: 89.84 % < 90.00 % (product lines, 17321 of 19279)` and
+  named the five files with the most uncovered product lines; an earlier run at
+  88.87 % also failed the per-file floor for `decide/mod.rs`, `decide/span.rs`,
+  `ir/origin.rs` and `ir/year.rs`. Unit tests cover the E1-style message, E3/E4,
+  E8, E9, E10, E11, E13 and E14 rules; the throwaway-branch CI negative run is
+  not run from this lane (no push).
+- **Gate implementation:** `xtask/src/cov_gate.rs` (LCOV parser, Windows/Linux
+  root stripping, duplicate-line max, test-module masking, code-after-test
+  failure, unmeasured-file rule, per-file floor, basis-point arithmetic,
+  `chronotary/coverage/v1`, `--check-json`); `xtask/src/cov_site.rs` (static
+  HTML/CSS report, escaping, CSP-first head, deterministic output, 3 MB budget
+  and `--uncovered-only`); `.config/coverage.toml`; `docs/coverage.json`;
+  generated `docs/COVERAGE.md`; `facts.json` gains
+  `coverage{core_bp, oracle_bp, commit}`; markers `cov_core`, `cov_oracle` and
+  `cov_exclusions`.
+- **Convention repair:** `crates/chronotary-core/src/ir/mod.rs` had the
+  feature-gated `mod serde_impl` after `mod tests`; it was moved before the
+  test module so the unit-test module is last. No test logic or assertions
+  changed.
+- **Tests added:** OD-06.T1..T9 as `t_06_001`..`t_06_009`, the structural CI
+  guard `t_06_010` and the claim/catalogue test `t_20_027`; core coverage sweep
+  tests `t_06_011`, `t_06_012`, `t_06_013`, `t_06_014`, `t_06_015` exercise
+  anchored/once/zoned decisions, finite-span never/rare, lint-id and year-set
+  helpers. `tests/claims.toml` ships C-43 with T9/T3/T4/T-20-027.
+- **CI:** `ci.yml` job `coverage` runs on push and pull_request on
+  ubuntu-24.04 with `llvm-tools-preview` and `cargo-llvm-cov@0.9.3`, uploads
+  `coverage-site`; `site` needs `coverage` and downloads it into
+  `out/site/coverage` before `facts` and `web-check`; `pages` and `release` are
+  gated on `coverage`; `deploy-smoke.sh` fetches `coverage/index.html` and
+  `coverage/coverage.json` and checks the CSP and commit. `check-workflows`
+  enforces the job, commands, artifact, dependency order and Pages gate.
+- **A-41 gap (recorded, not hidden):** the summary-only mode
+  `cargo xtask cov-gate --summary FILE` still implements the P1 A-41 all-line
+  thresholds (core 95 %, oracle 90 %, cli/scan 85 %), but this base is below
+  them (core 92.63 %, scan 83.92 % on the snapshot). The OD-06 coverage job
+  enforces the product-line gate only; the A-41 check remains available as a
+  diagnostic and no all-line threshold is claimed.
+- **Checks:** `cargo test --workspace --release --locked` -> 1,483 passed,
+  0 failed (the run before the last added coverage-sweep test; the final core
+  lib binary with that test, 662 tests, and the coverage run are green); a
+  final release rerun was blocked on the shared cargo package-cache lock and
+  cancelled. `cargo fmt --all -- --check`, `cargo clippy --workspace
+  --all-targets --locked -- -D warnings`,
+  `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked`,
+  `cargo xtask check-deps`, `check-secrets`, `check-workflows`,
+  `check-fixture-flips`, `check-history` and `docs-check --verify` are green.
+  `cargo xtask cov-gate --check-json docs/coverage.json` is green.
+- **Not run from the lane:** the live GitHub Actions `coverage`/`site`/`pages`/
+  `deploy-smoke` runs and the throwaway-branch negative run need a push or
+  merge; their shape is enforced structurally by `check-workflows` and the
+  OD-06 unit tests, and the local site build was checked separately.
+- **Not touched:** plan files, tags, push, merge, rebase or reset; no fixture
+  `expect` changed; the README coverage numbers come from the local run at the
+  base commit and will be refreshed from a green `main` artifact on merge.

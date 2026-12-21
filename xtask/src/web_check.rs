@@ -149,7 +149,7 @@ const REQUIRED_ASSETS: [&str; 7] = [
     "chronotary_wasm_bg.wasm",
 ];
 /// The facts keys the verify page reads.
-const FACTS_KEYS: [&str; 14] = [
+const FACTS_KEYS: [&str; 15] = [
     "schema",
     "commit",
     "run_url",
@@ -164,12 +164,15 @@ const FACTS_KEYS: [&str; 14] = [
     "audit_selftest",
     "mutation",
     "wasm_sha256",
+    "coverage",
 ];
 
 /// The wasm size budget in bytes.
 const WASM_BUDGET: u64 = 2 * 1024 * 1024;
 /// The whole-site size budget in bytes.
 const SITE_BUDGET: u64 = 5 * 1024 * 1024;
+/// The coverage report subtree budget in bytes, counted outside `SITE_BUDGET`.
+const COVERAGE_BUDGET: u64 = 3 * 1024 * 1024;
 /// The DOM sinks that must never appear in shipped JavaScript.
 const BANNED_SINKS: [&str; 6] = [
     "innerHTML",
@@ -217,6 +220,7 @@ fn check_site(site: &Path, problems: &mut Vec<String>) {
         return;
     }
     check_root_files(site, problems);
+    check_coverage(site, problems);
     let mut total = 0u64;
     let entries = WalkDir::new(site).follow_links(false).sort_by_file_name();
     for entry in entries {
@@ -228,6 +232,10 @@ fn check_site(site: &Path, problems: &mut Vec<String>) {
         }
         let path = entry.path();
         let rel = display_path(site, path);
+        if rel.starts_with("coverage/") {
+            // The coverage report has its own 3 MB budget and its own rules.
+            continue;
+        }
         let byte_count = entry.metadata().map_or(0, |meta| meta.len());
         total = total.saturating_add(byte_count);
         match path.extension().and_then(|ext| ext.to_str()) {
@@ -247,6 +255,296 @@ fn check_site(site: &Path, problems: &mut Vec<String>) {
     }
     if let Some(problem) = site_size_problem(total) {
         problems.push(problem);
+    }
+}
+
+fn all_tags(html: &str) -> Vec<&str> {
+    let mut found = Vec::new();
+    let mut search = 0;
+    while let Some(offset) = html[search..].find('<') {
+        let start = search + offset;
+        let Some(end_offset) = html[start..].find('>') else {
+            break;
+        };
+        let end = start + end_offset;
+        found.push(&html[start..=end]);
+        search = end + 1;
+    }
+    found
+}
+
+fn attribute_values(html: &str, attr: &str) -> Vec<String> {
+    let mut values = Vec::new();
+    for tag in all_tags(html) {
+        let lower = tag.to_ascii_lowercase();
+        let needle = format!("{attr}=");
+        let mut from = 0;
+        while let Some(offset) = lower[from..].find(&needle) {
+            let position = from + offset;
+            let boundary = position == 0
+                || tag
+                    .as_bytes()
+                    .get(position - 1)
+                    .is_some_and(u8::is_ascii_whitespace);
+            if boundary {
+                let value = &tag[position + needle.len()..];
+                let value = value.trim_start();
+                let value = value
+                    .strip_prefix('"')
+                    .and_then(|rest| rest.split('"').next())
+                    .or_else(|| {
+                        value
+                            .strip_prefix('\'')
+                            .and_then(|rest| rest.split('\'').next())
+                    })
+                    .unwrap_or_else(|| {
+                        value
+                            .split_whitespace()
+                            .next()
+                            .unwrap_or("")
+                            .trim_end_matches('>')
+                            .trim_end_matches('/')
+                    });
+                values.push(value.to_string());
+                break;
+            }
+            from = position + needle.len();
+        }
+    }
+    values
+}
+
+fn has_attribute(html: &str, attr: &str) -> bool {
+    all_tags(html).iter().any(|tag| {
+        let tag_lower = tag.to_ascii_lowercase();
+        let needle = format!("{attr}=");
+        let mut from = 0;
+        while let Some(offset) = tag_lower[from..].find(&needle) {
+            let position = from + offset;
+            if position == 0
+                || tag_lower
+                    .as_bytes()
+                    .get(position - 1)
+                    .is_some_and(u8::is_ascii_whitespace)
+            {
+                return true;
+            }
+            from = position + needle.len();
+        }
+        false
+    })
+}
+
+fn coverage_commit(dir: &Path, problems: &mut Vec<String>) -> Option<String> {
+    let path = dir.join("coverage.json");
+    let Ok(text) = fs::read_to_string(&path) else {
+        return None;
+    };
+    let Ok(value) = serde_json::from_str::<Value>(&text) else {
+        problems.push("coverage/coverage.json is not valid JSON".to_string());
+        return None;
+    };
+    if value.get("schema").and_then(Value::as_str) != Some("chronotary/coverage/v1") {
+        problems.push("coverage/coverage.json schema is not chronotary/coverage/v1".to_string());
+    }
+    value
+        .get("commit")
+        .and_then(Value::as_str)
+        .map(ToOwned::to_owned)
+}
+
+fn check_coverage(site: &Path, problems: &mut Vec<String>) {
+    let dir = site.join("coverage");
+    if !dir.is_dir() {
+        return;
+    }
+    for name in ["index.html", "style.css", "coverage.json"] {
+        if !dir.join(name).is_file() {
+            problems.push(format!("missing required coverage file: coverage/{name}"));
+        }
+    }
+    let commit = coverage_commit(&dir, problems);
+    let mut total = 0u64;
+    let entries = WalkDir::new(&dir).follow_links(false).sort_by_file_name();
+    for entry in entries {
+        let Ok(entry) = entry else {
+            continue;
+        };
+        if !entry.file_type().is_file() {
+            continue;
+        }
+        let path = entry.path();
+        let rel = display_path(site, path);
+        let bytes = entry.metadata().map_or(0, |meta| meta.len());
+        total = total.saturating_add(bytes);
+        match path.extension().and_then(|ext| ext.to_str()) {
+            Some("html") => check_coverage_html(site, path, &rel, commit.as_deref(), problems),
+            Some("css" | "json") => {}
+            _ => problems.push(format!(
+                "{rel}: only HTML, CSS and JSON belong under coverage/"
+            )),
+        }
+    }
+    if total > COVERAGE_BUDGET {
+        problems.push(format!(
+            "coverage report is {total} bytes; budget is {COVERAGE_BUDGET} (3 MB)"
+        ));
+    }
+}
+
+fn check_coverage_html(
+    site: &Path,
+    page: &Path,
+    rel: &str,
+    commit: Option<&str>,
+    problems: &mut Vec<String>,
+) {
+    let Ok(html) = fs::read_to_string(page) else {
+        problems.push(format!("{rel}: cannot read the page"));
+        return;
+    };
+    let lower = html.to_ascii_lowercase();
+    if !html.contains(CSP_META) {
+        problems.push(format!("{rel}: CSP meta differs from the binding string"));
+    }
+    if !html.contains(REFERRER_META) {
+        problems.push(format!("{rel}: referrer meta is missing"));
+    }
+    let first_child = html
+        .find("<head>")
+        .is_some_and(|at| html[at + "<head>".len()..].starts_with(CSP_META));
+    if !first_child {
+        problems.push(format!("{rel}: CSP meta is not the first child of <head>"));
+    }
+    if lower.contains("<script") {
+        problems.push(format!("{rel}: <script is not allowed under coverage/"));
+    }
+    if lower.contains("<style") {
+        problems.push(format!("{rel}: <style is not allowed under coverage/"));
+    }
+    if has_attribute(&html, "style") {
+        problems.push(format!(
+            "{rel}: style= attribute is not allowed under coverage/"
+        ));
+    }
+    if has_attribute(&html, "src") {
+        problems.push(format!(
+            "{rel}: src= attribute is not allowed under coverage/"
+        ));
+    }
+    for banned in [
+        "<img", "<iframe", "<object", "<embed", "<video", "<audio", "<svg",
+    ] {
+        if lower.contains(banned) {
+            problems.push(format!("{rel}: {banned} is not allowed under coverage/"));
+        }
+    }
+    check_coverage_links(site, page, rel, &html, commit, problems);
+}
+
+fn check_coverage_links(
+    site: &Path,
+    page: &Path,
+    rel: &str,
+    html: &str,
+    commit: Option<&str>,
+    problems: &mut Vec<String>,
+) {
+    let expected_css = site.join("coverage/style.css");
+    for tag in all_tags(html) {
+        let lower = tag.to_ascii_lowercase();
+        if lower.starts_with("<link") {
+            let Some(href) = attribute_values(tag, "href").into_iter().next() else {
+                problems.push(format!("{rel}: a <link> has no href"));
+                continue;
+            };
+            let is_stylesheet = lower.contains("rel=\"stylesheet\"")
+                || lower.contains("rel='stylesheet'")
+                || lower.contains("rel=stylesheet");
+            if !is_stylesheet {
+                problems.push(format!(
+                    "{rel}: only a stylesheet link is allowed under coverage/"
+                ));
+                continue;
+            }
+            if href.starts_with('/')
+                || href.starts_with("http:")
+                || href.starts_with("https:")
+                || href.starts_with("//")
+                || !resolves_to(site, page, &href, &expected_css)
+            {
+                problems.push(format!(
+                    "{rel}: the only stylesheet must be the relative coverage/style.css link (got {href})"
+                ));
+            }
+        }
+    }
+    for href in attribute_values(html, "href") {
+        check_coverage_reference(site, page, rel, &href, commit, problems);
+    }
+}
+
+fn resolves_to(site: &Path, page: &Path, value: &str, expected: &Path) -> bool {
+    let path_part = value.split(['?', '#']).next().unwrap_or(value);
+    if path_part.is_empty() {
+        return false;
+    }
+    let target = if let Some(rest) = path_part.strip_prefix('/') {
+        site.join(rest)
+    } else {
+        page.parent().unwrap_or(site).join(path_part)
+    };
+    let (Ok(target), Ok(expected)) = (target.canonicalize(), expected.canonicalize()) else {
+        return false;
+    };
+    target == expected
+}
+
+fn check_coverage_reference(
+    site: &Path,
+    page: &Path,
+    rel: &str,
+    value: &str,
+    commit: Option<&str>,
+    problems: &mut Vec<String>,
+) {
+    let lower = value.to_ascii_lowercase();
+    if value.starts_with('#') || value.is_empty() {
+        return;
+    }
+    if lower.starts_with("http://") || lower.starts_with("https://") || lower.starts_with("//") {
+        let allowed = lower.starts_with("https://github.com/")
+            && commit.is_some_and(|commit| {
+                value
+                    .strip_prefix("https://github.com/")
+                    .and_then(|rest| rest.split_once('/'))
+                    .is_some_and(|(owner, rest)| {
+                        !owner.is_empty() && rest.starts_with(&format!("chronotary/blob/{commit}/"))
+                    })
+            });
+        if !allowed {
+            problems.push(format!("{rel}: external URL is not allowed: {value}"));
+        }
+        return;
+    }
+    let path_part = value.split(['?', '#']).next().unwrap_or(value);
+    if path_part.is_empty() {
+        return;
+    }
+    let target = if let Some(rest) = path_part.strip_prefix('/') {
+        site.join(rest)
+    } else {
+        page.parent().unwrap_or(site).join(path_part)
+    };
+    if !target.is_file() {
+        problems.push(format!("{rel}: referenced path is missing: {value}"));
+        return;
+    }
+    let (Ok(target), Ok(site_root)) = (target.canonicalize(), site.canonicalize()) else {
+        return;
+    };
+    if !target.starts_with(site_root) {
+        problems.push(format!("{rel}: href resolves outside the site: {value}"));
     }
 }
 
@@ -399,6 +697,13 @@ fn check_facts_json(site: &Path, problems: &mut Vec<String>) {
         for key in ["score", "as_of"] {
             if mutation.get(key).is_none() {
                 problems.push(format!("facts.json mutation lacks the key {key}"));
+            }
+        }
+    }
+    if let Some(coverage) = facts.get("coverage") {
+        for key in ["core_bp", "oracle_bp", "commit"] {
+            if coverage.get(key).is_none() {
+                problems.push(format!("facts.json coverage lacks the key {key}"));
             }
         }
     }
@@ -794,9 +1099,10 @@ mod tests {
     use super::{
         CSP_META, EXAMPLE_COUNT, INTERNAL_GUARD_TEXT, PLAYGROUND_CHART_MARKERS,
         PLAYGROUND_TAPE_MARKERS, REFERRER_META, REQUIRED_ASSETS, SITE_BUDGET, TAPE_JS_MARKERS,
-        TIMELINE_JS_MARKERS, WASM_BUDGET, check_html, check_js, check_playground_html,
-        check_playground_js, check_tape_js, check_timeline_js, check_verify_html, check_verify_js,
-        count_matches, repo_root, site_size_problem, wasm_size_problem,
+        TIMELINE_JS_MARKERS, WASM_BUDGET, check_coverage, check_html, check_js,
+        check_playground_html, check_playground_js, check_tape_js, check_timeline_js,
+        check_verify_html, check_verify_js, count_matches, repo_root, site_size_problem,
+        wasm_size_problem,
     };
     use std::fs;
     use std::path::PathBuf;
@@ -1172,5 +1478,66 @@ mod tests {
                 .any(|problem| problem.contains("showing the first 2,000 firings")),
             "{cap_problems:?}"
         );
+    }
+
+    fn coverage_fixture(site: &std::path::Path) {
+        let dir = site.join("coverage");
+        fs::create_dir_all(dir.join("f/chronotary-core/src")).expect("coverage dir");
+        fs::write(dir.join("style.css"), "body{}\n").expect("style");
+        fs::write(
+            dir.join("coverage.json"),
+            "{\"schema\":\"chronotary/coverage/v1\",\"commit\":\"0123456789abcdef\"}\n",
+        )
+        .expect("json");
+        let index = format!(
+            "<!doctype html>\n<html lang=\"en\">\n<head>{CSP_META}{REFERRER_META}<meta charset=\"utf-8\"><title>Coverage</title><link rel=\"stylesheet\" href=\"style.css\"></head>\n<body><a href=\"coverage.json\">json</a> <a href=\"f/chronotary-core/src/lib.rs.html\">lib.rs</a></body>\n</html>\n"
+        );
+        fs::write(dir.join("index.html"), index).expect("index");
+        let page = format!(
+            "<!doctype html>\n<html lang=\"en\">\n<head>{CSP_META}{REFERRER_META}<meta charset=\"utf-8\"><title>lib.rs</title><link rel=\"stylesheet\" href=\"../../../style.css\"></head>\n<body><a href=\"../../../index.html\">Coverage index</a><table><tr id=\"L1\" class=\"c\"><td class=\"ln\"><a href=\"#L1\">1</a></td><td class=\"code c\">x</td></tr></table></body>\n</html>\n"
+        );
+        fs::write(dir.join("f/chronotary-core/src/lib.rs.html"), page).expect("page");
+    }
+
+    /// OD-06.T8: a valid coverage subtree passes; an inline script or style attribute is refused.
+    #[test]
+    fn t_06_008_coverage_subtree_rules_refuse_scripts_and_styles() {
+        let site = temp_dir("coverage-valid");
+        coverage_fixture(&site);
+        let mut problems = Vec::new();
+        check_coverage(&site, &mut problems);
+        assert!(problems.is_empty(), "{problems:?}");
+
+        let index = site.join("coverage/index.html");
+        let valid = fs::read_to_string(&index).expect("index");
+        fs::write(
+            &index,
+            valid.replace("</body>", "<script>alert(1)</script></body>"),
+        )
+        .expect("inline script");
+        let mut problems = Vec::new();
+        check_coverage(&site, &mut problems);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("coverage/index.html")
+                    && problem.contains("<script")),
+            "{problems:?}"
+        );
+
+        fs::write(
+            &index,
+            valid.replace("<body>", "<body><p style=\"color:red\">x</p>"),
+        )
+        .expect("style attribute");
+        let mut problems = Vec::new();
+        check_coverage(&site, &mut problems);
+        assert!(
+            problems.iter().any(
+                |problem| problem.contains("coverage/index.html") && problem.contains("style=")
+            ),
+            "{problems:?}"
+        );
+        let _ = fs::remove_dir_all(site);
     }
 }

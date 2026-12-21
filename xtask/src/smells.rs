@@ -74,7 +74,7 @@ xtask/src/wasm.rs xtask/src/gen_queries.rs xtask/src/oracles.rs
 xtask/src/dst_table.rs xtask/src/release_notes.rs xtask/src/mutants_summary.rs
 xtask/src/facts.rs xtask/src/web_check.rs xtask/src/agreement.rs
 xtask/src/check_workflows.rs xtask/src/check_secrets.rs xtask/src/cov_gate.rs
-xtask/src/readme_check.rs
+xtask/src/cov_site.rs xtask/src/readme_check.rs
 crates/chronotary-lsp/src/main.rs crates/chronotary-lsp/src/server.rs crates/chronotary-lsp/src/docs.rs
 crates/chronotary-lsp/tests/it/main.rs crates/chronotary-lsp/tests/it/protocol.rs
 ";

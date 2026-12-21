@@ -424,9 +424,14 @@ tests = [
 
 [[claim]]
 id = "C-43"
-tier = "P1 (A-41)"
-shipped = false
-tests = ["t_20_027_coverage_and_mutation_score_markers"]
+tier = "P1 (A-41, OD-06)"
+shipped = true
+tests = [
+    "t_06_009_committed_coverage_result_passes_the_gate",
+    "t_06_003_passes_uses_basis_points_and_u64_arithmetic",
+    "t_06_004_unmeasured_files_with_functions_fail_and_reexports_pass",
+    "t_20_027_coverage_and_mutation_score_markers",
+]
 
 [[claim]]
 id = "C-44"

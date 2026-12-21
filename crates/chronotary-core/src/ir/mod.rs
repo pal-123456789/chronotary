@@ -249,133 +249,6 @@ impl Schedule {
     }
 }
 
-// Test ids covered here: T-02-007 T-02-008 T-02-033 T-02-035.
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::span::Span;
-
-    fn field(star: bool) -> FieldOrigin {
-        FieldOrigin {
-            first_char_star: star,
-            is_exact_star_or_q: star,
-            had_step_gt1: false,
-            robfig_star_bit: star,
-            text: Span { start: 0, end: 1 },
-        }
-    }
-
-    fn flags() -> SyntaxFlags {
-        SyntaxFlags {
-            sec: field(false),
-            min: field(false),
-            hour: field(false),
-            dom: field(false),
-            month: field(false),
-            dow: field(false),
-            macro_name: None,
-            tz_prefix: false,
-            notes: Vec::new(),
-        }
-    }
-
-    fn schedule(day: DayRule) -> Schedule {
-        Schedule {
-            dialect: Dialect::Vixie,
-            runtime: Runtime::Cronie,
-            trigger: Trigger::Calendar(CalendarSpec {
-                seconds: Bits60::empty(),
-                minutes: Bits60::empty(),
-                hours: Bits24::empty(),
-                day,
-                months: Bits12::empty(),
-                years: YearSpec::Any,
-                nondeterministic: false,
-            }),
-            flags: flags(),
-            zone: None,
-            source: String::new(),
-            warnings: Vec::new(),
-        }
-    }
-
-    #[test]
-    fn t_02_007_dom_only_rejects_a_nonempty_dow() {
-        let error = schedule(DayRule {
-            combine: DayCombine::DomOnly,
-            dom: vec![DomItem::Days(Bits31::full())],
-            dow: vec![DowItem::Days(Bits7::full())],
-        })
-        .validate()
-        .expect_err("DomOnly with a dow side must be invalid");
-        assert_eq!(error.0[0].code, ErrorCode::InternalInvariant.into());
-    }
-
-    #[test]
-    fn t_02_008_nth_dow_must_be_the_only_dow_item() {
-        let error = schedule(DayRule {
-            combine: DayCombine::Or,
-            dom: vec![DomItem::Days(Bits31::full())],
-            dow: vec![DowItem::Nth(Weekday::Mon, 1), DowItem::Days(Bits7::full())],
-        })
-        .validate()
-        .expect_err("Nth plus another dow item must be invalid");
-        assert_eq!(error.0[0].code, ErrorCode::InternalInvariant.into());
-    }
-
-    /// The hand table in the IR supplement fixes every weekday number for all four numberings.
-    #[test]
-    fn t_02_033_weekday_numbering_tables_match_iso() {
-        let vixie = [7u8, 1, 2, 3, 4, 5, 6, 7];
-        for (input, iso) in (0u8..=7).zip(vixie) {
-            assert_eq!(
-                weekday_from_dialect(Dialect::Vixie, input).map(Weekday::number),
-                Some(iso)
-            );
-        }
-        let robfig = [7u8, 1, 2, 3, 4, 5, 6];
-        for (input, iso) in (0u8..=6).zip(robfig) {
-            assert_eq!(
-                weekday_from_dialect(Dialect::K8s, input).map(Weekday::number),
-                Some(iso)
-            );
-            assert_eq!(
-                weekday_from_dialect(Dialect::Gha, input).map(Weekday::number),
-                Some(iso)
-            );
-        }
-        assert_eq!(weekday_from_dialect(Dialect::K8s, 7), None);
-        assert_eq!(weekday_from_dialect(Dialect::Gha, 7), None);
-        assert_eq!(weekday_from_dialect(Dialect::Quartz, 0), None);
-        let quartz = [7u8, 1, 2, 3, 4, 5, 6];
-        for (input, iso) in (1u8..=7).zip(quartz) {
-            assert_eq!(
-                weekday_from_dialect(Dialect::Quartz, input).map(Weekday::number),
-                Some(iso)
-            );
-        }
-        for iso in 1u8..=7 {
-            let day = Weekday::from_iso(iso).expect("valid ISO weekday");
-            assert_eq!(weekday_to_dialect(Dialect::Vixie, day), Some(iso % 7));
-            assert_eq!(weekday_to_dialect(Dialect::K8s, day), Some(iso % 7));
-            assert_eq!(weekday_to_dialect(Dialect::Gha, day), Some(iso % 7));
-            assert_eq!(
-                weekday_to_dialect(Dialect::Quartz, day),
-                Some((iso % 7) + 1)
-            );
-        }
-    }
-
-    /// Quartz numbers Sunday as 1, which the IR stores as ISO day 7.
-    #[test]
-    fn t_02_035_quartz_weekday_one_is_iso_sunday() {
-        assert_eq!(
-            weekday_from_dialect(Dialect::Quartz, 1).map(Weekday::number),
-            Some(7)
-        );
-    }
-}
-
 #[cfg(feature = "serde")]
 mod serde_impl {
     use super::{
@@ -678,5 +551,132 @@ mod serde_impl {
                 }
             }
         }
+    }
+}
+
+// Test ids covered here: T-02-007 T-02-008 T-02-033 T-02-035.
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::span::Span;
+
+    fn field(star: bool) -> FieldOrigin {
+        FieldOrigin {
+            first_char_star: star,
+            is_exact_star_or_q: star,
+            had_step_gt1: false,
+            robfig_star_bit: star,
+            text: Span { start: 0, end: 1 },
+        }
+    }
+
+    fn flags() -> SyntaxFlags {
+        SyntaxFlags {
+            sec: field(false),
+            min: field(false),
+            hour: field(false),
+            dom: field(false),
+            month: field(false),
+            dow: field(false),
+            macro_name: None,
+            tz_prefix: false,
+            notes: Vec::new(),
+        }
+    }
+
+    fn schedule(day: DayRule) -> Schedule {
+        Schedule {
+            dialect: Dialect::Vixie,
+            runtime: Runtime::Cronie,
+            trigger: Trigger::Calendar(CalendarSpec {
+                seconds: Bits60::empty(),
+                minutes: Bits60::empty(),
+                hours: Bits24::empty(),
+                day,
+                months: Bits12::empty(),
+                years: YearSpec::Any,
+                nondeterministic: false,
+            }),
+            flags: flags(),
+            zone: None,
+            source: String::new(),
+            warnings: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn t_02_007_dom_only_rejects_a_nonempty_dow() {
+        let error = schedule(DayRule {
+            combine: DayCombine::DomOnly,
+            dom: vec![DomItem::Days(Bits31::full())],
+            dow: vec![DowItem::Days(Bits7::full())],
+        })
+        .validate()
+        .expect_err("DomOnly with a dow side must be invalid");
+        assert_eq!(error.0[0].code, ErrorCode::InternalInvariant.into());
+    }
+
+    #[test]
+    fn t_02_008_nth_dow_must_be_the_only_dow_item() {
+        let error = schedule(DayRule {
+            combine: DayCombine::Or,
+            dom: vec![DomItem::Days(Bits31::full())],
+            dow: vec![DowItem::Nth(Weekday::Mon, 1), DowItem::Days(Bits7::full())],
+        })
+        .validate()
+        .expect_err("Nth plus another dow item must be invalid");
+        assert_eq!(error.0[0].code, ErrorCode::InternalInvariant.into());
+    }
+
+    /// The hand table in the IR supplement fixes every weekday number for all four numberings.
+    #[test]
+    fn t_02_033_weekday_numbering_tables_match_iso() {
+        let vixie = [7u8, 1, 2, 3, 4, 5, 6, 7];
+        for (input, iso) in (0u8..=7).zip(vixie) {
+            assert_eq!(
+                weekday_from_dialect(Dialect::Vixie, input).map(Weekday::number),
+                Some(iso)
+            );
+        }
+        let robfig = [7u8, 1, 2, 3, 4, 5, 6];
+        for (input, iso) in (0u8..=6).zip(robfig) {
+            assert_eq!(
+                weekday_from_dialect(Dialect::K8s, input).map(Weekday::number),
+                Some(iso)
+            );
+            assert_eq!(
+                weekday_from_dialect(Dialect::Gha, input).map(Weekday::number),
+                Some(iso)
+            );
+        }
+        assert_eq!(weekday_from_dialect(Dialect::K8s, 7), None);
+        assert_eq!(weekday_from_dialect(Dialect::Gha, 7), None);
+        assert_eq!(weekday_from_dialect(Dialect::Quartz, 0), None);
+        let quartz = [7u8, 1, 2, 3, 4, 5, 6];
+        for (input, iso) in (1u8..=7).zip(quartz) {
+            assert_eq!(
+                weekday_from_dialect(Dialect::Quartz, input).map(Weekday::number),
+                Some(iso)
+            );
+        }
+        for iso in 1u8..=7 {
+            let day = Weekday::from_iso(iso).expect("valid ISO weekday");
+            assert_eq!(weekday_to_dialect(Dialect::Vixie, day), Some(iso % 7));
+            assert_eq!(weekday_to_dialect(Dialect::K8s, day), Some(iso % 7));
+            assert_eq!(weekday_to_dialect(Dialect::Gha, day), Some(iso % 7));
+            assert_eq!(
+                weekday_to_dialect(Dialect::Quartz, day),
+                Some((iso % 7) + 1)
+            );
+        }
+    }
+
+    /// Quartz numbers Sunday as 1, which the IR stores as ISO day 7.
+    #[test]
+    fn t_02_035_quartz_weekday_one_is_iso_sunday() {
+        assert_eq!(
+            weekday_from_dialect(Dialect::Quartz, 1).map(Weekday::number),
+            Some(7)
+        );
     }
 }

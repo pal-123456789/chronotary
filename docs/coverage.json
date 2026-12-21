@@ -1,0 +1,759 @@
+{
+  "schema": "chronotary/coverage/v1",
+  "commit": "1fb6955d9b393cb3de7f926023336e9a0cc8aa4d",
+  "cargo_llvm_cov": "cargo-llvm-cov 0.9.3",
+  "rustc": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+  "crates": [
+    {
+      "name": "chronotary-core",
+      "product_lines": 19279,
+      "product_covered": 17365,
+      "product_bp": 9007,
+      "all_lines": 27461,
+      "all_covered": 25438,
+      "masked_test_lines": 12119,
+      "files": [
+        {
+          "path": "crates/chronotary-core/src/cal/civil.rs",
+          "product_lines": 88,
+          "product_covered": 82,
+          "product_bp": 9318,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/cal/cycle.rs",
+          "product_lines": 55,
+          "product_covered": 55,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/cal/dayrule.rs",
+          "product_lines": 105,
+          "product_covered": 102,
+          "product_bp": 9714,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/cal/dayset.rs",
+          "product_lines": 357,
+          "product_covered": 343,
+          "product_bp": 9607,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/cal/mod.rs",
+          "product_lines": 0,
+          "product_covered": 0,
+          "product_bp": null,
+          "measured": false
+        },
+        {
+          "path": "crates/chronotary-core/src/certify.rs",
+          "product_lines": 0,
+          "product_covered": 0,
+          "product_bp": null,
+          "measured": false
+        },
+        {
+          "path": "crates/chronotary-core/src/cursor.rs",
+          "product_lines": 155,
+          "product_covered": 149,
+          "product_bp": 9612,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/decide/evidence.rs",
+          "product_lines": 50,
+          "product_covered": 50,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/decide/fixed.rs",
+          "product_lines": 122,
+          "product_covered": 113,
+          "product_bp": 9262,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/decide/mod.rs",
+          "product_lines": 815,
+          "product_covered": 702,
+          "product_bp": 8613,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/decide/source.rs",
+          "product_lines": 648,
+          "product_covered": 619,
+          "product_bp": 9552,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/decide/span.rs",
+          "product_lines": 129,
+          "product_covered": 111,
+          "product_bp": 8604,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/decide/utc.rs",
+          "product_lines": 241,
+          "product_covered": 239,
+          "product_bp": 9917,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/decide/witness.rs",
+          "product_lines": 98,
+          "product_covered": 90,
+          "product_bp": 9183,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/decide/zoned.rs",
+          "product_lines": 164,
+          "product_covered": 159,
+          "product_bp": 9695,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/dialect.rs",
+          "product_lines": 83,
+          "product_covered": 70,
+          "product_bp": 8433,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/dialect_aws.rs",
+          "product_lines": 236,
+          "product_covered": 222,
+          "product_bp": 9406,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/dialect_gha.rs",
+          "product_lines": 360,
+          "product_covered": 344,
+          "product_bp": 9555,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/dialect_k8s.rs",
+          "product_lines": 765,
+          "product_covered": 736,
+          "product_bp": 9620,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/dialect_quartz.rs",
+          "product_lines": 1532,
+          "product_covered": 1393,
+          "product_bp": 9092,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/dialect_spring.rs",
+          "product_lines": 911,
+          "product_covered": 761,
+          "product_bp": 8353,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/dialect_systemd.rs",
+          "product_lines": 946,
+          "product_covered": 830,
+          "product_bp": 8773,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/dialect_vixie.rs",
+          "product_lines": 942,
+          "product_covered": 886,
+          "product_bp": 9405,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/diff.rs",
+          "product_lines": 345,
+          "product_covered": 296,
+          "product_bp": 8579,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/english.rs",
+          "product_lines": 625,
+          "product_covered": 493,
+          "product_bp": 7888,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/error.rs",
+          "product_lines": 126,
+          "product_covered": 107,
+          "product_bp": 8492,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/escape.rs",
+          "product_lines": 30,
+          "product_covered": 30,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/explain.rs",
+          "product_lines": 204,
+          "product_covered": 189,
+          "product_bp": 9264,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/field.rs",
+          "product_lines": 12,
+          "product_covered": 12,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/hint.rs",
+          "product_lines": 144,
+          "product_covered": 141,
+          "product_bp": 9791,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/ir/bits.rs",
+          "product_lines": 55,
+          "product_covered": 55,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/ir/canon.rs",
+          "product_lines": 132,
+          "product_covered": 123,
+          "product_bp": 9318,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/ir/day.rs",
+          "product_lines": 14,
+          "product_covered": 13,
+          "product_bp": 9285,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/ir/mod.rs",
+          "product_lines": 289,
+          "product_covered": 258,
+          "product_bp": 8927,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/ir/origin.rs",
+          "product_lines": 16,
+          "product_covered": 16,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/ir/to_text.rs",
+          "product_lines": 885,
+          "product_covered": 737,
+          "product_bp": 8327,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/ir/year.rs",
+          "product_lines": 22,
+          "product_covered": 22,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/json.rs",
+          "product_lines": 572,
+          "product_covered": 447,
+          "product_bp": 7814,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lib.rs",
+          "product_lines": 0,
+          "product_covered": 0,
+          "product_bp": null,
+          "measured": false
+        },
+        {
+          "path": "crates/chronotary-core/src/limits.rs",
+          "product_lines": 10,
+          "product_covered": 10,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/min_gap.rs",
+          "product_lines": 121,
+          "product_covered": 93,
+          "product_bp": 7685,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/mod.rs",
+          "product_lines": 282,
+          "product_covered": 267,
+          "product_bp": 9468,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/registry.rs",
+          "product_lines": 22,
+          "product_covered": 22,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp001_dst_gap.rs",
+          "product_lines": 50,
+          "product_covered": 43,
+          "product_bp": 8600,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp002_dst_fold.rs",
+          "product_lines": 36,
+          "product_covered": 36,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp003_dom_dow_or_trap.rs",
+          "product_lines": 56,
+          "product_covered": 47,
+          "product_bp": 8392,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp004_star_step_quirk.rs",
+          "product_lines": 50,
+          "product_covered": 48,
+          "product_bp": 9600,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp005_never_fires.rs",
+          "product_lines": 31,
+          "product_covered": 30,
+          "product_bp": 9677,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp006_rare_fires.rs",
+          "product_lines": 57,
+          "product_covered": 53,
+          "product_bp": 9298,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp007_gha_min_interval.rs",
+          "product_lines": 39,
+          "product_covered": 36,
+          "product_bp": 9230,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp008_gha_top_of_hour.rs",
+          "product_lines": 23,
+          "product_covered": 22,
+          "product_bp": 9565,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp009_k8s_no_timezone.rs",
+          "product_lines": 20,
+          "product_covered": 20,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp010_k8s_tz_in_schedule.rs",
+          "product_lines": 33,
+          "product_covered": 32,
+          "product_bp": 9696,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp011_month_end_skip.rs",
+          "product_lines": 79,
+          "product_covered": 72,
+          "product_bp": 9113,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp012_weekday_numbering_paste.rs",
+          "product_lines": 95,
+          "product_covered": 80,
+          "product_bp": 8421,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp013_collision.rs",
+          "product_lines": 91,
+          "product_covered": 84,
+          "product_bp": 9230,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp014_runtime_portability.rs",
+          "product_lines": 24,
+          "product_covered": 24,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp015_cron_tz_ignored.rs",
+          "product_lines": 27,
+          "product_covered": 27,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp016_robfig_quirk_accepted.rs",
+          "product_lines": 40,
+          "product_covered": 33,
+          "product_bp": 8250,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp017_quartz_year_horizon.rs",
+          "product_lines": 41,
+          "product_covered": 37,
+          "product_bp": 9024,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp018_nondeterministic_field.rs",
+          "product_lines": 32,
+          "product_covered": 29,
+          "product_bp": 9062,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp019_systemd_timer_jitter.rs",
+          "product_lines": 51,
+          "product_covered": 47,
+          "product_bp": 9215,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp020_anchor_dependent.rs",
+          "product_lines": 18,
+          "product_covered": 18,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp021_dst_runtime_dependent.rs",
+          "product_lines": 37,
+          "product_covered": 37,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp022_crontab_format.rs",
+          "product_lines": 42,
+          "product_covered": 38,
+          "product_bp": 9047,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp023_percent_in_command.rs",
+          "product_lines": 35,
+          "product_covered": 35,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp024_k8s_starting_deadline.rs",
+          "product_lines": 25,
+          "product_covered": 25,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp026_hours_not_minutes.rs",
+          "product_lines": 31,
+          "product_covered": 31,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp027_uneven_step.rs",
+          "product_lines": 91,
+          "product_covered": 91,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp028_either_day_trap.rs",
+          "product_lines": 69,
+          "product_covered": 66,
+          "product_bp": 9565,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/cp029_k8s_concurrency_allow.rs",
+          "product_lines": 35,
+          "product_covered": 32,
+          "product_bp": 9142,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/rules/mod.rs",
+          "product_lines": 0,
+          "product_covered": 0,
+          "product_bp": null,
+          "measured": false
+        },
+        {
+          "path": "crates/chronotary-core/src/lint/transition_days.rs",
+          "product_lines": 79,
+          "product_covered": 74,
+          "product_bp": 9367,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/occur/anchored.rs",
+          "product_lines": 51,
+          "product_covered": 48,
+          "product_bp": 9411,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/occur/count.rs",
+          "product_lines": 338,
+          "product_covered": 299,
+          "product_bp": 8846,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/occur/mod.rs",
+          "product_lines": 464,
+          "product_covered": 375,
+          "product_bp": 8081,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/occur/timeset.rs",
+          "product_lines": 250,
+          "product_covered": 247,
+          "product_bp": 9880,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/occur/utc.rs",
+          "product_lines": 74,
+          "product_covered": 66,
+          "product_bp": 8918,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/occur/zoned.rs",
+          "product_lines": 259,
+          "product_covered": 237,
+          "product_bp": 9150,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/precheck.rs",
+          "product_lines": 104,
+          "product_covered": 104,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/replay.rs",
+          "product_lines": 304,
+          "product_covered": 286,
+          "product_bp": 9407,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/span.rs",
+          "product_lines": 18,
+          "product_covered": 18,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/synth.rs",
+          "product_lines": 880,
+          "product_covered": 826,
+          "product_bp": 9386,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/translate.rs",
+          "product_lines": 1008,
+          "product_covered": 903,
+          "product_bp": 8958,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/tz/classify.rs",
+          "product_lines": 63,
+          "product_covered": 55,
+          "product_bp": 8730,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/tz/engine_bugs.rs",
+          "product_lines": 270,
+          "product_covered": 249,
+          "product_bp": 9222,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/tz/mod.rs",
+          "product_lines": 3,
+          "product_covered": 3,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/tz/policy.rs",
+          "product_lines": 119,
+          "product_covered": 111,
+          "product_bp": 9327,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/tz/resolve.rs",
+          "product_lines": 129,
+          "product_covered": 126,
+          "product_bp": 9767,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/tz/transitions.rs",
+          "product_lines": 85,
+          "product_covered": 80,
+          "product_bp": 9411,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/tz/zone.rs",
+          "product_lines": 260,
+          "product_covered": 222,
+          "product_bp": 8538,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-core/src/why.rs",
+          "product_lines": 555,
+          "product_covered": 476,
+          "product_bp": 8576,
+          "measured": true
+        }
+      ]
+    },
+    {
+      "name": "chronotary-oracle",
+      "product_lines": 1298,
+      "product_covered": 1223,
+      "product_bp": 9422,
+      "all_lines": 1750,
+      "all_covered": 1675,
+      "masked_test_lines": 658,
+      "files": [
+        {
+          "path": "crates/chronotary-oracle/src/adapter.rs",
+          "product_lines": 123,
+          "product_covered": 107,
+          "product_bp": 8699,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-oracle/src/audit.rs",
+          "product_lines": 182,
+          "product_covered": 181,
+          "product_bp": 9945,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-oracle/src/civil.rs",
+          "product_lines": 49,
+          "product_covered": 48,
+          "product_bp": 9795,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-oracle/src/explain.rs",
+          "product_lines": 65,
+          "product_covered": 50,
+          "product_bp": 7692,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-oracle/src/lib.rs",
+          "product_lines": 0,
+          "product_covered": 0,
+          "product_bp": null,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-oracle/src/matcher.rs",
+          "product_lines": 89,
+          "product_covered": 86,
+          "product_bp": 9662,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-oracle/src/model.rs",
+          "product_lines": 0,
+          "product_covered": 0,
+          "product_bp": null,
+          "measured": false
+        },
+        {
+          "path": "crates/chronotary-oracle/src/rows.rs",
+          "product_lines": 3,
+          "product_covered": 3,
+          "product_bp": 10000,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-oracle/src/step.rs",
+          "product_lines": 132,
+          "product_covered": 124,
+          "product_bp": 9393,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-oracle/src/text.rs",
+          "product_lines": 607,
+          "product_covered": 580,
+          "product_bp": 9555,
+          "measured": true
+        },
+        {
+          "path": "crates/chronotary-oracle/src/zone.rs",
+          "product_lines": 48,
+          "product_covered": 44,
+          "product_bp": 9166,
+          "measured": true
+        }
+      ]
+    }
+  ],
+  "exclusions": [],
+  "default_exclusions": [
+    "tests/",
+    "examples/",
+    "benches/",
+    "tests.rs",
+    "*_tests.rs"
+  ]
+}

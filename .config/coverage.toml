@@ -1,0 +1,15 @@
+# OD-06 coverage gate configuration. Basis points: 9000 = 90.00 %.
+# Integer arithmetic only; `cargo xtask cov-gate --lcov ...` reads this file.
+[gate."chronotary-core"]
+product_lines_bp = 9000
+file_floor_bp = 7000
+
+[gate."chronotary-oracle"]
+product_lines_bp = 9000
+file_floor_bp = 7000
+
+# Every exclusion needs a reason; docs/COVERAGE.md prints the list.
+# It starts empty.
+# [[exclude]]
+# path = "crates/chronotary-core/src/<file>.rs"
+# reason = "<why this file cannot be measured>"

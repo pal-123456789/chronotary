@@ -135,6 +135,22 @@ for page in index.html verify.html; do
   fi
 done
 
+# The live coverage report must be the one built from this commit and must carry the binding CSP.
+curl -fsS "$BASE_URL/coverage/index.html?cb=$RUN_ID" -o "$tmp/coverage.html"
+if ! grep -qF "$CSP_META" "$tmp/coverage.html"; then
+  echo "EC-REL-016: CSP meta missing in coverage/index.html"
+  exit 1
+fi
+if ! grep -q 'coverage' "$tmp/coverage.html"; then
+  echo "deploy-smoke: coverage/index.html does not name the coverage report"
+  exit 1
+fi
+served_coverage_commit="$(curl -fsS "$BASE_URL/coverage/coverage.json?cb=$RUN_ID" | jq -r .commit)"
+if [ "$served_coverage_commit" != "$EXPECTED_COMMIT" ]; then
+  echo "coverage/coverage.json commit '$served_coverage_commit' != $EXPECTED_COMMIT"
+  exit 1
+fi
+
 if [ "$LOCAL" != "1" ]; then
   for tag in v0.9.0 v1.0.0; do
     if ! gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then

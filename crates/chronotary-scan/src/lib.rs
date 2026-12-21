@@ -10,7 +10,7 @@ mod walk;
 
 pub mod report;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use chronotary_core::{
     Certifier, Dialect, Limits, LintCtx, LintFinding, ParseOptions, Runtime, Schedule, ScheduleRef,
@@ -18,7 +18,7 @@ use chronotary_core::{
 };
 use jiff::Timestamp;
 
-pub use extract::Extracted;
+pub use extract::{Extracted, QuoteStyle, RawSpan};
 pub use finding::{Confidence, Finding};
 pub use meta::{LineEnding, SourceKind, SourceMeta};
 pub use report::{LINT_URI, render_json, render_lint_sarif, render_sarif, render_text};
@@ -250,6 +250,63 @@ pub struct ScanStats {
     pub notes: usize,
 }
 
+/// One proved `would-fix` replacement for SARIF (OD-01).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SarifFix {
+    /// Artifact URI of the finding this fix belongs to.
+    pub file: String,
+    /// Rule id of the owning finding.
+    pub rule: String,
+    /// One-based line of the owning finding.
+    pub line: u32,
+    /// One-based UTF-16 column of the owning finding.
+    pub col: u32,
+    /// SARIF fix description.
+    pub description: String,
+    /// One-based line of the replaced region.
+    pub start_line: u32,
+    /// One-based UTF-16 column of the replaced region.
+    pub start_column: u32,
+    /// One-based end line of the replaced region.
+    pub end_line: u32,
+    /// One-based UTF-16 end column (exclusive) of the replaced region.
+    pub end_column: u32,
+    /// Replacement text.
+    pub inserted_text: String,
+}
+
+/// A witness echoed in a SARIF refusal property.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SarifWitness {
+    /// UTC instant.
+    pub utc: String,
+    /// Whether the left side fires.
+    pub left_fires: bool,
+    /// Whether the right side fires.
+    pub right_fires: bool,
+    /// The certifying oracle's name, when certified.
+    pub certified_by: Option<String>,
+}
+
+/// One refused fix for the SARIF `properties.fix_refusal` property.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SarifFixRefusal {
+    /// Artifact URI of the finding this refusal belongs to.
+    pub file: String,
+    /// Rule id of the owning finding.
+    pub rule: String,
+    /// One-based line of the owning finding.
+    pub line: u32,
+    /// One-based UTF-16 column of the owning finding.
+    pub col: u32,
+    /// The lint-fix outcome word.
+    pub outcome: String,
+    /// A short reason, when one is known.
+    pub reason: Option<String>,
+    /// The certified witness, when the refusal has one.
+    pub witness: Option<SarifWitness>,
+}
+
 /// The result of scanning one tree.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ScanReport {
@@ -263,6 +320,10 @@ pub struct ScanReport {
     pub stats: ScanStats,
     /// Maximum SARIF results.
     pub max_results: u32,
+    /// Proved `would-fix` entries for `lint --path --fix --dry-run --format sarif`.
+    pub fixes: Vec<SarifFix>,
+    /// Refused fixes for the same SARIF run; they only reach `properties.fix_refusal`.
+    pub fix_refusals: Vec<SarifFixRefusal>,
 }
 
 impl ScanReport {
@@ -322,6 +383,109 @@ pub fn extract_in_memory(path_hint: &str, text: &str) -> Vec<Extracted> {
     };
     let opts = ScanOptions::default();
     extract_for(&rel, content, &opts, classified).schedules
+}
+
+/// Extract schedules from an in-memory document using a known source kind and
+/// crontab layout (used by `lint --fix`'s re-extraction check).
+pub fn extract_in_memory_kind(
+    kind: SourceKind,
+    system_tab: bool,
+    rel: &str,
+    text: &str,
+    opts: &ScanOptions,
+) -> Vec<Extracted> {
+    let classified = classify::Classified {
+        kind,
+        system_tab,
+        sniffed: false,
+    };
+    extract_for(rel, text, opts, classified).schedules
+}
+
+/// One file read for `lint --fix`, with its raw value spans and bytes.
+#[derive(Clone, Debug)]
+pub struct RawFile {
+    /// Host path of the file.
+    pub path: PathBuf,
+    /// Root-relative display path with `/` separators.
+    pub rel: String,
+    /// Report URI (root prefix plus percent-encoded path).
+    pub uri: String,
+    /// Classified source kind.
+    pub kind: SourceKind,
+    /// Whether a crontab has a user field.
+    pub system_tab: bool,
+    /// The full original file bytes, including a BOM when present.
+    pub bytes: Vec<u8>,
+    /// Whether the file starts with a UTF-8 BOM.
+    pub bom: bool,
+    /// UTF-8 file content with the BOM stripped.
+    pub content: String,
+    /// Whether the path itself is a symbolic link.
+    pub symlink: bool,
+    /// Extracted schedules, in file order, with `raw` spans.
+    pub schedules: Vec<Extracted>,
+}
+
+/// Walk a path exactly like [`scan`], but return raw extractions for fixes.
+///
+/// The walk, classification and extraction budgets are the scanner's own.
+/// Symbolic links inside a directory are not followed (as in `scan`); a path
+/// that names a link directly is read so the caller can report it as skipped.
+pub fn extract_raw(root: &Path, opts: &ScanOptions) -> Result<Vec<RawFile>, ScanError> {
+    let metadata = std::fs::metadata(root).map_err(|_| ScanError::NoInput)?;
+    let root_is_file = metadata.is_file();
+    let root_dir = if root_is_file {
+        root.parent().unwrap_or(Path::new("."))
+    } else {
+        root
+    };
+    let prefix = walk::classification_prefix(root_dir);
+    let uri_prefix = walk::uri_prefix_for(root, root_is_file);
+    let entries = walk::collect_entries(root, root_is_file, opts, &prefix);
+    let mut files = Vec::new();
+    for entry in entries {
+        let walk::WalkEntry::File(file) = entry else {
+            continue;
+        };
+        let size = std::fs::metadata(&file.path).map_or(0, |meta| meta.len());
+        if size > opts.limits.max_file_bytes {
+            continue;
+        }
+        let Ok(bytes) = std::fs::read(&file.path) else {
+            continue;
+        };
+        let (bom, content_bytes) = strip_bom(&bytes);
+        let Ok(text) = std::str::from_utf8(content_bytes) else {
+            continue;
+        };
+        let content = text.to_string();
+        let Some(classified) = classify::classify_detail(&file.match_path, content_bytes) else {
+            continue;
+        };
+        let kind = classified.kind;
+        let system_tab = classified.system_tab;
+        let mut schedules = extract_for(&file.rel, text, opts, classified).schedules;
+        for extracted in &mut schedules {
+            apply_options(extracted, opts, kind);
+        }
+        let symlink =
+            std::fs::symlink_metadata(&file.path).is_ok_and(|meta| meta.file_type().is_symlink());
+        let uri = join_uri(&uri_prefix, &file.rel_uri);
+        files.push(RawFile {
+            path: file.path,
+            rel: file.rel,
+            uri,
+            kind,
+            system_tab,
+            bytes,
+            bom,
+            content,
+            symlink,
+            schedules,
+        });
+    }
+    Ok(files)
 }
 
 /// Scan one in-memory document exactly like a file, without touching the filesystem.
@@ -511,6 +675,8 @@ fn assemble_report(
         notes,
         stats,
         max_results: opts.limits.max_results,
+        fixes: Vec::new(),
+        fix_refusals: Vec::new(),
     }
 }
 

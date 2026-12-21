@@ -16,6 +16,32 @@ use crate::ScanNote;
 use crate::finding::FindingDraft;
 use crate::meta::{SourceKind, SourceMeta};
 
+/// How a schedule value is spelled in its source.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum QuoteStyle {
+    /// A YAML plain scalar.
+    Plain,
+    /// A YAML single-quoted scalar.
+    Single,
+    /// A YAML double-quoted scalar.
+    Double,
+    /// A crontab expression split into fields.
+    CrontabFields,
+}
+
+/// The byte range and style of one schedule value.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RawSpan {
+    /// Byte offset of the content, quotes excluded.
+    pub start: usize,
+    /// Byte offset one past the content, quotes excluded.
+    pub end: usize,
+    /// How the content is spelled.
+    pub style: QuoteStyle,
+    /// For `CrontabFields`, one byte range per expression field.
+    pub fields: Vec<(usize, usize)>,
+}
+
 /// One extracted schedule candidate.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Extracted {
@@ -41,6 +67,9 @@ pub struct Extracted {
     pub name: Option<String>,
     /// The command text of a crontab entry, kept for command checks.
     pub command: Option<String>,
+    /// The byte range of the value in the file content, when addressable.
+    /// Block scalars (`|`, `>`) are always `None`.
+    pub raw: Option<RawSpan>,
 }
 
 /// What one extractor found in a file.
@@ -348,6 +377,8 @@ pub(crate) struct DocumentSlice<'a> {
     pub text: &'a str,
     /// Lines before the document text.
     pub line_offset: u32,
+    /// Byte offset of the document text in the file.
+    pub start_byte: usize,
 }
 
 /// Split a YAML file into `---`-delimited document slices.
@@ -367,6 +398,7 @@ pub(crate) fn split_documents(text: &str) -> Vec<DocumentSlice<'_>> {
                 documents.push(DocumentSlice {
                     text: slice,
                     line_offset: start_line.saturating_sub(1),
+                    start_byte,
                 });
             }
             start_byte = line_start.saturating_add(line.len());
@@ -386,6 +418,7 @@ pub(crate) fn split_documents(text: &str) -> Vec<DocumentSlice<'_>> {
         documents.push(DocumentSlice {
             text: slice,
             line_offset: start_line.saturating_sub(1),
+            start_byte,
         });
     }
     documents
@@ -528,6 +561,110 @@ fn block_indicator_before(source: &str, location: Location) -> bool {
     };
     let rest = rest.split('#').next().unwrap_or(rest).trim();
     rest.starts_with('|') || rest.starts_with('>')
+}
+
+/// The byte offset of a parser location inside `source`.
+fn location_offset(source: &str, location: Location) -> Option<usize> {
+    let target = usize::try_from(location.line().checked_sub(1)?).ok()?;
+    let mut start = 0usize;
+    for (index, segment) in source.split_inclusive('\n').enumerate() {
+        if index == target {
+            let line_text = segment.strip_suffix('\n').unwrap_or(segment);
+            let line_text = line_text.strip_suffix('\r').unwrap_or(line_text);
+            let char_index = usize::try_from(location.column().checked_sub(1)?).ok()?;
+            let byte = line_text
+                .char_indices()
+                .nth(char_index)
+                .map_or(line_text.len(), |(index, _)| index);
+            return start.checked_add(byte);
+        }
+        start = start.checked_add(segment.len())?;
+    }
+    None
+}
+
+/// The raw value span of a YAML scalar node in the file text.
+///
+/// Block scalars and aliases return `None`: the first is not byte-addressable
+/// (its position is only approximate), the second edits a shared anchor.
+#[expect(
+    clippy::too_many_lines,
+    reason = "INVARIANT: one scanner handles plain, single-quoted and double-quoted YAML scalars in one auditable place"
+)]
+pub(crate) fn scalar_raw(
+    source: &str,
+    base: usize,
+    node: &Spanned<YamlNode>,
+    loc: ScalarLoc,
+) -> Option<RawSpan> {
+    if loc.block || node.defined.line() == 0 {
+        return None;
+    }
+    let offset = location_offset(source, node.defined)?;
+    let rest = source.get(offset..)?;
+    let first = rest.chars().next()?;
+    let (style, content_start, content_end) = match first {
+        '\'' => {
+            let mut index = offset.checked_add(1)?;
+            let bytes = source.as_bytes();
+            loop {
+                let byte = *bytes.get(index)?;
+                if byte == b'\'' {
+                    if bytes.get(index.checked_add(1)?) == Some(&b'\'') {
+                        index = index.checked_add(2)?;
+                        continue;
+                    }
+                    break;
+                }
+                index = index.checked_add(1)?;
+            }
+            (QuoteStyle::Single, offset.checked_add(1)?, index)
+        }
+        '"' => {
+            let mut index = offset.checked_add(1)?;
+            let bytes = source.as_bytes();
+            loop {
+                let byte = *bytes.get(index)?;
+                if byte == b'\\' {
+                    index = index.checked_add(2)?;
+                    continue;
+                }
+                if byte == b'"' {
+                    break;
+                }
+                index = index.checked_add(1)?;
+            }
+            (QuoteStyle::Double, offset.checked_add(1)?, index)
+        }
+        _ => {
+            let bytes = rest.as_bytes();
+            let mut end = 0usize;
+            while end < bytes.len() {
+                let byte = bytes[end];
+                if byte == b'\n' {
+                    break;
+                }
+                if byte == b'#'
+                    && end > 0
+                    && matches!(bytes.get(end.saturating_sub(1)), Some(b' ' | b'\t'))
+                {
+                    break;
+                }
+                end = end.saturating_add(1);
+            }
+            while end > 0 && matches!(bytes.get(end.saturating_sub(1)), Some(b' ' | b'\t' | b'\r'))
+            {
+                end = end.saturating_sub(1);
+            }
+            (QuoteStyle::Plain, offset, offset.checked_add(end)?)
+        }
+    };
+    Some(RawSpan {
+        start: base.checked_add(content_start)?,
+        end: base.checked_add(content_end)?,
+        style,
+        fields: Vec::new(),
+    })
 }
 
 /// Find the first `{{` and return its one-based line and UTF-16 column.

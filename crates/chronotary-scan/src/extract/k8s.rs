@@ -5,9 +5,9 @@ use serde_saphyr::Spanned;
 
 use crate::YamlBudget;
 use crate::extract::{
-    Extracted, Extraction, YamlFailure, YamlFailureKind, YamlNode, classify_error,
-    first_template_position, parse_many, scalar_loc, split_documents, utf16_width, yaml_meta,
-    yaml_options,
+    Extracted, Extraction, RawSpan, YamlFailure, YamlFailureKind, YamlNode, classify_error,
+    first_template_position, parse_many, scalar_loc, scalar_raw, split_documents, utf16_width,
+    yaml_meta, yaml_options,
 };
 use crate::finding::FindingDraft;
 use crate::meta::SourceKind;
@@ -30,7 +30,7 @@ pub(crate) fn extract_k8s_with_budget(bytes: &str, rel: &str, budget: &YamlBudge
     match parse_many(bytes, budget) {
         Ok(documents) => {
             for document in documents {
-                process_document(&document, bytes, 0, bytes, rel, &mut extraction);
+                process_document(&document, bytes, 0, 0, bytes, rel, &mut extraction);
             }
         }
         Err(failure) => recover_failure(&failure, bytes, rel, budget, &mut extraction),
@@ -66,6 +66,7 @@ fn recover_failure(
                 &node,
                 document.text,
                 document.line_offset,
+                document.start_byte,
                 bytes,
                 rel,
                 extraction,
@@ -105,6 +106,7 @@ fn process_document(
     node: &Spanned<YamlNode>,
     source: &str,
     line_offset: u32,
+    source_base: usize,
     file_text: &str,
     rel: &str,
     extraction: &mut Extraction,
@@ -119,12 +121,28 @@ fn process_document(
         "List" => {
             if let Some(items) = map_get(entries, "items").and_then(|item| item.value.as_seq()) {
                 for item in items {
-                    process_cronjob(item, source, line_offset, file_text, rel, extraction);
+                    process_cronjob(
+                        item,
+                        source,
+                        line_offset,
+                        source_base,
+                        file_text,
+                        rel,
+                        extraction,
+                    );
                 }
             }
         }
         "CronJob" => {
-            process_cronjob(node, source, line_offset, file_text, rel, extraction);
+            process_cronjob(
+                node,
+                source,
+                line_offset,
+                source_base,
+                file_text,
+                rel,
+                extraction,
+            );
         }
         _ => {}
     }
@@ -134,6 +152,7 @@ fn process_cronjob(
     node: &Spanned<YamlNode>,
     source: &str,
     line_offset: u32,
+    source_base: usize,
     file_text: &str,
     rel: &str,
     extraction: &mut Extraction,
@@ -150,9 +169,14 @@ fn process_cronjob(
     let Some(schedule_node) = map_get(spec, "schedule") else {
         return;
     };
-    let Some((expr, loc, mut notes)) =
-        schedule_expression(source, line_offset, schedule_node, rel, extraction)
-    else {
+    let Some((expr, loc, mut notes, raw)) = schedule_expression(
+        source,
+        line_offset,
+        source_base,
+        schedule_node,
+        rel,
+        extraction,
+    ) else {
         return;
     };
     let Some((zone, zone_source, raw_time_zone)) =
@@ -185,16 +209,23 @@ fn process_cronjob(
         notes,
         name,
         command: None,
+        raw,
     });
 }
 
 fn schedule_expression(
     source: &str,
     line_offset: u32,
+    source_base: usize,
     schedule_node: &Spanned<YamlNode>,
     rel: &str,
     extraction: &mut Extraction,
-) -> Option<(String, crate::extract::ScalarLoc, Vec<crate::ScanNote>)> {
+) -> Option<(
+    String,
+    crate::extract::ScalarLoc,
+    Vec<crate::ScanNote>,
+    Option<RawSpan>,
+)> {
     let Some(schedule_text) = schedule_node.value.as_text() else {
         let loc = scalar_loc(source, schedule_node, line_offset);
         extraction.findings.push(FindingDraft::at(
@@ -223,9 +254,11 @@ fn schedule_expression(
                 loc.col,
                 "position approximate",
             )],
+            None,
         ));
     }
-    Some((schedule_text.to_string(), loc, Vec::new()))
+    let raw = scalar_raw(source, source_base, schedule_node, loc);
+    Some((schedule_text.to_string(), loc, Vec::new(), raw))
 }
 
 fn resolve_zone(

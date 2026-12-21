@@ -180,6 +180,7 @@ fn finish_terraform(
         notes: Vec::new(),
         name: block.name,
         command: None,
+        raw: None,
     });
 }
 
@@ -535,6 +536,7 @@ fn emit_property_schedule(
         notes,
         name: name.map(str::to_string),
         command: None,
+        raw: None,
     });
 }
 
@@ -663,6 +665,7 @@ fn fallback_cloudformation(bytes: &str, rel: &str, extraction: &mut Extraction) 
                     notes: Vec::new(),
                     name: None,
                     command: None,
+                    raw: None,
                 });
             }
         }
@@ -913,6 +916,7 @@ fn emit_serverless_value(
         notes: Vec::new(),
         name: name.map(str::to_string),
         command: None,
+        raw: None,
     });
 }
 

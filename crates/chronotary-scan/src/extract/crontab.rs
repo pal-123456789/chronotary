@@ -4,7 +4,7 @@ use chronotary_core::{
     Dialect, Limits, ParseOptions, Runtime, ZoneSource, ZoneSpec, escape_for_display, lookup, parse,
 };
 
-use crate::extract::{Extracted, Extraction, detect_line_ending, file_name};
+use crate::extract::{Extracted, Extraction, QuoteStyle, RawSpan, detect_line_ending, file_name};
 use crate::finding::FindingDraft;
 use crate::meta::{LineEnding, SourceKind, SourceMeta};
 
@@ -90,21 +90,28 @@ impl<'a> CrontabExtractor<'a> {
 
     fn run(mut self, bytes: &str) -> Extraction {
         let mut extraction = Extraction::default();
+        let mut line_base = 0usize;
         for (index, raw_line) in bytes.split_inclusive('\n').enumerate() {
             let line_number = u32::try_from(index.saturating_add(1)).unwrap_or(u32::MAX);
             let line = raw_line.strip_suffix('\n').unwrap_or(raw_line);
             let line = line.strip_suffix('\r').unwrap_or(line);
             let trimmed = line.trim_start_matches([' ', '\t']);
-            if trimmed.is_empty() || trimmed.starts_with('#') {
-                continue;
+            if !trimmed.is_empty() && !trimmed.starts_with('#') {
+                self.process_line(line_number, line, line_base, &mut extraction);
             }
-            self.process_line(line_number, line, &mut extraction);
+            line_base = line_base.saturating_add(raw_line.len());
         }
         finalize_pending(&mut extraction, &mut self.pending_zone, None);
         extraction
     }
 
-    fn process_line(&mut self, line_number: u32, line: &str, extraction: &mut Extraction) {
+    fn process_line(
+        &mut self,
+        line_number: u32,
+        line: &str,
+        line_base: usize,
+        extraction: &mut Extraction,
+    ) {
         if let Some(env_line) = parse_env_line(line) {
             update_env(&mut self.env, &env_line.name, &env_line.value);
             if env_line.name == "CRON_TZ" {
@@ -121,7 +128,7 @@ impl<'a> CrontabExtractor<'a> {
             }
             return;
         }
-        self.push_entry(entry, line, line_number, extraction);
+        self.push_entry(entry, line, line_number, line_base, extraction);
     }
 
     fn handle_cron_tz(
@@ -175,6 +182,7 @@ impl<'a> CrontabExtractor<'a> {
         entry: ParsedEntry,
         line: &str,
         line_number: u32,
+        line_base: usize,
         extraction: &mut Extraction,
     ) {
         let col = column_of(line, entry.start);
@@ -206,6 +214,23 @@ impl<'a> CrontabExtractor<'a> {
             file_name: file_name(self.rel),
             command: entry.command.clone(),
         };
+        let expr_start = line_base.saturating_add(entry.start);
+        let expr_end = expr_start.saturating_add(entry.expr.len());
+        let raw = Some(RawSpan {
+            start: expr_start,
+            end: expr_end,
+            style: QuoteStyle::CrontabFields,
+            fields: entry
+                .fields
+                .iter()
+                .map(|(start, end)| {
+                    (
+                        line_base.saturating_add(*start),
+                        line_base.saturating_add(*end),
+                    )
+                })
+                .collect(),
+        });
         extraction.schedules.push(Extracted {
             expr: entry.expr,
             dialect: Dialect::Vixie,
@@ -218,6 +243,7 @@ impl<'a> CrontabExtractor<'a> {
             notes: Vec::new(),
             name: None,
             command: entry.command,
+            raw,
         });
     }
 }
@@ -355,6 +381,15 @@ struct ParsedEntry {
     command: Option<String>,
     missing_command: bool,
     time: Option<(u8, u8)>,
+    fields: Vec<(usize, usize)>,
+}
+
+fn token_ranges(tokens: &[Token], count: usize) -> Vec<(usize, usize)> {
+    tokens
+        .iter()
+        .take(count)
+        .map(|token| (token.start, token.end))
+        .collect()
 }
 
 fn parse_entry(line: &str, system_tab: bool) -> ParsedEntry {
@@ -415,6 +450,7 @@ fn parse_macro(
             command: None,
             missing_command: true,
             time: None,
+            fields: Vec::new(),
         };
     };
     let expr = line.get(first.start..first.end).unwrap_or("").to_string();
@@ -438,6 +474,7 @@ fn parse_macro(
         command,
         missing_command: missing,
         time: None,
+        fields: vec![(first.start, first.end)],
     }
 }
 
@@ -454,6 +491,7 @@ fn parse_five(line: &str, system_tab: bool, start: usize, tokens: &[Token]) -> P
             command: None,
             missing_command: false,
             time: field_time(tokens),
+            fields: token_ranges(tokens, tokens.len()),
         };
     }
     let Some(first) = tokens.first() else {
@@ -463,6 +501,7 @@ fn parse_five(line: &str, system_tab: bool, start: usize, tokens: &[Token]) -> P
             command: None,
             missing_command: false,
             time: None,
+            fields: Vec::new(),
         };
     };
     let five_end = tokens.get(4).map_or(line.len(), |token| token.end);
@@ -490,6 +529,7 @@ fn parse_system_five(line: &str, tokens: &[Token], five_expr: String, start: usi
         command,
         missing_command: missing,
         time: field_time(tokens),
+        fields: token_ranges(tokens, 5),
     }
 }
 
@@ -507,6 +547,7 @@ fn parse_user_five(
             command: None,
             missing_command: true,
             time: field_time(tokens),
+            fields: token_ranges(tokens, 5),
         };
     }
     if tokens.get(5).is_some_and(|token| field_like(&token.text)) {
@@ -522,6 +563,7 @@ fn parse_user_five(
             command,
             missing_command: false,
             time: field_time(tokens),
+            fields: token_ranges(tokens, 6),
         };
     }
     let command = tokens
@@ -534,6 +576,7 @@ fn parse_user_five(
         command,
         missing_command: false,
         time: field_time(tokens),
+        fields: token_ranges(tokens, 5),
     }
 }
 

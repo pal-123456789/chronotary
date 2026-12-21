@@ -2,7 +2,7 @@ Quartz oracle pin (MOD-17 S4)
 ================================
 
 Artifact : org.quartz-scheduler:quartz:2.5.2
-Jar      : D:\co26\jars\quartz-2.5.2.jar (NOT committed; 626,705 bytes)
+Jar      : <work>\jars\quartz-2.5.2.jar (NOT committed; 626,705 bytes)
 URL      : https://repo1.maven.org/maven2/org/quartz-scheduler/quartz/2.5.2/quartz-2.5.2.jar
 SHA-256  : 452e418739c0da1bff255f7c1343dd3a92e1fdd3ceb126b185939edae9922091
 SHA-1    : 2c3a3d8dc34774607e73370352bb1c1beb82b71a
@@ -19,7 +19,7 @@ Classpath: quartz-2.5.2.jar only. slf4j is not needed to load CronExpression
 
 Run (PowerShell, from the repository root):
   Get-Content -Raw fixtures\oracle\queries\quartz.jsonl |
-    & java -Xmx256m -Xshare:off -cp D:\co26\jars\quartz-2.5.2.jar oracles\java\QuartzOracle.java
+    & java -Xmx256m -Xshare:off -cp <work>\jars\quartz-2.5.2.jar oracles\java\QuartzOracle.java
 
 The harness compares the jar's SHA-256 with the value above only in review; it
 records its own source SHA-256 and the input SHA-256 in the manifest line.

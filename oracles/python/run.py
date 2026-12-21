@@ -53,8 +53,8 @@ try:
 except ImportError as exc:  # pragma: no cover - only on a broken environment
     fail(
         f"missing Python oracle dependency: {exc}. Install the pinned environment with "
-        r"D:\co26\venvs\oracles\Scripts\python.exe -m pip install "
-        r"--cache-dir D:\co26\cache\pip --require-hashes -r oracles\python\requirements.txt"
+        r"<work>\venvs\oracles\Scripts\python.exe -m pip install "
+        r"--cache-dir <work>\cache\pip --require-hashes -r oracles\python\requirements.txt"
     )
 
 

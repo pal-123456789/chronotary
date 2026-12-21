@@ -1,5 +1,7 @@
 # Decisions
 
+> **Decision log written during the build.** Each entry records the tree when it was written; the current state is in the README.
+
 > **Current status (2026-12-20):** `main` includes P-033 (`f2c010d`) plus the docs refresh and is pushed (see `git log -1` for the tip). All committed
 > P0/P1 prompts through P-033 are merged, together with P-032/P-032D/P-034/P-040/P-041/
 > P-041b/P-042/P-042b. The full suite is 1,201 tests; selftest 20,280 checks (60 cases,

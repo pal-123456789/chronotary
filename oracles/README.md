@@ -55,7 +55,7 @@ answer.
 
 ### Go robfig v3.0.1
 
-Toolchain: `go1.27.4 windows/amd64` at `D:\co26\tools\go` (SHA-256 of the
+Toolchain: `go1.27.4 windows/amd64` at `<work>\tools\go` (SHA-256 of the
 downloaded zip `178ab98950ac69ab25069307dc6ade79f3816e414cce95b4da166a115cde1e7e`).
 `GOTOOLCHAIN=local` and `-mod=mod`; `go.sum` must stay equal to the two hashes
 above. Do **not** import `_ "time/tzdata"`: the embedded table would duplicate
@@ -67,19 +67,19 @@ Python `tzdata 2026.6` (IANA 2026f) outside the repository and points `ZONEINFO`
 at it:
 
 ```powershell
-D:\co26\venvs\oracles\Scripts\python.exe -c "import zipfile,tzdata,pathlib; r=pathlib.Path(tzdata.__file__).parent/'zoneinfo'; z=zipfile.ZipFile(r'D:\co26\work\zi2026f\zoneinfo.zip','w',zipfile.ZIP_DEFLATED); [z.write(p,p.relative_to(r).as_posix()) for p in sorted(r.rglob('*')) if p.is_file()]; z.close()"
+<work>\venvs\oracles\Scripts\python.exe -c "import zipfile,tzdata,pathlib; r=pathlib.Path(tzdata.__file__).parent/'zoneinfo'; z=zipfile.ZipFile(r'<work>\work\zi2026f\zoneinfo.zip','w',zipfile.ZIP_DEFLATED); [z.write(p,p.relative_to(r).as_posix()) for p in sorted(r.rglob('*')) if p.is_file()]; z.close()"
 ```
 
 Run:
 
 ```powershell
-$env:GOROOT='D:\co26\tools\go'; $env:GOPATH='D:\co26\gopath'; $env:GOMODCACHE='D:\co26\gomodcache'; $env:GOCACHE='D:\co26\gocache'
+$env:GOROOT='<work>\tools\go'; $env:GOPATH='<work>\gopath'; $env:GOMODCACHE='<work>\gomodcache'; $env:GOCACHE='<work>\gocache'
 $env:GOTOOLCHAIN='local'; $env:GOFLAGS='-mod=mod'
-$env:ZONEINFO='D:\co26\work\zi2026f\zoneinfo.zip'; $env:ORACLE_TZDATA='2026f'
+$env:ZONEINFO='<work>\work\zi2026f\zoneinfo.zip'; $env:ORACLE_TZDATA='2026f'
 cd oracles\go
-go build -o D:\co26\work\p014\robfig.exe .
+go build -o <work>\work\p014\robfig.exe .
 cd ..\..
-Get-Content -Raw fixtures\oracle\queries\k8s.jsonl | & D:\co26\work\p014\robfig.exe > fixtures\oracle\answers\robfig-v3.0.1.jsonl
+Get-Content -Raw fixtures\oracle\queries\k8s.jsonl | & <work>\work\p014\robfig.exe > fixtures\oracle\answers\robfig-v3.0.1.jsonl
 ```
 
 `ORACLE_TZDATA` must be the version of the zip in `ZONEINFO` (`2026f`); without
@@ -92,7 +92,7 @@ See `oracles/java/PINS.txt`. Run from the repository root:
 
 ```powershell
 Get-Content -Raw fixtures\oracle\queries\quartz.jsonl |
-  & java -Xmx256m -Xshare:off -cp D:\co26\jars\quartz-2.5.2.jar oracles\java\QuartzOracle.java > fixtures\oracle\answers\quartz-2.5.2.jsonl
+  & java -Xmx256m -Xshare:off -cp <work>\jars\quartz-2.5.2.jar oracles\java\QuartzOracle.java > fixtures\oracle\answers\quartz-2.5.2.jsonl
 ```
 
 JDK 25.0.4 carries tzdb 2026b; the manifest records `2026b` and the
@@ -113,18 +113,18 @@ The query and answer are in `queries/quartz.jsonl` and
 
 ## Pinned environment
 
-The Python harness uses the already-created environment at `D:\co26\venvs\oracles`:
+The Python harness uses the already-created environment at `<work>\venvs\oracles`:
 
 ```powershell
-D:\co26\venvs\oracles\Scripts\python.exe --version
-D:\co26\venvs\oracles\Scripts\python.exe -I oracles\python\run.py --self-test
+<work>\venvs\oracles\Scripts\python.exe --version
+<work>\venvs\oracles\Scripts\python.exe -I oracles\python\run.py --self-test
 ```
 
 Install or repair it only with the hash-pinned lockfile (never a guessed version):
 
 ```powershell
-D:\co26\venvs\oracles\Scripts\python.exe -m pip install `
-    --cache-dir D:\co26\cache\pip --require-hashes -r oracles\python\requirements.txt
+<work>\venvs\oracles\Scripts\python.exe -m pip install `
+    --cache-dir <work>\cache\pip --require-hashes -r oracles\python\requirements.txt
 ```
 
 `run.py` refuses to run unless all four distributions are exactly the pinned versions
@@ -157,7 +157,7 @@ run. `err` is truncated to 200 ASCII-escaped characters.
 
 ```powershell
 # All queries for both oracles (stdout is answer JSONL; --stats writes timings to stderr)
-D:\co26\venvs\oracles\Scripts\python.exe -I oracles\python\run.py --stats `
+<work>\venvs\oracles\Scripts\python.exe -I oracles\python\run.py --stats `
     fixtures\oracle\queries\accept.jsonl fixtures\oracle\queries\dst.jsonl `
     fixtures\oracle\queries\k8s.jsonl fixtures\oracle\queries\quartz.jsonl `
     fixtures\oracle\queries\rare.jsonl fixtures\oracle\queries\vixie.jsonl
@@ -201,7 +201,7 @@ Environment: Node v24.14.1, npm 11.11.0, ICU 78.2, `process.versions.tz` =
 
 ```powershell
 Push-Location oracles\node
-npm ci --ignore-scripts --cache D:\co26\cache\npm
+npm ci --ignore-scripts --cache <work>\cache\npm
 Pop-Location
 node oracles\node\run.mjs --self-test
 ```
@@ -268,9 +268,9 @@ same order:
 ```powershell
 $sets = 'accept','dst','k8s','quartz','rare','vixie' |
     ForEach-Object { "fixtures\oracle\queries\$_.jsonl" }
-D:\co26\venvs\oracles\Scripts\python.exe -I oracles\python\run.py `
+<work>\venvs\oracles\Scripts\python.exe -I oracles\python\run.py `
     --oracle cronsim-2.9 $sets > fixtures\oracle\answers\cronsim-2.9.jsonl
-D:\co26\venvs\oracles\Scripts\python.exe -I oracles\python\run.py `
+<work>\venvs\oracles\Scripts\python.exe -I oracles\python\run.py `
     --oracle croniter-7.0.0 $sets > fixtures\oracle\answers\croniter-7.0.0.jsonl
 ```
 

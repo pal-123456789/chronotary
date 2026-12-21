@@ -156,7 +156,7 @@ Never load `research/*`, `specs/TEST-CATALOGUE.md`, `specs/EDGE-CASES-*.md` or `
 ## 4. Machine facts (the human's laptop)
 
 - Windows 11, **8 GB RAM**, 12 threads.
-- `CARGO_TARGET_DIR=D:\co26\target` and `CARGO_BUILD_JOBS=6` (lane 2: `D:\co26\target-lane2` and 2; PROMPT-INDEX "Two lanes"). **Never build on C:** (it is nearly full).
+- `CARGO_TARGET_DIR=<work>\target` and `CARGO_BUILD_JOBS=6` (lane 2: `<work>\target-lane2` and 2; PROMPT-INDEX "Two lanes"). **Never build on C:** (it is nearly full).
 - WSL Ubuntu and Docker live on D:. Use them only for cargo-mutants, the cronie oracle, and the OVERDRIVE items that name them (OD-03 fuzzing, OD-12 systemd oracle; A-51).
 - Never run the JVM and Docker at the same time.
 - Shell: PowerShell. Write commands that work there. Use forward slashes in Rust paths.

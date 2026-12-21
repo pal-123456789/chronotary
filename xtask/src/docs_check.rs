@@ -770,11 +770,11 @@ fn mutation_values(
 }
 
 /// Collects every marker value and the oracle rows used by `facts.json`.
-#[expect(clippy::too_many_lines)]
 pub(crate) fn collect_all(root: &Path) -> Result<Collected, Vec<String>> {
     collect_all_with(root, None)
 }
 
+#[expect(clippy::too_many_lines)]
 fn collect_all_with(root: &Path, outcomes: Option<&Path>) -> Result<Collected, Vec<String>> {
     let mut values = BTreeMap::new();
     let mut problems = Vec::new();

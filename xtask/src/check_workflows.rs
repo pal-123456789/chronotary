@@ -2539,8 +2539,8 @@ jobs:
             ),
             ("path: elsewhere/x", "path: elsewhere/y", "elsewhere/x"),
             (
-                "    needs: [test, lint, xtask, selftest, site, release]",
-                "    needs: [test, lint, xtask, selftest, site, release, supply-chain]",
+                "    needs: [test, lint, xtask, selftest, coverage, site, release]",
+                "    needs: [test, lint, xtask, selftest, coverage, site, release, supply-chain]",
                 "needs must not include `supply-chain`",
             ),
         ] {

@@ -699,6 +699,7 @@ fn supply_chain_values(root: &Path) -> Result<BTreeMap<String, String>, String> 
 }
 
 /// Collects every marker value and the oracle rows used by `facts.json`.
+#[expect(clippy::too_many_lines)]
 pub(crate) fn collect_all(root: &Path) -> Result<Collected, Vec<String>> {
     let mut values = BTreeMap::new();
     let mut problems = Vec::new();

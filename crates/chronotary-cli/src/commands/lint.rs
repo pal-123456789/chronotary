@@ -234,15 +234,12 @@ fn run_path(
                 fix::summary_line(&run.entries, run.files_changed.len())
             );
         }
-        Format::Json => {
+        Format::Json | Format::Github => {
             let _ = out.write_all(fix::render_path_json(&run).as_bytes());
         }
         Format::Sarif => {
             let text = chronotary_scan::render_sarif(&run.report, chronotary_core::VERSION);
             let _ = out.write_all(text.as_bytes());
-        }
-        Format::Github => {
-            let _ = out.write_all(fix::render_path_json(&run).as_bytes());
         }
     }
     for diagnostic in &run.write_diagnostics {

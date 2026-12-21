@@ -481,7 +481,7 @@ _chronotary() {
             return 0
             ;;
         chronotary__subcmd__lint)
-            opts="-h -V --dialect --runtime --tz --fail-on --rules --disable --format --color --now --no-certify --strict --anchor --fold --timing --policy --no-config --help --version"
+            opts="-h -V --dialect --runtime --tz --fix --dry-run --path --portable --runtime-crontab --tz-crontab --assume-k8s-zone --exclude --fail-on --rules --disable --format --color --now --no-certify --strict --anchor --fold --timing --policy --no-config --help --version"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -496,6 +496,26 @@ _chronotary() {
                     return 0
                     ;;
                 --tz)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --path)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --runtime-crontab)
+                    COMPREPLY=($(compgen -W "cronie debian vixie4" -- "${cur}"))
+                    return 0
+                    ;;
+                --tz-crontab)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --assume-k8s-zone)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --exclude)
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
                     ;;

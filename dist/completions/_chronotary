@@ -837,6 +837,13 @@ eventbridge-scheduler\:"\`EventBridge\` Scheduler"
 spring\:"Spring"
 systemd\:"systemd"))' \
 '--tz=[Zone used when the expression does not carry its own]:ZONE:_default' \
+'--path=[File or directory to fix; requires --fix]:PATH:_default' \
+'--runtime-crontab=[Runtime used for crontab files in path mode]:RUNTIME_CRONTAB:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"))' \
+'--tz-crontab=[Default zone for crontab files without \`CRON_TZ\` in path mode]:ZONE:_default' \
+'--assume-k8s-zone=[Default zone for Kubernetes \`CronJobs\` without \`timeZone\` in path mode]:ZONE:_default' \
+'*--exclude=[Glob patterns to exclude in path mode]:GLOB:_default' \
 '--fail-on=[Lowest finding severity that makes the command exit 1]:FAIL_ON:((error\:"Errors only"
 warning\:"Warnings and errors"
 note\:"Notes, warnings and errors"
@@ -855,6 +862,9 @@ never\:"Never colour"))' \
 '--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
 second\:"The second occurrence"))' \
 '--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--fix[Print the proven rewrite or refusal; path mode rewrites files in place]' \
+'--dry-run[Path mode only\: prove everything, print a unified diff, write nothing]' \
+'--portable[Require the candidate to be equal under every runtime of the portability set]' \
 '--no-certify[Skip independent oracle certification of witnesses]' \
 '--strict[Turn a runtime-dependent answer into E205]' \
 '--timing[Print the elapsed wall-clock time on stderr only]' \
@@ -863,7 +873,7 @@ second\:"The second occurrence"))' \
 '--help[Print help (see more with '\''--help'\'')]' \
 '-V[Print version]' \
 '--version[Print version]' \
-':expr -- The schedule expression; use -- before an expression that starts with -:_default' \
+'::expr -- The schedule expression; use -- before an expression that starts with -:_default' \
 && ret=0
 ;;
 (scan)

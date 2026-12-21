@@ -749,6 +749,13 @@ eventbridge-scheduler\t'`EventBridge` Scheduler'
 spring\t'Spring'
 systemd\t'systemd'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand lint" -l tz -d 'Zone used when the expression does not carry its own' -r
+complete -c chronotary -n "__fish_chronotary_using_subcommand lint" -l path -d 'File or directory to fix; requires --fix' -r
+complete -c chronotary -n "__fish_chronotary_using_subcommand lint" -l runtime-crontab -d 'Runtime used for crontab files in path mode' -r -f -a "cronie\t'cronie'
+debian\t'Debian cron'
+vixie4\t'vixie-cron 4.x'"
+complete -c chronotary -n "__fish_chronotary_using_subcommand lint" -l tz-crontab -d 'Default zone for crontab files without `CRON_TZ` in path mode' -r
+complete -c chronotary -n "__fish_chronotary_using_subcommand lint" -l assume-k8s-zone -d 'Default zone for Kubernetes `CronJobs` without `timeZone` in path mode' -r
+complete -c chronotary -n "__fish_chronotary_using_subcommand lint" -l exclude -d 'Glob patterns to exclude in path mode' -r
 complete -c chronotary -n "__fish_chronotary_using_subcommand lint" -l fail-on -d 'Lowest finding severity that makes the command exit 1' -r -f -a "error\t'Errors only'
 warning\t'Warnings and errors'
 note\t'Notes, warnings and errors'
@@ -767,6 +774,9 @@ complete -c chronotary -n "__fish_chronotary_using_subcommand lint" -l anchor -d
 complete -c chronotary -n "__fish_chronotary_using_subcommand lint" -l fold -d 'Which occurrence of an ambiguous local instant to use' -r -f -a "first\t'The first occurrence'
 second\t'The second occurrence'"
 complete -c chronotary -n "__fish_chronotary_using_subcommand lint" -l policy -d 'DST policy row id or `gap=...,fold=...` what-if' -r
+complete -c chronotary -n "__fish_chronotary_using_subcommand lint" -l fix -d 'Print the proven rewrite or refusal; path mode rewrites files in place'
+complete -c chronotary -n "__fish_chronotary_using_subcommand lint" -l dry-run -d 'Path mode only: prove everything, print a unified diff, write nothing'
+complete -c chronotary -n "__fish_chronotary_using_subcommand lint" -l portable -d 'Require the candidate to be equal under every runtime of the portability set'
 complete -c chronotary -n "__fish_chronotary_using_subcommand lint" -l no-certify -d 'Skip independent oracle certification of witnesses'
 complete -c chronotary -n "__fish_chronotary_using_subcommand lint" -l strict -d 'Turn a runtime-dependent answer into E205'
 complete -c chronotary -n "__fish_chronotary_using_subcommand lint" -l timing -d 'Print the elapsed wall-clock time on stderr only'

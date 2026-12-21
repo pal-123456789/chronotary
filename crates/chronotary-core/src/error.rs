@@ -454,7 +454,7 @@ mod tests {
 
     #[test]
     fn error_codes_are_complete_sorted_and_unique() {
-        assert_eq!(ErrorCode::ALL.len(), 73);
+        assert_eq!(ErrorCode::ALL.len(), 74);
         assert_eq!(WarningCode::ALL.len(), 12);
         assert!(
             ErrorCode::ALL
@@ -477,7 +477,7 @@ mod tests {
             previous = code.as_str();
         }
         let errors: BTreeSet<&str> = ErrorCode::ALL.iter().map(|code| code.as_str()).collect();
-        assert_eq!(errors.len(), 73);
+        assert_eq!(errors.len(), 74);
         let warnings: BTreeSet<&str> = WarningCode::ALL.iter().map(|code| code.as_str()).collect();
         assert_eq!(warnings.len(), 12);
         let docs = include_str!("../../../docs/ERROR_CODES.md");

@@ -4,7 +4,7 @@
 .SH NAME
 chronotary\-lint \- Lint one schedule for risky constructs
 .SH SYNOPSIS
-\fBchronotary\-lint\fR [\fB\-\-dialect\fR] [\fB\-\-runtime\fR] [\fB\-\-tz\fR] [\fB\-\-fail\-on\fR] [\fB\-\-rules\fR] [\fB\-\-disable\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIEXPR\fR> 
+\fBchronotary\-lint\fR [\fB\-\-dialect\fR] [\fB\-\-runtime\fR] [\fB\-\-tz\fR] [\fB\-\-fix\fR] [\fB\-\-dry\-run\fR] [\fB\-\-path\fR] [\fB\-\-portable\fR] [\fB\-\-runtime\-crontab\fR] [\fB\-\-tz\-crontab\fR] [\fB\-\-assume\-k8s\-zone\fR] [\fB\-\-exclude\fR] [\fB\-\-fail\-on\fR] [\fB\-\-rules\fR] [\fB\-\-disable\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fIEXPR\fR] 
 .SH DESCRIPTION
 Lint one schedule for risky constructs
 .SH OPTIONS
@@ -68,6 +68,40 @@ systemd: systemd
 \fB\-\-tz\fR \fI<ZONE>\fR
 Zone used when the expression does not carry its own
 .TP
+\fB\-\-fix\fR
+Print the proven rewrite or refusal; path mode rewrites files in place
+.TP
+\fB\-\-dry\-run\fR
+Path mode only: prove everything, print a unified diff, write nothing
+.TP
+\fB\-\-path\fR \fI<PATH>\fR
+File or directory to fix; requires \-\-fix
+.TP
+\fB\-\-portable\fR
+Require the candidate to be equal under every runtime of the portability set
+.TP
+\fB\-\-runtime\-crontab\fR \fI<RUNTIME_CRONTAB>\fR [default: cronie]
+Runtime used for crontab files in path mode
+
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+cronie: cronie
+.IP \(bu 2
+debian: Debian cron
+.IP \(bu 2
+vixie4: vixie\-cron 4.x
+.RE
+.TP
+\fB\-\-tz\-crontab\fR \fI<ZONE>\fR
+Default zone for crontab files without `CRON_TZ` in path mode
+.TP
+\fB\-\-assume\-k8s\-zone\fR \fI<ZONE>\fR
+Default zone for Kubernetes `CronJobs` without `timeZone` in path mode
+.TP
+\fB\-\-exclude\fR \fI<GLOB>\fR
+Glob patterns to exclude in path mode
+.TP
 \fB\-\-fail\-on\fR \fI<FAIL_ON>\fR [default: warning]
 Lowest finding severity that makes the command exit 1
 
@@ -92,5 +126,5 @@ Skip these rules (comma\-separated ids, e.g. CP008)
 \fB\-h\fR, \fB\-\-help\fR
 Print help (see a summary with \*(Aq\-h\*(Aq)
 .TP
-<\fIEXPR\fR>
+[\fIEXPR\fR]
 The schedule expression; use \-\- before an expression that starts with \-

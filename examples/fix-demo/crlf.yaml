@@ -1,0 +1,8 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: crlf
+spec:
+  schedule: '+5 * * * *'   # hourly at :05
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid

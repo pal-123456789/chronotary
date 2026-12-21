@@ -9,6 +9,7 @@ mod commands;
 mod config;
 mod demo;
 mod exit;
+mod fix;
 mod instant;
 mod render;
 mod selftest;
@@ -118,7 +119,7 @@ fn run() -> ExitCode {
         None | Some(render::OutputFailure::BrokenPipe) => {}
         Some(render::OutputFailure::Other(error)) => {
             render::output_failed(&mut outcome);
-            render::write_output_failure(&error, color, &mut err);
+            render::write_io_failure(&error, color, &mut err);
         }
     }
     if cli.common.timing {
@@ -210,7 +211,7 @@ fn expression_slots(cli: &mut Cli) -> Vec<&mut String> {
         Command::Next(args) | Command::Prev(args) => vec![&mut args.schedule.expr],
         Command::List(args) => vec![&mut args.schedule.expr],
         Command::Count(args) => vec![&mut args.schedule.expr],
-        Command::Lint(args) => vec![&mut args.schedule.expr],
+        Command::Lint(args) => args.expr.as_mut().into_iter().collect(),
         Command::Translate(args) => vec![&mut args.expr],
         Command::Diff(args) => vec![&mut args.left, &mut args.right],
         Command::Pin(args) => vec![&mut args.expr],

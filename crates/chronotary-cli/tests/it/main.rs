@@ -14,6 +14,7 @@ mod explain_why;
 mod hostile;
 mod json_shape;
 mod lint_cli;
+mod lint_fix;
 mod occurrences;
 mod pin_cli;
 mod readme_claims;

@@ -388,8 +388,42 @@ fn parse_judge_id(text: &str) -> Result<String, String> {
 /// Arguments of the `lint` command.
 #[derive(Args, Debug)]
 pub(crate) struct LintArgs {
-    #[command(flatten)]
-    pub(crate) schedule: ScheduleArgs,
+    /// The schedule expression; use -- before an expression that starts with -.
+    #[arg(value_name = "EXPR", conflicts_with = "path")]
+    pub(crate) expr: Option<String>,
+    /// Dialect of the expression.
+    #[arg(long, value_enum, default_value = "vixie")]
+    pub(crate) dialect: DialectArg,
+    /// Runtime of the expression (default: the dialect's runtime).
+    #[arg(long, value_enum)]
+    pub(crate) runtime: Option<RuntimeArg>,
+    /// Zone used when the expression does not carry its own.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) tz: Option<String>,
+    /// Print the proven rewrite or refusal; path mode rewrites files in place.
+    #[arg(long)]
+    pub(crate) fix: bool,
+    /// Path mode only: prove everything, print a unified diff, write nothing.
+    #[arg(long)]
+    pub(crate) dry_run: bool,
+    /// File or directory to fix; requires --fix.
+    #[arg(long, value_name = "PATH")]
+    pub(crate) path: Option<String>,
+    /// Require the candidate to be equal under every runtime of the portability set.
+    #[arg(long)]
+    pub(crate) portable: bool,
+    /// Runtime used for crontab files in path mode.
+    #[arg(long, value_enum, default_value = "cronie")]
+    pub(crate) runtime_crontab: CrontabRuntimeArg,
+    /// Default zone for crontab files without `CRON_TZ` in path mode.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) tz_crontab: Option<String>,
+    /// Default zone for Kubernetes `CronJobs` without `timeZone` in path mode.
+    #[arg(long, value_name = "ZONE")]
+    pub(crate) assume_k8s_zone: Option<String>,
+    /// Glob patterns to exclude in path mode.
+    #[arg(long, value_name = "GLOB")]
+    pub(crate) exclude: Vec<String>,
     /// Lowest finding severity that makes the command exit 1.
     #[arg(long, value_enum, default_value = "warning")]
     pub(crate) fail_on: FailOnArg,

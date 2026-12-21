@@ -61,7 +61,7 @@ pub(crate) fn emit(outcome: &DecideOut, path: &str) -> Result<(), Diagnostics> {
     let document = build(outcome)?;
     let text = serde_json::to_string(&document)
         .map_err(|_error| internal("the certificate could not be serialized"))?;
-    crate::render::write_atomic(Path::new(path), text.as_bytes()).map_err(|error| {
+    crate::render::write_atomic(Path::new(path), text.as_bytes(), None).map_err(|error| {
         let mut diagnostic = Diagnostic::new(ErrorCode::OutputFailed);
         diagnostic.message = format!("could not write certificate: {error}");
         Diagnostics::one(diagnostic)

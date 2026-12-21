@@ -2,6 +2,8 @@
 
 A notary for cron: every answer about when a schedule fires comes with a proof or a certified counterexample.
 
+**Video (2:37):** <https://youtu.be/-d8o9S0wMS8>
+
 [![The playground answering "first Monday": the exact cron line, and the proof that Kubernetes has none](docs/assets/playground.png)](https://pal-123456789.github.io/chronotary/)
 
 **Live:** <!--V:test_count-->1602<!--/V--> tests · <!--V:ec_count-->702<!--/V--> named edge cases · <!--V:oracle_count-->6<!--/V--> foreign oracles · mutation not recorded · <!--V:dep_unsafe-->0<!--/V--> unsafe · [playground](https://pal-123456789.github.io/chronotary/) · [verify](https://pal-123456789.github.io/chronotary/verify.html) · [book](https://pal-123456789.github.io/chronotary/book/) · [releases](https://github.com/pal-123456789/chronotary/releases) · [![liveness](https://github.com/pal-123456789/chronotary/actions/workflows/liveness.yml/badge.svg?branch=main)](https://github.com/pal-123456789/chronotary/actions/workflows/liveness.yml)
@@ -162,14 +164,14 @@ The `fuzz/` workspace has three libFuzzer targets (`diff_parse`, `diff_next`, `d
 permissions: { contents: read, security-events: write }
 steps:
   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-  - uses: pal-123456789/chronotary@v1.4.2
+  - uses: pal-123456789/chronotary@v1.2.0
     with:
       fail-on: error
 ```
 
 Errors block; warnings appear as code-scanning alerts. Tighten with `fail-on: warning` once clean, or silence a rule with `args: --disable CP009`.
 Code-scanning alerts need public repos or GitHub Code Security on private ones; without it set `upload-sarif: false`. The text report is always written to the job summary.
-The `version` input defaults to `v1.4.2` (the P-045 tag-pin); the one consumer line used everywhere is `uses: pal-123456789/chronotary@v1.4.2`. The `annotations` input (default `true`) emits GitHub workflow-command annotations for findings; set it to `false` on private repositories without code scanning.
+The `version` input defaults to `v1.4.2` (the P-045 tag-pin); the one consumer line used everywhere is `uses: pal-123456789/chronotary@v1.2.0`. The `annotations` input (default `true`) emits GitHub workflow-command annotations for findings; set it to `false` on private repositories without code scanning.
 
 `chronotary scan --format github` prints one annotation per finding (`::error`, `::warning`, `::notice`) with the rule title, position and help, then the text summary; `lint EXPR --format github` does the same without a file. `chronotary scan PATH...` accepts several paths inside the current folder and merges them into one sorted report. The repository ships `.pre-commit-hooks.yaml`:
 
@@ -211,18 +213,20 @@ Executable documentation is prior art (trycmd, cram), never claimed as new; CI h
 - **Autofix scope (OD-01):** with the rules shipped in OD-01, only Kubernetes and robfig schedules receive applied fixes. Under `cronie`, `posix` and `gha` a `*/n` day field already reads as AND, so the CP004 candidate is not equal there and is refused with a witness. The crontab and GitHub Actions splice paths exist and apply as soon as a rule yields equal candidates for those runtimes. `--fix` does not lock files: a write by another program between the final re-read and the atomic rename is not detected (the E304 check covers the earlier window). Replacing by rename breaks a hard link; on Unix the new file belongs to the user who ran `--fix` (mode bits are copied, owner and ACLs are not).
 
 ## Install
+Release binaries are on the releases page. The release job for the v1.3.0 to v1.4.2 tags also builds the macOS binaries, and GitHub was short of macOS runners on 21 December; if v1.4.2 is not listed there, the newest published binaries are **v1.2.0**, which the links below use (v1.2.0 lacks `lint --fix`, the SBOM, the book and the coverage report). To run this exact tree, use the G-1 commands above or `cargo install --git https://github.com/pal-123456789/chronotary --tag v1.4.2 --locked chronotary-cli`.
+
 Releases are built by CI from a tag. Each publishes Windows x86_64 MSVC, Linux x86_64 musl, two macOS tarballs, `site-v1.0.0.tar.gz` and `SHA256SUMS`.
 
 | Channel | Command |
 |---|---|
-| Release binary (P1) | download `chronotary-x86_64-pc-windows-msvc.zip` or `chronotary-x86_64-unknown-linux-musl.tar.gz` and `SHA256SUMS` from the v1.4.2 release; `sha256sum -c --ignore-missing SHA256SUMS` (Linux) or compare `Get-FileHash .\chronotary-x86_64-pc-windows-msvc.zip` with its line (Windows) |
+| Release binary (P1) | download `chronotary-x86_64-pc-windows-msvc.zip` or `chronotary-x86_64-unknown-linux-musl.tar.gz` and `SHA256SUMS` from the v1.2.0 release; `sha256sum -c --ignore-missing SHA256SUMS` (Linux) or compare `Get-FileHash .\chronotary-x86_64-pc-windows-msvc.zip` with its line (Windows) |
 | From source (P0) | `cargo install --git https://github.com/pal-123456789/chronotary --tag v1.4.2 --locked chronotary-cli` |
 | `cargo binstall` (OD-11) | from a checkout of the tag, `cargo binstall --manifest-path crates/chronotary-cli/Cargo.toml chronotary-cli --no-confirm` (never compiles from source; the package metadata disables the compile strategy) |
 | Scoop, local manifest (OD-11) | download [`chronotary.json`](https://github.com/pal-123456789/chronotary/releases/latest/download/chronotary.json) from the release assets, then `scoop install .\chronotary.json` |
 | Homebrew, local formula (OD-11) | download [`chronotary.rb`](https://github.com/pal-123456789/chronotary/releases/latest/download/chronotary.rb), run `brew tap-new --no-git local/chronotary`, copy it into the tap's `Formula/`, then `brew install local/chronotary/chronotary` and `brew test local/chronotary/chronotary` |
 | Completions (OD-11) | `chronotary completions bash` (also `zsh`, `fish`, `powershell`) |
 | Man pages (OD-11) | `chronotary man` and `chronotary man <command>` |
-| GitHub Action (P1) | `uses: pal-123456789/chronotary@v1.4.2` |
+| GitHub Action (P1) | `uses: pal-123456789/chronotary@v1.2.0` |
 | Browser (P1) | <https://pal-123456789.github.io/chronotary/> (no install) |
 
 Shell completions (bash, zsh, fish, PowerShell) and man pages come from the same definition as the parser; bash, fish and PowerShell completion is exercised in real shells in CI. The Homebrew formula and Scoop manifest attached to each release, and the `cargo binstall` metadata, are installed and run in CI. [C-48]
@@ -317,8 +321,8 @@ Build the server with `cargo install --path crates/chronotary-lsp --locked`, the
 1. **Codespaces:** open the repository, then `cargo test --workspace --locked`.
 2. **Docker:** `docker run --rm -v "${PWD}:/w" -w /w -e CARGO_TARGET_DIR=/tmp/t rust:1.98 cargo test --workspace --locked` (PowerShell or bash; in cmd.exe write `%cd%` instead of `${PWD}`).
 3. **Windows with Rust:** install the Visual Studio C++ Build Tools (the linker), then use the G-1 block above.
-4. **Windows binary:** `curl.exe -LO https://github.com/pal-123456789/chronotary/releases/download/v1.4.2/chronotary-x86_64-pc-windows-msvc.zip; Expand-Archive chronotary-x86_64-pc-windows-msvc.zip -DestinationPath .; .\chronotary.exe selftest` (the zip is unsigned; verify it against `SHA256SUMS`).
-5. **Linux binary:** `curl -LO https://github.com/pal-123456789/chronotary/releases/download/v1.4.2/chronotary-x86_64-unknown-linux-musl.tar.gz; tar xzf chronotary-x86_64-unknown-linux-musl.tar.gz; ./chronotary selftest`.
+4. **Windows binary:** `curl.exe -LO https://github.com/pal-123456789/chronotary/releases/download/v1.2.0/chronotary-x86_64-pc-windows-msvc.zip; Expand-Archive chronotary-x86_64-pc-windows-msvc.zip -DestinationPath .; .\chronotary.exe selftest` (the zip is unsigned; verify it against `SHA256SUMS`).
+5. **Linux binary:** `curl -LO https://github.com/pal-123456789/chronotary/releases/download/v1.2.0/chronotary-x86_64-unknown-linux-musl.tar.gz; tar xzf chronotary-x86_64-unknown-linux-musl.tar.gz; ./chronotary selftest`.
 6. **macOS binary:** `tar xzf chronotary-aarch64-apple-darwin.tar.gz` (or `chronotary-x86_64-apple-darwin.tar.gz`), then `xattr -d com.apple.quarantine ./chronotary 2>/dev/null; ./chronotary selftest` (unsigned binary). This binary is unsigned, so use the source route if your policy requires signatures.
 
 The release page is <https://github.com/pal-123456789/chronotary/releases>. The first run of `cargo test` downloads crates; later runs are offline.

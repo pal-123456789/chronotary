@@ -11,3 +11,4 @@ the git history of this file and in `docs/DECISIONS.md` and `docs/GATES.md`.
 
 ## Not done (also listed in `docs/PLAN-STATUS.md`)
 - Mutation score, a full green Kani run, OD-08 benchmarks, OD-12 systemd oracle, `cronie-sim`.
+- Fuzz: the Debian runtime needs its own oracle grammar (vixie4 step-fill rule must not apply to Debian); a `diff_next` input timed out. Both are listed in the README Fuzzing section.

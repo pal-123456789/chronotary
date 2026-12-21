@@ -14,6 +14,8 @@ pub(crate) enum Format {
     Json,
     /// SARIF 2.1.0 for `lint` and `scan`.
     Sarif,
+    /// GitHub workflow-command annotations for `lint` and `scan`.
+    Github,
 }
 
 /// The lowest finding severity that makes `lint` or `scan` exit 1.
@@ -404,9 +406,9 @@ pub(crate) struct LintArgs {
 /// Arguments of the `scan` command.
 #[derive(Args, Debug)]
 pub(crate) struct ScanArgs {
-    /// Repository or file to scan (default: the current directory).
-    #[arg(value_name = "PATH", default_value = ".")]
-    pub(crate) path: String,
+    /// Repository, file, or paths to scan (default: the current directory).
+    #[arg(value_name = "PATH", num_args = 0..)]
+    pub(crate) paths: Vec<std::path::PathBuf>,
     /// Write the report atomically to this file instead of stdout.
     #[arg(long, value_name = "FILE")]
     pub(crate) output: Option<String>,

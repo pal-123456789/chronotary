@@ -42,7 +42,7 @@ pub(crate) fn run(
         }
     };
     match common.format {
-        Format::Json | Format::Sarif => write_json(&outcome, out),
+        Format::Json | Format::Sarif | Format::Github => write_json(&outcome, out),
         Format::Text => {
             let _ = writeln!(out, "{}", outcome.row);
         }

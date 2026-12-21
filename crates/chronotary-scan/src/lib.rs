@@ -21,7 +21,10 @@ use jiff::Timestamp;
 pub use extract::Extracted;
 pub use finding::{Confidence, Finding};
 pub use meta::{LineEnding, SourceKind, SourceMeta};
-pub use report::{LINT_URI, render_json, render_lint_sarif, render_sarif, render_text};
+pub use report::{
+    LINT_URI, render_github, render_json, render_lint_github, render_lint_sarif, render_sarif,
+    render_text,
+};
 
 use extract::Extraction;
 use finding::{FindingDraft, canonical_expr, fingerprint, zone_name};
@@ -36,6 +39,17 @@ pub enum Format {
     Json,
     /// SARIF 2.1.0.
     Sarif,
+    /// GitHub workflow-command annotations.
+    Github,
+}
+
+/// One root passed to a multi-path scan.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ScanRoot {
+    /// Filesystem path.
+    pub path: std::path::PathBuf,
+    /// Display prefix; empty in single-path mode.
+    pub display: String,
 }
 
 /// YAML parser budgets.
@@ -255,6 +269,8 @@ pub struct ScanStats {
 pub struct ScanReport {
     /// Root path as supplied.
     pub root: String,
+    /// Additional roots in multi-path mode; omitted by JSON in single mode.
+    pub roots: Vec<String>,
     /// Per-file reports sorted by path.
     pub files: Vec<FileReport>,
     /// Scanner notes.
@@ -297,20 +313,146 @@ pub fn scan(
     opts: &ScanOptions,
     recheck: Option<&dyn Recheck>,
 ) -> Result<ScanReport, ScanError> {
-    let metadata = std::fs::metadata(root).map_err(|_| ScanError::NoInput)?;
-    let root_is_file = metadata.is_file();
-    let root_dir = if root_is_file {
-        root.parent().unwrap_or(Path::new("."))
-    } else {
-        root
-    };
-    let prefix = walk::classification_prefix(root_dir);
-    let uri_prefix = walk::uri_prefix_for(root, root_is_file);
-    let entries = walk::collect_entries(root, root_is_file, opts, &prefix);
-    let run = ScanRun::new(opts, recheck, uri_prefix);
+    scan_paths(
+        &[ScanRoot {
+            path: root.to_path_buf(),
+            display: String::new(),
+        }],
+        opts,
+        recheck,
+    )
+}
+
+/// Scan one or more roots and merge them into one deterministic report.
+#[expect(clippy::too_many_lines)]
+pub fn scan_paths(
+    roots: &[ScanRoot],
+    opts: &ScanOptions,
+    recheck: Option<&dyn Recheck>,
+) -> Result<ScanReport, ScanError> {
+    if roots.is_empty() {
+        return Err(ScanError::NoInput);
+    }
+    let multi = roots.len() >= 2 || roots.iter().any(|root| !root.display.is_empty());
+    if !multi {
+        let root = &roots[0];
+        let metadata = std::fs::metadata(&root.path).map_err(|_| ScanError::NoInput)?;
+        let root_is_file = metadata.is_file();
+        let root_dir = if root_is_file {
+            root.path.parent().unwrap_or(Path::new("."))
+        } else {
+            root.path.as_path()
+        };
+        let prefix = walk::classification_prefix(root_dir);
+        let uri_prefix = walk::uri_prefix_for(&root.path, root_is_file);
+        let entries = walk::collect_entries(&root.path, root_is_file, opts, &prefix);
+        let run = ScanRun::new(opts, recheck, uri_prefix);
+        let (files, notes, files_scanned) = run.execute(entries)?;
+        return Ok(assemble_report(
+            &root.path,
+            Vec::new(),
+            files,
+            notes,
+            files_scanned,
+            opts,
+        ));
+    }
+    let mut rows: Vec<(String, usize, walk::WalkEntry)> = Vec::new();
+    for (index, root) in roots.iter().enumerate() {
+        let metadata = std::fs::metadata(&root.path).map_err(|_| ScanError::NoInput)?;
+        let root_is_file = metadata.is_file();
+        let root_dir = if root_is_file {
+            root.path.parent().unwrap_or(Path::new("."))
+        } else {
+            root.path.as_path()
+        };
+        let prefix = walk::classification_prefix(root_dir);
+        let entries = walk::collect_entries(&root.path, root_is_file, opts, &prefix);
+        for entry in entries {
+            let display = match &entry {
+                walk::WalkEntry::File(file) | walk::WalkEntry::Symlink(file) => {
+                    multi_display(&root.display, &file.rel, root_is_file)
+                }
+                walk::WalkEntry::Error { rel, .. } => {
+                    multi_display(&root.display, rel, root_is_file)
+                }
+            };
+            rows.push((display, index, entry));
+        }
+    }
+    rows.sort_by(|left, right| {
+        (
+            left.0.as_str(),
+            std::cmp::Reverse(roots[left.1].display.len()),
+            left.1,
+        )
+            .cmp(&(
+                right.0.as_str(),
+                std::cmp::Reverse(roots[right.1].display.len()),
+                right.1,
+            ))
+    });
+    let mut seen = std::collections::HashSet::new();
+    let mut entries = Vec::new();
+    for (display, _, entry) in rows {
+        if !seen.insert(display.clone()) {
+            continue;
+        }
+        entries.push(rewrite_entry(entry, &display));
+    }
+    let run = ScanRun::new(opts, recheck, String::new());
     let (files, notes, files_scanned) = run.execute(entries)?;
-    let report = assemble_report(root, files, notes, files_scanned, opts);
-    Ok(report)
+    let mut displays: Vec<String> = roots.iter().map(|root| root.display.clone()).collect();
+    displays.sort();
+    Ok(assemble_report(
+        Path::new("."),
+        displays,
+        files,
+        notes,
+        files_scanned,
+        opts,
+    ))
+}
+
+fn multi_display(prefix: &str, rel: &str, root_is_file: bool) -> String {
+    if root_is_file {
+        return prefix.to_string();
+    }
+    if prefix.is_empty() || prefix == "." {
+        rel.to_string()
+    } else if rel.is_empty() {
+        prefix.to_string()
+    } else {
+        format!("{prefix}/{rel}")
+    }
+}
+
+fn encode_display_path(display: &str) -> String {
+    display
+        .split('/')
+        .map(|component| walk::percent_encode(std::ffi::OsStr::new(component)))
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
+fn rewrite_entry(entry: walk::WalkEntry, display: &str) -> walk::WalkEntry {
+    let uri = encode_display_path(display);
+    match entry {
+        walk::WalkEntry::File(mut file) => {
+            file.rel = display.to_string();
+            file.rel_uri = uri;
+            walk::WalkEntry::File(file)
+        }
+        walk::WalkEntry::Symlink(mut file) => {
+            file.rel = display.to_string();
+            file.rel_uri = uri;
+            walk::WalkEntry::Symlink(file)
+        }
+        walk::WalkEntry::Error { .. } => walk::WalkEntry::Error {
+            rel: display.to_string(),
+            rel_uri: uri,
+        },
+    }
 }
 
 /// Extract schedules from an in-memory document, classified by its path hint.
@@ -481,6 +623,7 @@ impl<'a> ScanRun<'a> {
 
 fn assemble_report(
     root: &Path,
+    roots: Vec<String>,
     mut files: Vec<FileReport>,
     mut notes: Vec<ScanNote>,
     files_scanned: usize,
@@ -507,6 +650,7 @@ fn assemble_report(
     let stats = stats_for(&files, files_scanned);
     ScanReport {
         root: root.to_string_lossy().replace('\\', "/"),
+        roots,
         files,
         notes,
         stats,

@@ -12,6 +12,8 @@ struct ScanJson {
     chronotary: &'static str,
     tzdata: &'static str,
     root: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    roots: Vec<String>,
     files_scanned: usize,
     schedules_found: usize,
     findings: Vec<FindingJson>,
@@ -103,6 +105,7 @@ pub fn render_json(report: &ScanReport) -> String {
         chronotary: env!("CARGO_PKG_VERSION"),
         tzdata: chronotary_core::tzdata_version(),
         root: report.root.clone(),
+        roots: report.roots.clone(),
         files_scanned: report.stats.files_scanned,
         schedules_found: report.stats.schedules_found,
         findings,

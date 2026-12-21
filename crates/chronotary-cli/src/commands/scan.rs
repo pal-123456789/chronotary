@@ -1,7 +1,7 @@
 //! The `scan` command: walk a repository, lint every extracted schedule and report.
 
 use std::io::Write;
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 
 use chronotary_core::{
     Certifier, Diagnostic, Diagnostics, ErrorCode, ExitClass, Schedule, Severity,
@@ -9,8 +9,8 @@ use chronotary_core::{
 };
 use chronotary_engine::{CrossParse, OracleCertifier, cross_parse, oracle_dialect};
 use chronotary_scan::{
-    Format as ScanFormat, Recheck, ScanError, ScanLimits, ScanOptions, render_json, render_sarif,
-    render_text, scan,
+    Format as ScanFormat, Recheck, ScanError, ScanLimits, ScanOptions, ScanRoot, render_github,
+    render_json, render_sarif, render_text, scan_paths,
 };
 use jiff::Timestamp;
 
@@ -42,6 +42,7 @@ fn prepare(args: &ScanArgs, common: &CommonOpts) -> Result<Setup, Diagnostics> {
 }
 
 /// Run the `scan` command and return its outcome.
+#[expect(clippy::too_many_lines)]
 pub(crate) fn run(
     args: &ScanArgs,
     common: &CommonOpts,
@@ -69,7 +70,46 @@ pub(crate) fn run(
         now: setup.now.as_second(),
     };
     let recheck = EngineRecheck::new();
-    let report = match scan(Path::new(&args.path), &options, Some(&recheck)) {
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let (mut roots, outside) = plan_roots(&args.paths, &cwd);
+    if !outside.is_empty() {
+        return report_diagnostics(&Diagnostics(outside), common.format, color, out, err);
+    }
+    let multi = roots.len() >= 2;
+    let mut missing = Vec::new();
+    if multi {
+        roots.retain(|root| {
+            if std::fs::metadata(&root.path).is_ok() {
+                true
+            } else {
+                let mut diagnostic = Diagnostic::new(ErrorCode::NoInput);
+                diagnostic.message = format!(
+                    "input path not found: {}",
+                    escape_for_display(&root.path.to_string_lossy())
+                );
+                missing.push(diagnostic);
+                false
+            }
+        });
+        if !missing.is_empty() {
+            let _ = crate::render::render_diagnostics(
+                &Diagnostics::one(missing[0].clone()),
+                color,
+                err,
+            );
+            for diagnostic in missing.iter().skip(1) {
+                let _ = crate::render::render_diagnostics(
+                    &Diagnostics::one(diagnostic.clone()),
+                    color,
+                    err,
+                );
+            }
+        }
+        if roots.is_empty() {
+            return Outcome::of(ExitClass::NoInput);
+        }
+    }
+    let report = match scan_paths(&roots, &options, Some(&recheck)) {
         Ok(report) => report,
         Err(error) => return scan_failure(&error, common.format, color, out, err),
     };
@@ -86,11 +126,98 @@ pub(crate) fn run(
         .fail_on
         .severity()
         .is_some_and(|severity| report.fails(severity));
-    if failing {
+    let mut outcome = if failing {
         Outcome::of(ExitClass::Finding)
     } else {
         Outcome::ok()
+    };
+    if multi && !missing.is_empty() {
+        outcome.push(ExitClass::NoInput);
     }
+    outcome
+}
+
+fn normalize(path: &Path) -> PathBuf {
+    let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    let mut out = PathBuf::new();
+    for component in absolute.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if !out.pop() {
+                    out.push(component);
+                }
+            }
+            other => out.push(other),
+        }
+    }
+    out
+}
+
+fn relative_display(root: &Path, cwd: &Path) -> String {
+    let relative = root.strip_prefix(cwd).unwrap_or(root);
+    let parts: Vec<String> = relative
+        .components()
+        .filter_map(|component| match component {
+            Component::Normal(name) => Some(name.to_string_lossy().into_owned()),
+            _ => None,
+        })
+        .collect();
+    if parts.is_empty() {
+        ".".to_string()
+    } else {
+        parts.join("/")
+    }
+}
+
+fn plan_roots(args: &[PathBuf], cwd: &Path) -> (Vec<ScanRoot>, Vec<Diagnostic>) {
+    if args.is_empty() {
+        return (
+            vec![ScanRoot {
+                path: PathBuf::from("."),
+                display: String::new(),
+            }],
+            Vec::new(),
+        );
+    }
+    let mut unique: Vec<(PathBuf, PathBuf)> = Vec::new();
+    for arg in args {
+        let normalized = normalize(&cwd.join(arg));
+        if unique.iter().any(|(seen, _)| *seen == normalized) {
+            continue;
+        }
+        unique.push((normalized, arg.clone()));
+    }
+    if unique.len() == 1 {
+        return (
+            vec![ScanRoot {
+                path: unique[0].1.clone(),
+                display: String::new(),
+            }],
+            Vec::new(),
+        );
+    }
+    let abs_cwd = normalize(cwd);
+    let mut roots = Vec::new();
+    let mut outside = Vec::new();
+    for (normalized, _) in unique {
+        if !normalized.starts_with(&abs_cwd) {
+            let mut diagnostic = Diagnostic::new(ErrorCode::ScanPathOutside);
+            let normalized_text = normalized.to_string_lossy().into_owned();
+            let shown = escape_for_display(&normalized_text);
+            diagnostic.message = format!("scan path is outside the current folder: {shown}");
+            diagnostic.hint = Some(format!(
+                "with several paths, each must be inside the current folder; scan {shown} on its own"
+            ));
+            outside.push(diagnostic);
+            continue;
+        }
+        roots.push(ScanRoot {
+            path: normalized.clone(),
+            display: relative_display(&normalized, &abs_cwd),
+        });
+    }
+    (roots, outside)
 }
 
 fn scan_format(format: Format) -> ScanFormat {
@@ -98,6 +225,7 @@ fn scan_format(format: Format) -> ScanFormat {
         Format::Text => ScanFormat::Text,
         Format::Json => ScanFormat::Json,
         Format::Sarif => ScanFormat::Sarif,
+        Format::Github => ScanFormat::Github,
     }
 }
 
@@ -106,6 +234,7 @@ fn render_report(report: &chronotary_scan::ScanReport, format: Format) -> String
         Format::Text => render_text(report),
         Format::Json => render_json(report),
         Format::Sarif => render_sarif(report, env!("CARGO_PKG_VERSION")),
+        Format::Github => render_github(report),
     }
 }
 

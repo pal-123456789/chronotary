@@ -302,7 +302,7 @@ pub(crate) fn run(args: &SelftestArgs, common: &CommonOpts, out: &mut dyn Write)
     let checks = args.checks.unwrap_or(DEFAULT_CHECKS);
     let report = evaluate(seed, checks);
     match common.format {
-        Format::Json | Format::Sarif => {
+        Format::Json | Format::Sarif | Format::Github => {
             let document = SelftestDocument {
                 schema: "chronotary/selftest/v1",
                 chronotary: chronotary_core::VERSION,

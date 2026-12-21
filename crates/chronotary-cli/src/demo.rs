@@ -402,7 +402,7 @@ fn beat_scan(common: &CommonOpts, color: bool, out: &mut dyn Write) -> bool {
     let result = capture(|out, err| {
         commands::scan::run(
             &ScanArgs {
-                path,
+                paths: vec![std::path::PathBuf::from(path)],
                 output: None,
                 fail_on: FailOnArg::Warning,
                 runtime_crontab: CrontabRuntimeArg::Cronie,

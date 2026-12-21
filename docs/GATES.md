@@ -1697,5 +1697,19 @@ This is a lane record, not a merge record.
   `b506a06` removes it on main (tags are not moved).
 - Action e2e passed on ubuntu, macos and windows; Action fixes: workspace SARIF,
   checkable summary file, PowerShell zip extraction, wasm lint span parity.
-- Remaining: OD-01..OD-12, 488 deferred P0 rows, Q-2 g, P-019 note, P-035 mutation
+- Remaining: OD-01..OD-06, OD-08..OD-12, 488 deferred P0 rows, Q-2 g, P-019 note, P-035 mutation
   score, human P-019T/P-046/P-047/P-047V/P-047S.
+
+## OD-07 — GitHub annotations, multi-path scan, pre-commit (lane 59)
+
+- `--format github` for `scan` and `lint`; one workflow command per finding
+  (`::error`/`::warning`/`::notice`), sorted severity/file/line/col/rule, then the
+  text summary. `lint EXPR` omits file/position. Other commands reject the format
+  with exit 64.
+- `scan PATH...` accepts several paths inside the current folder, merges and
+  deduplicates them, adds optional JSON `roots`, gives E305 for an outside path
+  (exit 64) and E300 per missing path while scanning the rest (exit 66).
+- `.pre-commit-hooks.yaml` added; Action `annotations` input (default true); CI
+  `precommit` job added.
+- Tests: github reporter unit tests, `scan_multi.rs` (5 CLI tests),
+  `precommit_manifest.rs`, and existing single-path scan tests unchanged.

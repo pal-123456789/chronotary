@@ -1966,3 +1966,53 @@ parser, edge-driver and hostile suites pass.
   until the lane merges; no plan file, tag, push, merge, rebase or reset is
   touched. `examples/fix-demo/crlf.yaml` is kept binary by the existing
   `examples/** -text` attribute.
+
+## 2026-12-21 — OD-09 supply chain
+
+- **`deny.toml` licence list.** The allow list is the seven identifiers in the
+  metadata graph for the five `[graph] targets`: Apache-2.0, BSD-3-Clause, MIT,
+  MIT-0, Unicode-3.0, Unlicense and Zlib. Zlib belongs to `foldhash`, which is
+  reachable through the optional `toml` dependencies and appears in the SBOM
+  graph; cargo-deny's feature graph does not encounter it, so its
+  `license-not-encountered` warning remains while `cargo deny --locked check`
+  still exits 0. Removing Zlib would make the metadata-recomputed licence set
+  differ from the policy, so it stays.
+- **SBOM edge kinds.** cargo-cyclonedx 0.5.10 with `--spec-version 1.5
+  --target x86_64-unknown-linux-musl` emits the normal plus build edge walk from
+  `chronotary-cli` (the four workspace dependencies included, the root package
+  excluded, dev-dependencies excluded). `sbom_check.rs` compares against that
+  one set, not "either" normal or normal+build.
+- **Marker choice.** `dep_count` is `deps.with_build` (normal plus build edges,
+  excluding workspace crates), matching the SBOM's build-graph wording;
+  `deps.normal` and `deps.workspace` remain in the JSON for transparency.
+  `repro_sha256` renders `not recorded` while `repro.sha256` is empty.
+- **Repro fields are not fabricated.** The lane could not push or trigger CI, so
+  `docs/supply-chain.json` records `repro.builds = 0` and an empty `sha256` /
+  `run_url`. A human updates those from a future `repro-compare` run; the
+  offline `--verify` does not compare them.
+- **Local supply-chain evidence.** cargo-deny 0.22.3 (`--locked check`), cargo
+  audit 0.23.0 (`--deny warnings`) and cargo-cyclonedx 0.5.10 were downloaded as
+  release binaries and run in this lane. Both readers reported zero unignored
+  advisories at advisory DB `6fe4086e32f60eab01f048dee05c271c9b681994`; the SBOM
+  check passed against the generated SBOM. cargo-geiger was unavailable locally,
+  so the committed document records `"tool": "lexical-census"` and
+  `ours = 0`; the CI `supply-chain` job tries cargo-geiger 0.14.0 on main only
+  and falls back to the same census when it fails.
+- **CI-only jobs.** The new `ci.yml` `supply-chain`, `repro-a`, `repro-b` and
+  `repro-compare` jobs and `release.yml` `repro-check` were not executed here
+  (no push/tag). Their shape, pins, permissions, env equality and SBOM-before-
+  checksums order are guarded by `check-workflows`; the live runs remain the
+  merge-manager step.
+- **EC ids and claim.** OD-09.E1..E15 map to EC-REL-039..EC-REL-053 in
+  `docs/EDGE_CASES.md`; the offline unit tests in `xtask/src/supply_chain.rs`
+  are the doc-linked tests, and the catalogue meta-test now also scans that one
+  file for `/// EC-...` links. Claim C-49 is added to `tests/claims.toml` with
+  the five offline tests T1, T2, T3, T4 and T8.
+- **Workflow guards.** `check_workflows` now requires the supply-chain job, the
+  three repro jobs, the release `repro-check` job and the SBOM publish order;
+  `pages` must not depend on any of the new non-deploy jobs. Two new tests pin
+  those rules, and the existing synthetic workflow fixtures include the new
+  jobs so the older guard tests keep testing their own rules.
+- **Not touched.** No fixture `expect`, `tests/tiers.toml`, plan file, tag, push,
+  merge, rebase or reset. No `rust-toolchain.toml` is added; the recipe passes
+  `1.98.0` explicitly.

@@ -500,6 +500,13 @@ fn pages_problems(file: &str, workflow: &Workflow) -> Vec<String> {
                 ));
             }
         }
+        for forbidden in ["supply-chain", "repro-a", "repro-b", "repro-compare"] {
+            if job.needs.iter().any(|need| need == forbidden) {
+                problems.push(format!(
+                    "{file} pages: needs must not include `{forbidden}`"
+                ));
+            }
+        }
     }
     problems
 }
@@ -1017,6 +1024,429 @@ fn dist_install_problems(file: &str, workflow: &Workflow, text: &str) -> Vec<Str
     problems
 }
 
+fn read_only_job(job: &Job) -> bool {
+    matches!(
+        &job.permissions,
+        Perms::Map(map)
+            if map.len() == 1 && map.get("contents").is_some_and(|value| value == "read")
+    )
+}
+
+fn job_env(job: &Job) -> BTreeMap<String, String> {
+    let lines: Vec<&str> = job.raw.lines().collect();
+    let Some(start) = lines
+        .iter()
+        .position(|line| indentation(line) == 4 && line.trim_start().starts_with("env:"))
+    else {
+        return BTreeMap::new();
+    };
+    let mut env = BTreeMap::new();
+    for line in &lines[start + 1..] {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        if indentation(line) <= 4 {
+            break;
+        }
+        if indentation(line) == 6
+            && let Some((key, value)) = trimmed.split_once(':')
+        {
+            env.insert(
+                key.trim().to_string(),
+                value
+                    .trim()
+                    .trim_matches(|character| character == '\'' || character == '"')
+                    .to_string(),
+            );
+        }
+    }
+    env
+}
+
+fn check_runs(file: &str, job_name: &str, job: &Job, needles: &[&str], problems: &mut Vec<String>) {
+    let runs = job_runs(job);
+    for needle in needles {
+        if !runs.contains(needle) {
+            problems.push(format!("{file} {job_name}: must run `{needle}`"));
+        }
+    }
+}
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "INVARIANT: one function owns the supply-chain job's pins, permissions, commands and artifact"
+)]
+fn ci_supply_chain_problems(file: &str, workflow: &Workflow) -> Vec<String> {
+    if file != "ci.yml" {
+        return Vec::new();
+    }
+    let mut problems = Vec::new();
+    let Some(job) = workflow.jobs.iter().find(|job| job.name == "supply-chain") else {
+        return vec![format!("{file}: missing the supply-chain job")];
+    };
+    if !job.if_expr.is_empty() {
+        problems.push(format!(
+            "{file} supply-chain: must run on every push and pull request"
+        ));
+    }
+    if !job.raw.contains("runs-on: ubuntu-24.04") {
+        problems.push(format!("{file} supply-chain: must run on ubuntu-24.04"));
+    }
+    if !read_only_job(job) {
+        problems.push(format!(
+            "{file} supply-chain: permissions must be exactly {{ contents: read }}"
+        ));
+    }
+    check_runs(
+        file,
+        "supply-chain",
+        job,
+        &[
+            "cargo fetch --locked",
+            "cargo deny --locked --format json check advisories",
+            "cargo audit --deny warnings",
+            "cargo xtask supply-chain --print-audit-ignores",
+            "cargo deny --locked check",
+            "cargo xtask supply-chain",
+            "--deny-json deny-advisories.jsonl",
+            "--audit-json audit.json",
+            "--out supply-chain.json",
+            "--verify",
+        ],
+        &mut problems,
+    );
+    if !job.raw.contains("cargo-deny@0.22.3") || !job.raw.contains("cargo-audit@0.23.0") {
+        problems.push(format!(
+            "{file} supply-chain: must install cargo-deny 0.22.3 and cargo-audit 0.23.0"
+        ));
+    }
+    if !job.steps.iter().any(|step| {
+        step.uses
+            .iter()
+            .any(|uses| uses.contains("taiki-e/install-action@"))
+    }) {
+        problems.push(format!(
+            "{file} supply-chain: must install the tools with taiki-e/install-action"
+        ));
+    }
+    if !job.raw.contains("cargo geiger") || !job.raw.contains("continue-on-error: true") {
+        problems.push(format!(
+            "{file} supply-chain: cargo-geiger must be optional so the census is the fallback"
+        ));
+    }
+    if !job.raw.contains("name: supply-chain-json") || !job.raw.contains("path: supply-chain.json")
+    {
+        problems.push(format!(
+            "{file} supply-chain: must upload supply-chain.json as supply-chain-json"
+        ));
+    }
+    match workflow.jobs.iter().find(|job| job.name == "xtask") {
+        Some(xtask) if job_runs(xtask).contains("cargo xtask supply-chain --verify") => {}
+        _ => problems.push(format!(
+            "{file} xtask: must run `cargo xtask supply-chain --verify`"
+        )),
+    }
+    problems
+}
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "INVARIANT: the shared repro recipe is checked as one unit for both repro-a and repro-b"
+)]
+fn repro_job_problems(file: &str, name: &str, job: &Job) -> Vec<String> {
+    let mut problems = Vec::new();
+    if !job.if_expr.contains("github.event_name == 'push'")
+        || !job.if_expr.contains("github.ref == 'refs/heads/main'")
+    {
+        problems.push(format!("{file} {name}: must run on pushes to main"));
+    }
+    if !job.raw.contains("runs-on: ubuntu-24.04") {
+        problems.push(format!("{file} {name}: must run on ubuntu-24.04"));
+    }
+    if !read_only_job(job) {
+        problems.push(format!(
+            "{file} {name}: permissions must be exactly {{ contents: read }}"
+        ));
+    }
+    let env = job_env(job);
+    if env
+        .get("CHRONOTARY_COMMIT")
+        .is_none_or(|value| !value.contains("github.sha"))
+    {
+        problems.push(format!(
+            "{file} {name}: env CHRONOTARY_COMMIT must be github.sha"
+        ));
+    }
+    if env.get("CARGO_INCREMENTAL").map(String::as_str) != Some("0") {
+        problems.push(format!("{file} {name}: env CARGO_INCREMENTAL must be '0'"));
+    }
+    if !job.raw.contains("toolchain: '1.98.0'")
+        || !job.raw.contains("targets: x86_64-unknown-linux-musl")
+    {
+        problems.push(format!(
+            "{file} {name}: must install toolchain 1.98.0 with the musl target"
+        ));
+    }
+    check_runs(
+        file,
+        name,
+        job,
+        &[
+            "sudo apt-get install -y musl-tools",
+            "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)",
+            ">> \"$GITHUB_ENV\"",
+            "cargo build --release --locked --target x86_64-unknown-linux-musl -p chronotary-cli",
+            "rustc -Vv",
+            "image.txt",
+            "sha256sum",
+            "--version | grep -F \"${GITHUB_SHA:0:12}\"",
+        ],
+        &mut problems,
+    );
+    if !job.raw.contains(&format!("name: {name}")) || !job.raw.contains(&format!("path: {name}")) {
+        problems.push(format!("{file} {name}: must upload the {name} artifact"));
+    }
+    if !job.steps.iter().any(|step| {
+        step.uses
+            .iter()
+            .any(|uses| uses.contains("actions/upload-artifact@"))
+    }) {
+        problems.push(format!(
+            "{file} {name}: must upload its hash record with actions/upload-artifact"
+        ));
+    }
+    problems
+}
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "INVARIANT: repro-a, repro-b, their env equality and repro-compare are one CI guard"
+)]
+fn ci_repro_problems(file: &str, workflow: &Workflow) -> Vec<String> {
+    if file != "ci.yml" {
+        return Vec::new();
+    }
+    let mut problems = Vec::new();
+    let repro_a = workflow.jobs.iter().find(|job| job.name == "repro-a");
+    let repro_b = workflow.jobs.iter().find(|job| job.name == "repro-b");
+    for (name, job) in [("repro-a", repro_a), ("repro-b", repro_b)] {
+        match job {
+            Some(job) => problems.extend(repro_job_problems(file, name, job)),
+            None => problems.push(format!("{file}: missing the {name} job")),
+        }
+    }
+    if let Some(job) = repro_b {
+        if !job.raw.contains("path: elsewhere/x") {
+            problems.push(format!("{file} repro-b: must check out into elsewhere/x"));
+        }
+        if !job_env(job)
+            .get("CARGO_TARGET_DIR")
+            .is_some_and(|value| value.contains("runner.temp"))
+        {
+            problems.push(format!(
+                "{file} repro-b: must set CARGO_TARGET_DIR to a runner-temp path"
+            ));
+        }
+        if job
+            .steps
+            .iter()
+            .any(|step| step.uses.iter().any(|uses| uses.contains("rust-cache")))
+        {
+            problems.push(format!(
+                "{file} repro-b: must be a cold build without rust-cache"
+            ));
+        }
+    }
+    if let Some(job) = repro_a
+        && !job
+            .steps
+            .iter()
+            .any(|step| step.uses.iter().any(|uses| uses.contains("rust-cache")))
+    {
+        problems.push(format!("{file} repro-a: must use rust-cache"));
+    }
+    if let (Some(a), Some(b)) = (repro_a, repro_b) {
+        let env_a = job_env(a);
+        let env_b = job_env(b);
+        for key in ["CHRONOTARY_COMMIT", "CARGO_INCREMENTAL"] {
+            if env_a.get(key) != env_b.get(key) {
+                problems.push(format!("{file} repro-a/repro-b: env `{key}` differs"));
+            }
+        }
+    }
+    let Some(compare) = workflow.jobs.iter().find(|job| job.name == "repro-compare") else {
+        problems.push(format!("{file}: missing the repro-compare job"));
+        return problems;
+    };
+    if !compare.if_expr.contains("github.event_name == 'push'")
+        || !compare.if_expr.contains("github.ref == 'refs/heads/main'")
+    {
+        problems.push(format!("{file} repro-compare: must run on pushes to main"));
+    }
+    if !compare.needs.iter().any(|need| need == "repro-a")
+        || !compare.needs.iter().any(|need| need == "repro-b")
+    {
+        problems.push(format!(
+            "{file} repro-compare: needs must include repro-a and repro-b"
+        ));
+    }
+    if !compare.raw.contains("runs-on: ubuntu-24.04") {
+        problems.push(format!("{file} repro-compare: must run on ubuntu-24.04"));
+    }
+    if !read_only_job(compare) {
+        problems.push(format!(
+            "{file} repro-compare: permissions must be exactly {{ contents: read }}"
+        ));
+    }
+    if !job_runs(compare).contains("cargo xtask repro-compare repro-a repro-b") {
+        problems.push(format!(
+            "{file} repro-compare: must run `cargo xtask repro-compare repro-a repro-b`"
+        ));
+    }
+    if !compare.raw.contains("name: repro-a") || !compare.raw.contains("name: repro-b") {
+        problems.push(format!(
+            "{file} repro-compare: must download the repro-a and repro-b artifacts"
+        ));
+    }
+    problems
+}
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "INVARIANT: the release Linux leg, repro-check and the SBOM publish order are one release-path guard"
+)]
+fn release_repro_problems(file: &str, workflow: &Workflow, text: &str) -> Vec<String> {
+    if file != "release.yml" {
+        return Vec::new();
+    }
+    let mut problems = Vec::new();
+    let Some(build) = workflow.jobs.iter().find(|job| job.name == "build") else {
+        return vec![format!("{file}: missing the build job")];
+    };
+    let linux = text
+        .lines()
+        .find(|line| line.contains("target: x86_64-unknown-linux-musl"))
+        .unwrap_or("");
+    if !linux.contains("os: ubuntu-24.04") {
+        problems.push(format!(
+            "{file} build: the Linux leg must run on ubuntu-24.04"
+        ));
+    }
+    if !linux.contains("toolchain: '1.98.0'") {
+        problems.push(format!(
+            "{file} build: the Linux leg must use toolchain 1.98.0"
+        ));
+    }
+    let build_env = job_env(build);
+    if build_env
+        .get("CHRONOTARY_COMMIT")
+        .is_none_or(|value| !value.contains("github.sha"))
+    {
+        problems.push(format!(
+            "{file} build: env CHRONOTARY_COMMIT must be github.sha"
+        ));
+    }
+    if build_env.get("CARGO_INCREMENTAL").map(String::as_str) != Some("0") {
+        problems.push(format!("{file} build: env CARGO_INCREMENTAL must be '0'"));
+    }
+    check_runs(
+        file,
+        "build",
+        build,
+        &[
+            "sudo apt-get install -y musl-tools",
+            "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)",
+            "cargo build --release --locked --target x86_64-unknown-linux-musl -p chronotary-cli",
+        ],
+        &mut problems,
+    );
+    let Some(repro) = workflow.jobs.iter().find(|job| job.name == "repro-check") else {
+        problems.push(format!("{file}: missing the repro-check job"));
+        return problems;
+    };
+    if !repro.needs.iter().any(|need| need == "build") {
+        problems.push(format!("{file} repro-check: needs must include build"));
+    }
+    if !repro.raw.contains("runs-on: ubuntu-24.04") {
+        problems.push(format!("{file} repro-check: must run on ubuntu-24.04"));
+    }
+    if !read_only_job(repro) {
+        problems.push(format!(
+            "{file} repro-check: permissions must be exactly {{ contents: read }}"
+        ));
+    }
+    let repro_env = job_env(repro);
+    for key in ["CHRONOTARY_COMMIT", "CARGO_INCREMENTAL"] {
+        if build_env.get(key) != repro_env.get(key) {
+            problems.push(format!("{file} build/repro-check: env `{key}` differs"));
+        }
+    }
+    if !repro.raw.contains("path: elsewhere/x") {
+        problems.push(format!(
+            "{file} repro-check: must check out into elsewhere/x"
+        ));
+    }
+    if !repro.raw.contains("bin-x86_64-unknown-linux-musl") {
+        problems.push(format!(
+            "{file} repro-check: must download bin-x86_64-unknown-linux-musl"
+        ));
+    }
+    check_runs(
+        file,
+        "repro-check",
+        repro,
+        &[
+            "rustc -Vv",
+            "image.txt",
+            "cargo build --release --locked --target x86_64-unknown-linux-musl -p chronotary-cli",
+            "cargo xtask repro-compare",
+        ],
+        &mut problems,
+    );
+    let Some(publish) = workflow.jobs.iter().find(|job| job.name == "publish") else {
+        problems.push(format!("{file}: missing the publish job"));
+        return problems;
+    };
+    if publish.needs.iter().any(|need| need == "repro-check") {
+        problems.push(format!(
+            "{file} publish: repro-check must not be in publish's needs"
+        ));
+    }
+    if !publish.steps.iter().any(|step| {
+        step.uses
+            .iter()
+            .any(|uses| uses.contains("taiki-e/install-action@"))
+    }) {
+        problems.push(format!(
+            "{file} publish: must install cargo-cyclonedx with taiki-e/install-action"
+        ));
+    }
+    check_runs(
+        file,
+        "publish",
+        publish,
+        &[
+            "cargo cyclonedx --manifest-path crates/chronotary-cli/Cargo.toml",
+            "--format json",
+            "--spec-version 1.5",
+            "--target x86_64-unknown-linux-musl",
+            "--override-filename chronotary-sbom",
+            "chronotary-$TAG.cdx.json",
+            "cargo xtask sbom-check",
+        ],
+        &mut problems,
+    );
+    let cyclonedx = text.find("cargo cyclonedx").unwrap_or(usize::MAX);
+    let checksums = text.find("sha256sum chronotary").unwrap_or(0);
+    if cyclonedx == usize::MAX || cyclonedx > checksums {
+        problems.push(format!(
+            "{file} publish: the SBOM must be generated before SHA256SUMS"
+        ));
+    }
+    problems
+}
+
 fn problems_for(file: &str, text: &str) -> Vec<String> {
     let workflow = parse_workflow(text);
     let mut problems = workflow_permission_problems(file, &workflow);
@@ -1026,6 +1456,9 @@ fn problems_for(file: &str, text: &str) -> Vec<String> {
     problems.extend(release_caller_problems(file, &workflow));
     problems.extend(publish_problems(file, &workflow));
     problems.extend(release_leg_problems(file, text));
+    problems.extend(ci_supply_chain_problems(file, &workflow));
+    problems.extend(ci_repro_problems(file, &workflow));
+    problems.extend(release_repro_problems(file, &workflow, text));
     problems.extend(deploy_smoke_problems(file, &workflow));
     problems.extend(action_e2e_problems(file, &workflow));
     problems.extend(readme_first_screen_problems(file, &workflow));
@@ -1119,11 +1552,111 @@ mod tests {
     const PINNED: &str = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1";
     const README_FIRST_SCREEN_JOB: &str = "  readme-first-screen:\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          git clone --no-hardlinks \"$GITHUB_WORKSPACE\" \"$RUNNER_TEMP/readme-clone\"\n          git -C \"$RUNNER_TEMP/readme-clone\" checkout --detach \"$GITHUB_SHA\"\n          target=\"$RUNNER_TEMP/readme-first-screen-target\"\n          rm -rf \"$target\"\n          mkdir -p \"$target\"\n          CARGO_TARGET_DIR=\"$target\" \"$RUNNER_TEMP/readme-xtask-target/debug/xtask\" readme-check --first-screen\n";
     const ACTION_E2E_JOB: &str = "  action-e2e:\n    strategy:\n      fail-fast: false\n      matrix:\n        os: [ubuntu-latest, windows-latest, macos-latest]\n    runs-on: ${{ matrix.os }}\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n      - uses: ./\n        with:\n          path: examples/clean-repo\n          version: v1.0.1\n          upload-sarif: \"false\"\n      - shell: bash\n        run: |\n          test -s chronotary.sarif\n          grep -q 'files,' \"$GITHUB_STEP_SUMMARY\"\n";
-    const DIST_CI_JOBS: &str = "  dist-shells:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: |\n          touch eq otherfile\n          echo 'dist/completions/chronotary.bash COMPREPLY'\n          echo 'dist/completions/chronotary.fish complete -C'\n          echo '! grep -qx otherfile b.txt'\n          zsh -n dist/completions/_chronotary\n          groff -man -Tutf8 -ww -z dist/man/chronotary.1\n          mandoc -Tlint -Wwarning dist/man/chronotary.1\n          MANWIDTH=80 man -l dist/man/chronotary-eq.1\n  dist-pwsh:\n    runs-on: windows-latest\n    steps:\n      - run: |\n          . dist/completions/_chronotary.ps1\n          TabExpansion2 -inputScript 'chronotary e' -cursorColumn 12\n  xtask:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo xtask dist --check\n";
+    const DIST_CI_JOBS: &str = "  dist-shells:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: |\n          touch eq otherfile\n          echo 'dist/completions/chronotary.bash COMPREPLY'\n          echo 'dist/completions/chronotary.fish complete -C'\n          echo '! grep -qx otherfile b.txt'\n          zsh -n dist/completions/_chronotary\n          groff -man -Tutf8 -ww -z dist/man/chronotary.1\n          mandoc -Tlint -Wwarning dist/man/chronotary.1\n          MANWIDTH=80 man -l dist/man/chronotary-eq.1\n  dist-pwsh:\n    runs-on: windows-latest\n    steps:\n      - run: |\n          . dist/completions/_chronotary.ps1\n          TabExpansion2 -inputScript 'chronotary e' -cursorColumn 12\n  xtask:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo xtask dist --check\n      - run: cargo xtask supply-chain --verify\n";
+    const SUPPLY_CHAIN_CI_JOBS: &str = r"  supply-chain:
+    runs-on: ubuntu-24.04
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: 'cargo-deny@0.22.3,cargo-audit@0.23.0'
+      - run: |
+          cargo fetch --locked
+          cargo deny --locked --format json check advisories 2> deny-advisories.jsonl || true
+          cargo audit --deny warnings $(cargo xtask supply-chain --print-audit-ignores) --json > audit.json || true
+          cargo xtask supply-chain --geiger geiger.json --deny-json deny-advisories.jsonl --audit-json audit.json --out supply-chain.json --verify
+          cargo deny --locked check
+      - name: geiger
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: echo cargo geiger
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: supply-chain-json
+          path: supply-chain.json
+";
+    const REPRO_A_CI_JOB: &str = r#"  repro-a:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions: { contents: read }
+    env:
+      CHRONOTARY_COMMIT: '${{ github.sha }}'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: '1.98.0'
+          targets: x86_64-unknown-linux-musl
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: |
+          sudo apt-get install -y musl-tools
+          echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+          mkdir -p repro-a
+          rustc -Vv > repro-a/rustc.txt
+          echo "$ImageVersion" > repro-a/image.txt
+          cargo build --release --locked --target x86_64-unknown-linux-musl -p chronotary-cli
+          b="target/x86_64-unknown-linux-musl/release/chronotary"
+          "$b" --version | grep -F "${GITHUB_SHA:0:12}"
+          sha256sum "$b" | awk '{print $1"  chronotary"}' > repro-a/chronotary.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: repro-a
+          path: repro-a
+"#;
+    const REPRO_B_CI_JOB: &str = r#"  repro-b:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions: { contents: read }
+    env:
+      CHRONOTARY_COMMIT: '${{ github.sha }}'
+      CARGO_INCREMENTAL: '0'
+      CARGO_TARGET_DIR: '${{ runner.temp }}/t2'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: elsewhere/x
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: '1.98.0'
+          targets: x86_64-unknown-linux-musl
+      - run: |
+          sudo apt-get install -y musl-tools
+          echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+          mkdir -p "$GITHUB_WORKSPACE/repro-b"
+          rustc -Vv > "$GITHUB_WORKSPACE/repro-b/rustc.txt"
+          echo "$ImageVersion" > "$GITHUB_WORKSPACE/repro-b/image.txt"
+          cargo build --release --locked --target x86_64-unknown-linux-musl -p chronotary-cli
+          b="${CARGO_TARGET_DIR}/x86_64-unknown-linux-musl/release/chronotary"
+          "$b" --version | grep -F "${GITHUB_SHA:0:12}"
+          sha256sum "$b" | awk '{print $1"  chronotary"}' > "$GITHUB_WORKSPACE/repro-b/chronotary.sha256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: repro-b
+          path: repro-b
+"#;
+    const REPRO_COMPARE_CI_JOB: &str = r"  repro-compare:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [repro-a, repro-b]
+    runs-on: ubuntu-24.04
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: repro-a
+          path: repro-a
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: repro-b
+          path: repro-b
+      - run: cargo xtask repro-compare repro-a repro-b
+";
 
     fn one_step(uses: &str) -> String {
         format!(
-            "name: ci\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: {uses}\n{README_FIRST_SCREEN_JOB}{ACTION_E2E_JOB}{DIST_CI_JOBS}"
+            "name: ci\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: {uses}\n{README_FIRST_SCREEN_JOB}{ACTION_E2E_JOB}{DIST_CI_JOBS}{SUPPLY_CHAIN_CI_JOBS}{REPRO_A_CI_JOB}{REPRO_B_CI_JOB}{REPRO_COMPARE_CI_JOB}"
         )
     }
 
@@ -1139,6 +1672,10 @@ mod tests {
         text.push_str(README_FIRST_SCREEN_JOB);
         text.push_str(ACTION_E2E_JOB);
         text.push_str(DIST_CI_JOBS);
+        text.push_str(SUPPLY_CHAIN_CI_JOBS);
+        text.push_str(REPRO_A_CI_JOB);
+        text.push_str(REPRO_B_CI_JOB);
+        text.push_str(REPRO_COMPARE_CI_JOB);
         text
     }
 
@@ -1261,7 +1798,7 @@ mod tests {
         ]);
         assert!(problems_for("ci.yml", &good).is_empty());
         let later_step = format!(
-            "name: ci\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          sha256sum -c SHA256SUMS\n      - run: |\n          tar -xzf site-v1.0.0.tar.gz\n{README_FIRST_SCREEN_JOB}{ACTION_E2E_JOB}{DIST_CI_JOBS}"
+            "name: ci\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          sha256sum -c SHA256SUMS\n      - run: |\n          tar -xzf site-v1.0.0.tar.gz\n{README_FIRST_SCREEN_JOB}{ACTION_E2E_JOB}{DIST_CI_JOBS}{SUPPLY_CHAIN_CI_JOBS}{REPRO_A_CI_JOB}{REPRO_B_CI_JOB}{REPRO_COMPARE_CI_JOB}"
         );
         assert!(problems_for("ci.yml", &later_step).is_empty());
         let bad = one_run(&[
@@ -1327,6 +1864,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: cargo xtask dist --check
+      - run: cargo xtask supply-chain --verify
   selftest:
     runs-on: ubuntu-latest
     steps:
@@ -1414,7 +1952,12 @@ jobs:
 ";
 
     fn pages_workflow() -> &'static str {
-        PAGES_WORKFLOW
+        static EXTENDED: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
+            format!(
+                "{PAGES_WORKFLOW}{SUPPLY_CHAIN_CI_JOBS}{REPRO_A_CI_JOB}{REPRO_B_CI_JOB}{REPRO_COMPARE_CI_JOB}"
+            )
+        });
+        EXTENDED.as_str()
     }
 
     /// EC-REL-009: deploy-smoke must be gated on pages and run the real script.
@@ -1802,6 +2345,95 @@ jobs:
         }
     }
 
+    /// EC-REL-039: the supply-chain and repro jobs keep their pins, permissions and recipe.
+    #[test]
+    fn t_20_051_ci_supply_chain_and_repro_jobs_are_guarded() {
+        let valid = pages_workflow();
+        assert!(
+            problems_for("ci.yml", valid).is_empty(),
+            "{:?}",
+            problems_for("ci.yml", valid)
+        );
+        for (from, to, needle) in [
+            (
+                "cargo deny --locked check",
+                "echo skip",
+                "cargo deny --locked check",
+            ),
+            (
+                "cargo xtask repro-compare repro-a repro-b",
+                "echo skip",
+                "cargo xtask repro-compare",
+            ),
+            ("path: elsewhere/x", "path: elsewhere/y", "elsewhere/x"),
+            (
+                "    needs: [test, lint, xtask, selftest, site, release]",
+                "    needs: [test, lint, xtask, selftest, site, release, supply-chain]",
+                "needs must not include `supply-chain`",
+            ),
+        ] {
+            let problems = problems_for("ci.yml", &valid.replace(from, to));
+            assert!(
+                problems.iter().any(|problem| problem.contains(needle)),
+                "removing {from:?} did not fail with {needle:?}: {problems:?}"
+            );
+        }
+        let no_cache = valid.replace(
+            "      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3\n      - run: |\n          sudo apt-get install -y musl-tools",
+            "      - run: |\n          sudo apt-get install -y musl-tools",
+        );
+        let problems = problems_for("ci.yml", &no_cache);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("repro-a: must use rust-cache")),
+            "{problems:?}"
+        );
+    }
+
+    /// EC-REL-051: the release repro-check and the SBOM publish order are guarded.
+    #[test]
+    fn t_20_052_release_repro_check_and_sbom_are_guarded() {
+        let valid = release_workflow(
+            true,
+            "contents: write, id-token: write, attestations: write",
+        );
+        assert!(
+            problems_for("release.yml", &valid).is_empty(),
+            "{:?}",
+            problems_for("release.yml", &valid)
+        );
+        for (from, to, needle) in [
+            ("path: elsewhere/x", "path: elsewhere/y", "elsewhere/x"),
+            (
+                "  publish:\n    needs: [build]",
+                "  publish:\n    needs: [build, repro-check]",
+                "repro-check must not be in publish's needs",
+            ),
+            (
+                "cargo xtask sbom-check",
+                "echo skip",
+                "cargo xtask sbom-check",
+            ),
+            (
+                "--spec-version 1.5",
+                "--spec-version 1.3",
+                "--spec-version 1.5",
+            ),
+            (
+                "sudo apt-get install -y musl-tools",
+                "echo skip",
+                "musl-tools",
+            ),
+        ] {
+            let problems = problems_for("release.yml", &valid.replace(from, to));
+            assert!(
+                problems.iter().any(|problem| problem.contains(needle)),
+                "removing {from:?} did not fail with {needle:?}: {problems:?}"
+            );
+        }
+    }
+
     fn release_workflow(attest: bool, permissions: &str) -> String {
         let step = if attest {
             "      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2\n      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2\n        with:\n          subject-path: 'dist-out/*'\n"
@@ -1809,7 +2441,7 @@ jobs:
             ""
         };
         format!(
-            "name: release\npermissions: {{ contents: read }}\njobs:\n  build:\n    strategy:\n      matrix:\n        include:\n          - {{ os: windows-latest, target: x86_64-pc-windows-msvc }}\n          - {{ os: ubuntu-latest, target: x86_64-unknown-linux-musl }}\n          - {{ os: macos-latest, target: aarch64-apple-darwin }}\n          - {{ os: macos-latest, target: x86_64-apple-darwin }}\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          cp -R dist/completions dist/man stage/\n          tar --sort=name -cf - chronotary\n          gtar --sort=name -cf - chronotary\n          Compress-Archive -Path stage -DestinationPath out.zip\n  publish:\n    needs: [build]\n    runs-on: ubuntu-latest\n    permissions: {{ {permissions} }}\n    steps:\n      - run: |\n          sha256sum chronotary-* > SHA256SUMS\n          cargo xtask dist --release \"$TAG\" --sums dist/SHA256SUMS --out dist-out\n      - run: echo dist-out/chronotary.json dist-out/chronotary.rb\n{step}"
+            "name: release\npermissions: {{ contents: read }}\njobs:\n  build:\n    strategy:\n      matrix:\n        include:\n          - {{ os: windows-latest, target: x86_64-pc-windows-msvc }}\n          - {{ os: ubuntu-24.04, target: x86_64-unknown-linux-musl, toolchain: '1.98.0' }}\n          - {{ os: macos-latest, target: aarch64-apple-darwin }}\n          - {{ os: macos-latest, target: x86_64-apple-darwin }}\n    runs-on: ubuntu-latest\n    env:\n      CHRONOTARY_COMMIT: 'github.sha'\n      CARGO_INCREMENTAL: '0'\n    steps:\n      - run: |\n          sudo apt-get install -y musl-tools\n          echo \"SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)\" >> \"$GITHUB_ENV\"\n          cargo build --release --locked --target x86_64-unknown-linux-musl -p chronotary-cli\n          cp -R dist/completions dist/man stage/\n          tar --sort=name -cf - chronotary\n          gtar --sort=name -cf - chronotary\n          Compress-Archive -Path stage -DestinationPath out.zip\n  repro-check:\n    needs: [build]\n    runs-on: ubuntu-24.04\n    permissions: {{ contents: read }}\n    env:\n      CHRONOTARY_COMMIT: 'github.sha'\n      CARGO_INCREMENTAL: '0'\n      CARGO_TARGET_DIR: 'runner.temp/t3'\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          path: elsewhere/x\n      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2\n        with:\n          name: bin-x86_64-unknown-linux-musl\n          path: tag-bin\n      - run: |\n          sha256sum -c chronotary-x86_64-unknown-linux-musl.tar.gz.sha256\n          tar -xzf chronotary-x86_64-unknown-linux-musl.tar.gz\n          rustc -Vv > rustc.txt\n          echo image > image.txt\n          cargo build --release --locked --target x86_64-unknown-linux-musl -p chronotary-cli\n          cargo xtask repro-compare repro-tag repro-cold\n  publish:\n    needs: [build]\n    runs-on: ubuntu-latest\n    permissions: {{ {permissions} }}\n    steps:\n      - uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14\n        with:\n          tool: cargo-cyclonedx@0.5.10\n      - run: |\n          cargo cyclonedx --manifest-path crates/chronotary-cli/Cargo.toml --format json --spec-version 1.5 --target x86_64-unknown-linux-musl --override-filename chronotary-sbom\n          cp crates/chronotary-cli/chronotary-sbom.json \"dist/chronotary-$TAG.cdx.json\"\n          cargo xtask sbom-check \"dist/chronotary-$TAG.cdx.json\"\n          rm -f dist/*.sha256\n          sha256sum chronotary-* > SHA256SUMS\n          cargo xtask dist --release \"$TAG\" --sums dist/SHA256SUMS --out dist-out\n      - run: echo dist-out/chronotary.json dist-out/chronotary.rb\n{step}"
         )
     }
 }

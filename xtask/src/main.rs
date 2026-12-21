@@ -16,8 +16,11 @@ mod gen_queries;
 mod mutants_summary;
 mod readme_check;
 mod release_notes;
+mod repro;
 mod rng;
+mod sbom_check;
 mod smells;
+mod supply_chain;
 mod test_all;
 mod wasm;
 mod web_check;
@@ -25,7 +28,7 @@ mod zones;
 
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: cargo xtask <command>\ncommands: agreement, check-deps, check-fixture-flips, check-history, check-secrets, check-workflows, dist, docs-check, dogfood, facts, gen-queries, mutants-summary, readme-check, release-notes, smells, test-all, wasm, web-check";
+const USAGE: &str = "usage: cargo xtask <command>\ncommands: agreement, check-deps, check-fixture-flips, check-history, check-secrets, check-workflows, dist, docs-check, dogfood, facts, gen-queries, mutants-summary, readme-check, release-notes, repro-compare, sbom-check, smells, supply-chain, test-all, wasm, web-check";
 
 fn main() -> anyhow::Result<ExitCode> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -44,7 +47,10 @@ fn main() -> anyhow::Result<ExitCode> {
         Some("mutants-summary") => mutants_summary::run(&args[1..]),
         Some("readme-check") => readme_check::run(&args[1..]),
         Some("release-notes") => release_notes::run(&args[1..]),
+        Some("repro-compare") => repro::run(&args[1..]),
+        Some("sbom-check") => sbom_check::run(&args[1..]),
         Some("smells") => Ok(smells::run()),
+        Some("supply-chain") => supply_chain::run(&args[1..]),
         Some("test-all") => test_all::run(&args[1..]),
         Some("wasm") => Ok(wasm::run(&args[1..])),
         Some("web-check") => Ok(web_check::run(&args[1..])),

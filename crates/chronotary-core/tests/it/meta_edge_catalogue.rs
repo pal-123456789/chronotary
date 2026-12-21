@@ -260,6 +260,10 @@ fn collect_rs(dir: &Path, out: &mut Vec<PathBuf>) {
 }
 
 /// Collect every `/// EC-...` doc comment and the fn body that follows it.
+#[expect(
+    clippy::too_many_lines,
+    reason = "INVARIANT: the catalogue scanner walks crate tests and the supply-chain checks in one pass"
+)]
 pub fn doc_linked_ids() -> BTreeMap<String, Vec<LinkedTest>> {
     let root = repo_root();
     let mut files = Vec::new();
@@ -269,6 +273,10 @@ pub fn doc_linked_ids() -> BTreeMap<String, Vec<LinkedTest>> {
             .replace('\\', "/")
             .contains("/tests/")
     });
+    let supply_chain = root.join("xtask/src/supply_chain.rs");
+    if supply_chain.is_file() {
+        files.push(supply_chain);
+    }
     let mut linked: BTreeMap<String, Vec<LinkedTest>> = BTreeMap::new();
     for file in files {
         let Ok(text) = fs::read_to_string(&file) else {

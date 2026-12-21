@@ -292,10 +292,10 @@ pub(crate) fn write_atomic(
         #[cfg(unix)]
         // WHY: make the rename durable on Unix; a directory fsync failure does not undo
         // a successful rename, so it is deliberately best effort.
-        if let Some(parent) = path.parent() {
-            if let Ok(handle) = File::open(parent) {
-                let _ = handle.sync_all();
-            }
+        if let Some(parent) = path.parent()
+            && let Ok(handle) = File::open(parent)
+        {
+            let _ = handle.sync_all();
         }
         Ok(())
     })();

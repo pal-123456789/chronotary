@@ -484,3 +484,15 @@ tests = [
     "t_01_003_refused_suggestions_print_witnesses_and_leave_files_untouched",
     "t_01_010_gate_evidence_only_passes_a_period_proof",
 ]
+
+[[claim]]
+id = "C-50"
+tier = "OVERDRIVE OD-09"
+shipped = true
+tests = [
+    "t_20_040_supply_chain_json_key_order_and_no_float",
+    "t_20_041_sbom_check_compares_component_sets",
+    "t_20_042_repro_compare_reports_hash_and_toolchain",
+    "t_20_043_supply_chain_advisory_sets_and_ignores",
+    "t_20_044_lexical_census_ignores_comments_strings_and_lifetimes",
+]

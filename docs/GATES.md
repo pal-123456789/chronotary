@@ -1847,3 +1847,37 @@ This is a lane record, not a merge record.
   (the release tag). v1.2.1 switches every CLI and scanner JSON/SARIF version field
   to `chronotary_core::VERSION`; a tag build now matches the wasm JSON byte for byte.
 - No functional behavior changes beyond the reported build version.
+
+## OD-09 supply chain — local verification (lane 60, 2026-12-21)
+
+- **Local tools:** cargo-deny 0.22.3 `--locked check` reports `advisories ok,
+  bans ok, licenses ok, sources ok` (two benign warnings: Zlib is not
+  encountered by cargo-deny's feature graph, and the croner wrapper is unused
+  until ST-2; exit 0). cargo-audit 0.23.0 `--deny warnings` reports zero
+  vulnerabilities and zero warnings at database commit
+  `6fe4086e32f60eab01f048dee05c271c9b681994`. cargo-cyclonedx 0.5.10 generated
+  the `x86_64-unknown-linux-musl` SBOM and `cargo xtask sbom-check` -> OK.
+- **Supply-chain document:** `cargo xtask supply-chain --deny-json ... --audit-json ...`
+  wrote `docs/supply-chain.json`: deps normal 70, with_build 73, workspace 5;
+  advisories 0/0, ignored 0; seven licences; unsafe tool `lexical-census`,
+  `ours` 0; `repro.builds` 0 because no CI hash is recorded.
+  `cargo xtask supply-chain --verify` -> OK; `--print-audit-ignores` prints
+  nothing while `deny.toml` has no ignores.
+- **Full suite:** `cargo test --workspace --release --locked` -> 1,481 passed,
+  0 failed (CLI 33+348, core 657+144, engine 7+10, LSP 0+11, oracle 28+8,
+  scan 57+30, verify 2+13, wasm 18, xtask 115, doc-tests 0).
+- **Checks:** `cargo fmt --all -- --check`,
+  `cargo clippy --workspace --all-targets --locked -- -D warnings`,
+  `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked`,
+  `cargo xtask check-deps`, `check-secrets`, `check-workflows`,
+  `check-fixture-flips`, `check-history`, `docs-check --verify`,
+  `supply-chain --verify` and a `repro-compare` fixture (2/2 equal) are green.
+  `check-history` prints the existing large-commit warnings and exits 0.
+- **Not run from the lane (CI-only):** the `ci.yml` `supply-chain`, `repro-a`,
+  `repro-b` and `repro-compare` jobs and the `release.yml` `repro-check` and
+  publish SBOM steps need a push or tag. `docs/supply-chain.json` therefore keeps
+  `repro.builds = 0` and an empty hash/run URL; no two-runner hash is claimed.
+  The OD-09.T7 throwaway-branch negative run is also CI-only. Their shape is
+  guarded by `cargo xtask check-workflows` and the new guard tests.
+- **Not touched:** plan files, tags, push, merge, rebase, reset,
+  `tests/tiers.toml`, `fixtures/edge/*.toml` or existing test expectations.

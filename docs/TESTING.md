@@ -70,7 +70,7 @@ and the exclusion list (empty). `cargo xtask cov-site` renders the line-by-line
 static report; CI publishes it under `/coverage/`, and `cargo xtask cov-gate
 --check-json docs/coverage.json` is the offline claim test. The committed snapshot,
 the per-file table, the masking rule, exclusions and the exact local commands are
-generated into [COVERAGE.md](COVERAGE.md) by `cargo xtask docs-check`.
+generated into `docs/COVERAGE.md` by `cargo xtask docs-check`.
 
 ## Measured times on the build machine
 
@@ -121,9 +121,9 @@ counts printed beside it; timeouts count as not caught and unviable mutants stay
 outside the denominator. The workflow is nightly, manual and push-to-main with a
 dynamic 8..12-shard matrix, plus a four-shard PR diff job. The gate and report
 commands are `mutants-gate`, `mutants-report` and `mutants-rekey`; the generated
-report is [MUTANTS.md](MUTANTS.md). No mutation score is claimed until a full run
+report is `docs/MUTANTS.md`. No mutation score is claimed until a full run
 completes and its summary is recorded. Every surviving mutant is listed in
-[MUTANTS.md](MUTANTS.md): either killed by a deterministic test or recorded as
+`docs/MUTANTS.md`: either killed by a deterministic test or recorded as
 equivalent in `tests/mutants-triage.toml` with a human-reviewed argument.
 `docs-check` reads the four markers from `docs/mutants/summary.json`.
 

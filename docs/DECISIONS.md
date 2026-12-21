@@ -5,7 +5,9 @@
 > P-041b/P-042/P-042b. The full suite is 1,201 tests; selftest 20,280 checks (60 cases,
 > 20,000 differential, 200 witnesses, 20 audit pairs, 90/90 hostile rows). Remaining:
 > P-035, P-045a/P-045, the human gates P-043/P-044/P-046/P-047/P-047V/P-047S, the P-019
-> rare-DST note and the 488 deferred P0 fixture ids. Mutation runs are nightly/manual
+> rare-DST note and the 293 classified deferred P0 fixture ids (lane 56 closes the
+> earlier 527-id gap with 186 newly wired ids and enforced classifications).
+> Mutation runs are nightly/manual
 > only. "Lane N", "awaiting merge" and "absent on this base" wording below is historical
 > lane evidence; the current merge status is in README.md and docs/PLAN-STATUS.md.
 
@@ -1803,3 +1805,33 @@ parser, edge-driver and hostile suites pass.
 - **No claims flipped.** P2-8 assigns no claim id; `tests/claims.toml` and
   `tests/tiers.toml` are untouched, no fixture `expect` changed, and no plan file,
   tag, push, merge, rebase or reset is touched.
+
+## Lane 56 (2026-12-21): P0 fixture wiring and enforced classification
+
+- **What moved.** The deferred table had 485 rows, six of which were duplicate ids
+  already shipped (EC-LINT-014/015/019/114/115/119 and the EC-QZ-004..011 group were
+  already fixture rows). Lane 56 newly wires 186 ids: 156 become fixture rows (150 new
+  rows plus the six already-present LINT rows) and 30 become integration doc links.
+  The shipped catalogue is now 669 ids with 561 fixture rows and 224 doc-linked ids;
+  293 ids remain deferred.
+- **New fixture files and runner support.** `fixtures/edge/lex.toml`,
+  `p0_parse.toml`, `p0_tz.toml`, `p0_occ.toml`, `p0_decide.toml`,
+  `p0_translate.toml`, `p0_why.toml` and `p0_dst.toml` carry explicit `expect`
+  values. The core driver gains the `tz` op (zone lookup with W004 warning
+  expectations), an optional `anchor` field for anchored triggers, and the
+  `warnings` expectation key. Existing `expect` values were not weakened.
+- **Enforced classification.** Every remaining deferred id has exactly one entry in
+  `tests/deferred_classification.toml` with an area, category, reason and
+  `covered_by`. `crates/chronotary-core/tests/it/deferred_classification.rs`
+  (`t_18_149`) fails if a deferred id has no entry, an entry names a non-deferred or
+  shipped id, the reason is too short, the category is unknown, or `covered_by`
+  does not resolve to an existing `t_mm_nnn*` test function or repository path.
+  `t_18_150` is the negative regression for a missing entry and a bad reference.
+- **Counts.** The 293 remaining ids are classified across CAL 32, CLI 17, DEC 13,
+  DOC 7, DST 11, EXP 13, INC 21, IR 27, LEX 1, LINT 2, OCC 9, ORA 19, ORX 23,
+  REL 23, SCAN 48, TR 3, TST 1, TZ 3, VIX 1, WASM 18 and WHY 1. None of them is
+  claimed as a fixture row or doc link.
+- **One canonical-rendering note.** EC-TR-008's spec table shows the proved gha text
+  `0 0-2,22-23 * * 1-5`, while the existing T-12-008 unit test and the renderer emit
+  the equivalent `0 0-2,22,23 * * 1-5`. The fixture pins the renderer/T-12-008 text;
+  the semantic proof is unchanged.

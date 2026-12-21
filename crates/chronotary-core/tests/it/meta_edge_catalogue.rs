@@ -543,6 +543,7 @@ fn t_18_001_meta_test_catalogue_is_bidirectional() {
     );
 }
 
+/// EC-TST-001
 /// T-18-002: a documented id without a test fails, naming the id.
 #[test]
 fn t_18_002_documented_id_without_fixture_fails_naming_the_id() {
@@ -559,6 +560,7 @@ fn t_18_002_documented_id_without_fixture_fails_naming_the_id() {
     );
 }
 
+/// EC-TST-002
 /// T-18-003: a fixture id that is not documented fails.
 #[test]
 fn t_18_003_fixture_id_not_in_catalogue_fails() {
@@ -576,6 +578,7 @@ fn t_18_003_fixture_id_not_in_catalogue_fails() {
     );
 }
 
+/// EC-TST-009
 /// T-18-006: a four-digit suffix is not an EC id.
 #[test]
 fn t_18_006_four_digit_suffix_is_not_counted() {
@@ -584,6 +587,7 @@ fn t_18_006_four_digit_suffix_is_not_counted() {
     assert!(extract_ec_ids("x EC-DST-0123 y").is_empty());
 }
 
+/// EC-TST-006
 /// T-18-011: a blank support-matrix cell fails the matrix check.
 #[test]
 fn t_18_011_blank_support_matrix_cell_fails() {

@@ -376,6 +376,7 @@ fn t_16_105_selftest_reports_the_audit_group() {
     assert!(lines.contains(&"selftest: OK (280 checks)"));
 }
 
+/// EC-CLI-023
 /// `--timing` must print elapsed on stderr only and leave text stdout identical.
 /// T-16-108
 #[test]

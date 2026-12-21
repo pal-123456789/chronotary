@@ -7,7 +7,7 @@ are in `main` and `docs/GATES.md`; "active" means an agent is working in a lane 
 "queued" means the committed order has not reached it yet; "human" means the plan makes
 it a human action.
 
-**Audit snapshot (checkpoint 2026-12-21 02:00 IST):** `main` is at `9009090`; v1.0.1 at `24f5907` is live with 6 assets, root `/` and `/v1.0.1/`, `/v1.0.0/`, `/v0.9.0/`; liveness v1.0.1 run 50668438960 green. The suite is 1,417 tests, 483 shipped edge cases, 6 foreign oracles, 488 deferred P0 rows; selftest 20,280 checks. All ST-2..ST-8 are merged; P2-1/2/3/4/5/6/7 are merged; P2-0 is saved on pushed branch `lane51` and P2-8 on pushed branch `lane53`. Remaining: P2-0, P2-8, OD-01..OD-12, the 488 deferred P0 rows, Q-2 g, P-019 rare-DST note, P-035 mutation score (run 50641477973 failed; no score), P-046 human video/form rows, P-019T and P-047/P-047V/P-047S. No release tag is moved or deleted.
+**Audit snapshot (checkpoint 2026-12-21 02:00 IST):** `main` is at `9009090`; v1.0.1 at `24f5907` is live with 6 assets, root `/` and `/v1.0.1/`, `/v1.0.0/`, `/v0.9.0/`; liveness v1.0.1 run 50668438960 green. The suite is 1,430 tests (lane 56 release run), 669 shipped edge cases with 561 fixture rows, 6 foreign oracles, and 293 deferred P0 rows with enforced classifications; selftest 20,280 checks. All ST-2..ST-8 are merged; P2-1/2/3/4/5/6/7 are merged; P2-0 is saved on pushed branch `lane51` and P2-8 on pushed branch `lane53`. Remaining: P2-0, P2-8, OD-01..OD-12, the 293 classified deferred P0 rows, Q-2 g, P-019 rare-DST note, P-035 mutation score (run 50641477973 failed; no score), P-046 human video/form rows, P-019T and P-047/P-047V/P-047S. No release tag is moved or deleted.
 
 ## Phase A and Q-1
 
@@ -26,7 +26,7 @@ it a human action.
 | P-008 / G-03 | done | UTC/fixed decider, eq/never, witness, selftest skeleton; G-03 at 13:13 IST on 19 Dec; 47 core + 16 CLI decide tests; G-03 commands recorded in GATES |
 | Q-1 lane 1 | done | P-007 then P-008 |
 | Q-1 lane 2 a) | done | parse fixture driver, full MOD-18 driver/meta-test and hostile suite are merged (P-033); 383 shipped edge rows wired, 348 data rows |
-| Q-1 lane 2 b) | partial (documented gap) | 383 edge rows are wired and meta-tested; 527 P0 fixture ids remain transparently listed as deferred in `docs/EDGE_CASES.md` (the deferred table currently lists 522 rows); current rows: 106 `parse.toml` + 61 `quartz.toml` + 8 `decide.toml` |
+| Q-1 lane 2 b) | done (lane 56) | Every P0 row from `specs/EDGE-CASES-A/B.md` that has a driver op is wired: 669 shipped ids, 561 fixture rows, 224 doc-linked ids. The 293 remaining deferred ids are classified with enforced reasons in `tests/deferred_classification.toml`; the meta-test fails on an unclassified or stale id. New fixture files: `lex.toml`, `p0_parse.toml`, `p0_tz.toml`, `p0_occ.toml`, `p0_decide.toml`, `p0_translate.toml`, `p0_why.toml`, `p0_dst.toml`. |
 | Q-1 lane 2 c) | done | parser proptests exist and T-18-100..103 are recorded in `crates/chronotary-core/tests/it/props.rs`; the release suite runs them |
 | Q-1 lane 2 d) | done | `docs/ERROR_CODES.md` generator input from `codes!` |
 
@@ -49,7 +49,7 @@ it a human action.
 | P-019 | done (documented follow-ups) | S4 zoned Theorem 2 (RD-aware scan, policy pairs), S5 finite spans and S6 never/rare/overlap/subset plus the zoned CLI merged at `2511b60` (from `aebaa9c`/`d76c330`/`de707b0`); core 452+71, CLI 27+73, engine 4+10; CK-10-1/2/3 measured (CK-10-2 witness `2027-11-07T06:00:00Z`; localized `2027-11-07 01:00 EST`; CK-10-3 witness `1970-01-01T00:15:00Z`). CQ-5 `LintCtx::for_schedule` is supplied by P-030's lint engine and used by P-021's explain; the local witness text now uses the zone offset/abbreviation. Open: CK-10-4 benchmark (OD-08), rare DST note absent, T-10-014 waits for ST-6, EC-DEC rows are supplied by P-032/P-033 |
 | P-019R | done | release.yml, macOS legs, checks, check-workflows/fixture-flips; merged `5fce821`; end-to-end release/SBOM deferred/not green |
 | P-019T | **human** | `v0.1.0-rc1` dry-run tag/push; must wait for the release workflow to be usable |
-| Q-2 a) | partial | EC-QZ/GHA/K8S/DST/OCC rows are wired through P-032/P-033 where their prompts cover them; the 527 deferred P0 ids remain the open catalogue gap |
+| Q-2 a) | done (lane 56) | EC-QZ/GHA/K8S/DST/OCC rows are wired through P-032/P-033 and the lane-56 fixtures; all remaining ids carry the enforced classification in `tests/deferred_classification.toml` |
 | Q-2 b) INN-05 | done | derivation lint, triangulation, area floor and evidence-profile checks in `fixture_evidence`/`policy_rows`; the P-034 markers are computed (evidence_profile hand=158, spec=12, foreign=8); merged `b0360f2` |
 | Q-2 c) INN-06 | done | dead-ruling, double-excuse and link checks in `oracle_rulings` and the comparator test; merged `b0360f2` |
 | Q-2 d) INN-09 | done | anti-law rows EC-DEC-029..031 plus `anti_laws` CLI checks; existing `expect` values unchanged; merged `b0360f2` |
@@ -67,9 +67,9 @@ it a human action.
 | P-031 | done | scanner, GHA/K8s/crontab extractors, SARIF/JSON/text reports, INN-02 engine-backed cross-parse, 4096-doc cap, CRON_TZ withholding, SC012/concurrencyPolicy; 46 unit + 27 integration scan tests; merged at `5250839` with follow-ups `d5cafdf`. The P-032/P-041b merges add the lint pass, core metadata/rules switch, CP013 peers/certifier and the real CLI Recheck; the trap repo reports exactly 22 shipped P0+P1 findings (6 errors, 10 warnings, 6 notes) and the clean control stays at 0 errors/warnings with one SC012 note |
 | P-032 | done | CLI `lint` (text/JSON/SARIF, `--fail-on`/`--rules`/`--disable`, CK-14-1/2), CLI `scan` with the production engine Recheck and atomic `--output` (CK-15-1/2, T-16-012), full selftest (60 judge cases incl. explain/why, 20,000 differential, 200 witnesses, 20,260 checks), demo beats 0-5 (beat 5's embedded trap copy is completed by P-032D); tests in `lint_cli.rs`, `scan_cli.rs`, `selftest_cli.rs`, `demo.rs`; docs/SELFTEST.md; merged (commits `c7cb2e0`/`da69d6e`/`7e2f8e6`/`a2da7e9`); after P-041b the trap repo reports the shipped P0+P1 total of 22 findings (6 errors, 10 warnings, 6 notes). The P-041 audit group and P-033 hostile rows were added by their later merges. See docs/DECISIONS.md and docs/GATES.md P-032 |
 | P-032D | done | `demo` beat 5 embeds every trap-repo schedule file (`include_str!`; CRLF `ops/cron/user.crontab` with `include_bytes!`), writes to a `Drop`-guarded `chronotary-demo-<pid>` temp folder, runs the real `scan` with root-relative paths and removes it; beats 0-1 keep the first-Monday pair and real outputs; T-16-014 runs from a temporary cwd and asserts the exact `20 files, 19 schedules, 22 findings (6 errors, 10 warnings, 6 notes); tzdata 2026f` summary and folder removal; `docs/DEMO.md` added; merged at `522547c` (commits `f691bbe`/`c48ab21`); no fixture `expect` changed; T-17-037 is supplied by P-033. See docs/DECISIONS.md and docs/GATES.md P-032D |
-| P-033 | done | MOD-18 driver/testkit with the A-41 failure block, meta-test, 80-row hostile fixture plus EC-HOST-001..010, property suite, C-01..C-47 claims ledger, tiers, support matrix, `selftest --hostile` (90/90) and README claims; `fixtures/edge/judges.toml`; 383 shipped edge rows wired and 348 data rows; merged commits `e9225b1`/`7d8ec50`/`632d86a`; remaining 527 documented P0 fixture rows are transparently deferred in `docs/EDGE_CASES.md`; debug full-suite time exceeds the 5-minute target |
+| P-033 | done | MOD-18 driver/testkit with the A-41 failure block, meta-test, 80-row hostile fixture plus EC-HOST-001..010, property suite, C-01..C-47 claims ledger, tiers, support matrix, `selftest --hostile` (90/90) and README claims; `fixtures/edge/judges.toml`; merged commits `e9225b1`/`7d8ec50`/`632d86a`. Lane 56 now records 669 shipped ids, 561 fixture rows and 224 doc-linked ids, with the remaining 293 deferred ids classified in `tests/deferred_classification.toml`; debug full-suite time exceeds the 5-minute target |
 | P-034 | done | `xtask check-history`, `docs-check`/`--verify` markers, INN-08 `.github` dogfood; 34 xtask tests; merged `3b754f8`; `docs-check --verify`, `check-history`, `check-workflows` green. The final docs markers remain live as later prompts change the numbers |
-| P-035 | done (G-08 evidence gaps documented) | `cargo xtask test-all` added (fmt, clippy, release suite, docs-check) and green; release suite 1239 tests; selftest 20,280, deep selftest 200,280, hostile 90/90, demo; T-18-125..127, T-18-140..144, T-11-034, meta-test and readme_claims green; smell sweep and hostile-judge probes recorded in GATES. Open G-08 evidence: mutation score not recorded (runner shutdowns) and deferred P0 fixture wiring (P-033 records 527; table 522) |
+| P-035 | done (G-08 evidence gaps documented) | `cargo xtask test-all` added (fmt, clippy, release suite, docs-check) and green; release suite 1239 tests; selftest 20,280, deep selftest 200,280, hostile 90/90, demo; T-18-125..127, T-18-140..144, T-11-034, meta-test and readme_claims green; smell sweep and hostile-judge probes recorded in GATES. Open G-08 evidence: mutation score not recorded (runner shutdowns); the lane-56 classification closes the catalogue gap with 293 enforced entries (see GATES lane 56) |
 
 ## Phase D
 
@@ -81,7 +81,7 @@ it a human action.
 | P-042 | done | verify page with browser SHA-256, `facts`, stronger `web-check`, local deploy-smoke (positive + three negative failures), `ci.yml` site/pages/deploy-smoke, `redeploy.yml` and `liveness.yml`; merged (commits `0a7cad6`/`a36e435`/`b6722df`/`7a09945`/`46eca63`); live Pages/liveness dispatch remains P-043/human |
 | P-042b | done | composite `action.yml` + scripts, `ci.yml` action/deep, `mutants.yml`, `mutants-summary`, `.chronotary.toml`/`--no-config`, `policies`, `--policy` what-if, bounded stdin, `CHRONOTARY_NOW` E110; merged (commits `56c828c`/`b2b972b`/`b3d900f`/`655fd05`/`719dd8e`); CK-20-3/4 remain human/P-043 |
 | P-043 | done | v0.9.0 tag at `31c8b14`, 6 release assets, `redeploy` run 50602325186 and `liveness` run 50603224367 green; G-09 recorded 2026-12-20 14:20 IST in DECISIONS. The public `chronotary-trap-demo` Action run 50606583203 passes after the Action manifest YAML fix `ba421ba`; CK-20-4 will pin `@v1.0.0` after the final tag. Deviation: v0.9.0 binary reports 0.1.0 |
-| P-044 | **queue open** | ST-2..ST-8 merged; P2-1..P2-7 merged; P2-0 on branch `lane51`; P2-8 on branch `lane53`; OD-01..OD-12 and 488 deferred P0 rows remain |
+| P-044 | **queue open** | ST-2..ST-8 merged; P2-1..P2-7 merged; P2-0 on branch `lane51`; P2-8 on branch `lane53`; OD-01..OD-12 and 293 classified deferred P0 rows remain |
 | ST-4 | done (merged) | Debian and vixie4 runtimes, `debian.sys`/`vixie4.sys` policy rows, CP014/CP015, scanner runtime metadata, EC-VIX-024/026/027/028/030/040/041/042, EC-MAC-002, EC-DST-049, EC-LINT-014/015/114/115; tiers ST-4 shipped; 28 shipped CP rules after CP019/CP014/CP015 |
 | ST-7 | done (merged) | systemd `OnCalendar=` Tier C subset, `.timer` scanner, CP019, EC-SD-001..013 and EC-LINT-019/119; C-16 now shipped with ST-3 |
 | P-051 | done (lane 46, not merged) | P2-2 INN-11 semantic diff lite: core `diff.rs` (Lemma D, `Synthesis`, E206), engine `ask::diff`, CLI `diff` text/JSON `chronotary/diff/v1`, T-12-040..046, EC-DEC-032..037, claim C-38; release suite and docs-check green in `D:\co26\target-lane46`; see GATES P2-2 |
@@ -103,7 +103,7 @@ These are plan tasks even where the P-numbered row later subsumes them; they are
 so nothing is silently dropped.
 
 - **Q-2 a-g:** Q-2 b/c/d/e (INN-05/06/09 and SOUNDNESS) and Q-2 f (P-020) are merged;
-  Q-2 a EC row wiring is partial (383 shipped rows; 527 P0 fixture ids deferred); Q-2 g
+  Q-2 a EC row wiring is done in lane 56 (669 shipped ids; 293 classified deferred ids); Q-2 g
   cronie-sim/parse-fuzz remains queued after P-020.
 - **Q-3 a-g:** INN-04 `small_scope.rs` (tests only), the mutants/coverage wiring,
   `selftest --checks 200000` and the remaining T-21/T-01 evidence are still open; the
@@ -131,9 +131,10 @@ G-10 checklist.
 
 1. **P-016T remainder** (engine::ask/CLI/--certify-trace/certified_from/W010/E902/T-11-036/037):
    merged at `f1c466d`; the wasm `decide`/`explain` wiring follow-up is closed in lane 25.
-2. **Q-1 lane 2 a-c / Q-2 a-g / Q-3 a-g:** Q-1 a/c are evidenced; Q-1 b and Q-2 a
-   retain the deferred P0 fixture gap (527 recorded by P-033, 522 rows in the current
-   table). Q-2 b-f are merged; Q-2 g (cronie-sim/parse-fuzz) is still queued. Q-3 a (INN-04 small_scope) is merged and shipped (1,579,682 strings, 1,243 day rules, 1,091 census classes; release 17.8 s); Q-3 c coverage/cov-gate and Q-3 d/e remain open. This is a real audit record, not a green claim.
+2. **Q-1 lane 2 a-c / Q-2 a-g / Q-3 a-g:** Q-1 a/c are evidenced; lane 56 completes
+   Q-1 b and Q-2 a with 669 shipped ids, 561 fixture rows and 224 doc-linked ids;
+   the remaining 293 deferred ids are classified with enforced reasons in
+   `tests/deferred_classification.toml` (meta-test `t_18_149`). Q-2 b-f are merged; Q-2 g (cronie-sim/parse-fuzz) is still queued. Q-3 a (INN-04 small_scope) is merged and shipped (1,579,682 strings, 1,243 day rules, 1,091 census classes; release 17.8 s); Q-3 c coverage/cov-gate and Q-3 d/e remain open. This is a real audit record, not a green claim.
 3. **P-015 uppercase-WED parser fix:** the comparator exposed a core vixie bug (uppercase
    `WED` rejected as Quartz syntax). Fixed and merged in `7c949bd` with a regression test;
    no fixture `expect` changed.

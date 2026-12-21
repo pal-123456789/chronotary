@@ -1,0 +1,335 @@
+[[case]]
+id = "EC-TR-001"
+op = "translate"
+expr = "0 9 * * 1-5"
+dialect = "vixie"
+runtime = "cronie"
+to = "k8s"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = true, text = "0 9 * * 1-5" }
+derivation = "R-02 and R-05: the UTC schedule has the same five weekdays and time in kubernetes, so the direct line is proved equal."
+source = "MOD-12 EC-TR-001"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-002"
+op = "translate"
+expr = "0 0 */2 * 1"
+dialect = "vixie"
+runtime = "cronie"
+to = "k8s"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = false, witness = "2026-12-19T00:00:00Z" }
+derivation = "R-01 2.4 and R-02: vixie ANDs odd days with Monday while robfig ORs them; the k8s candidate fires on Saturday 19 December 2026 at 00:00Z where the source does not."
+source = "MOD-12 EC-TR-002"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-003"
+op = "translate"
+expr = "0 0 */2 * 1"
+dialect = "k8s"
+runtime = "k8s"
+to = "vixie"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = true, text = "0 0 1-31/2 * 1" }
+derivation = "R-01 2.4: without a leading star vixie ORs day 1-31 odd with Monday, which is exactly the robfig OR of odd days and Monday."
+source = "MOD-12 EC-TR-003"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-004"
+op = "translate"
+expr = "0 9 * * 1-5"
+dialect = "vixie"
+runtime = "cronie"
+to = "quartz"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = true, text = "0 0 9 ? * 2-6" }
+derivation = "R-03: Quartz weekdays are one-based with Sunday 1, so Monday-Friday 1-5 becomes 2-6 with a question mark in day-of-month."
+source = "MOD-12 EC-TR-004"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-005"
+op = "translate"
+expr = "0 0 1,15 * 5"
+dialect = "vixie"
+runtime = "cronie"
+to = "quartz"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = false, witness = "2026-12-25T00:00:00Z" }
+derivation = "MOD-12 X2: the vixie OR of the 1st/15th with Friday has no Quartz line; the lossy rewrite fires on the 1st and 15th but misses Friday 25 December 2026 at 00:00Z."
+source = "MOD-12 EC-TR-005"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-006"
+op = "translate"
+expr = "0 0 9 ? * 6#3"
+dialect = "quartz"
+runtime = "quartz"
+to = "vixie"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = false }
+derivation = "R-01 and Lemma F: the third Friday is not expressible by a vixie day and weekday line because its day set is not a union of a date set and a weekday set."
+source = "MOD-12 EC-TR-006"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-007"
+op = "translate"
+expr = "30 0 9 * * ?"
+dialect = "quartz"
+runtime = "quartz"
+to = "vixie"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = false, witness = "2026-12-19T09:00:00Z" }
+derivation = "MOD-12 X7: vixie cannot express second 30; the lossy rewrite fires at 09:00:00Z on 2026-12-19 while the source fires at 09:00:30, so the rewrite-only witness is 09:00:00Z."
+source = "MOD-12 EC-TR-007"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-008"
+op = "translate"
+expr = "0 0 22-2 ? * MON-FRI"
+dialect = "quartz"
+runtime = "quartz"
+to = "gha"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = true, text = "0 0-2,22,23 * * 1-5" }
+derivation = "R-02 and R-03: an hour wrap 22-2 maps to 22-23 and 0-2 on the same date, and Quartz Monday-Friday is gha 1-5."
+source = "MOD-12 EC-TR-008"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-009"
+op = "translate"
+expr = "@daily"
+dialect = "vixie"
+runtime = "cronie"
+to = "gha"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = true, text = "0 0 * * *" }
+derivation = "R-01 2.5: @daily expands to 0 0 * * *, and gha uses the same five fields."
+source = "MOD-12 EC-TR-009"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-016"
+op = "translate"
+expr = "*-5 * * * *"
+dialect = "k8s"
+runtime = "k8s"
+to = "vixie"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = true, text = "* * * * *" }
+derivation = "R-02 and R-01: the robfig star-with-end-range quirk *-5 is the full minute set, which vixie writes as a plain star."
+source = "MOD-12 EC-TR-016"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-017"
+op = "translate"
+expr = "* * * * 7"
+dialect = "vixie"
+runtime = "cronie"
+to = "k8s"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = true, text = "* * * * 0" }
+derivation = "R-02 G7 and R-01: vixie weekday 7 is Sunday and the kubernetes field uses 0 for Sunday."
+source = "MOD-12 EC-TR-017"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-018"
+op = "translate"
+expr = "0 0 1,15 * 5"
+dialect = "vixie"
+runtime = "cronie"
+to = "quartz"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = false, witness = "2026-12-25T00:00:00Z" }
+derivation = "MOD-12 X2: the witness of the refused vixie-to-Quartz OR translation is Friday 25 December 2026 at 00:00Z, where the source fires but the 1st/15th candidate does not."
+source = "MOD-12 EC-TR-018"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-019"
+op = "translate"
+expr = "30 0 9 * * ?"
+dialect = "quartz"
+runtime = "quartz"
+to = "vixie"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = false, witness = "2026-12-19T09:00:00Z" }
+derivation = "MOD-12 X7: the refused second-30 translation has its first rewrite-only difference at 2026-12-19T09:00:00Z."
+source = "MOD-12 EC-TR-019"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-020"
+op = "translate"
+expr = "0 9 * * *"
+dialect = "vixie"
+runtime = "cronie"
+to = "quartz"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = true, text = "0 0 9 * * ?" }
+derivation = "MOD-02 18.4: a vixie daily 09:00 has a full day-of-month star, so Quartz uses * with ? in day-of-week and seconds 0."
+source = "MOD-12 EC-TR-020"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-021"
+op = "translate"
+expr = "0 0 * * 0"
+dialect = "gha"
+runtime = "gha"
+to = "k8s"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = true, text = "0 0 * * 0" }
+derivation = "R-02: gha and kubernetes both use Sunday 0 and the same five fields, so the direct line is equal."
+source = "MOD-12 EC-TR-021"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-022"
+op = "translate"
+expr = "0 0 * * 7"
+dialect = "vixie"
+runtime = "cronie"
+to = "gha"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = true, text = "0 0 * * 0" }
+derivation = "R-02 G7: vixie 7 is Sunday and gha Sunday is 0."
+source = "MOD-12 EC-TR-022"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-023"
+op = "translate"
+expr = "0 0 0 L * ?"
+dialect = "quartz"
+runtime = "quartz"
+to = "vixie"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = false, witness = "2026-12-28T00:00:00Z" }
+derivation = "MOD-12 EC-TR-023: vixie has no L; the lossy rewrite 28-31 fires on 2026-12-28 while the source only fires on the 31st, so the first rewrite-only instant is 2026-12-28T00:00Z."
+source = "MOD-12 EC-TR-023"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-025"
+op = "translate"
+expr = "0 0 1-31 * 1"
+dialect = "vixie"
+runtime = "cronie"
+to = "quartz"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = true, text = "0 0 0 * * ?" }
+derivation = "Lemma E: day 1-31 with a non-star field is an OR with Monday, and day 1-31 is every date, so the union is every day and Quartz writes * * ?."
+source = "MOD-12 EC-TR-025"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-026"
+op = "translate"
+expr = "0 0 30 2 1"
+dialect = "vixie"
+runtime = "cronie"
+to = "quartz"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = true, text = "0 0 0 ? 2 2" }
+derivation = "Lemma E: 30 February never occurs, so the OR with Monday is just Mondays in February, which Quartz writes as weekday 2 (Monday) in month 2."
+source = "MOD-12 EC-TR-026"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-029"
+op = "translate"
+expr = "0 0 0 L 1,3,5,7,8,10,12 ?"
+dialect = "quartz"
+runtime = "quartz"
+to = "k8s"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = true, text = "0 0 31 1,3,5,7,8,10,12 *" }
+derivation = "R-02 and R-03: L in each of the 31-day months is the 31st, so the kubernetes day list is 31 with those months and a star weekday."
+source = "MOD-12 EC-TR-029"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-030"
+op = "translate"
+expr = "0 0 9 ? * SUN#2"
+dialect = "quartz"
+runtime = "quartz"
+to = "vixie"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = true, text = "0 9 8-14 * */7" }
+derivation = "Lemma F and R-01 2.4: the second Sunday is day 8-14 AND Sunday; vixie writes day 8-14 with */7 and weekday 0 because the day field does not start with a star."
+source = "MOD-12 EC-TR-030"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-036"
+op = "translate"
+expr = "0 0 9 ? 1 MON#1"
+dialect = "quartz"
+runtime = "quartz"
+to = "k8s"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = false }
+derivation = "MOD-12 EC-TR-036: first Monday in January has no kubernetes union line because day 4 and Monday each add dates outside the first-Monday set."
+source = "MOD-12 EC-TR-036"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-038"
+op = "translate"
+expr = "0 0 1,15 * 5"
+dialect = "vixie"
+runtime = "cronie"
+to = "quartz"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = false, witness = "2026-12-25T00:00:00Z" }
+derivation = "MOD-12 EC-TR-038: the OR of the 1st/15th with Friday has no Quartz line and its first counterexample after the demo clock is 2026-12-25T00:00:00Z."
+source = "MOD-12 EC-TR-038"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-TR-039"
+op = "translate"
+expr = "0 0 9 ? * FRI#3"
+dialect = "quartz"
+runtime = "quartz"
+to = "vixie"
+now = "2026-12-18T18:00:00Z"
+expect = { ok = false }
+derivation = "Lemma F: the third Friday has no vixie line because no day atom or weekday atom covers exactly the third Fridays."
+source = "MOD-12 EC-TR-039"
+evidence = "spec"
+cites = ["R-05"]

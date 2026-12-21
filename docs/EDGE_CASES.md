@@ -2,7 +2,7 @@
 
 Generated from `specs/EDGE-CASES-*.md`, `fixtures/edge/*.toml`, the `/// EC-...` doc comments in `crates/*/tests/` and `tests/tiers.toml`.
 The main table is the shipped catalogue; the appendix lists ids whose tier is not shipped and is not counted.
-Shipped ids: 483. Fixture rows: 411. Integration doc-linked ids: 188.
+Shipped ids: 669. Fixture rows: 561. Integration doc-linked ids: 224.
 
 | ID | Source | Case | Expected | Test |
 |---|---|---|---|---|
@@ -489,6 +489,192 @@ Shipped ids: 483. Fixture rows: 411. Integration doc-linked ids: 188.
 | EC-LSP-008 | MOD-22 | hover outside any cron value | `null` · spec | T-22-008 |
 | EC-LSP-009 | MOD-22 | CP004 code action: `0 0 */2 * 1` in a CronJob manifest; and the same text in a crontab | manifest: action offered, edit `0 0 1-31/2 * 1`; crontab: diagnostic only, no action · hand (MOD-14 CP004 message) | T-22-009 |
 | EC-LSP-010 | MOD-22 | an unknown request method | MethodNotFound error response, server continues · spec | T-22-010 |
+| EC-CLI-013 | MOD-16 | `selftest` | exit 0, last line `selftest: OK` | T-16-013 |
+| EC-CLI-018 | MOD-16 | `--now 2026-12-18T18:00:00Z` vs `CHRONOTARY_NOW=2026-12-18T18:00:00Z` | identical output · spec | T-16-017 |
+| EC-CLI-023 | MOD-16 | `--timing` on `eq` | `elapsed:` on stderr only; stdout identical to a run without it · spec (NN-13) | T-16-108 |
+| EC-CLI-039 | MOD-16 | `--output` into a read-only folder | E303 on stderr, exit 74 · spec (A-43) | T-16-124 |
+| EC-CLI-048 | MOD-16 | `CHRONOTARY_NOW=yesterday chronotary next "* * * * *"`; and a `CHRONOTARY_NOW` that is not valid Unicode (Unix) | E110 naming `CHRONOTARY_NOW`, exit 5, both times (A-49) · spec (MOD-16 §10) | T-16-017 (extended) |
+| EC-DEC-001 | MOD-10 | cronie NY `eq '0 * * * *' '0 0-23 * * *'` from 2026-12-18 | not equal; witness 2027-11-07T06:00Z (wildcard fires second pass, fixed doesn't); certified | T-10-001 |
+| EC-DEC-002 | MOD-10 | NY with Shift policy (what-if) `eq '30 2,3 * * *' '30 3 * * *'` | not equal; witness first day after `from` at 02:30 local, e.g. 2026-12-19T07:30Z | T-10-002 |
+| EC-DEC-005 | MOD-10 | `eq '15 * * * *' (UTC) '0 * * * *' (Asia/Kathmandu)` from 2026 | **equal**, exact | T-10-005 |
+| EC-DEC-006 | MOD-10 | same `--since 1970-01-01` | not equal; witness 1970-01-01T00:15Z (Kathmandu was +05:30 until 1986) | T-10-006 |
+| EC-DEC-009 | MOD-10 | vixie `0 0 */2 * 1` vs k8s same text | not equal; witness = first odd date ≥ from that is not a Monday (2026-12-19T00:00Z: Sat 19th, odd) | T-10-009 |
+| EC-DEC-013 | MOD-10 | `rare '0 0 13 * 5'` vixie (OR!) | not rare (13th or Fridays) + CP028 | T-10-013 |
+| EC-DEC-015 | MOD-10 | `rare '0 0 29 2 *'` | 97 per 400 y; `longest_gap_days` = 2,921 (firing-to-firing distance 2096-02-29 → 2104-02-29; MOD-07's zero-run length is 2,920 = this − 1) | T-10-015 |
+| EC-DEC-016 | MOD-10 | `overlap '0 * * * *' UTC '0 * * * *' Asia/Kathmandu` | no overlap (+05:45 never aligns minute 0), exact | T-10-016 |
+| EC-DEC-017 | MOD-10 | `subset '0 9 * * 1' '0 9 * * 1-5'` | subset | T-10-017 |
+| EC-DEC-018 | MOD-10 | `subset '0 9 * * 1-5' '0 9 * * 1'` | not subset; witness next Tue 09:00 | T-10-018 |
+| EC-DEC-019 | MOD-10 | quartz `0 0 0 1 1 ? 2027` vs vixie `0 0 1 1 *` | not equal; witness 2028-01-01T00:00Z | T-10-019 |
+| EC-DEC-021 | MOD-10 | gha-tz NY `30 1 * * *` vs k8s NY `30 1 * * *` | runtime-dependent: the only difference could be on fold days, where the gha cell is uncited (01:30 is never in a gap); stdout `RUNTIME-DEPENDENT`, exit = 9 (UNDECIDED, A-46) | T-10-021 |
+| EC-DEC-022 | MOD-10 | gha-tz NY `30 2 * * *` vs k8s NY `30 2 * * *` | not equal; witness 2027-03-14T07:00Z (gha advances 02:30 to 03:00 EDT = the transition instant; k8s skips); certified | T-10-022 |
+| EC-DEC-027 | MOD-10 | `eq` Quartz `*/20 * * * * ?` vs vixie `* * * * *` | not equal; witness first `:20` second ≥ from | T-10-027 |
+| EC-DEC-038 | MOD-10 | D4 counts per 400 y | vixie 10,640; k8s 84,728 · hand (`calendar` count) | T-10-034 |
+| EC-DEC-049 | MOD-10 | `eq "30 1 * * *" "30 1 * * *" --dialect gha --tz America/New_York` | equal, exit 0 (identity rule), also with `--strict` · spec (A-43) | T-10-045 |
+| EC-DOC-003 | MOD-21 | overclaim wording | claims test fails | T-18-202 |
+| EC-DOC-009 | MOD-21 | the README contains the private email or a local path `C:\Users\` | the claims test fails · MOD-21 §9 | T-21-010 |
+| EC-DOC-011 | MOD-21 | the README has no video link, or contains a literal `<video link>`, `<owner>` or `<user>` placeholder | a missing video link is allowed; any of the three literal placeholders fails the claims test (A-47, FN-9) · MOD-21 §18.1 | T-21-010 |
+| EC-DST-011 | MOD-08 | same, `0,30 2 * * *` | AtTransition: one instant 07:00Z (dedup) | T-08-011 |
+| EC-DST-012 | MOD-08 | Lord_Howe 2026-10-04 gap, `0 2 * * *` | Shift 2026-10-03T15:30Z | T-08-012 |
+| EC-DST-015 | MOD-08 | Troll 2026-03-29 120-min gap, `30 2 * * *`, cronie.sys fixed | AtTransition 01:00Z (G = 120 ≤ 179) | T-08-015 |
+| EC-DST-020 | MOD-08 | NY 2026-11-01 fold, `30 1 * * *` | First 05:30Z; Second 06:30Z; Both both; cronie fixed → 05:30Z | T-08-020 |
+| EC-DST-021 | MOD-08 | same, `30 * * * *` cronie | wildcard → both 05:30Z and 06:30Z | T-08-021 |
+| EC-DST-022 | MOD-08 | same, `30 0-23 * * *` cronie | fixed → 05:30Z only (**differs from EC-DST-021**) | T-08-022 |
+| EC-DST-023 | MOD-08 | Lord_Howe 2026-04-05 30-min fold, `45 1 * * *` | First 14:45Z, Second 15:15Z | T-08-023 |
+| EC-DST-025 | MOD-08 | Casablanca 2026-09-20 abolition fold, `30 1 * * *` | First 00:30Z, Second 01:30Z | T-08-025 |
+| EC-DST-026 | MOD-08 | Vancouver 2026-11-01, `30 1 * * *` | one instant 08:30Z for every policy | T-08-026 |
+| EC-DST-031 | MOD-08 | quartz NY 2026-11-01, `0 30 1 * * ?` | Second: **06:30Z** only (confirmed on Quartz 2.5.2, A-40) | T-08-031 |
+| EC-DST-032 | MOD-08 | systemd NY 2027-11-07 01:30 | First 05:30Z | T-08-032 |
+| EC-DST-033 | MOD-08 | eb-scheduler LA 2027-11-07 01:30 | Second 09:30Z | T-08-033 |
+| EC-DST-042 | MOD-08 | X4: gha-tz gap → 07:00Z | 07:00Z · spec (CIT-GHA-05) | T-08-053 |
+| EC-DST-044 | MOD-08 | X15: Casablanca fold, k8s Both | 00:30Z and 01:30Z · iana | T-08-055 |
+| EC-DST-046 | MOD-08 | X10: Lord Howe 30-minute fold, k8s | 14:45Z and 15:15Z (Apr 4) · iana | T-08-057 |
+| EC-DST-050 | MOD-08 | quartz NY `0 30 * * * ?` after 2027-11-07T04:00Z, 4 results | 04:30Z, 06:30Z, 07:30Z, 08:30Z (the first 01:30 is not run, wildcard included) · foreign:quartz-2.5.2 | T-08-061 |
+| EC-DST-051 | MOD-08 | k8s Lord_Howe `0 9 * * *` after 2027-04-03T12:00Z | 2027-04-03T22:30:00Z + W011 (DIV-K8S-30) · iana | T-08-062 |
+| EC-DST-052 | MOD-08 | k8s Chatham `45 2 * * *` after 2027-09-25T00:00Z | 2027-09-26T13:00:00Z (the 26th is skipped) + W011 · iana | T-08-063 |
+| EC-DST-053 | MOD-08 | quartz Nuuk `0 0 * * * ?` count from 2027-03-28T01:00Z to 2027-03-29T01:00Z | 24 + W011 (DIV-QZ-30) · iana | T-08-064 |
+| EC-DST-054 | MOD-08 | quartz Troll `0 0 * * * ?` after 2027-03-28T00:30Z | 2027-03-28T01:00:00Z + W011 (DIV-QZ-31) · iana | T-08-065 |
+| EC-DST-055 | MOD-08 | k8s and quartz NY, London, Santiago, `0 9 * * *` across the 2027 changes | no W011 (ordinary one-hour changes on the hour) · spec (MOD-08.7) | T-08-066 |
+| EC-DST-056 | MOD-08 | k8s Santiago `30 0 * * *` after 2026-09-05T12:00Z | 2026-09-07T03:30:00Z (midnight gap skipped), no W011 · foreign:robfig-v3.0.1 | T-08-067 |
+| EC-DST-057 | MOD-08 | EC-DST-051 with `--strict` | E205, exit 8 · spec (MOD-08.7) | T-08-068 |
+| EC-DST-058 | MOD-08 | cronie.sys NY `0 2,3 * * *` after 2027-03-13T12:00Z | 2027-03-14T07:00Z once in the list, W012 with 2 starts · foreign:cronie-57c2913 | T-08-071 |
+| EC-DST-059 | MOD-08 | cronie.sys NY `30 2 * * *`, same day | 07:00Z, no W012 (one start) · foreign:cronie-57c2913 | T-08-072 |
+| EC-DST-060 | MOD-08 | cronie.sys NY `0,30 2 * * *`, same day | 07:00Z, W012 with 2 starts · foreign:cronie-57c2913 | T-08-073 |
+| EC-DST-061 | MOD-08 | cronie.sys NY `0 * * * *`, same day | 05, 06, 07, 08:00Z, no W012 (wildcard jobs are not caught up) · foreign:cronie-57c2913 | T-08-074 |
+| EC-K8S-033 | MOD-04 | k8s | `0 0 29 2 *` `--now 2097-01-01T00:00:00Z` · next 2104-02-29T00:00Z + W005 (robfig gives up after 5 y; 2100 not leap) | T-04-052 |
+| EC-K8S-037 | MOD-04 | k8s | `0 0 29 2 *` `--now 2099-01-01T00:00:00Z` · next 2104-02-29T00:00Z, **no** W005 · hand (§18.3) | T-04-067 |
+| EC-K8S-038 | MOD-04 | k8s | `0 0 */2 * 1` day count · 84,728 per cycle · hand | T-04-068 |
+| EC-LEX-005 | MOD-01 | `\0 * * * *` | refuse at col 1, echo `\u{0}` · E003/2 | T-01-005 |
+| EC-LEX-007 | MOD-01 | `0 * * * *\x7f` | refuse at col 10 · E003/2 | T-01-007 |
+| EC-LEX-008 | MOD-01 | `٥ * * * *` | refuse, names `U+0665 ARABIC-INDIC DIGIT FIVE` · E004/2 | T-01-008 |
+| EC-LEX-009 | MOD-01 | `０ * * * *` | refuse, `U+FF10 FULLWIDTH DIGIT ZERO` · E004/2 | T-01-009 |
+| EC-LEX-010 | MOD-01 | `0 * * * *` | refuse, `U+00A0 NO-BREAK SPACE` · E004/2 | T-01-010 |
+| EC-LEX-011 | MOD-01 | `0 * * * *‮` | refuse, `U+202E RIGHT-TO-LEFT OVERRIDE` · E004/2 | T-01-011 |
+| EC-LEX-012 | MOD-01 | `0​ * * * *` | refuse, zero-width space · E004/2 | T-01-012 |
+| EC-LEX-013 | MOD-01 | `0 * * * *　` | refuse, ideographic space · E004/2 | T-01-013 |
+| EC-LEX-014 | MOD-01 | `0\t*\t*\t*\t*` (vixie) | accepted (TAB is a separator in cronie: R-01 §2.3) · 0 | T-01-014 |
+| EC-LEX-015 | MOD-01 | `0\t* * * *` (gha) | refuse: GitHub documents space-separated fields only, so TAB is a control char in this dialect (ruled DIV-GHA-TAB) · E003/2 | T-01-015 |
+| EC-LEX-016 | MOD-01 | 11-digit number | refuse · E008/2 | T-01-016 |
+| EC-LEX-017 | MOD-01 | 10-digit number `9999999999` | E010 (range), not E008 · E010/2 | T-01-017 |
+| EC-LEX-018 | MOD-01 | 257 list items | refuse · E009/6 | T-01-018 |
+| EC-LEX-019 | MOD-01 | 256 list items (valid values) | accepted · 0 | T-01-019 |
+| EC-LEX-020 | MOD-01 | `3O * * * *` | E006 + hint `30` · E006/2 | T-01-020 |
+| EC-LEX-021 | MOD-01 | `5:30 * * * *` | E006 + hint `30 5 * * *` · E006/2 | T-01-021 |
+| EC-LEX-022 | MOD-01 | month `janaury` | E015 + hint `JAN` · E015/2 | T-01-022 |
+| EC-LEX-023 | MOD-01 | month `ju` | E015, no hint (tie: `JUN` and `JUL` are both at distance 1; corrected 10 Dec: `ja` has the unique best `JAN`) · E015/2 | T-01-023 |
+| EC-LEX-024 | MOD-01 | `0 0 ? * MON` in vixie | E020 + hint `--dialect quartz` · E020/2 | T-01-024 |
+| EC-LEX-025 | MOD-01 | `H H * * *` | E040 · E040/2 | T-01-025 |
+| EC-LEX-026 | MOD-01 | 200-char garbage word for a name | E015, no hint (length bound) · E015/2 | T-01-026 |
+| EC-LEX-027 | MOD-01 | mixed: NUL at byte 3 and non-ASCII at byte 1 | first by position wins → E004 at col 2 · E004/2 | T-01-027 |
+| EC-LEX-028 | MOD-01 | CRLF at end `0 * * * *\r\n` (CLI arg) | E003 at `\r`; scanner strips line endings before (MOD-15) · E003/2 | T-01-028 |
+| EC-LEX-029 | MOD-01 | `1 2 3 4 ５` (U+FF15) | E004 `U+FF15 FULLWIDTH DIGIT FIVE` at col 9 · E004/2 · hand | T-01-066 |
+| EC-LEX-030 | MOD-01 | `0 0 * * mon−fri` (U+2212) | E004 `U+2212 MINUS SIGN` · E004/2 · hand | T-01-067 |
+| EC-LEX-031 | MOD-01 | `l5 * * * *` (letter l in the minute field) | E006 + hint `15` · E006/2 · hand (§18.3) | T-01-068 |
+| EC-LEX-032 | MOD-01 | `17:05 * * * *` | E006 + hint `5 17 * * *` · E006/2 · hand | T-01-069 |
+| EC-LEX-033 | MOD-01 | month `ju` | E015, no hint · E015/2 · hand (tie) | T-01-070 |
+| EC-LEX-034 | MOD-01 | DOW `thrusday` (vixie) | E015 + hint `THU` · E015/2 · hand | T-01-071 |
+| EC-OCC-001 | MOD-09 | `* * * * *` UTC, after 2026-12-18T18:00:30Z | 18:01:00Z (strictly after; truncation) | T-09-001 |
+| EC-OCC-002 | MOD-09 | `0 0 29 2 *` UTC after 2026-12-18 | 2028-02-29T00:00Z | T-09-002 |
+| EC-OCC-003 | MOD-09 | `0 0 29 2 *` UTC after 2096-03-01 | 2104-02-29 (2100 skipped) | T-09-003 |
+| EC-OCC-004 | MOD-09 | `0 0 31 2 *` | None(EmptySet) → exit 3 | T-09-004 |
+| EC-OCC-005 | MOD-09 | Quartz `* * * * * ? 2010` after 2026 | None(SpanExhausted) | T-09-005 |
+| EC-OCC-006 | MOD-09 | Quartz `0 30 2 ? 3 1#2` NY row quartz, after 2026-12-18 | None(HorizonProof) | T-09-006 |
+| EC-OCC-007 | MOD-09 | same in UTC | 2027-03-14T02:30:00Z | T-09-007 |
+| EC-OCC-008 | MOD-09 | cronie `30 * * * *` NY after 2026-11-01T04:00Z, 4 results | 04:30, 05:30, 06:30, 07:30 Z | T-09-008 |
+| EC-OCC-009 | MOD-09 | cronie `30 0-23 * * *` same | 04:30, 05:30, 07:30, 08:30 Z | T-09-009 |
+| EC-OCC-010 | MOD-09 | cronie `30 2 * * *` NY after 2026-03-08T00:00Z | 07:00Z (AtTransition) with note | T-09-010 |
+| EC-OCC-011 | MOD-09 | k8s `30 2 * * *` NY same | 2026-03-09T06:30Z (skip) | T-09-011 |
+| EC-OCC-012 | MOD-09 | cronie `0,30 2 * * *` NY 2026-03-08 | one firing 07:00Z (dedup), next 2026-03-09T06:00Z | T-09-012 |
+| EC-OCC-015 | MOD-09 | `prev` of EC-OCC-002 result | 2024-02-29T00:00Z | T-09-015 |
+| EC-OCC-016 | MOD-09 | `count '0 * * * *' --from 2027-01-01 --to 2028-01-01` UTC | 8,760 | T-09-016 |
+| EC-OCC-017 | MOD-09 | same in America/New_York cronie (wildcard) | 8,760 (gap hour lost, fold hour doubled) | T-09-017 |
+| EC-OCC-018 | MOD-09 | `count '0 0-23 * * *'` 2027 UTC-year window, NY, rows cronie.sys and k8s | **cronie.sys 8,759 start times (8,760 starts, W012); k8s 8,760** (derivation below; A-40, A-41) | T-09-018 |
+| EC-OCC-020 | MOD-09 | `@every 90m` k8s, anchor 2026-12-18T18:00Z, after 2026-12-18T19:00Z | 19:30Z | T-09-020 |
+| EC-OCC-023 | MOD-09 | Quartz `0 0 0 ? * 6#3` after 2026-12-01 | 2026-12-18T00:00Z (EC-QZ-053) | T-09-023 |
+| EC-OCC-025 | MOD-09 | Lord_Howe cronie.sys `0,30 2 * * *` 2026-10-04 (30-min gap) | 02:00 → AtTransition 15:30Z; 02:30 exists = 15:30Z → one instant (dedup) | T-09-025 |
+| EC-OCC-026 | MOD-09 | Quartz seconds `*/20 * * * * ?` after 10:00:00.500Z | 10:00:20Z | T-09-026 |
+| EC-OCC-027 | MOD-09 | N10 list | Dec 21–25 09:00Z · hand | T-09-034 |
+| EC-OCC-028 | MOD-09 | N11 count | 35,040 · hand | T-09-035 |
+| EC-OCC-030 | MOD-09 | `next` at the edge of the TimeSet: `59 23 31 12 *` after 2026-12-31T23:59:00Z | 2027-12-31T23:59:00Z · hand | T-09-037 |
+| EC-OCC-031 | MOD-09 | `prev('0 0 1 1 *', before = 1970-01-01T00:00:00Z)` | None: the domain starts in 1970 (NN-03) → exit 3 with the reason "before the supported range" · spec | T-09-038 |
+| EC-OCC-033 | MOD-09 | `next` with a fractional `after` (18:00:00.999Z) on `* * * * * ?` Quartz seconds | 18:00:01Z · spec (R-03 QZ-Q28) | T-09-039 |
+| EC-OCC-034 | MOD-09 | `iter(from)` is inclusive: `iter('0 18 * * *', 2026-12-18T18:00:00Z).next()` | 2026-12-18T18:00:00Z · spec (MOD-00 §6) | T-09-040 |
+| EC-OCC-036 | MOD-09 | Fixed `+05:45` `0 0 * * *` after the demo clock | 2026-12-18T18:15:00Z (local midnight Dec 19) · hand | T-09-042 |
+| EC-ORA-031 | MOD-11 | `parse_text(Cronie, '0 0 */2 * 1').combine` | `And` with DOM = odd days · spec (R-01 cronie entry.c) | T-11-046 |
+| EC-ORA-032 | MOD-11 | `parse_text(K8s, '0 0 */2 * 1').combine` | `Or` · spec (R-02 robfig parser.go getRange) | T-11-047 |
+| EC-ORA-033 | MOD-11 | `parse_text(Quartz, '0 0 9 ? * 1')` DOW | Sunday (ISO 7) · spec (R-03) | T-11-048 |
+| EC-ORX-001 | MOD-17 | `0 0 */2 * 1`: robfig vs cronsim | differ, ruled DIV-DOMDOW-01; Chronotary k8s = robfig, cronie = cronsim | T-17-001 |
+| EC-QZ-048 | MOD-05 | `0 0 0 31W * ?` from 2026-05-01 | 2026-05-29 | T-05-048 |
+| EC-QZ-049 | MOD-05 | `0 0 0 LW * ?` from 2027-02-01 | 2027-02-26 | T-05-049 |
+| EC-QZ-050 | MOD-05 | `0 15 10 L-2 * ? 2010` from 2010-02-01 | 2010-02-26T10:15 | T-05-050 |
+| EC-QZ-051 | MOD-05 | `0 15 10 L-5W * ? 2010` from 2010-09-01 | 2010-09-24T10:15 | T-05-051 |
+| EC-QZ-052 | MOD-05 | `0 15 10 2W,16 * ? 2010` from 2010-09-30 | 2010-10-01T10:15 | T-05-052 |
+| EC-QZ-053 | MOD-05 | `0 0 0 ? * 6#3` from 2026-12-01 | 2026-12-18 | T-05-053 |
+| EC-QZ-054 | MOD-05 | `0 0 0 ? * 6L` from 2026-12-01 | 2026-12-25 | T-05-054 |
+| EC-QZ-058 | MOD-05 | `59 59 23 L * ?` from 2025-11-18 | 2025-11-30T23:59:59 | T-05-058 |
+| EC-QZ-059 | MOD-05 | `0 0 0 29 2 ? *` from 2026-03-01 | 2028-02-29 | T-05-059 |
+| EC-QZ-060 | MOD-05 | `* * * * * ? 2010` from 2026-01-01 | none; `never` exact(finite-span) → exit 3 | T-05-060 |
+| EC-QZ-078 | MOD-05 | `count '0 0 9,17 15W * ?'` 2026-01-01 to 2030-01-01 UTC | 96, with W011 (real Quartz: 89; it loses the 17:00 run in the seven months where the 15th is a Sunday) · foreign:quartz-2.5.2 (DIV-QZ-32) | T-05-110 |
+| EC-RARE-001 | MOD-13 | `rare '0 0 29 2 *'` | 97 per 400 years; next 2028-02-29; longest gap 2,921 days | T-13-020 |
+| EC-RARE-002 | MOD-13 | quartz `0 0 0 29 2 ? *` `--now 2097-01-01T00:00:00Z` | next 2104-02-29; note "robfig/Kubernetes would give up (next run > 5 years away)" is **not** printed for quartz; the Quartz note (W003, MAX_YEAR = load year + 100) is printed | T-13-021 |
+| EC-TR-001 | MOD-12 | vixie→k8s `0 9 * * 1-5` | `0 9 * * 1-5`, proved | T-12-001 |
+| EC-TR-002 | MOD-12 | vixie→k8s `0 0 */2 * 1` (cronie AND: odd-dated Mondays) | **refused**: robfig ANDs only when a day field has the star bit, so no k8s text restricts both sides with AND; witness 2026-12-19T00:00Z (odd Saturday: candidate fires, source doesn't) | T-12-002 |
+| EC-TR-003 | MOD-12 | k8s→vixie `0 0 */2 * 1` (OR in robfig) | vixie `0 0 1-31/2 * 1` (no leading `*` → OR) proved | T-12-003 |
+| EC-TR-004 | MOD-12 | vixie→quartz `0 9 * * 1-5` | `0 0 9 ? * 2-6` | T-12-004 |
+| EC-TR-005 | MOD-12 | vixie→quartz `0 0 1,15 * 5` (OR) | refused; witness first Friday not 1st/15th ≥ from | T-12-005 |
+| EC-TR-006 | MOD-12 | quartz→vixie `0 0 9 ? * 6#3` | refused: no line exists (third Friday: needs day 1 or Sunday for AND, Lemma F) | T-12-006 |
+| EC-TR-007 | MOD-12 | quartz→vixie `30 0 9 * * ?` | refused (seconds ≠ 0); witness **2026-12-19T09:00:00Z** (the lossy rewrite fires, the source fires 30 s later; same as §18 X7) | T-12-007 |
+| EC-TR-008 | MOD-12 | quartz→gha `0 0 22-2 ? * MON-FRI` | `0 0-2,22-23 * * 1-5` proved (the hour wrap stays on the same date in both dialects) | T-12-008 |
+| EC-TR-009 | MOD-12 | vixie→gha `@daily` | `0 0 * * *` | T-12-009 |
+| EC-TR-016 | MOD-12 | k8s→vixie `*-5 * * * *` (quirk) | `* * * * *` proved | T-12-016 |
+| EC-TR-017 | MOD-12 | vixie `* * * * 7` → k8s | `* * * * 0` proved | T-12-017 |
+| EC-TR-018 | MOD-12 | X2 witness | 2026-12-25T00:00:00Z · hand | T-12-018 |
+| EC-TR-019 | MOD-12 | X7 witness | 2026-12-19T09:00:00Z (rewrite side) · hand | T-12-019 |
+| EC-TR-020 | MOD-12 | vixie→quartz `0 9 * * *` | `0 0 9 * * ?` (DOW `?`, DOM `*`) · hand (MOD-02 §18.4 last row) | T-12-020 |
+| EC-TR-021 | MOD-12 | gha→k8s `0 0 * * 0` | `0 0 * * 0` proved · hand | T-12-021 |
+| EC-TR-022 | MOD-12 | vixie→gha `0 0 * * 7` | `0 0 * * 0` (gha DOW 0–6) · spec (R-02 G7) | T-12-022 |
+| EC-TR-023 | MOD-12 | quartz→vixie `0 0 0 L * ?` | refused (`L`); witness from the lossy rewrite `0 0 28-31 * *`: **2026-12-28T00:00:00Z** (the rewrite fires, the source fires only on the 31st) · hand | T-12-023 |
+| EC-TR-025 | MOD-12 | vixie→quartz `0 0 1-31 * 1` (OR with a full side) | `0 0 0 * * ?` proved · hand (Lemma E) | T-12-047 |
+| EC-TR-026 | MOD-12 | vixie→quartz `0 0 30 2 1` (30 February never comes) | `0 0 0 ? 2 2` proved · hand (Lemma E) | T-12-048 |
+| EC-TR-029 | MOD-12 | quartz→k8s `0 0 0 L 1,3,5,7,8,10,12 ?` | `0 0 31 1,3,5,7,8,10,12 *` proved · hand | T-12-051 |
+| EC-TR-030 | MOD-12 | quartz→vixie `0 0 9 ? * SUN#2` | `0 9 8-14 * */7` proved · foreign:cronie-57c2913 | T-12-052 |
+| EC-TR-036 | MOD-12 | quartz→k8s `0 0 9 ? 1 MON#1` (one month) | refused, union part: runs on 2027-01-04; "day 4" adds 2028-01-04; "Monday" adds 2027-01-11. Every date is in January · hand (MOD-12.2) | T-12-058 |
+| EC-TR-038 | MOD-12 | vixie→quartz `0 0 1,15 * 5` | refused; counterexample 2026-12-25T00:00:00Z; weekday part: runs on 2027-02-01, "Monday" adds 2026-12-21, "MON#1" adds 2027-01-04; day part: runs on 2026-12-25, hit by 6 day atoms: `25`, `L-6`, `25W`, `L-6W` add 2027-01-25; `26W`, `L-5W` add 2027-01-26 · hand (MOD-12.2) | T-12-060 |
+| EC-TR-039 | MOD-12 | quartz→vixie `0 0 9 ? * FRI#3` | refused; union part: runs on 2027-01-15, "day 15" adds 2027-02-15, "Friday" adds 2026-12-25; AND part: "with day 1" adds 2027-01-01, "with Sunday" adds 2026-12-20 · hand (Lemma F) | T-12-061 |
+| EC-TST-001 | MOD-18 | an EC id is documented but has no fixture | meta-test fails, naming the id | T-18-002 (negative test using a temp catalogue) |
+| EC-TST-002 | MOD-18 | a fixture id is not documented | fails | T-18-003 |
+| EC-TST-003 | MOD-18 | a README claim has no test | fails | T-18-201 |
+| EC-TST-004 | MOD-18 | the README makes an absolute-promise claim | fails | T-18-202 |
+| EC-TST-005 | MOD-18 | output differs under `TZ=Asia/Kolkata` | fails | T-18-301 |
+| EC-TST-006 | MOD-18 | a support-matrix cell is blank | fails | T-18-011 |
+| EC-TST-007 | MOD-18 | a fixture row without `derivation` | the driver fails loading, naming the id · spec | T-18-004 |
+| EC-TST-008 | MOD-18 | a derivation containing "pasted" | fails · spec (NN-08) | T-18-005 |
+| EC-TST-009 | MOD-18 | `EC-DST-0123` (4 digits) in a doc | not counted as an id · hand (§18.2 scanner) | T-18-006 |
+| EC-TST-010 | MOD-18 | determinism command 9 under `TZ=Asia/Kolkata` | identical bytes · spec | T-18-302 |
+| EC-TST-011 | MOD-18 | README line with the rejected absolute promise | T-18-202 fails · spec | T-18-203 |
+| EC-TST-012 | MOD-18 | an unknown key in a fixture row (`expct`) | loading fails (deny_unknown_fields) · spec | T-18-007 |
+| EC-TST-015 | MOD-18 | a row in `judges.toml` without `derivation` | loads; the same row in any other file fails to load · spec (A-41) | T-18-146 |
+| EC-TZ-001 | MOD-08 | `--tz Asia/Kolkatta` | E100 + "did you mean `Asia/Kolkata`?" | T-08-001 |
+| EC-TZ-002 | MOD-08 | `--tz EST5EDT,M3.2.0,M11.1.0` | E101 | T-08-002 |
+| EC-TZ-003 | MOD-08 | `--tz 'Eastern Standard Time'` | E101 + hint `America/New_York` | T-08-003 |
+| EC-TZ-004 | MOD-08 | `--tz US/Eastern` | ok + W004 canonical `America/New_York` | T-08-004 |
+| EC-TZ-005 | MOD-08 | `--tz +05:30`, `UTC-03:00`, `Z` | Fixed / Fixed / Utc | T-08-005 |
+| EC-TZ-008 | MOD-08 | `--tz GMT` | Utc + W004 (link) · spec (tzdata `backward`) | T-08-043 |
+| EC-TZ-009 | MOD-08 | `--tz +26:00` | E101 "offset out of range" · hand | T-08-044 |
+| EC-TZ-010 | MOD-08 | `--tz america/new_york` | E100 "did you mean `America/New_York`?" · hand | T-08-045 |
+| EC-TZ-011 | MOD-08 | zone string of 65 bytes | E101 · hand (§9 limit) | T-08-046 |
+| EC-TZ-012 | MOD-08 | `--tz Local` | E101 "name the zone" · hand | T-08-047 |
+| EC-TZ-014 | MOD-08 | `--tz UTC`, `--tz Etc/UTC`, `--tz Z` | no W004 · spec (ZONE-LINKS rule 2) | T-08-070 |
+| EC-VIX-037 | MOD-03 | `0 0 1,15 * 5` | cronie · Or; 29,097 days per cycle · hand (§18.3) | T-03-064 |
+| EC-VIX-038 | MOD-03 | `0 0 */2 * sun` | cronie · And; 10,644 days per cycle · hand | T-03-065 |
+| EC-VIX-039 | MOD-03 | `0 0 29 2 */7` next after the demo clock | cronie · 2032-02-29T00:00:00Z · hand | T-03-066 |
+| EC-VIX-043 | MOD-03 | `1//2 * * * *` | cronie · E014 · hand (state S4) | T-03-070 |
+| EC-VIX-044 | MOD-03 | `0 0 * * Mon` | cronie · ok (case-insensitive name) · spec | T-03-071 |
+| EC-VIX-045 | MOD-03 | `0 0 * * mond` | cronie · E015 hint `mon` · hand (state S0) | T-03-072 |
+| EC-VIX-046 | MOD-03 | `00000000001 * * * *` (11 digits) | cronie · E008 · hand | T-03-073 |
+| EC-VIX-047 | MOD-03 | `0 0 * * 8-sun` | cronie · E010 (after the `x-0` wrap the start is above the top of the field; real cronie refuses it) · foreign:cronie-57c2913 | T-03-074 |
+| EC-WHY-001 | MOD-13 | k8s NY `30 2 * * *` at 2027-03-14T07:30Z | as §3.3 example | T-13-010 |
+| EC-WHY-002 | MOD-13 | cronie NY `30 1 * * *` at 2027-11-07T06:30Z | fold; fixed job → first only → did not fire; cites CR-cron 613-616 | T-13-011 |
+| EC-WHY-003 | MOD-13 | vixie `0 0 1,15 * 5` at a Friday 2027-01-08 00:00Z | dom ✗, dow ✓, combine OR → fired | T-13-012 |
 
 ## Planned, not shipped (not counted)
 
@@ -497,7 +683,7 @@ Shipped ids: 483. Fixture rows: 411. Integration doc-linked ids: 188.
 
 ## Deferred fixture wiring (P0, not counted in this tree)
 
-These ids are documented in the plan but not yet wired as fixture rows or integration doc links in this tree; they are reported for the merge manager and are not counted.
+These ids are documented in the plan but not yet wired as fixture rows or integration doc links in this tree; they are classified with an enforced reason in `tests/deferred_classification.toml` and are not counted.
 
 | ID | Area | Planned test |
 |---|---|---|
@@ -539,12 +725,9 @@ These ids are documented in the plan but not yet wired as fixture rows or integr
 | EC-CLI-005 | CLI | T-16-005 |
 | EC-CLI-006 | CLI | T-16-006 |
 | EC-CLI-007 | CLI | T-16-007 |
-| EC-CLI-013 | CLI | T-16-013 |
 | EC-CLI-017 | CLI | T-16-020..099 |
-| EC-CLI-018 | CLI | T-16-017 |
 | EC-CLI-019 | CLI | T-16-018 |
 | EC-CLI-020 | CLI | T-16-019 |
-| EC-CLI-023 | CLI | T-16-108 |
 | EC-CLI-024 | CLI | T-16-109 |
 | EC-CLI-030 | CLI | T-16-115 |
 | EC-CLI-031 | CLI | T-16-116 |
@@ -553,28 +736,11 @@ These ids are documented in the plan but not yet wired as fixture rows or integr
 | EC-CLI-035 | CLI | T-16-120 |
 | EC-CLI-036 | CLI | T-16-121 |
 | EC-CLI-038 | CLI | T-16-123 |
-| EC-CLI-039 | CLI | T-16-124 |
-| EC-CLI-048 | CLI | T-16-017 (extended) |
-| EC-DEC-001 | DEC | T-10-001 |
-| EC-DEC-002 | DEC | T-10-002 |
 | EC-DEC-003 | DEC | T-08-040 |
-| EC-DEC-005 | DEC | T-10-005 |
-| EC-DEC-006 | DEC | T-10-006 |
-| EC-DEC-009 | DEC | T-10-009 |
-| EC-DEC-013 | DEC | T-10-013 |
-| EC-DEC-015 | DEC | T-10-015 |
-| EC-DEC-016 | DEC | T-10-016 |
-| EC-DEC-017 | DEC | T-10-017 |
-| EC-DEC-018 | DEC | T-10-018 |
-| EC-DEC-019 | DEC | T-10-019 |
-| EC-DEC-021 | DEC | T-10-021 |
-| EC-DEC-022 | DEC | T-10-022 |
 | EC-DEC-023 | DEC | T-10-023 |
 | EC-DEC-024 | DEC | T-10-024 |
 | EC-DEC-026 | DEC | T-10-026 |
-| EC-DEC-027 | DEC | T-10-027 |
 | EC-DEC-028 | DEC | T-10-028 |
-| EC-DEC-038 | DEC | T-10-034 |
 | EC-DEC-039 | DEC | T-10-035 |
 | EC-DEC-040 | DEC | T-10-036 |
 | EC-DEC-041 | DEC | T-10-037 |
@@ -582,56 +748,25 @@ These ids are documented in the plan but not yet wired as fixture rows or integr
 | EC-DEC-045 | DEC | T-10-041 |
 | EC-DEC-046 | DEC | T-10-042 |
 | EC-DEC-047 | DEC | T-10-043 |
-| EC-DEC-049 | DEC | T-10-045 |
 | EC-DEC-050 | DEC | T-10-046 |
 | EC-DOC-001 | DOC | T-21-001 |
 | EC-DOC-002 | DOC | T-21-002 |
-| EC-DOC-003 | DOC | T-18-202 |
 | EC-DOC-004 | DOC | T-21-004 |
 | EC-DOC-008 | DOC | T-21-009 |
-| EC-DOC-009 | DOC | T-21-010 |
 | EC-DOC-010 | DOC | T-20-003 |
-| EC-DOC-011 | DOC | T-21-010 |
 | EC-DOC-012 | DOC | T-21-012 |
 | EC-DOC-013 | DOC | T-21-011 |
 | EC-DST-010 | DST | T-08-010 |
-| EC-DST-011 | DST | T-08-011 |
-| EC-DST-012 | DST | T-08-012 |
 | EC-DST-014 | DST | T-08-014 |
-| EC-DST-015 | DST | T-08-015 |
 | EC-DST-017 | DST | T-08-017 |
-| EC-DST-020 | DST | T-08-020 |
-| EC-DST-021 | DST | T-08-021 |
-| EC-DST-022 | DST | T-08-022 |
-| EC-DST-023 | DST | T-08-023 |
-| EC-DST-025 | DST | T-08-025 |
-| EC-DST-026 | DST | T-08-026 |
 | EC-DST-030 | DST | T-08-030 |
-| EC-DST-031 | DST | T-08-031 |
-| EC-DST-032 | DST | T-08-032 |
-| EC-DST-033 | DST | T-08-033 |
 | EC-DST-034 | DST | T-08-034 |
 | EC-DST-040 | DST | T-08-048 |
 | EC-DST-041 | DST | T-08-049 |
-| EC-DST-042 | DST | T-08-053 |
 | EC-DST-043 | DST | T-08-054 |
-| EC-DST-044 | DST | T-08-055 |
 | EC-DST-045 | DST | T-08-056 |
-| EC-DST-046 | DST | T-08-057 |
 | EC-DST-047 | DST | T-08-058 |
 | EC-DST-048 | DST | T-08-059 |
-| EC-DST-050 | DST | T-08-061 |
-| EC-DST-051 | DST | T-08-062 |
-| EC-DST-052 | DST | T-08-063 |
-| EC-DST-053 | DST | T-08-064 |
-| EC-DST-054 | DST | T-08-065 |
-| EC-DST-055 | DST | T-08-066 |
-| EC-DST-056 | DST | T-08-067 |
-| EC-DST-057 | DST | T-08-068 |
-| EC-DST-058 | DST | T-08-071 |
-| EC-DST-059 | DST | T-08-072 |
-| EC-DST-060 | DST | T-08-073 |
-| EC-DST-061 | DST | T-08-074 |
 | EC-EXP-001 | EXP | T-13-001 |
 | EC-EXP-002 | EXP | T-13-002 |
 | EC-EXP-003 | EXP | T-13-003 |
@@ -693,83 +828,18 @@ These ids are documented in the plan but not yet wired as fixture rows or integr
 | EC-IR-026 | IR | T-02-041 |
 | EC-IR-027 | IR | T-02-042 |
 | EC-IR-028 | IR | T-02-043 |
-| EC-K8S-033 | K8S | T-04-052 |
-| EC-K8S-037 | K8S | T-04-067 |
-| EC-K8S-038 | K8S | T-04-068 |
-| EC-LEX-005 | LEX | T-01-005 |
-| EC-LEX-007 | LEX | T-01-007 |
-| EC-LEX-008 | LEX | T-01-008 |
-| EC-LEX-009 | LEX | T-01-009 |
-| EC-LEX-010 | LEX | T-01-010 |
-| EC-LEX-011 | LEX | T-01-011 |
-| EC-LEX-012 | LEX | T-01-012 |
-| EC-LEX-013 | LEX | T-01-013 |
-| EC-LEX-014 | LEX | T-01-014 |
-| EC-LEX-015 | LEX | T-01-015 |
-| EC-LEX-016 | LEX | T-01-016 |
-| EC-LEX-017 | LEX | T-01-017 |
-| EC-LEX-018 | LEX | T-01-018 |
-| EC-LEX-019 | LEX | T-01-019 |
-| EC-LEX-020 | LEX | T-01-020 |
-| EC-LEX-021 | LEX | T-01-021 |
-| EC-LEX-022 | LEX | T-01-022 |
-| EC-LEX-023 | LEX | T-01-023 |
-| EC-LEX-024 | LEX | T-01-024 |
-| EC-LEX-025 | LEX | T-01-025 |
-| EC-LEX-026 | LEX | T-01-026 |
-| EC-LEX-027 | LEX | T-01-027 |
-| EC-LEX-028 | LEX | T-01-028 |
-| EC-LEX-029 | LEX | T-01-066 |
-| EC-LEX-030 | LEX | T-01-067 |
-| EC-LEX-031 | LEX | T-01-068 |
-| EC-LEX-032 | LEX | T-01-069 |
-| EC-LEX-033 | LEX | T-01-070 |
-| EC-LEX-034 | LEX | T-01-071 |
 | EC-LEX-036 | LEX | T-01-073 |
-| EC-LINT-014 | LINT | T-14-014 |
-| EC-LINT-015 | LINT | T-14-015 |
-| EC-LINT-019 | LINT | T-14-019 |
 | EC-LINT-025 | LINT | T-14-025 |
-| EC-LINT-114 | LINT | T-14-014 |
-| EC-LINT-115 | LINT | T-14-015 |
-| EC-LINT-119 | LINT | T-14-019 |
 | EC-LINT-125 | LINT | T-14-025 |
-| EC-OCC-001 | OCC | T-09-001 |
-| EC-OCC-002 | OCC | T-09-002 |
-| EC-OCC-003 | OCC | T-09-003 |
-| EC-OCC-004 | OCC | T-09-004 |
-| EC-OCC-005 | OCC | T-09-005 |
-| EC-OCC-006 | OCC | T-09-006 |
-| EC-OCC-007 | OCC | T-09-007 |
-| EC-OCC-008 | OCC | T-09-008 |
-| EC-OCC-009 | OCC | T-09-009 |
-| EC-OCC-010 | OCC | T-09-010 |
-| EC-OCC-011 | OCC | T-09-011 |
-| EC-OCC-012 | OCC | T-09-012 |
 | EC-OCC-013 | OCC | T-09-013 |
 | EC-OCC-014 | OCC | T-09-014 |
-| EC-OCC-015 | OCC | T-09-015 |
-| EC-OCC-016 | OCC | T-09-016 |
-| EC-OCC-017 | OCC | T-09-017 |
-| EC-OCC-018 | OCC | T-09-018 |
 | EC-OCC-019 | OCC | T-09-019 |
-| EC-OCC-020 | OCC | T-09-020 |
 | EC-OCC-021 | OCC | T-09-021 |
 | EC-OCC-022 | OCC | T-09-022 |
-| EC-OCC-023 | OCC | T-09-023 |
 | EC-OCC-024 | OCC | T-09-024 |
-| EC-OCC-025 | OCC | T-09-025 |
-| EC-OCC-026 | OCC | T-09-026 |
-| EC-OCC-027 | OCC | T-09-034 |
-| EC-OCC-028 | OCC | T-09-035 |
 | EC-OCC-029 | OCC | T-09-036 |
-| EC-OCC-030 | OCC | T-09-037 |
-| EC-OCC-031 | OCC | T-09-038 |
 | EC-OCC-032 | OCC | T-09-033 |
-| EC-OCC-033 | OCC | T-09-039 |
-| EC-OCC-034 | OCC | T-09-040 |
 | EC-OCC-035 | OCC | T-09-041 |
-| EC-OCC-036 | OCC | T-09-042 |
 | EC-ORA-001 | ORA | T-11-001 |
 | EC-ORA-002 | ORA | T-11-002 |
 | EC-ORA-003 | ORA | T-11-003 |
@@ -788,11 +858,7 @@ These ids are documented in the plan but not yet wired as fixture rows or integr
 | EC-ORA-028 | ORA | T-11-043 |
 | EC-ORA-029 | ORA | T-11-044 |
 | EC-ORA-030 | ORA | T-11-045 |
-| EC-ORA-031 | ORA | T-11-046 |
-| EC-ORA-032 | ORA | T-11-047 |
-| EC-ORA-033 | ORA | T-11-048 |
 | EC-ORA-034 | ORA | T-11-049 |
-| EC-ORX-001 | ORX | T-17-001 |
 | EC-ORX-002 | ORX | T-17-002 |
 | EC-ORX-003 | ORX | T-17-003 |
 | EC-ORX-004 | ORX | T-17-004 |
@@ -816,19 +882,6 @@ These ids are documented in the plan but not yet wired as fixture rows or integr
 | EC-ORX-027 | ORX | T-17-014 (literal) |
 | EC-ORX-028 | ORX | T-17-035 |
 | EC-ORX-029 | ORX | T-17-036 |
-| EC-QZ-048 | QZ | T-05-048 |
-| EC-QZ-049 | QZ | T-05-049 |
-| EC-QZ-050 | QZ | T-05-050 |
-| EC-QZ-051 | QZ | T-05-051 |
-| EC-QZ-052 | QZ | T-05-052 |
-| EC-QZ-053 | QZ | T-05-053 |
-| EC-QZ-054 | QZ | T-05-054 |
-| EC-QZ-058 | QZ | T-05-058 |
-| EC-QZ-059 | QZ | T-05-059 |
-| EC-QZ-060 | QZ | T-05-060 |
-| EC-QZ-078 | QZ | T-05-110 |
-| EC-RARE-001 | RARE | T-13-020 |
-| EC-RARE-002 | RARE | T-13-021 |
 | EC-REL-001 | REL | T-20-001 (unit with a fake log) |
 | EC-REL-002 | REL | T-20-002 |
 | EC-REL-003 | REL | T-20-003 |
@@ -900,70 +953,14 @@ These ids are documented in the plan but not yet wired as fixture rows or integr
 | EC-SCAN-046 | SCAN | T-15-052 |
 | EC-SCAN-047 | SCAN | T-15-053 |
 | EC-SCAN-048 | SCAN | T-15-022 (extended; the test function exists on every OS so test counts match (§11), its body is `#[cfg(unix)]`, elsewhere it prints `skipped: non-UTF-8 file names need Unix`) |
-| EC-TR-001 | TR | T-12-001 |
-| EC-TR-002 | TR | T-12-002 |
-| EC-TR-003 | TR | T-12-003 |
-| EC-TR-004 | TR | T-12-004 |
-| EC-TR-005 | TR | T-12-005 |
-| EC-TR-006 | TR | T-12-006 |
-| EC-TR-007 | TR | T-12-007 |
-| EC-TR-008 | TR | T-12-008 |
-| EC-TR-009 | TR | T-12-009 |
-| EC-TR-016 | TR | T-12-016 |
-| EC-TR-017 | TR | T-12-017 |
-| EC-TR-018 | TR | T-12-018 |
-| EC-TR-019 | TR | T-12-019 |
-| EC-TR-020 | TR | T-12-020 |
-| EC-TR-021 | TR | T-12-021 |
-| EC-TR-022 | TR | T-12-022 |
-| EC-TR-023 | TR | T-12-023 |
 | EC-TR-024 | TR | T-12-024 |
-| EC-TR-025 | TR | T-12-047 |
-| EC-TR-026 | TR | T-12-048 |
-| EC-TR-029 | TR | T-12-051 |
-| EC-TR-030 | TR | T-12-052 |
 | EC-TR-034 | TR | T-12-056 |
 | EC-TR-035 | TR | T-12-057 |
-| EC-TR-036 | TR | T-12-058 |
-| EC-TR-038 | TR | T-12-060 |
-| EC-TR-039 | TR | T-12-061 |
-| EC-TST-001 | TST | T-18-002 (negative test using a temp catalogue) |
-| EC-TST-002 | TST | T-18-003 |
-| EC-TST-003 | TST | T-18-201 |
-| EC-TST-004 | TST | T-18-202 |
-| EC-TST-005 | TST | T-18-301 |
-| EC-TST-006 | TST | T-18-011 |
-| EC-TST-007 | TST | T-18-004 |
-| EC-TST-008 | TST | T-18-005 |
-| EC-TST-009 | TST | T-18-006 |
-| EC-TST-010 | TST | T-18-302 |
-| EC-TST-011 | TST | T-18-203 |
-| EC-TST-012 | TST | T-18-007 |
 | EC-TST-014 | TST | T-18-145 |
-| EC-TST-015 | TST | T-18-146 |
-| EC-TZ-001 | TZ | T-08-001 |
-| EC-TZ-002 | TZ | T-08-002 |
-| EC-TZ-003 | TZ | T-08-003 |
-| EC-TZ-004 | TZ | T-08-004 |
-| EC-TZ-005 | TZ | T-08-005 |
 | EC-TZ-006 | TZ | T-08-006 |
 | EC-TZ-007 | TZ | T-08-007 |
-| EC-TZ-008 | TZ | T-08-043 |
-| EC-TZ-009 | TZ | T-08-044 |
-| EC-TZ-010 | TZ | T-08-045 |
-| EC-TZ-011 | TZ | T-08-046 |
-| EC-TZ-012 | TZ | T-08-047 |
 | EC-TZ-013 | TZ | T-08-069 |
-| EC-TZ-014 | TZ | T-08-070 |
 | EC-VIX-036 | VIX | T-03-036 |
-| EC-VIX-037 | VIX | T-03-064 |
-| EC-VIX-038 | VIX | T-03-065 |
-| EC-VIX-039 | VIX | T-03-066 |
-| EC-VIX-043 | VIX | T-03-070 |
-| EC-VIX-044 | VIX | T-03-071 |
-| EC-VIX-045 | VIX | T-03-072 |
-| EC-VIX-046 | VIX | T-03-073 |
-| EC-VIX-047 | VIX | T-03-074 |
 | EC-WASM-001 | WASM | T-19-001 (xtask unit) |
 | EC-WASM-002 | WASM | T-19-002 |
 | EC-WASM-003 | WASM | T-19-003 (native test of `run`) |
@@ -982,7 +979,4 @@ These ids are documented in the plan but not yet wired as fixture rows or integr
 | EC-WASM-019 | WASM | T-19-012 |
 | EC-WASM-020 | WASM | T-19-013 |
 | EC-WASM-021 | WASM | T-19-009 (extended: web-check also asserts the guard string `internal error (E901); reload the page` in `app.js`) + manual M-19-7 |
-| EC-WHY-001 | WHY | T-13-010 |
-| EC-WHY-002 | WHY | T-13-011 |
-| EC-WHY-003 | WHY | T-13-012 |
 | EC-WHY-004 | WHY | T-13-013 |

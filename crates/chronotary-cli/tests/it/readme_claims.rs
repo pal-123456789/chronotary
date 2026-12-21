@@ -349,6 +349,7 @@ fn sample_claim(tests: Vec<&str>) -> Claim {
     }
 }
 
+/// EC-TST-003
 /// T-18-201: a claim whose named fn does not exist is rejected.
 #[test]
 fn t_18_201_a_claim_without_an_existing_test_fails() {
@@ -376,6 +377,7 @@ fn t_18_201_a_claim_without_an_existing_test_fails() {
     assert!(validate_claim(&too_many).is_err());
 }
 
+/// EC-DOC-003, EC-TST-004
 /// T-18-202: every doc page is free of the anti-overclaim phrases.
 #[test]
 fn t_18_202_docs_contain_no_anti_overclaim_phrase() {
@@ -389,6 +391,7 @@ fn t_18_202_docs_contain_no_anti_overclaim_phrase() {
     assert!(problems.is_empty(), "{}", problems.join("\n"));
 }
 
+/// EC-TST-011
 /// T-18-203: the "never misses a run" line is rejected by the same check.
 #[test]
 fn t_18_203_never_misses_line_is_rejected() {
@@ -419,6 +422,7 @@ fn t_18_204_readme_discloses_debug_sampling() {
     assert!(repo_root().join("README.md").is_file());
 }
 
+/// EC-DOC-009, EC-DOC-011
 /// T-21-010: README has no private e-mail, local path or placeholder and no absent toolchain file.
 #[test]
 fn t_21_010_readme_has_no_placeholders_or_private_paths() {

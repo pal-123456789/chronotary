@@ -539,6 +539,11 @@ fn parse_fixture_rows_match_the_cli_parse_command() {
     );
     let mut failures = Vec::new();
     for row in &rows {
+        // A NUL cannot be passed in an OS argv on Windows or Unix; the core
+        // edge driver still checks these E003/E004 rows through the library.
+        if row.case.expr.contains('\0') {
+            continue;
+        }
         if let Err(block) = run_case(row) {
             failures.push(block);
         }

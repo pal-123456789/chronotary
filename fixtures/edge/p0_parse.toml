@@ -1,0 +1,59 @@
+[[case]]
+id = "EC-VIX-043"
+op = "parse"
+expr = "1//2 * * * *"
+dialect = "vixie"
+runtime = "cronie"
+expect = { ok = false, code = "E014" }
+derivation = "R-01 2.2 and MOD-03 EC-VIX-043: a doubled slash in 1//2 is not a valid step and is refused as E014."
+source = "MOD-03 EC-VIX-043"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-VIX-044"
+op = "parse"
+expr = "0 0 * * Mon"
+dialect = "vixie"
+runtime = "cronie"
+expect = { ok = true }
+derivation = "R-01 2.3: cronie weekday names are case-insensitive, so Mon is the Monday token."
+source = "MOD-03 EC-VIX-044"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-VIX-045"
+op = "parse"
+expr = "0 0 * * mond"
+dialect = "vixie"
+runtime = "cronie"
+expect = { ok = false, code = "E015" }
+derivation = "R-01 2.3: mond is not a weekday name, so the field is E015."
+source = "MOD-03 EC-VIX-045"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-VIX-046"
+op = "parse"
+expr = "00000000001 * * * *"
+dialect = "vixie"
+runtime = "cronie"
+expect = { ok = false, code = "E008" }
+derivation = "R-01 2.2: eleven digits exceed the numeric literal limit even with leading zeroes, so E008."
+source = "MOD-03 EC-VIX-046"
+evidence = "spec"
+cites = ["R-05"]
+
+[[case]]
+id = "EC-VIX-047"
+op = "parse"
+expr = "0 0 * * 8-sun"
+dialect = "vixie"
+runtime = "cronie"
+expect = { ok = false, code = "E010" }
+derivation = "R-01 2.3 and MOD-03 EC-VIX-047: after the x-0 wrap of sun the range starts at 8 above the top of the weekday field, so it is E010."
+source = "MOD-03 EC-VIX-047"
+evidence = "spec"
+cites = ["R-05"]

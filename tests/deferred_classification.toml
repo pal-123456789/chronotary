@@ -1,0 +1,2056 @@
+# Classification of the remaining deferred P0 edge-case ids.
+# Enforced by crates/chronotary-core/tests/it/deferred_classification.rs:
+# every deferred id has exactly one entry; the reason is non-empty; the
+# covered_by value names an existing test function prefix or an existing
+# repository path. No fixture row or doc link is claimed for these ids.
+
+[[entry]]
+id = "EC-CAL-001"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-001"
+reason = "The planned test T-07-001 exists as t_07_001_cycle_constants_are_consistent in crates/chronotary-core/src/cal/cycle.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-002"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-002"
+reason = "The planned test T-07-002 exists as t_07_002_january_first_weekdays_across_2100_are_friday_to_monday in crates/chronotary-core/src/cal/cycle.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-003"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-003"
+reason = "The planned test T-07-003 exists as t_07_003_each_four_hundred_year_cycle_has_ninety_seven_leap_years in crates/chronotary-core/src/cal/civil.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-004"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-004"
+reason = "The planned test T-07-004 exists as t_07_004_friday_the_thirteenth_is_the_most_common_thirteenth in crates/chronotary-core/src/cal/dayset.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-005"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-005"
+reason = "The planned test T-07-005 exists as t_07_005_leap_days_split_by_weekday_totals_ninety_seven in crates/chronotary-core/src/cal/dayset.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-006"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-006"
+reason = "The planned test T-07-006 exists as t_07_006_thirty_and_thirty_one_day_months_count_per_cycle in crates/chronotary-core/src/cal/dayset.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-007"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-007"
+reason = "The planned test T-07-007 exists as t_07_007_fifth_fridays_total_1671_per_cycle in crates/chronotary-core/src/cal/dayset.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-008"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-008"
+reason = "The planned test T-07-008 exists as t_07_008_saturday_firsts_total_684_per_cycle in crates/chronotary-core/src/cal/cycle.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-009"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-009"
+reason = "The planned test T-07-009 exists as t_07_009_next_leap_day_weekdays_land_on_expected_years in crates/chronotary-core/src/cal/dayset.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-010"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-010"
+reason = "The planned test T-07-010 exists as t_07_010_leap_days_in_the_2096_to_2105_window_are_two in crates/chronotary-core/src/cal/dayset.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-011"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-011"
+reason = "The planned test T-07-011 exists as t_07_011_anchor_dates_convert_to_their_unix_days in crates/chronotary-core/src/cal/civil.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-012"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-012"
+reason = "The planned test T-07-012 exists as t_07_012_next_friday_thirteenths_after_2026_are_2027_and_2028 in crates/chronotary-core/src/cal/dayset.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-013"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-013"
+reason = "The planned test T-07-013 exists as t_07_013_february_thirtieth_is_empty in crates/chronotary-core/src/cal/dayset.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-014"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-014"
+reason = "The planned test T-07-014 exists as t_07_014_or_with_impossible_dom_keeps_february_mondays in crates/chronotary-core/src/cal/dayset.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-017"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-017"
+reason = "The planned test T-07-017 exists as t_07_017_first_weekday_moves_forward_from_saturday in crates/chronotary-core/src/cal/dayrule.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-018"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-018"
+reason = "The planned test T-07-018 exists as t_07_018_last_weekday_backs_up_from_sunday in crates/chronotary-core/src/cal/dayrule.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-019"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-019"
+reason = "The planned test T-07-019 exists as t_07_019_last_with_an_oversized_offset_is_empty in crates/chronotary-core/src/cal/dayrule.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-020"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-020"
+reason = "The planned test T-07-020 exists as t_07_020_nearest_weekday_past_a_thirty_day_month_is_empty in crates/chronotary-core/src/cal/dayrule.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-021"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-021"
+reason = "The planned test T-07-021 exists as t_07_021_fifth_monday_masks_match_the_month_scan in crates/chronotary-core/src/cal/dayrule.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-022"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-022"
+reason = "The planned test T-07-022 exists as t_07_022_civil_conversion_round_trips in crates/chronotary-core/src/cal/civil.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-023"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-023"
+reason = "The planned test T-07-023 exists as t_07_023_next_search_wraps_from_the_last_day_to_day_zero in crates/chronotary-core/src/cal/dayset.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-024"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-024"
+reason = "The planned test T-07-024 exists as t_07_024_spare_bits_stay_zero_after_every_operation in crates/chronotary-core/src/cal/dayset.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-025"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-025"
+reason = "The planned test T-07-025 exists as t_07_025_month_table_closes_the_cycle in crates/chronotary-core/src/cal/cycle.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-026"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-026"
+reason = "The planned test T-07-026 exists as t_07_026_negative_unix_days_keep_their_weekdays in crates/chronotary-core/src/cal/civil.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-027"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-027"
+reason = "The planned test T-07-027 exists as t_07_027_thirteenth_or_friday_totals_24983 in crates/chronotary-core/src/cal/dayset.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-028"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-028"
+reason = "The planned test T-07-028 exists as t_07_028_weekdays_one_to_five_total_104355 in crates/chronotary-core/src/cal/dayset.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-029"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-029"
+reason = "The planned test T-07-029 exists as t_07_029_leap_day_longest_gap_is_2920_days_from_march_2096 in crates/chronotary-core/src/cal/dayset.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-030"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-033"
+reason = "The planned test T-07-033 exists as t_07_033_last_friday_of_february_2027_is_day_26 in crates/chronotary-core/src/cal/dayrule.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-031"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-034"
+reason = "The planned test T-07-034 exists as t_07_034_fifth_friday_of_january_2027_is_day_29 in crates/chronotary-core/src/cal/dayrule.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-032"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-035"
+reason = "The planned test T-07-035 exists as t_07_035_mid_month_nearest_weekdays_move_to_a_weekday in crates/chronotary-core/src/cal/dayrule.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-033"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-036"
+reason = "The planned test T-07-036 exists as t_07_036_empty_set_has_no_next_day_or_gap in crates/chronotary-core/src/cal/dayset.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CAL-034"
+area = "CAL"
+category = "unit-test-only"
+covered_by = "T-07-037"
+reason = "The planned test T-07-037 exists as t_07_037_full_set_counts_every_cycle_day in crates/chronotary-core/src/cal/dayset.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CLI-002"
+area = "CLI"
+category = "unit-test-only"
+covered_by = "T-16-002"
+reason = "The planned test T-16-002 exists as t_16_002_global_format_can_follow_the_subcommand in crates/chronotary-cli/src/args.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CLI-003"
+area = "CLI"
+category = "unit-test-only"
+covered_by = "T-16-003"
+reason = "The planned test T-16-003 exists as t_16_003_invalid_instants_are_e110 in crates/chronotary-cli/src/instant.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CLI-004"
+area = "CLI"
+category = "cli-only"
+covered_by = "crates/chronotary-cli/tests/it/cli_exit_codes.rs"
+reason = "No edge driver op matches EC-CLI-004; the case is covered by the cli-only suite or module at crates/chronotary-cli/tests/it/cli_exit_codes.rs, as recorded in the plan test T-16-004."
+
+[[entry]]
+id = "EC-CLI-005"
+area = "CLI"
+category = "cli-only"
+covered_by = "crates/chronotary-cli/tests/it/cli_exit_codes.rs"
+reason = "No edge driver op matches EC-CLI-005; the case is covered by the cli-only suite or module at crates/chronotary-cli/tests/it/cli_exit_codes.rs, as recorded in the plan test T-16-005."
+
+[[entry]]
+id = "EC-CLI-006"
+area = "CLI"
+category = "cli-only"
+covered_by = "crates/chronotary-cli/tests/it/cli_exit_codes.rs"
+reason = "No edge driver op matches EC-CLI-006; the case is covered by the cli-only suite or module at crates/chronotary-cli/tests/it/cli_exit_codes.rs, as recorded in the plan test T-16-006."
+
+[[entry]]
+id = "EC-CLI-007"
+area = "CLI"
+category = "cli-only"
+covered_by = "crates/chronotary-cli/tests/it/cli_exit_codes.rs"
+reason = "No edge driver op matches EC-CLI-007; the case is covered by the cli-only suite or module at crates/chronotary-cli/tests/it/cli_exit_codes.rs, as recorded in the plan test T-16-007."
+
+[[entry]]
+id = "EC-CLI-017"
+area = "CLI"
+category = "cli-only"
+covered_by = "crates/chronotary-cli/tests/it/cli_exit_codes.rs"
+reason = "No edge driver op matches EC-CLI-017; the case is covered by the cli-only suite or module at crates/chronotary-cli/tests/it/cli_exit_codes.rs, as recorded in the plan test T-16-020..099."
+
+[[entry]]
+id = "EC-CLI-019"
+area = "CLI"
+category = "unit-test-only"
+covered_by = "T-16-018"
+reason = "The planned test T-16-018 exists as t_16_018_local_civil_times_use_the_fixed_offset in crates/chronotary-cli/src/instant.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CLI-020"
+area = "CLI"
+category = "unit-test-only"
+covered_by = "T-16-019"
+reason = "The planned test T-16-019 exists as t_16_019_local_dates_take_midnight_in_the_fixed_zone in crates/chronotary-cli/src/instant.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CLI-024"
+area = "CLI"
+category = "unit-test-only"
+covered_by = "T-16-109"
+reason = "The planned test T-16-109 exists as t_16_109_json_error_is_one_document_with_span_and_echo in crates/chronotary-cli/src/render.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CLI-030"
+area = "CLI"
+category = "cli-only"
+covered_by = "crates/chronotary-cli/tests/it/cli_exit_codes.rs"
+reason = "No edge driver op matches EC-CLI-030; the case is covered by the cli-only suite or module at crates/chronotary-cli/tests/it/cli_exit_codes.rs, as recorded in the plan test T-16-115."
+
+[[entry]]
+id = "EC-CLI-031"
+area = "CLI"
+category = "cli-only"
+covered_by = "crates/chronotary-cli/tests/it/cli_exit_codes.rs"
+reason = "No edge driver op matches EC-CLI-031; the case is covered by the cli-only suite or module at crates/chronotary-cli/tests/it/cli_exit_codes.rs, as recorded in the plan test T-16-116."
+
+[[entry]]
+id = "EC-CLI-032"
+area = "CLI"
+category = "cli-only"
+covered_by = "crates/chronotary-cli/tests/it/cli_exit_codes.rs"
+reason = "No edge driver op matches EC-CLI-032; the case is covered by the cli-only suite or module at crates/chronotary-cli/tests/it/cli_exit_codes.rs, as recorded in the plan test T-16-117."
+
+[[entry]]
+id = "EC-CLI-033"
+area = "CLI"
+category = "cli-only"
+covered_by = "crates/chronotary-cli/tests/it/cli_exit_codes.rs"
+reason = "No edge driver op matches EC-CLI-033; the case is covered by the cli-only suite or module at crates/chronotary-cli/tests/it/cli_exit_codes.rs, as recorded in the plan test T-16-118."
+
+[[entry]]
+id = "EC-CLI-035"
+area = "CLI"
+category = "cli-only"
+covered_by = "crates/chronotary-cli/tests/it/cli_exit_codes.rs"
+reason = "No edge driver op matches EC-CLI-035; the case is covered by the cli-only suite or module at crates/chronotary-cli/tests/it/cli_exit_codes.rs, as recorded in the plan test T-16-120."
+
+[[entry]]
+id = "EC-CLI-036"
+area = "CLI"
+category = "integration-test-only"
+covered_by = "T-16-121"
+reason = "The planned test T-16-121 exists as t_16_121_panic_trigger_prints_only_e901 in crates/chronotary-cli/tests/it/cli_exit_codes.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-CLI-038"
+area = "CLI"
+category = "cli-only"
+covered_by = "crates/chronotary-cli/tests/it/cli_exit_codes.rs"
+reason = "No edge driver op matches EC-CLI-038; the case is covered by the cli-only suite or module at crates/chronotary-cli/tests/it/cli_exit_codes.rs, as recorded in the plan test T-16-123."
+
+[[entry]]
+id = "EC-DEC-003"
+area = "DEC"
+category = "unit-test-only"
+covered_by = "T-08-040"
+reason = "The planned test T-08-040 exists as t_08_040_every_zone_reaches_the_theorem_two_horizon in crates/chronotary-core/src/tz/transitions.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-DEC-023"
+area = "DEC"
+category = "integration-test-only"
+covered_by = "T-10-023"
+reason = "The planned test T-10-023 exists as t_10_023_runtime_dependent_exits_nine_and_strict_exits_eight in crates/chronotary-cli/tests/it/decide_cli.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-DEC-024"
+area = "DEC"
+category = "unit-test-only"
+covered_by = "T-10-024"
+reason = "The planned test T-10-024 exists as t_10_024_reboot_on_the_right_sets_side_and_echo in crates/chronotary-core/src/decide/mod.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-DEC-026"
+area = "DEC"
+category = "unit-test-only"
+covered_by = "T-10-026"
+reason = "The planned test T-10-026 exists as t_10_026_a_lying_certifier_turns_a_witness_into_e900 in crates/chronotary-core/src/decide/mod.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-DEC-028"
+area = "DEC"
+category = "unit-test-only"
+covered_by = "T-10-028"
+reason = "The planned test T-10-028 exists as t_10_028_guard_failure_downgrades_to_the_checked_window in crates/chronotary-core/src/decide/mod.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-DEC-039"
+area = "DEC"
+category = "unit-test-only"
+covered_by = "T-10-035"
+reason = "The planned test T-10-035 exists as t_10_035_a_passed_time_moves_the_witness_to_a_later_day in crates/chronotary-core/src/decide/mod.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-DEC-040"
+area = "DEC"
+category = "unit-test-only"
+covered_by = "T-10-036"
+reason = "The planned test T-10-036 exists as t_10_036_a_schedule_is_equal_to_itself_without_a_witness in crates/chronotary-core/src/decide/mod.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-DEC-041"
+area = "DEC"
+category = "unit-test-only"
+covered_by = "T-10-037"
+reason = "The planned test T-10-037 exists as t_10_037_swapping_the_sides_swaps_the_witness_flags in crates/chronotary-core/src/decide/mod.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-DEC-044"
+area = "DEC"
+category = "unit-test-only"
+covered_by = "T-10-040"
+reason = "The planned test T-10-040 exists as t_10_040_zoned_scan_counts_every_day_to_the_period_end in crates/chronotary-core/src/decide/mod.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-DEC-045"
+area = "DEC"
+category = "unit-test-only"
+covered_by = "T-10-041"
+reason = "The planned test T-10-041 exists as t_10_041_fast_path_decides_equal_wall_sets_with_zero_days_scanned in crates/chronotary-core/src/decide/mod.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-DEC-046"
+area = "DEC"
+category = "unit-test-only"
+covered_by = "T-10-042"
+reason = "The planned test T-10-042 exists as t_10_042_overlap_witness_has_both_sides_firing_and_is_certified in crates/chronotary-core/src/decide/mod.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-DEC-047"
+area = "DEC"
+category = "unit-test-only"
+covered_by = "T-10-043"
+reason = "The planned test T-10-043 exists as t_10_043_unsupported_certifier_returns_an_uncertified_verdict in crates/chronotary-core/src/decide/mod.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-DEC-050"
+area = "DEC"
+category = "integration-test-only"
+covered_by = "T-10-046"
+reason = "The planned test T-10-046 exists as t_10_046_zoned_witness_is_the_first_difference_by_oracle_minute_scan in crates/chronotary-engine/tests/it/ask.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-DOC-001"
+area = "DOC"
+category = "docs-check-only"
+covered_by = "xtask/src/docs_check.rs"
+reason = "No edge driver op matches EC-DOC-001; the case is covered by the docs-check-only suite or module at xtask/src/docs_check.rs, as recorded in the plan test T-21-001."
+
+[[entry]]
+id = "EC-DOC-002"
+area = "DOC"
+category = "docs-check-only"
+covered_by = "xtask/src/docs_check.rs"
+reason = "No edge driver op matches EC-DOC-002; the case is covered by the docs-check-only suite or module at xtask/src/docs_check.rs, as recorded in the plan test T-21-002."
+
+[[entry]]
+id = "EC-DOC-004"
+area = "DOC"
+category = "docs-check-only"
+covered_by = "xtask/src/docs_check.rs"
+reason = "No edge driver op matches EC-DOC-004; the case is covered by the docs-check-only suite or module at xtask/src/docs_check.rs, as recorded in the plan test T-21-004."
+
+[[entry]]
+id = "EC-DOC-008"
+area = "DOC"
+category = "docs-check-only"
+covered_by = "xtask/src/docs_check.rs"
+reason = "No edge driver op matches EC-DOC-008; the case is covered by the docs-check-only suite or module at xtask/src/docs_check.rs, as recorded in the plan test T-21-009."
+
+[[entry]]
+id = "EC-DOC-010"
+area = "DOC"
+category = "docs-check-only"
+covered_by = "xtask/src/docs_check.rs"
+reason = "No edge driver op matches EC-DOC-010; the case is covered by the docs-check-only suite or module at xtask/src/docs_check.rs, as recorded in the plan test T-20-003."
+
+[[entry]]
+id = "EC-DOC-012"
+area = "DOC"
+category = "docs-check-only"
+covered_by = "xtask/src/docs_check.rs"
+reason = "No edge driver op matches EC-DOC-012; the case is covered by the docs-check-only suite or module at xtask/src/docs_check.rs, as recorded in the plan test T-21-012."
+
+[[entry]]
+id = "EC-DOC-013"
+area = "DOC"
+category = "docs-check-only"
+covered_by = "xtask/src/docs_check.rs"
+reason = "No edge driver op matches EC-DOC-013; the case is covered by the docs-check-only suite or module at xtask/src/docs_check.rs, as recorded in the plan test T-21-011."
+
+[[entry]]
+id = "EC-DST-010"
+area = "DST"
+category = "unit-test-only"
+covered_by = "T-08-010"
+reason = "The planned test T-08-010 exists as t_08_010_new_york_gap_honours_each_gap_policy in crates/chronotary-core/src/tz/resolve.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-DST-014"
+area = "DST"
+category = "unit-test-only"
+covered_by = "T-08-014"
+reason = "The planned test T-08-014 exists as t_08_014_santiago_midnight_gap_shift_and_shift_back in crates/chronotary-core/src/tz/resolve.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-DST-017"
+area = "DST"
+category = "unit-test-only"
+covered_by = "T-08-017"
+reason = "The planned test T-08-017 exists as t_08_017_apia_whole_day_gap_is_large_and_skipped in crates/chronotary-core/src/tz/resolve.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-DST-030"
+area = "DST"
+category = "unit-test-only"
+covered_by = "T-08-030"
+reason = "The planned test T-08-030 exists as t_08_030_gha_timezone_fold_is_runtime_dependent in crates/chronotary-core/src/tz/policy.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-DST-034"
+area = "DST"
+category = "unit-test-only"
+covered_by = "T-08-034"
+reason = "The planned test T-08-034 exists as t_08_034_pyongyang_offset_change_without_isdst_flip_is_runtime_dependent in crates/chronotary-core/src/tz/resolve.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-DST-040"
+area = "DST"
+category = "unit-test-only"
+covered_by = "T-08-048"
+reason = "The planned test T-08-048 exists as t_08_048_h0_probe_transitions_exist_exactly in crates/chronotary-core/src/tz/transitions.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-DST-041"
+area = "DST"
+category = "unit-test-only"
+covered_by = "T-08-049"
+reason = "The planned test T-08-049 exists as t_08_049_cronie_wildcard_skips_gap_minute_and_keeps_the_next in crates/chronotary-core/src/tz/resolve.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-DST-043"
+area = "DST"
+category = "unit-test-only"
+covered_by = "T-08-054"
+reason = "The planned test T-08-054 exists as t_08_054_santiago_shift_back_lands_on_the_previous_local_date in crates/chronotary-core/src/tz/resolve.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-DST-045"
+area = "DST"
+category = "unit-test-only"
+covered_by = "T-08-056"
+reason = "The planned test T-08-056 exists as t_08_056_pyongyang_offset_change_is_runtime_dependent in crates/chronotary-core/src/tz/resolve.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-DST-047"
+area = "DST"
+category = "unit-test-only"
+covered_by = "crates/chronotary-core/src/tz"
+reason = "No edge driver op matches EC-DST-047; the case is covered by the unit-test-only suite or module at crates/chronotary-core/src/tz, as recorded in the plan test T-08-058."
+
+[[entry]]
+id = "EC-DST-048"
+area = "DST"
+category = "unit-test-only"
+covered_by = "crates/chronotary-core/src/tz"
+reason = "No edge driver op matches EC-DST-048; the case is covered by the unit-test-only suite or module at crates/chronotary-core/src/tz, as recorded in the plan test T-08-059."
+
+[[entry]]
+id = "EC-EXP-001"
+area = "EXP"
+category = "unit-test-only"
+covered_by = "T-13-001"
+reason = "The planned test T-13-001 exists as t_13_001_quarter_hour_office_schedule_reads_naturally in crates/chronotary-core/src/english.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-EXP-002"
+area = "EXP"
+category = "unit-test-only"
+covered_by = "T-13-002"
+reason = "The planned test T-13-002 exists as t_13_002_explain_prints_cp003_and_suggests_mondays in crates/chronotary-core/src/explain.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-EXP-003"
+area = "EXP"
+category = "unit-test-only"
+covered_by = "crates/chronotary-core/src/explain.rs"
+reason = "No edge driver op matches EC-EXP-003; the case is covered by the unit-test-only suite or module at crates/chronotary-core/src/explain.rs, as recorded in the plan test T-13-003."
+
+[[entry]]
+id = "EC-EXP-004"
+area = "EXP"
+category = "unit-test-only"
+covered_by = "T-13-004"
+reason = "The planned test T-13-004 exists as t_13_004_quartz_nth_weekday_says_third_friday in crates/chronotary-core/src/english.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-EXP-005"
+area = "EXP"
+category = "unit-test-only"
+covered_by = "T-13-005"
+reason = "The planned test T-13-005 exists as t_13_005_quartz_last_weekday_says_last_weekday_of_month in crates/chronotary-core/src/english.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-EXP-006"
+area = "EXP"
+category = "unit-test-only"
+covered_by = "T-13-006"
+reason = "The planned test T-13-006 exists as t_13_006_explain_prints_cp011_note in crates/chronotary-core/src/explain.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-EXP-007"
+area = "EXP"
+category = "unit-test-only"
+covered_by = "T-13-007"
+reason = "The planned test T-13-007 exists as t_13_007_hourly_cronie_new_york_notes_wildcard_dst_behaviour in crates/chronotary-core/src/explain.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-EXP-008"
+area = "EXP"
+category = "unit-test-only"
+covered_by = "T-13-022"
+reason = "The planned test T-13-022 exists as t_13_022_month_list_names_january_april_july_october in crates/chronotary-core/src/english.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-EXP-009"
+area = "EXP"
+category = "unit-test-only"
+covered_by = "T-13-023"
+reason = "The planned test T-13-023 exists as t_13_023_nine_minute_list_is_summarised_by_count in crates/chronotary-core/src/english.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-EXP-010"
+area = "EXP"
+category = "unit-test-only"
+covered_by = "T-13-024"
+reason = "The planned test T-13-024 exists as t_13_024_quartz_l_minus_three_names_the_offset in crates/chronotary-core/src/english.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-EXP-011"
+area = "EXP"
+category = "unit-test-only"
+covered_by = "T-13-025"
+reason = "The planned test T-13-025 exists as t_13_025_quartz_single_year_says_in_2027_only in crates/chronotary-core/src/english.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-EXP-012"
+area = "EXP"
+category = "unit-test-only"
+covered_by = "T-13-026"
+reason = "The planned test T-13-026 exists as t_13_026_aws_one_to_five_is_sunday_to_thursday in crates/chronotary-core/src/english.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-EXP-013"
+area = "EXP"
+category = "unit-test-only"
+covered_by = "T-13-045"
+reason = "The planned test T-13-045 exists as t_13_045_uneven_forty_minute_step_never_says_every_40_minutes in crates/chronotary-core/src/english.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-INC-001"
+area = "INC"
+category = "narrative-incident"
+covered_by = "docs/DIVERGENCES.md"
+reason = "No edge driver op matches EC-INC-001; the case is covered by the narrative-incident suite or module at docs/DIVERGENCES.md, as recorded in the plan test incidents.rs."
+
+[[entry]]
+id = "EC-INC-002"
+area = "INC"
+category = "narrative-incident"
+covered_by = "docs/DIVERGENCES.md"
+reason = "No edge driver op matches EC-INC-002; the case is covered by the narrative-incident suite or module at docs/DIVERGENCES.md, as recorded in the plan test incidents.rs."
+
+[[entry]]
+id = "EC-INC-003"
+area = "INC"
+category = "narrative-incident"
+covered_by = "docs/DIVERGENCES.md"
+reason = "No edge driver op matches EC-INC-003; the case is covered by the narrative-incident suite or module at docs/DIVERGENCES.md, as recorded in the plan test incidents.rs."
+
+[[entry]]
+id = "EC-INC-004"
+area = "INC"
+category = "narrative-incident"
+covered_by = "docs/DIVERGENCES.md"
+reason = "No edge driver op matches EC-INC-004; the case is covered by the narrative-incident suite or module at docs/DIVERGENCES.md, as recorded in the plan test incidents.rs."
+
+[[entry]]
+id = "EC-INC-005"
+area = "INC"
+category = "narrative-incident"
+covered_by = "docs/DIVERGENCES.md"
+reason = "No edge driver op matches EC-INC-005; the case is covered by the narrative-incident suite or module at docs/DIVERGENCES.md, as recorded in the plan test incidents.rs."
+
+[[entry]]
+id = "EC-INC-006"
+area = "INC"
+category = "narrative-incident"
+covered_by = "docs/DIVERGENCES.md"
+reason = "No edge driver op matches EC-INC-006; the case is covered by the narrative-incident suite or module at docs/DIVERGENCES.md, as recorded in the plan test incidents.rs."
+
+[[entry]]
+id = "EC-INC-007"
+area = "INC"
+category = "narrative-incident"
+covered_by = "docs/DIVERGENCES.md"
+reason = "No edge driver op matches EC-INC-007; the case is covered by the narrative-incident suite or module at docs/DIVERGENCES.md, as recorded in the plan test incidents.rs."
+
+[[entry]]
+id = "EC-INC-008"
+area = "INC"
+category = "narrative-incident"
+covered_by = "docs/DIVERGENCES.md"
+reason = "No edge driver op matches EC-INC-008; the case is covered by the narrative-incident suite or module at docs/DIVERGENCES.md, as recorded in the plan test incidents.rs."
+
+[[entry]]
+id = "EC-INC-009"
+area = "INC"
+category = "narrative-incident"
+covered_by = "docs/DIVERGENCES.md"
+reason = "No edge driver op matches EC-INC-009; the case is covered by the narrative-incident suite or module at docs/DIVERGENCES.md, as recorded in the plan test incidents.rs."
+
+[[entry]]
+id = "EC-INC-010"
+area = "INC"
+category = "narrative-incident"
+covered_by = "docs/DIVERGENCES.md"
+reason = "No edge driver op matches EC-INC-010; the case is covered by the narrative-incident suite or module at docs/DIVERGENCES.md, as recorded in the plan test incidents.rs."
+
+[[entry]]
+id = "EC-INC-011"
+area = "INC"
+category = "narrative-incident"
+covered_by = "docs/DIVERGENCES.md"
+reason = "No edge driver op matches EC-INC-011; the case is covered by the narrative-incident suite or module at docs/DIVERGENCES.md, as recorded in the plan test incidents.rs."
+
+[[entry]]
+id = "EC-INC-012"
+area = "INC"
+category = "narrative-incident"
+covered_by = "docs/DIVERGENCES.md"
+reason = "No edge driver op matches EC-INC-012; the case is covered by the narrative-incident suite or module at docs/DIVERGENCES.md, as recorded in the plan test incidents.rs."
+
+[[entry]]
+id = "EC-INC-013"
+area = "INC"
+category = "narrative-incident"
+covered_by = "docs/DIVERGENCES.md"
+reason = "No edge driver op matches EC-INC-013; the case is covered by the narrative-incident suite or module at docs/DIVERGENCES.md, as recorded in the plan test incidents.rs."
+
+[[entry]]
+id = "EC-INC-014"
+area = "INC"
+category = "narrative-incident"
+covered_by = "docs/DIVERGENCES.md"
+reason = "No edge driver op matches EC-INC-014; the case is covered by the narrative-incident suite or module at docs/DIVERGENCES.md, as recorded in the plan test incidents.rs."
+
+[[entry]]
+id = "EC-INC-015"
+area = "INC"
+category = "narrative-incident"
+covered_by = "docs/DIVERGENCES.md"
+reason = "No edge driver op matches EC-INC-015; the case is covered by the narrative-incident suite or module at docs/DIVERGENCES.md, as recorded in the plan test incidents.rs."
+
+[[entry]]
+id = "EC-INC-016"
+area = "INC"
+category = "narrative-incident"
+covered_by = "docs/DIVERGENCES.md"
+reason = "No edge driver op matches EC-INC-016; the case is covered by the narrative-incident suite or module at docs/DIVERGENCES.md, as recorded in the plan test incidents.rs."
+
+[[entry]]
+id = "EC-INC-017"
+area = "INC"
+category = "narrative-incident"
+covered_by = "docs/DIVERGENCES.md"
+reason = "No edge driver op matches EC-INC-017; the case is covered by the narrative-incident suite or module at docs/DIVERGENCES.md, as recorded in the plan test incidents.rs."
+
+[[entry]]
+id = "EC-INC-018"
+area = "INC"
+category = "narrative-incident"
+covered_by = "docs/DIVERGENCES.md"
+reason = "No edge driver op matches EC-INC-018; the case is covered by the narrative-incident suite or module at docs/DIVERGENCES.md, as recorded in the plan test (none: motivation)."
+
+[[entry]]
+id = "EC-INC-019"
+area = "INC"
+category = "narrative-incident"
+covered_by = "docs/DIVERGENCES.md"
+reason = "No edge driver op matches EC-INC-019; the case is covered by the narrative-incident suite or module at docs/DIVERGENCES.md, as recorded in the plan test incidents.rs."
+
+[[entry]]
+id = "EC-INC-020"
+area = "INC"
+category = "narrative-incident"
+covered_by = "docs/DIVERGENCES.md"
+reason = "No edge driver op matches EC-INC-020; the case is covered by the narrative-incident suite or module at docs/DIVERGENCES.md, as recorded in the plan test incidents.rs."
+
+[[entry]]
+id = "EC-INC-021"
+area = "INC"
+category = "narrative-incident"
+covered_by = "docs/DIVERGENCES.md"
+reason = "No edge driver op matches EC-INC-021; the case is covered by the narrative-incident suite or module at docs/DIVERGENCES.md, as recorded in the plan test incidents.rs."
+
+[[entry]]
+id = "EC-IR-001"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-001"
+reason = "The planned test T-02-001 exists as t_02_001_full_masks_have_the_valid_count in crates/chronotary-core/src/ir/bits.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-002"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-002"
+reason = "The planned test T-02-002 exists as t_02_002_insert_rejects_out_of_range_values in crates/chronotary-core/src/ir/bits.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-003"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-003"
+reason = "The planned test T-02-003 exists as t_02_003_next_and_previous_are_inclusive in crates/chronotary-core/src/ir/bits.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-004"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-004"
+reason = "The planned test T-02-004 exists as t_02_004_count_and_iter_agree in crates/chronotary-core/src/ir/bits.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-005"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-005"
+reason = "The planned test T-02-005 exists as t_02_005_bit_zero_is_never_set_for_dom_and_dow in crates/chronotary-core/src/ir/bits.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-007"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-007"
+reason = "The planned test T-02-007 exists as t_02_007_dom_only_rejects_a_nonempty_dow in crates/chronotary-core/src/ir/mod.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-008"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-008"
+reason = "The planned test T-02-008 exists as t_02_008_nth_dow_must_be_the_only_dow_item in crates/chronotary-core/src/ir/mod.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-009"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-009"
+reason = "The planned test T-02-009 exists as t_02_009_render_progressing_minutes_with_star_step in crates/chronotary-core/src/ir/to_text.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-010"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-010"
+reason = "The planned test T-02-010 exists as t_02_010_render_shifted_progression_as_range_step in crates/chronotary-core/src/ir/to_text.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-011"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-011"
+reason = "The planned test T-02-011 exists as t_02_011_render_sorted_values_as_short_ranges_and_lists in crates/chronotary-core/src/ir/to_text.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-012"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-012"
+reason = "The planned test T-02-012 exists as t_02_012_reject_or_for_quartz in crates/chronotary-core/src/ir/to_text.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-013"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-013"
+reason = "The planned test T-02-013 exists as t_02_013_render_dow_only_with_star_dom in crates/chronotary-core/src/ir/to_text.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-014"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-014"
+reason = "The planned test T-02-014 exists as t_02_014_reject_quartz_last_for_vixie in crates/chronotary-core/src/ir/to_text.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-015"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-015"
+reason = "The planned test T-02-015 exists as t_02_015_ranges_and_names_have_the_same_key in crates/chronotary-core/src/ir/canon.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-016"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-016"
+reason = "The planned test T-02-016 exists as t_02_016_new_pair_is_different in crates/chronotary-core/src/ir/canon.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-017"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-017"
+reason = "The planned test T-02-017 exists as t_02_017_hourly_is_wildcard in crates/chronotary-core/src/ir/origin.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-018"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-018"
+reason = "The planned test T-02-018 exists as t_02_018_daily_is_fixed in crates/chronotary-core/src/ir/origin.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-019"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-034"
+reason = "The planned test T-02-034 exists as t_02_034_next_from_zero_skips_bit_zero in crates/chronotary-core/src/ir/bits.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-020"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-035"
+reason = "The planned test T-02-035 exists as t_02_035_quartz_weekday_one_is_iso_sunday in crates/chronotary-core/src/ir/mod.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-021"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-036"
+reason = "The planned test T-02-036 exists as t_02_036_range_and_list_have_the_same_key in crates/chronotary-core/src/ir/canon.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-022"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-037"
+reason = "The planned test T-02-037 exists as t_02_037_render_or_with_odd_days_and_monday in crates/chronotary-core/src/ir/to_text.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-023"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-038"
+reason = "The planned test T-02-038 exists as t_02_038_render_and_with_odd_days_and_monday in crates/chronotary-core/src/ir/to_text.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-024"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-039"
+reason = "The planned test T-02-039 exists as t_02_039_reject_and_for_k8s in crates/chronotary-core/src/ir/to_text.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-025"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-040"
+reason = "The planned test T-02-040 exists as t_02_040_reject_and_with_even_days_and_monday in crates/chronotary-core/src/ir/to_text.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-026"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-041"
+reason = "The planned test T-02-041 exists as t_02_041_five_star_key_is_thirty_nine_bytes in crates/chronotary-core/src/ir/canon.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-027"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-042"
+reason = "The planned test T-02-042 exists as t_02_042_render_and_with_day_one_and_day_fifteen in crates/chronotary-core/src/ir/to_text.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-IR-028"
+area = "IR"
+category = "unit-test-only"
+covered_by = "T-02-043"
+reason = "The planned test T-02-043 exists as t_02_043_old_pair_is_equal in crates/chronotary-core/src/ir/canon.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-LEX-036"
+area = "LEX"
+category = "unit-test-only"
+covered_by = "T-01-073"
+reason = "The planned test T-01-073 exists as t_01_073_escape_is_literal_backslash_u in crates/chronotary-core/src/escape.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-LINT-025"
+area = "LINT"
+category = "unshipped-rule"
+covered_by = "crates/chronotary-core/src/lint"
+reason = "No edge driver op matches EC-LINT-025; the case is covered by the unshipped-rule suite or module at crates/chronotary-core/src/lint, as recorded in the plan test T-14-025."
+
+[[entry]]
+id = "EC-LINT-125"
+area = "LINT"
+category = "unshipped-rule"
+covered_by = "crates/chronotary-core/src/lint"
+reason = "No edge driver op matches EC-LINT-125; the case is covered by the unshipped-rule suite or module at crates/chronotary-core/src/lint, as recorded in the plan test T-14-025."
+
+[[entry]]
+id = "EC-OCC-013"
+area = "OCC"
+category = "integration-test-only"
+covered_by = "T-09-013"
+reason = "The planned test T-09-013 exists as t_09_013_apia_shift_does_not_duplicate_the_skipped_day in crates/chronotary-core/tests/it/zoned.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-OCC-014"
+area = "OCC"
+category = "integration-test-only"
+covered_by = "T-09-014"
+reason = "The planned test T-09-014 exists as t_09_014_santiago_shift_back_lands_on_the_previous_local_date in crates/chronotary-core/tests/it/zoned.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-OCC-019"
+area = "OCC"
+category = "integration-test-only"
+covered_by = "T-09-019"
+reason = "The planned test T-09-019 exists as t_09_019_count_window_over_100_years_is_e120 in crates/chronotary-core/tests/it/count.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-OCC-021"
+area = "OCC"
+category = "integration-test-only"
+covered_by = "T-09-021"
+reason = "The planned test T-09-021 exists as t_09_021_anchored_trigger_without_anchor_is_e202 in crates/chronotary-core/tests/it/occur.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-OCC-022"
+area = "OCC"
+category = "integration-test-only"
+covered_by = "T-09-022"
+reason = "The planned test T-09-022 exists as t_09_022_reboot_trigger_is_e201 in crates/chronotary-core/tests/it/occur.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-OCC-024"
+area = "OCC"
+category = "integration-test-only"
+covered_by = "T-09-024"
+reason = "The planned test T-09-024 exists as t_09_024_all_quartz_next_dates_follow_the_quartz_table in crates/chronotary-core/tests/it/quartz_next.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-OCC-029"
+area = "OCC"
+category = "integration-test-only"
+covered_by = "T-09-036"
+reason = "The planned test T-09-036 exists as t_09_036_four_hundred_year_count_window_cap in crates/chronotary-core/tests/it/count.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-OCC-032"
+area = "OCC"
+category = "integration-test-only"
+covered_by = "T-09-033"
+reason = "The planned test T-09-033 exists as t_09_033_every_bundled_zone_offset_is_within_the_safety_margin in crates/chronotary-core/tests/it/properties.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-OCC-035"
+area = "OCC"
+category = "integration-test-only"
+covered_by = "T-09-041"
+reason = "The planned test T-09-041 exists as t_09_041_list_count_over_the_cap_is_e120 in crates/chronotary-cli/tests/it/occurrences.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-ORA-001"
+area = "ORA"
+category = "unit-test-only"
+covered_by = "T-11-001"
+reason = "The planned test T-11-001 exists as t_11_001_tzdata_version_is_the_pinned_2026f_release in crates/chronotary-oracle/src/lib.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-ORA-002"
+area = "ORA"
+category = "unit-test-only"
+covered_by = "T-11-002"
+reason = "The planned test T-11-002 exists as t_11_002_fixed_cronie_job_fires_at_the_first_fold_occurrence in crates/chronotary-oracle/src/step.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-ORA-003"
+area = "ORA"
+category = "unit-test-only"
+covered_by = "T-11-003"
+reason = "The planned test T-11-003 exists as t_11_003_fixed_cronie_job_skips_the_second_fold_occurrence in crates/chronotary-oracle/src/step.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-ORA-004"
+area = "ORA"
+category = "unit-test-only"
+covered_by = "T-11-004"
+reason = "The planned test T-11-004 exists as t_11_004_wildcard_cronie_job_runs_at_both_fold_occurrences in crates/chronotary-oracle/src/step.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-ORA-005"
+area = "ORA"
+category = "unit-test-only"
+covered_by = "T-11-005"
+reason = "The planned test T-11-005 exists as t_11_005_k8s_skips_a_job_in_the_spring_gap in crates/chronotary-oracle/src/step.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-ORA-006"
+area = "ORA"
+category = "unit-test-only"
+covered_by = "T-11-006"
+reason = "The planned test T-11-006 exists as t_11_006_cronie_fires_at_the_spring_transition in crates/chronotary-oracle/src/step.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-ORA-007"
+area = "ORA"
+category = "unit-test-only"
+covered_by = "T-11-007"
+reason = "The planned test T-11-007 exists as t_11_007_certifier_reports_the_runtime_dependent_row in crates/chronotary-engine/src/bridge.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-ORA-008"
+area = "ORA"
+category = "unit-test-only"
+covered_by = "T-11-008"
+reason = "The planned test T-11-008 exists as t_11_008_lord_howe_half_hour_fold_fires_both_occurrences in crates/chronotary-oracle/src/step.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-ORA-009"
+area = "ORA"
+category = "unit-test-only"
+covered_by = "T-11-009"
+reason = "The planned test T-11-009 exists as t_11_009_apia_skipped_day_has_no_local_noon_firing in crates/chronotary-oracle/src/step.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-ORA-010"
+area = "ORA"
+category = "unit-test-only"
+covered_by = "T-11-010"
+reason = "The planned test T-11-010 exists as t_11_010_bridge_copies_quartz_sixth_third_to_fifth_friday in crates/chronotary-engine/src/bridge.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-ORA-011"
+area = "ORA"
+category = "unit-test-only"
+covered_by = "T-11-011"
+reason = "The planned test T-11-011 exists as t_11_011_civil_table_matches_forty_hand_picked_dates in crates/chronotary-oracle/src/civil.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-ORA-012"
+area = "ORA"
+category = "unit-test-only"
+covered_by = "T-11-012"
+reason = "The planned test T-11-012 exists as t_11_012_fifth_monday_never_matches_a_four_monday_month in crates/chronotary-oracle/src/matcher.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-ORA-013"
+area = "ORA"
+category = "unit-test-only"
+covered_by = "T-11-013"
+reason = "The planned test T-11-013 exists as t_11_013_kathmandu_offsets_follow_the_1986_change in crates/chronotary-oracle/src/zone.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-ORA-014"
+area = "ORA"
+category = "unit-test-only"
+covered_by = "T-11-014"
+reason = "The planned test T-11-014 exists as t_11_014_vancouver_zero_delta_has_one_firing in crates/chronotary-oracle/src/step.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-ORA-027"
+area = "ORA"
+category = "unit-test-only"
+covered_by = "T-11-042"
+reason = "The planned test T-11-042 exists as t_11_042_civil_handles_the_146097_day_block_boundary in crates/chronotary-oracle/src/civil.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-ORA-028"
+area = "ORA"
+category = "unit-test-only"
+covered_by = "T-11-043"
+reason = "The planned test T-11-043 exists as t_11_043_fold_probe_covers_the_widest_bundled_fold in crates/chronotary-oracle/src/zone.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-ORA-029"
+area = "ORA"
+category = "unit-test-only"
+covered_by = "T-11-044"
+reason = "The planned test T-11-044 exists as t_11_044_cronie_wildcard_fires_at_the_second_fold_occurrence in crates/chronotary-oracle/src/step.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-ORA-030"
+area = "ORA"
+category = "unit-test-only"
+covered_by = "T-11-045"
+reason = "The planned test T-11-045 exists as t_11_045_gha_runs_at_the_gap_transition_and_k8s_skips in crates/chronotary-oracle/src/step.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-ORA-034"
+area = "ORA"
+category = "unit-test-only"
+covered_by = "T-11-049"
+reason = "The planned test T-11-049 exists as t_11_049_nearest_weekday_scan_matches_the_hand_derivations in crates/chronotary-oracle/src/matcher.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-ORX-002"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-002; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-002."
+
+[[entry]]
+id = "EC-ORX-003"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-003; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-003."
+
+[[entry]]
+id = "EC-ORX-004"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-004; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-004."
+
+[[entry]]
+id = "EC-ORX-005"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-005; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-005."
+
+[[entry]]
+id = "EC-ORX-006"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-006; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-006."
+
+[[entry]]
+id = "EC-ORX-007"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-007; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-007."
+
+[[entry]]
+id = "EC-ORX-008"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-008; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-008."
+
+[[entry]]
+id = "EC-ORX-009"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-009; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-009."
+
+[[entry]]
+id = "EC-ORX-010"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-010; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-010."
+
+[[entry]]
+id = "EC-ORX-011"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-011; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-011."
+
+[[entry]]
+id = "EC-ORX-012"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-012; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-012."
+
+[[entry]]
+id = "EC-ORX-013"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-013; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-013."
+
+[[entry]]
+id = "EC-ORX-014"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-014; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-014."
+
+[[entry]]
+id = "EC-ORX-020"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-020; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-028."
+
+[[entry]]
+id = "EC-ORX-021"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-021; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-029."
+
+[[entry]]
+id = "EC-ORX-022"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-022; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-030."
+
+[[entry]]
+id = "EC-ORX-023"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-023; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-031."
+
+[[entry]]
+id = "EC-ORX-024"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-024; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-032."
+
+[[entry]]
+id = "EC-ORX-025"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-025; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-033."
+
+[[entry]]
+id = "EC-ORX-026"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-026; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-034."
+
+[[entry]]
+id = "EC-ORX-027"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-027; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-014 (literal)."
+
+[[entry]]
+id = "EC-ORX-028"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-028; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-035."
+
+[[entry]]
+id = "EC-ORX-029"
+area = "ORX"
+category = "oracle-comparator-only"
+covered_by = "crates/chronotary-oracle"
+reason = "No edge driver op matches EC-ORX-029; the case is covered by the oracle-comparator-only suite or module at crates/chronotary-oracle, as recorded in the plan test T-17-036."
+
+[[entry]]
+id = "EC-REL-001"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-001; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test T-20-001 (unit with a fake log)."
+
+[[entry]]
+id = "EC-REL-002"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-002; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test T-20-002."
+
+[[entry]]
+id = "EC-REL-003"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-003; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test T-20-003."
+
+[[entry]]
+id = "EC-REL-004"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-004; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test T-20-004 (shell test in CI)."
+
+[[entry]]
+id = "EC-REL-005"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-005; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test T-20-005."
+
+[[entry]]
+id = "EC-REL-006"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-006; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test T-20-006."
+
+[[entry]]
+id = "EC-REL-007"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-007; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test manual check on a clean VM, if available; otherwise cite the Rust reference."
+
+[[entry]]
+id = "EC-REL-008"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-008; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test T-20-008."
+
+[[entry]]
+id = "EC-REL-009"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-009; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test T-20-014."
+
+[[entry]]
+id = "EC-REL-010"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-010; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test T-20-014."
+
+[[entry]]
+id = "EC-REL-011"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-011; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test T-20-015."
+
+[[entry]]
+id = "EC-REL-012"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-012; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test T-20-020."
+
+[[entry]]
+id = "EC-REL-013"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-013; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test manual P-046."
+
+[[entry]]
+id = "EC-REL-014"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-014; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test T-20-015."
+
+[[entry]]
+id = "EC-REL-015"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-015; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test T-20-016."
+
+[[entry]]
+id = "EC-REL-016"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-016; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test T-20-011."
+
+[[entry]]
+id = "EC-REL-017"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-017; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test T-20-001."
+
+[[entry]]
+id = "EC-REL-018"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-018; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test T-20-022."
+
+[[entry]]
+id = "EC-REL-019"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-019; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test T-20-023 (CI shell test; passes `version` explicitly)."
+
+[[entry]]
+id = "EC-REL-020"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-020; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test T-20-024."
+
+[[entry]]
+id = "EC-REL-021"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-021; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test T-20-025."
+
+[[entry]]
+id = "EC-REL-022"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-022; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test T-20-026."
+
+[[entry]]
+id = "EC-REL-023"
+area = "REL"
+category = "script-or-ci"
+covered_by = "xtask/src"
+reason = "No edge driver op matches EC-REL-023; the case is covered by the script-or-ci suite or module at xtask/src, as recorded in the plan test T-20-027."
+
+[[entry]]
+id = "EC-SCAN-001"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-001"
+reason = "The planned test T-15-001 exists as t_15_001_workflow_extracts_schedule_position_and_zone in crates/chronotary-scan/src/extract/gha.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-002"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-002"
+reason = "The planned test T-15-002 exists as t_15_002_true_key_workflow_extracts_schedule in crates/chronotary-scan/src/extract/gha.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-003"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-003"
+reason = "The planned test T-15-003 exists as t_15_003_unquoted_cron_is_sc004_with_quote_hint in crates/chronotary-scan/src/extract/gha.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-004"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-004"
+reason = "The planned test T-15-004 exists as t_15_004_duplicate_schedule_key_reports_sc011 in crates/chronotary-scan/src/extract/gha.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-005"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-005"
+reason = "The planned test T-15-005 exists as t_15_005_alias_bomb_is_sc005_within_budget in crates/chronotary-scan/src/extract/gha.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-006"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-006"
+reason = "The planned test T-15-006 exists as t_15_006_nested_brackets_are_sc005_on_a_small_stack in crates/chronotary-scan/src/extract/gha.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-007"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-007"
+reason = "The planned test T-15-007 exists as t_15_007_multi_document_cronjobs_survive_a_malformed_document in crates/chronotary-scan/src/extract/k8s.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-008"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-008"
+reason = "The planned test T-15-008 exists as t_15_008_tz_prefix_is_kept_in_the_schedule_expression in crates/chronotary-scan/src/extract/k8s.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-009"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-009"
+reason = "The planned test T-15-009 exists as t_15_009_cronjob_without_timezone_has_no_zone in crates/chronotary-scan/src/extract/k8s.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-010"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-010"
+reason = "The planned test T-15-010 exists as t_15_010_local_timezone_is_sc010 in crates/chronotary-scan/src/extract/k8s.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-011"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-011"
+reason = "The planned test T-15-011 exists as t_15_011_cron_tz_switches_mid_file in crates/chronotary-scan/src/extract/crontab.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-012"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-012"
+reason = "The planned test T-15-012 exists as t_15_012_crlf_crontab_still_extracts_entries in crates/chronotary-scan/src/extract/crontab.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-013"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-013"
+reason = "The planned test T-15-013 exists as t_15_013_missing_final_newline_is_recorded in crates/chronotary-scan/src/extract/crontab.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-014"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-014"
+reason = "The planned test T-15-014 exists as t_15_014_percent_command_is_preserved_for_lint in crates/chronotary-scan/src/extract/crontab.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-015"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-015"
+reason = "The planned test T-15-015 exists as t_15_015_env_line_zero_equals_one_is_not_a_schedule in crates/chronotary-scan/src/extract/crontab.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-016"
+area = "SCAN"
+category = "integration-test-only"
+covered_by = "T-15-016"
+reason = "The planned test T-15-016 exists as t_15_016_large_yaml_file_is_skipped_with_sc002 in crates/chronotary-scan/tests/it/scanner.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-017"
+area = "SCAN"
+category = "integration-test-only"
+covered_by = "T-15-017"
+reason = "The planned test T-15-017 exists as t_15_017_symlinks_are_not_followed in crates/chronotary-scan/tests/it/scanner.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-018"
+area = "SCAN"
+category = "integration-test-only"
+covered_by = "T-15-018"
+reason = "The planned test T-15-018 exists as t_15_018_non_utf8_file_is_sc007 in crates/chronotary-scan/tests/it/scanner.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-019"
+area = "SCAN"
+category = "integration-test-only"
+covered_by = "T-15-019"
+reason = "The planned test T-15-019 exists as t_15_019_ansi_in_cron_value_is_escaped_in_all_reports in crates/chronotary-scan/tests/it/scanner.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-020"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-020"
+reason = "The planned test T-15-020 exists as t_15_020_emoji_before_cron_value_uses_utf16_columns in crates/chronotary-scan/src/extract/gha.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-021"
+area = "SCAN"
+category = "integration-test-only"
+covered_by = "T-15-021"
+reason = "The planned test T-15-021 exists as t_15_021_sarif_caps_results_at_5000 in crates/chronotary-scan/tests/it/scanner.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-022"
+area = "SCAN"
+category = "integration-test-only"
+covered_by = "T-15-022"
+reason = "The planned test T-15-022 exists as t_15_022_uris_use_forward_slashes_and_percent_encode_non_utf8 in crates/chronotary-scan/tests/it/scanner.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-023"
+area = "SCAN"
+category = "integration-test-only"
+covered_by = "T-15-023"
+reason = "The planned test T-15-023 exists as t_15_023_empty_repo_reports_zero_schedules in crates/chronotary-scan/tests/it/scanner.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-024"
+area = "SCAN"
+category = "integration-test-only"
+covered_by = "T-15-024"
+reason = "The planned test T-15-024 exists as t_15_024_missing_root_is_noinput_exit_66 in crates/chronotary-scan/tests/it/scanner.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-025"
+area = "SCAN"
+category = "integration-test-only"
+covered_by = "T-15-025"
+reason = "The planned test T-15-025 exists as t_15_025_trap_repo_extracts_seeded_schedules_and_scanner_findings in crates/chronotary-scan/tests/it/scanner.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-026"
+area = "SCAN"
+category = "integration-test-only"
+covered_by = "T-15-026"
+reason = "The planned test T-15-026 exists as t_15_026_clean_repo_has_one_sc012_note_and_seven_schedules in crates/chronotary-scan/tests/it/scanner.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-027"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-020"
+reason = "The planned test T-15-020 exists as t_15_020_emoji_before_cron_value_uses_utf16_columns in crates/chronotary-scan/src/extract/gha.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-028"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-034"
+reason = "The planned test T-15-034 exists as t_15_034_fingerprint_matches_worked_vector in crates/chronotary-scan/src/finding.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-029"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-035"
+reason = "The planned test T-15-035 exists as t_15_035_push_only_workflow_is_empty in crates/chronotary-scan/src/extract/gha.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-030"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-036"
+reason = "The planned test T-15-036 exists as t_15_036_trailing_comment_is_not_part_of_the_cron_value in crates/chronotary-scan/src/extract/gha.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-031"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-037"
+reason = "The planned test T-15-037 exists as t_15_037_v1beta1_cronjob_adds_removal_note in crates/chronotary-scan/src/extract/k8s.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-032"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-038"
+reason = "The planned test T-15-038 exists as t_15_038_cron_tz_with_spaces_is_recognised in crates/chronotary-scan/src/extract/crontab.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-033"
+area = "SCAN"
+category = "integration-test-only"
+covered_by = "T-15-039"
+reason = "The planned test T-15-039 exists as t_15_039_same_tree_in_two_directories_is_identical in crates/chronotary-scan/tests/it/scanner.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-034"
+area = "SCAN"
+category = "integration-test-only"
+covered_by = "T-15-040"
+reason = "The planned test T-15-040 exists as t_15_040_trap_repo_crlf_file_is_preserved in crates/chronotary-scan/tests/it/scanner.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-035"
+area = "SCAN"
+category = "integration-test-only"
+covered_by = "T-15-041"
+reason = "The planned test T-15-041 exists as t_15_041_markdown_documents_are_not_classified in crates/chronotary-scan/tests/it/scanner.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-036"
+area = "SCAN"
+category = "scanner-integration-only"
+covered_by = "crates/chronotary-scan/src"
+reason = "No edge driver op matches EC-SCAN-036; the case is covered by the scanner-integration-only suite or module at crates/chronotary-scan/src, as recorded in the plan test parsed as `0 0 * * *`; no E003; note \"position approximate\" · spec (YAML 1.2 §8.1; A-40)."
+
+[[entry]]
+id = "EC-SCAN-037"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-043"
+reason = "The planned test T-15-043 exists as t_15_043_numeric_cron_value_is_sc004_with_field_count_text in crates/chronotary-scan/src/extract/gha.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-038"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-044"
+reason = "The planned test T-15-044 exists as t_15_044_invalid_cron_tz_reports_sc010_with_utc_sentence in crates/chronotary-scan/src/extract/crontab.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-039"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-045"
+reason = "The planned test T-15-045 exists as t_15_045_wrong_case_cron_tz_reports_sc010_with_exact_hint in crates/chronotary-scan/src/extract/crontab.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-040"
+area = "SCAN"
+category = "integration-test-only"
+covered_by = "T-15-046"
+reason = "The planned test T-15-046 exists as t_15_046_bom_crontab_is_stripped_and_reported in crates/chronotary-scan/tests/it/scanner.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-041"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-047"
+reason = "The planned test T-15-047 exists as t_15_047_cron_d_leading_dash_keeps_the_minute_column in crates/chronotary-scan/src/extract/crontab.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-042"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-048"
+reason = "The planned test T-15-048 exists as t_15_048_missing_command_is_sc008_with_cronie_hint in crates/chronotary-scan/src/extract/crontab.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-043"
+area = "SCAN"
+category = "integration-test-only"
+covered_by = "T-15-049"
+reason = "The planned test T-15-049 exists as t_15_049_trap_repo_sarif_validates_against_the_official_schema in crates/chronotary-scan/tests/it/scanner.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-044"
+area = "SCAN"
+category = "unit-test-only"
+covered_by = "T-15-050"
+reason = "The planned test T-15-050 exists as t_15_050_source_files_named_cron_are_not_classified in crates/chronotary-scan/src/classify.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-045"
+area = "SCAN"
+category = "integration-test-only"
+covered_by = "T-15-051"
+reason = "The planned test T-15-051 exists as t_15_051_root_path_variants_find_the_same_schedule in crates/chronotary-scan/tests/it/scanner.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-046"
+area = "SCAN"
+category = "integration-test-only"
+covered_by = "T-15-052"
+reason = "The planned test T-15-052 exists as t_15_052_tree_without_schedules_prints_zero_schedules_summary in crates/chronotary-scan/tests/it/scanner.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-047"
+area = "SCAN"
+category = "integration-test-only"
+covered_by = "T-15-053"
+reason = "The planned test T-15-053 exists as t_15_053_repository_below_etc_is_found_and_nested_workflow_is_not in crates/chronotary-scan/tests/it/scanner.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-SCAN-048"
+area = "SCAN"
+category = "integration-test-only"
+covered_by = "T-15-022"
+reason = "The planned test T-15-022 exists as t_15_022_uris_use_forward_slashes_and_percent_encode_non_utf8 in crates/chronotary-scan/tests/it/scanner.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-TR-024"
+area = "TR"
+category = "unit-test-only"
+covered_by = "T-12-024"
+reason = "The planned test T-12-024 exists as t_12_024_a_bad_rendered_candidate_is_e901_never_a_translation in crates/chronotary-core/src/translate.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-TR-034"
+area = "TR"
+category = "unit-test-only"
+covered_by = "T-12-056"
+reason = "The planned test T-12-056 exists as t_12_056_target_atoms_are_always_found in crates/chronotary-core/src/translate.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-TR-035"
+area = "TR"
+category = "unit-test-only"
+covered_by = "T-12-057"
+reason = "The planned test T-12-057 exists as t_12_057_no_line_dates_match_the_oracle_fire_set in crates/chronotary-core/src/translate.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-TST-014"
+area = "TST"
+category = "integration-test-only"
+covered_by = "T-18-145"
+reason = "The planned test T-18-145 exists as t_18_145_one_wrong_judge_row_prints_one_failure_block in crates/chronotary-core/tests/it/edge_driver.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-TZ-006"
+area = "TZ"
+category = "unit-test-only"
+covered_by = "T-08-006"
+reason = "The planned test T-08-006 exists as t_08_006_vancouver_delta_zero_change_is_not_a_transition in crates/chronotary-core/src/tz/transitions.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-TZ-007"
+area = "TZ"
+category = "unit-test-only"
+covered_by = "T-08-007"
+reason = "The planned test T-08-007 exists as t_08_007_dublin_and_london_have_identical_transitions in crates/chronotary-core/src/tz/transitions.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-TZ-013"
+area = "TZ"
+category = "unit-test-only"
+covered_by = "T-08-069"
+reason = "The planned test T-08-069 exists as t_08_069_all_zone_links_warn_and_match_their_targets in crates/chronotary-core/src/tz/zone.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-VIX-036"
+area = "VIX"
+category = "unit-test-only"
+covered_by = "T-03-036"
+reason = "The planned test T-03-036 exists as t_03_036_random_range_is_accepted_and_time_questions_refuse in crates/chronotary-core/src/dialect_vixie.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-WASM-001"
+area = "WASM"
+category = "manual-or-boundary"
+covered_by = "crates/chronotary-wasm/src"
+reason = "No edge driver op matches EC-WASM-001; the case is covered by the manual-or-boundary suite or module at crates/chronotary-wasm/src, as recorded in the plan test T-19-001 (xtask unit)."
+
+[[entry]]
+id = "EC-WASM-002"
+area = "WASM"
+category = "manual-or-boundary"
+covered_by = "crates/chronotary-wasm/src"
+reason = "No edge driver op matches EC-WASM-002; the case is covered by the manual-or-boundary suite or module at crates/chronotary-wasm/src, as recorded in the plan test T-19-002."
+
+[[entry]]
+id = "EC-WASM-003"
+area = "WASM"
+category = "unit-test-only"
+covered_by = "T-19-003"
+reason = "The planned test T-19-003 exists as t_19_003_decide_rejects_malformed_json_with_e302 in crates/chronotary-wasm/src/lib.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-WASM-004"
+area = "WASM"
+category = "unit-test-only"
+covered_by = "T-19-004"
+reason = "The planned test T-19-004 exists as t_19_004_request_over_the_limit_returns_e002 in crates/chronotary-wasm/src/lib.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-WASM-006"
+area = "WASM"
+category = "unit-test-only"
+covered_by = "T-19-006"
+reason = "The planned test T-19-006 exists as t_19_006_bidi_override_echo_is_escaped in crates/chronotary-wasm/src/lib.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-WASM-008"
+area = "WASM"
+category = "manual-or-boundary"
+covered_by = "crates/chronotary-wasm/src"
+reason = "No edge driver op matches EC-WASM-008; the case is covered by the manual-or-boundary suite or module at crates/chronotary-wasm/src, as recorded in the plan test T-19-008 (CI)."
+
+[[entry]]
+id = "EC-WASM-009"
+area = "WASM"
+category = "manual-or-boundary"
+covered_by = "crates/chronotary-wasm/src"
+reason = "No edge driver op matches EC-WASM-009; the case is covered by the manual-or-boundary suite or module at crates/chronotary-wasm/src, as recorded in the plan test T-19-009 (web-check asserts the guard string) + deploy-smoke."
+
+[[entry]]
+id = "EC-WASM-010"
+area = "WASM"
+category = "manual-or-boundary"
+covered_by = "crates/chronotary-wasm/src"
+reason = "No edge driver op matches EC-WASM-010; the case is covered by the manual-or-boundary suite or module at crates/chronotary-wasm/src, as recorded in the plan test manual M-19-3."
+
+[[entry]]
+id = "EC-WASM-011"
+area = "WASM"
+category = "manual-or-boundary"
+covered_by = "crates/chronotary-wasm/src"
+reason = "No edge driver op matches EC-WASM-011; the case is covered by the manual-or-boundary suite or module at crates/chronotary-wasm/src, as recorded in the plan test deploy-smoke (T-20-015)."
+
+[[entry]]
+id = "EC-WASM-012"
+area = "WASM"
+category = "manual-or-boundary"
+covered_by = "crates/chronotary-wasm/src"
+reason = "No edge driver op matches EC-WASM-012; the case is covered by the manual-or-boundary suite or module at crates/chronotary-wasm/src, as recorded in the plan test manual M-19-4."
+
+[[entry]]
+id = "EC-WASM-013"
+area = "WASM"
+category = "manual-or-boundary"
+covered_by = "crates/chronotary-wasm/src"
+reason = "No edge driver op matches EC-WASM-013; the case is covered by the manual-or-boundary suite or module at crates/chronotary-wasm/src, as recorded in the plan test manual M-19-5."
+
+[[entry]]
+id = "EC-WASM-015"
+area = "WASM"
+category = "unit-test-only"
+covered_by = "T-19-010"
+reason = "The planned test T-19-010 exists as t_19_010_unknown_request_key_returns_e302 in crates/chronotary-wasm/src/lib.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-WASM-016"
+area = "WASM"
+category = "manual-or-boundary"
+covered_by = "crates/chronotary-wasm/src"
+reason = "No edge driver op matches EC-WASM-016; the case is covered by the manual-or-boundary suite or module at crates/chronotary-wasm/src, as recorded in the plan test manual M-19-1."
+
+[[entry]]
+id = "EC-WASM-017"
+area = "WASM"
+category = "manual-or-boundary"
+covered_by = "crates/chronotary-wasm/src"
+reason = "No edge driver op matches EC-WASM-017; the case is covered by the manual-or-boundary suite or module at crates/chronotary-wasm/src, as recorded in the plan test manual M-19-2."
+
+[[entry]]
+id = "EC-WASM-018"
+area = "WASM"
+category = "unit-test-only"
+covered_by = "T-19-011"
+reason = "The planned test T-19-011 exists as t_19_011_negative_now_ms_returns_e111 in crates/chronotary-wasm/src/lib.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-WASM-019"
+area = "WASM"
+category = "unit-test-only"
+covered_by = "T-19-012"
+reason = "The planned test T-19-012 exists as t_19_012_explain_count_is_capped_at_the_library_max in crates/chronotary-wasm/src/lib.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-WASM-020"
+area = "WASM"
+category = "unit-test-only"
+covered_by = "T-19-013"
+reason = "The planned test T-19-013 exists as t_19_013_occurrences_are_capped_and_truncated in crates/chronotary-wasm/src/lib.rs; the case is exercised there and has no separate edge driver op."
+
+[[entry]]
+id = "EC-WASM-021"
+area = "WASM"
+category = "manual-or-boundary"
+covered_by = "crates/chronotary-wasm/src"
+reason = "No edge driver op matches EC-WASM-021; the case is covered by the manual-or-boundary suite or module at crates/chronotary-wasm/src, as recorded in the plan test T-19-009 (extended: web-check also asserts the guard string `internal error (E901); reload the page` in `app.js`) + manual M-19-7."
+
+[[entry]]
+id = "EC-WHY-004"
+area = "WHY"
+category = "unit-test-only"
+covered_by = "T-13-013"
+reason = "The planned test T-13-013 exists as t_13_013_gha_fold_is_runtime_dependent in crates/chronotary-core/src/why.rs; the case is exercised there and has no separate edge driver op."

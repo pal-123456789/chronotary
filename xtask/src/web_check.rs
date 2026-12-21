@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use walkdir::WalkDir;
 
+use crate::book::Allowlist;
 use crate::check_deps::{display_path, repo_root};
 
 /// The binding CSP content value.
@@ -170,6 +171,9 @@ const FACTS_KEYS: [&str; 14] = [
 const WASM_BUDGET: u64 = 2 * 1024 * 1024;
 /// The whole-site size budget in bytes.
 const SITE_BUDGET: u64 = 5 * 1024 * 1024;
+/// The book's own size budget in bytes (2.5 MB). `book.json` is excluded because
+/// it hashes the other files.
+const BOOK_BUDGET: u64 = 2_621_440;
 /// The DOM sinks that must never appear in shipped JavaScript.
 const BANNED_SINKS: [&str; 6] = [
     "innerHTML",
@@ -228,6 +232,9 @@ fn check_site(site: &Path, problems: &mut Vec<String>) {
         }
         let path = entry.path();
         let rel = display_path(site, path);
+        if rel.starts_with("book/") {
+            continue;
+        }
         let byte_count = entry.metadata().map_or(0, |meta| meta.len());
         total = total.saturating_add(byte_count);
         match path.extension().and_then(|ext| ext.to_str()) {
@@ -248,6 +255,448 @@ fn check_site(site: &Path, problems: &mut Vec<String>) {
     if let Some(problem) = site_size_problem(total) {
         problems.push(problem);
     }
+    let allowlist_path = repo_root().join("book/js-allowlist.toml");
+    match Allowlist::load(&allowlist_path) {
+        Ok(allowlist) => check_book(site, &allowlist, problems),
+        Err(error) => problems.push(format!("book/js-allowlist.toml: {error}")),
+    }
+}
+
+/// Rules for the `/book/` subtree (OD-10 section 4.4).
+fn check_book(site: &Path, allowlist: &Allowlist, problems: &mut Vec<String>) {
+    let root = site.join("book");
+    if !root.is_dir() {
+        problems.push("book/ directory missing".to_string());
+        return;
+    }
+    if root.join("book.json").is_file() {
+        check_book_json(&root, problems);
+    } else {
+        problems.push("book/book.json is missing".to_string());
+    }
+    let mut total = 0u64;
+    let entries = WalkDir::new(&root).follow_links(false).sort_by_file_name();
+    for entry in entries {
+        let Ok(entry) = entry else {
+            continue;
+        };
+        if !entry.file_type().is_file() {
+            continue;
+        }
+        let path = entry.path();
+        let rel = display_path(&root, path);
+        let byte_count = entry.metadata().map_or(0, |meta| meta.len());
+        if rel != "book.json" {
+            total = total.saturating_add(byte_count);
+        }
+        match path.extension().and_then(|ext| ext.to_str()) {
+            Some("html") => check_book_html(&root, path, &rel, problems),
+            Some("js") => check_book_js(&root, &rel, path, allowlist, problems),
+            _ => {}
+        }
+    }
+    if total > BOOK_BUDGET {
+        problems.push(format!("book is {total} bytes; budget is {BOOK_BUDGET}"));
+    }
+}
+
+#[allow(clippy::too_many_lines)]
+fn check_book_json(root: &Path, problems: &mut Vec<String>) {
+    let path = root.join("book.json");
+    let Ok(text) = fs::read_to_string(&path) else {
+        problems.push("book/book.json cannot be read".to_string());
+        return;
+    };
+    let Ok(document) = serde_json::from_str::<Value>(&text) else {
+        problems.push("book/book.json is not valid JSON".to_string());
+        return;
+    };
+    if document.get("schema").and_then(Value::as_str) != Some("chronotary/book/v1") {
+        problems.push("book/book.json schema is not chronotary/book/v1".to_string());
+    }
+    let commit = document.get("commit").and_then(Value::as_str).unwrap_or("");
+    if commit.len() != 40 || !commit.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        problems.push("book/book.json commit is not 40 hex characters".to_string());
+    }
+    if document.get("mdbook").and_then(Value::as_str) != Some("0.5.4") {
+        problems.push("book/book.json mdbook is not 0.5.4".to_string());
+    }
+    let Some(files) = document.get("files").and_then(Value::as_object) else {
+        problems.push("book/book.json has no files object".to_string());
+        return;
+    };
+    if files.contains_key("book.json") {
+        problems.push("book/book.json lists itself".to_string());
+    }
+    let mut pages = 0usize;
+    let mut bytes = 0u64;
+    for (rel, expected) in files {
+        let Some(expected) = expected.as_str() else {
+            problems.push(format!("book/book.json files.{rel} is not a string"));
+            continue;
+        };
+        let file = root.join(rel);
+        if !file.is_file() {
+            problems.push(format!("book/book.json lists missing file {rel}"));
+            continue;
+        }
+        if let Ok(meta) = fs::metadata(&file) {
+            bytes = bytes.saturating_add(meta.len());
+        }
+        if Path::new(rel)
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("html"))
+        {
+            pages += 1;
+        }
+        match sha256_file(&file) {
+            Ok(actual) if actual != expected => {
+                problems.push(format!("book/{rel}: hash differs from book.json"));
+            }
+            Ok(_) => {}
+            Err(error) => problems.push(format!("book/{rel}: cannot hash: {error}")),
+        }
+    }
+    if document.get("pages").and_then(Value::as_u64) != Some(pages as u64) {
+        problems.push(format!("book/book.json pages does not match {pages}"));
+    }
+    if document.get("bytes").and_then(Value::as_u64) != Some(bytes) {
+        problems.push(format!("book/book.json bytes does not match {bytes}"));
+    }
+}
+
+#[allow(clippy::too_many_lines)]
+fn check_book_html(root: &Path, page: &Path, rel: &str, problems: &mut Vec<String>) {
+    let Ok(html) = fs::read_to_string(page) else {
+        problems.push(format!("book/{rel}: cannot read the page"));
+        return;
+    };
+    if !html.contains(CSP_META) {
+        problems.push(format!(
+            "book/{rel}: CSP meta differs from the binding string"
+        ));
+    }
+    if !html.contains(REFERRER_META) {
+        problems.push(format!("book/{rel}: referrer meta is missing"));
+    }
+    for (name, text) in tags(&html) {
+        match name {
+            "script" => {
+                let Some(src) = attr_value(text, "src") else {
+                    problems.push(format!("book/{rel}: inline script in book/{rel}"));
+                    continue;
+                };
+                if is_external_reference(&src) {
+                    problems.push(format!("book/{rel}: external URL in script: {src}"));
+                    continue;
+                }
+                check_book_reference(root, page, rel, &src, problems);
+            }
+            "link" => {
+                if let Some(href) = attr_value(text, "href") {
+                    if is_external_reference(&href) {
+                        problems.push(format!("book/{rel}: external URL in link: {href}"));
+                    } else {
+                        check_book_reference(root, page, rel, &href, problems);
+                    }
+                }
+            }
+            "img" => {
+                if let Some(src) = attr_value(text, "src") {
+                    if is_external_reference(&src) {
+                        problems.push(format!("book/{rel}: external URL in img: {src}"));
+                    } else if !src.to_ascii_lowercase().starts_with("data:") {
+                        check_book_reference(root, page, rel, &src, problems);
+                    }
+                }
+            }
+            "a" => {
+                if let Some(href) = attr_value(text, "href")
+                    && !is_external_link(&href)
+                {
+                    check_book_reference(root, page, rel, &href, problems);
+                }
+            }
+            "iframe" => {
+                problems.push(format!(
+                    "book/{rel}: iframe is not allowed under default-src 'none'"
+                ));
+            }
+            "style" => {
+                problems.push(format!("book/{rel}: <style> element is not allowed"));
+            }
+            _ => {}
+        }
+    }
+}
+
+fn is_external_reference(value: &str) -> bool {
+    let lower = value.to_ascii_lowercase();
+    lower.starts_with("http://") || lower.starts_with("https://") || lower.starts_with("//")
+}
+
+fn is_external_link(value: &str) -> bool {
+    let lower = value.to_ascii_lowercase();
+    lower.starts_with("http://")
+        || lower.starts_with("https://")
+        || lower.starts_with("//")
+        || lower.starts_with("mailto:")
+        || lower.starts_with('#')
+}
+
+fn check_book_reference(
+    root: &Path,
+    page: &Path,
+    rel: &str,
+    value: &str,
+    problems: &mut Vec<String>,
+) {
+    let lower = value.to_ascii_lowercase();
+    if lower.starts_with("data:") || lower.starts_with("mailto:") || value.starts_with('#') {
+        return;
+    }
+    if value.starts_with('/') {
+        problems.push(format!("book/{rel}: link leaves book/: {value}"));
+        return;
+    }
+    let path_part = value.split(['?', '#']).next().unwrap_or(value);
+    if path_part.is_empty() {
+        return;
+    }
+    let target = page.parent().unwrap_or(root).join(path_part);
+    if !target.is_file() {
+        problems.push(format!("book/{rel}: referenced path is missing: {value}"));
+    }
+}
+
+fn check_book_js(
+    root: &Path,
+    rel: &str,
+    path: &Path,
+    allowlist: &Allowlist,
+    problems: &mut Vec<String>,
+) {
+    let Ok(text) = fs::read_to_string(path) else {
+        problems.push(format!("book/{rel}: cannot read the script"));
+        return;
+    };
+    if rel == "toc.js" {
+        check_toc(root, rel, &text, &allowlist.toc.template_sha256, problems);
+        return;
+    }
+    if let Some(expected) = allowlist.file_hash(rel) {
+        let actual = sha256_hex(text.as_bytes());
+        if actual != expected {
+            problems.push(format!("book/{rel}: sha256 not in book/js-allowlist.toml"));
+        }
+        return;
+    }
+    for sink in BANNED_SINKS {
+        if text.contains(sink) {
+            problems.push(format!("book/{rel}: banned DOM sink {sink}"));
+        }
+    }
+}
+
+fn js_string_literal(text: &str, marker: &str) -> Option<(usize, usize, String)> {
+    let start = text.find(marker)? + marker.len();
+    let bytes = text.as_bytes();
+    let quote = *bytes.get(start)?;
+    if quote != b'\'' && quote != b'"' {
+        return None;
+    }
+    let mut value = String::new();
+    let mut index = start + 1;
+    while index < bytes.len() {
+        let byte = bytes[index];
+        if byte == b'\\' {
+            let next = *bytes.get(index + 1)?;
+            match next {
+                b'n' => value.push('\n'),
+                b't' => value.push('\t'),
+                b'r' => value.push('\r'),
+                other => value.push(char::from(other)),
+            }
+            index += 2;
+            continue;
+        }
+        if byte == quote {
+            return Some((start, index + 1, value));
+        }
+        value.push(char::from(byte));
+        index += 1;
+    }
+    None
+}
+
+fn check_toc(
+    root: &Path,
+    rel: &str,
+    text: &str,
+    expected_template: &str,
+    problems: &mut Vec<String>,
+) {
+    let marker = "this.innerHTML = ";
+    let occurrences = text.match_indices(marker).count();
+    if occurrences != 1 {
+        problems.push(format!(
+            "book/{rel}: expected exactly one this.innerHTML literal, found {occurrences}"
+        ));
+        return;
+    }
+    let Some((start, end, literal)) = js_string_literal(text, marker) else {
+        problems.push(format!(
+            "book/{rel}: this.innerHTML is not a string literal"
+        ));
+        return;
+    };
+    let mut template = String::with_capacity(text.len());
+    template.push_str(&text[..start]);
+    template.push_str("''");
+    template.push_str(&text[end..]);
+    let actual = sha256_hex(template.as_bytes());
+    if expected_template.is_empty() || actual != expected_template {
+        problems.push(format!(
+            "book/{rel}: template sha256 not in book/js-allowlist.toml"
+        ));
+        return;
+    }
+    check_toc_literal(root, rel, &literal, problems);
+}
+
+#[allow(clippy::too_many_lines)]
+fn check_toc_literal(root: &Path, rel: &str, literal: &str, problems: &mut Vec<String>) {
+    let mut cursor = 0usize;
+    while let Some(lt) = literal[cursor..].find('<') {
+        let start = cursor + lt;
+        let rest = &literal[start..];
+        if rest.starts_with("<!--") {
+            let Some(end) = rest.find("-->") else {
+                problems.push(format!("book/{rel}: unterminated comment in toc literal"));
+                return;
+            };
+            cursor = start + end + 3;
+            continue;
+        }
+        let Some(gt) = rest.find('>') else {
+            problems.push(format!("book/{rel}: unterminated tag in toc literal"));
+            return;
+        };
+        let tag = &rest[..=gt];
+        let closing = tag.starts_with("</");
+        let inner = tag
+            .trim_start_matches('<')
+            .trim_start_matches('/')
+            .trim_end_matches('>')
+            .trim_end_matches('/');
+        let name = inner
+            .split(|character: char| character.is_whitespace() || character == '/')
+            .next()
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        if !["ol", "li", "a", "span", "strong", "div"].contains(&name.as_str()) {
+            problems.push(format!(
+                "book/{rel}: toc literal has disallowed element <{name}>"
+            ));
+            cursor = start + gt + 1;
+            continue;
+        }
+        if closing {
+            if inner.split_whitespace().count() > 1 {
+                problems.push(format!("book/{rel}: closing tag </{name}> has attributes"));
+            }
+            cursor = start + gt + 1;
+            continue;
+        }
+        let attributes = tag_attributes(inner);
+        for (attr_name, value) in attributes {
+            if attr_name != "class" && attr_name != "href" {
+                problems.push(format!(
+                    "book/{rel}: toc literal has disallowed attribute {attr_name}"
+                ));
+                continue;
+            }
+            if attr_name == "href" {
+                let value = value.unwrap_or_default();
+                let lower = value.to_ascii_lowercase();
+                if lower.starts_with("http://")
+                    || lower.starts_with("https://")
+                    || lower.starts_with("//")
+                    || value.starts_with('/')
+                {
+                    problems.push(format!(
+                        "book/{rel}: toc literal href is not relative: {value}"
+                    ));
+                    continue;
+                }
+                let path_part = value.split(['?', '#']).next().unwrap_or(&value);
+                if path_part.is_empty() || !root.join(path_part).is_file() {
+                    problems.push(format!(
+                        "book/{rel}: toc literal href does not resolve: {value}"
+                    ));
+                }
+            }
+        }
+        cursor = start + gt + 1;
+    }
+}
+
+fn tag_attributes(inner: &str) -> Vec<(String, Option<String>)> {
+    let bytes = inner.as_bytes();
+    let mut index = 0usize;
+    while index < bytes.len() && !bytes[index].is_ascii_whitespace() {
+        index += 1;
+    }
+    let mut attributes = Vec::new();
+    while index < bytes.len() {
+        while index < bytes.len() && bytes[index].is_ascii_whitespace() {
+            index += 1;
+        }
+        if index >= bytes.len() || bytes[index] == b'/' {
+            break;
+        }
+        let name_start = index;
+        while index < bytes.len()
+            && !bytes[index].is_ascii_whitespace()
+            && bytes[index] != b'='
+            && bytes[index] != b'/'
+        {
+            index += 1;
+        }
+        let name = inner[name_start..index].to_ascii_lowercase();
+        while index < bytes.len() && bytes[index].is_ascii_whitespace() {
+            index += 1;
+        }
+        let mut value = None;
+        if index < bytes.len() && bytes[index] == b'=' {
+            index += 1;
+            while index < bytes.len() && bytes[index].is_ascii_whitespace() {
+                index += 1;
+            }
+            if index < bytes.len() && (bytes[index] == b'"' || bytes[index] == b'\'') {
+                let quote = bytes[index];
+                index += 1;
+                let value_start = index;
+                while index < bytes.len() && bytes[index] != quote {
+                    index += 1;
+                }
+                value = Some(inner[value_start..index].to_string());
+                if index < bytes.len() {
+                    index += 1;
+                }
+            } else {
+                let value_start = index;
+                while index < bytes.len() && !bytes[index].is_ascii_whitespace() {
+                    index += 1;
+                }
+                value = Some(inner[value_start..index].to_string());
+            }
+        }
+        if !name.is_empty() {
+            attributes.push((name, value));
+        }
+    }
+    attributes
 }
 
 fn check_root_files(site: &Path, problems: &mut Vec<String>) {
@@ -515,7 +964,7 @@ fn tags(html: &str) -> Vec<(&'static str, &str)> {
         let end = start + end_rel;
         let text = &html[start..=end];
         let lower_tag = &lower[start..=end];
-        for name in ["script", "link", "img", "canvas"] {
+        for name in ["script", "link", "img", "canvas", "a", "iframe", "style"] {
             let prefix = format!("<{name}");
             if lower_tag.starts_with(&prefix) {
                 let after = lower_tag.as_bytes().get(prefix.len()).copied();
@@ -1172,5 +1621,120 @@ mod tests {
                 .any(|problem| problem.contains("showing the first 2,000 firings")),
             "{cap_problems:?}"
         );
+    }
+
+    /// OD-10.T6 / E4: an allowlisted hash passes; one changed byte is refused.
+    #[test]
+    fn t_10_006_book_allowlist_hash_passes_and_one_byte_change_is_refused() {
+        let site = temp_dir("book-allowlist");
+        let book = site.join("book");
+        fs::create_dir_all(&book).expect("book dir");
+        let original = "console.log('ok');\n";
+        fs::write(book.join("book.js"), original).expect("write js");
+        let allowlist = crate::book::Allowlist {
+            files: vec![crate::book::AllowFile {
+                path: "book.js".to_string(),
+                sha256: super::sha256_hex(original.as_bytes()),
+                reason: "test".to_string(),
+            }],
+            toc: crate::book::TocSpec::default(),
+            rewrites: Vec::new(),
+        };
+        let mut problems = Vec::new();
+        super::check_book_js(
+            &book,
+            "book.js",
+            &book.join("book.js"),
+            &allowlist,
+            &mut problems,
+        );
+        assert!(problems.is_empty(), "{problems:?}");
+        fs::write(book.join("book.js"), "console.log('no');\n").expect("rewrite js");
+        let mut problems = Vec::new();
+        super::check_book_js(
+            &book,
+            "book.js",
+            &book.join("book.js"),
+            &allowlist,
+            &mut problems,
+        );
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("sha256 not in book/js-allowlist.toml")),
+            "{problems:?}"
+        );
+        let _ = fs::remove_dir_all(&site);
+    }
+
+    fn toc_fixture(literal: &str) -> String {
+        format!(
+            "// Populate the sidebar\nclass Scrollbox {{\n    connectedCallback() {{\n        this.innerHTML = '{literal}';\n    }}\n}}\n"
+        )
+    }
+
+    /// OD-10.T10 / E15: a renamed title passes because the literal is blanked;
+    /// an `<img>` or `onclick=` in the literal is refused.
+    #[test]
+    fn t_10_010_toc_template_hash_and_literal_checks() {
+        let site = temp_dir("toc");
+        let book = site.join("book");
+        fs::create_dir_all(&book).expect("book dir");
+        fs::write(book.join("introduction.html"), "<html></html>").expect("page");
+        let literal = "<ol class=\"chapter\"><li class=\"chapter-item expanded \"><span class=\"chapter-link-wrapper\"><a href=\"introduction.html\">Introduction</a></span></li></ol>";
+        let renamed = literal.replace(">Introduction<", ">Introduction renamed<");
+        let template = super::sha256_hex(toc_fixture("").as_bytes());
+        let mut problems = Vec::new();
+        super::check_toc(
+            &book,
+            "toc.js",
+            &toc_fixture(literal),
+            &template,
+            &mut problems,
+        );
+        assert!(problems.is_empty(), "{problems:?}");
+        let mut problems = Vec::new();
+        super::check_toc(
+            &book,
+            "toc.js",
+            &toc_fixture(&renamed),
+            &template,
+            &mut problems,
+        );
+        assert!(problems.is_empty(), "renamed title must pass: {problems:?}");
+        let with_img = literal.replace("</ol>", "<img src=x></ol>");
+        let mut problems = Vec::new();
+        super::check_toc(
+            &book,
+            "toc.js",
+            &toc_fixture(&with_img),
+            &template,
+            &mut problems,
+        );
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("disallowed element")),
+            "{problems:?}"
+        );
+        let with_onclick = literal.replace(
+            "<a href=\"introduction.html\">",
+            "<a href=\"introduction.html\" onclick=\"x()\">",
+        );
+        let mut problems = Vec::new();
+        super::check_toc(
+            &book,
+            "toc.js",
+            &toc_fixture(&with_onclick),
+            &template,
+            &mut problems,
+        );
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("disallowed attribute onclick")),
+            "{problems:?}"
+        );
+        let _ = fs::remove_dir_all(&site);
     }
 }

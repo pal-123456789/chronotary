@@ -11,8 +11,9 @@ use std::process::{Command, ExitCode};
 const USAGE: &str = "usage: cargo xtask docs-check [--verify] [--mutants FILE]";
 const MARKER_OPEN: &str = "<!--V:";
 const MARKER_CLOSE: &str = "<!--/V-->";
-const MARKER_NAMES: [&str; 14] = [
+const MARKER_NAMES: [&str; 15] = [
     "agree_unruled",
+    "book_commands",
     "census_classes",
     "day_rules",
     "div_count",
@@ -651,6 +652,12 @@ pub(crate) fn collect_all(root: &Path) -> Result<Collected, Vec<String>> {
     match small_scope_values(root) {
         Ok(result) => values.extend(result),
         Err(message) => problems.push(message),
+    }
+    match readme_check::book_annotated_count(root) {
+        Ok(count) => {
+            values.insert("book_commands".to_string(), count.to_string());
+        }
+        Err(error) => problems.push(format!("book commands: {error}")),
     }
     match run_comparator(root) {
         Ok(stdout) => match oracle_result(root, &stdout) {

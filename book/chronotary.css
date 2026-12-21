@@ -1,0 +1,6 @@
+/* Replacement for mdBook 0.5.4's one inline style attribute:
+   <div style="clear: both"></div> is rewritten to <div class="chronotary-clear"></div>
+   by xtask book's [[rewrite]] row. */
+.chronotary-clear {
+    clear: both;
+}

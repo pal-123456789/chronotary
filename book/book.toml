@@ -1,0 +1,29 @@
+[book]
+title = "The Chronotary Book"
+language = "en"
+src = "src"
+
+[build]
+build-dir = "build"                 # gitignored; xtask copies the hardened result to --out
+create-missing = false              # a missing chapter file is an error, not a silent empty page
+
+[output.html]
+site-url = "/chronotary/book/"
+git-repository-url = "https://github.com/pal-123456789/chronotary"
+no-section-label = true
+mathjax-support = false             # MathJax loads from a CDN; CSP and web-check forbid it
+hash-files = false                  # keep asset names stable so the JS allowlist survives a rebuild
+additional-css = ["chronotary.css"] # book/chronotary.css, not under theme/ (the template-override folder)
+
+[output.html.playground]
+runnable = false                    # no calls to play.rust-lang.org (connect-src 'self')
+
+# Budget fallback (OD-10.E8). The full 0.5.4 HTML output is about 3.0 MB before
+# hardening (print.html ~324 KB, searchindex.js ~1.16 MB). Turning print off
+# leaves about 2.7 MB, still over the 2.5 MB budget, so search is the next item
+# in the documented fallback order and is off too.
+[output.html.print]
+enable = false
+
+[output.html.search]
+enable = false

@@ -4,3 +4,4 @@
 **/*.rs.bk
 .DS_Store
 /oracles/node/node_modules/
+/book/build/

@@ -484,3 +484,13 @@ tests = [
     "t_01_003_refused_suggestions_print_witnesses_and_leave_files_untouched",
     "t_01_010_gate_evidence_only_passes_a_period_proof",
 ]
+
+[[claim]]
+id = "C-50"
+tier = "OVERDRIVE OD-10"
+shipped = true
+tests = [
+    "t_10_004_book_commands_run",
+    "t_10_005_dialect_chapters_match_shipped_dialects",
+    "t_10_009_book_has_no_rust_blocks_and_mathjax_off",
+]

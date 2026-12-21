@@ -40,6 +40,15 @@ macro_rules! bits_type {
                 Self(Self::MASK)
             }
 
+            /// A set built from the masked bits of `raw`.
+            ///
+            /// WHY: the Kani harnesses quantify over every masked word (I-02) without
+            /// joining up to 60 `insert` calls; this item exists only under `cfg(kani)`.
+            #[cfg(kani)]
+            pub(crate) const fn from_word(raw: $repr) -> Self {
+                Self(raw & Self::MASK)
+            }
+
             /// The raw representation for canonical-key encoding.
             pub(crate) const fn bits(self) -> $repr {
                 self.0
@@ -203,5 +212,33 @@ mod tests {
             let expected = values.iter().copied().filter(|value| *value >= start).min();
             prop_assert_eq!(bits.next_at_or_after(start), expected);
         }
+    }
+
+    /// OD-04.E8: bit 0 of the day-of-month set is out of range and must stay clear.
+    #[test]
+    fn t_04_108_kani_edge_bits31_rejects_bit_zero_with_range_error() {
+        let mut bits = Bits31::empty();
+        match bits.insert(0) {
+            Err(CoreError::Range { v, lo, hi }) => assert_eq!((v, lo, hi), (0, 1, 31)),
+            other => panic!("expected the range error, got {other:?}"),
+        }
+        assert!(!bits.contains(0));
+        assert_eq!(bits.count(), 0);
+    }
+
+    /// OD-04.E9: a set holding only 59 must return 59 at 59 and nothing at 60.
+    #[test]
+    fn t_04_109_kani_edge_bits60_only_59_scans_to_none_at_60() {
+        let mut bits = Bits60::empty();
+        bits.insert(59).expect("59 is the last second");
+        assert_eq!(bits.next_at_or_after(59), Some(59));
+        assert_eq!(bits.next_at_or_after(60), None);
+    }
+
+    /// OD-04.E10: the weekday set uses bits 1 through 7, so its full count is seven.
+    #[test]
+    fn t_04_110_kani_edge_bits7_full_counts_seven_weekdays() {
+        assert_eq!(Bits7::full().count(), 7);
+        assert!(!Bits7::full().contains(0));
     }
 }

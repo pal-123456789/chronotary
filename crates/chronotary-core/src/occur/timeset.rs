@@ -451,4 +451,23 @@ mod tests {
         missing = missing.and_not(&SodSet::from_times(&timeset(&[1], &[3], &[5])));
         assert_eq!(missing.as_product(), None);
     }
+
+    /// OD-04.E11: the last second of a full day is found, and no later second exists.
+    #[test]
+    fn t_04_111_kani_edge_last_second_is_found_only_when_present() {
+        let full = TimeSet {
+            hours: Bits24::full(),
+            minutes: Bits60::full(),
+            seconds: Bits60::full(),
+        };
+        assert_eq!(full.next_tod_at_or_after(86_399), Some(86_399));
+        let mut seconds = Bits60::empty();
+        seconds.insert(0).expect("second zero is valid");
+        let at_midnight_only = TimeSet {
+            hours: Bits24::full(),
+            minutes: Bits60::full(),
+            seconds,
+        };
+        assert_eq!(at_midnight_only.next_tod_at_or_after(86_399), None);
+    }
 }

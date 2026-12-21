@@ -71,6 +71,10 @@ mod why;
 pub(crate) mod cursor;
 pub(crate) mod field;
 
+/// Kani bounded proofs; compiled only by Kani and never by an ordinary build.
+#[cfg(kani)]
+mod proofs;
+
 pub use certify::{Certifier, CertifyError};
 pub use decide::{
     Certification, DecideCtx, EqVerdict, Evidence, NeverVerdict, OverlapVerdict, Pair, RareVerdict,

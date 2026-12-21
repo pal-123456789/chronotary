@@ -1815,7 +1815,10 @@ This is a lane record, not a merge record.
   enforces the product-line gate only; the A-41 check remains available as a
   diagnostic and no all-line threshold is claimed.
 - **Checks:** `cargo test --workspace --release --locked` -> 1,483 passed,
-  0 failed; `cargo fmt --all -- --check`, `cargo clippy --workspace
+  0 failed (the run before the last added coverage-sweep test; the final core
+  lib binary with that test, 662 tests, and the coverage run are green); a
+  final release rerun was blocked on the shared cargo package-cache lock and
+  cancelled. `cargo fmt --all -- --check`, `cargo clippy --workspace
   --all-targets --locked -- -D warnings`,
   `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked`,
   `cargo xtask check-deps`, `check-secrets`, `check-workflows`,

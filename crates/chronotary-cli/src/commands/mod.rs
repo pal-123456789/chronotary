@@ -1,12 +1,14 @@
 //! One module per CLI command, plus shared decision and occurrence helpers.
 
 pub(crate) mod cert;
+pub(crate) mod completions;
 pub(crate) mod count;
 pub(crate) mod diff;
 pub(crate) mod eq;
 pub(crate) mod explain;
 pub(crate) mod lint;
 pub(crate) mod list;
+pub(crate) mod man;
 pub(crate) mod never;
 pub(crate) mod next;
 pub(crate) mod overlap;

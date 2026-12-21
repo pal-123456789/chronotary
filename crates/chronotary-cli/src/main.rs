@@ -89,6 +89,22 @@ fn run() -> ExitCode {
     #[cfg(debug_assertions)]
     maybe_panic_after_parse();
     let started = std::time::Instant::now();
+    if cli.common.format != Format::Text && matches!(cli.command, Command::Completions(_)) {
+        let mut stderr = std::io::stderr().lock();
+        let _ = writeln!(
+            stderr,
+            "error: completions prints a shell script; --format does not apply"
+        );
+        return ExitCode::from(64);
+    }
+    if cli.common.format != Format::Text && matches!(cli.command, Command::Man(_)) {
+        let mut stderr = std::io::stderr().lock();
+        let _ = writeln!(
+            stderr,
+            "error: man prints a roff page; --format does not apply"
+        );
+        return ExitCode::from(64);
+    }
     if cli.common.format == Format::Sarif
         && !matches!(cli.command, Command::Lint(_) | Command::Scan(_))
     {
@@ -133,6 +149,11 @@ fn prepare(
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> Result<(), Outcome> {
+    if matches!(cli.command, Command::Completions(_) | Command::Man(_)) {
+        // WHY: both commands print generated text only; they read no config,
+        // stdin or clock, so a broken `.chronotary.toml` cannot stop them.
+        return Ok(());
+    }
     let argv: Vec<OsString> = std::env::args_os().skip(1).collect();
     let loaded = match config::load(cli.common.no_config) {
         Ok(loaded) => loaded,
@@ -217,6 +238,8 @@ fn expression_slots(cli: &mut Cli) -> Vec<&mut String> {
         Command::Selftest(_)
         | Command::Demo(_)
         | Command::Version
+        | Command::Completions(_)
+        | Command::Man(_)
         | Command::Policies(_)
         | Command::Scan(_) => Vec::new(),
     }
@@ -333,6 +356,29 @@ fn dispatch(cli: &Cli, color: bool, out: &mut dyn Write, err: &mut dyn Write) ->
         }
         Command::Diff(diff) => commands::diff::run(diff, &cli.common, color, out, err),
         Command::Pin(pin) => commands::pin::run(pin, &cli.common, color, out, err),
+        Command::Completions(completions) => output_outcome(
+            commands::completions::run(completions.shell, out),
+            color,
+            err,
+        ),
+        Command::Man(man) => {
+            output_outcome(commands::man::run(man.sub.as_deref(), out, err), color, err)
+        }
+    }
+}
+
+/// Map a generated-output command failure to E303 (status 74).
+fn output_outcome(
+    result: Result<Outcome, std::io::Error>,
+    color: bool,
+    err: &mut dyn Write,
+) -> Outcome {
+    match result {
+        Ok(outcome) => outcome,
+        Err(error) => {
+            render::write_output_failure(&error, color, err);
+            Outcome::of(ExitClass::OutputFailed)
+        }
     }
 }
 
@@ -344,11 +390,84 @@ fn write_text(out: &mut dyn Write, text: &str) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Remove ANSI SGR sequences so heading and command names can be recognised.
+fn strip_ansi(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = String::with_capacity(text.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == 0x1b && bytes.get(index + 1) == Some(&b'[') {
+            index += 2;
+            while index < bytes.len() && !bytes[index].is_ascii_alphabetic() {
+                index += 1;
+            }
+            index += 1;
+            continue;
+        }
+        if let Some(ch) = text[index..].chars().next() {
+            out.push(ch);
+            index += ch.len_utf8();
+        } else {
+            break;
+        }
+    }
+    out
+}
+
+/// Move `completions` and `man` out of `Commands` into a `Setup` heading.
+///
+/// Clap 4.6 has one help heading for every subcommand, so the split is done on
+/// the rendered help text; the parser definition itself stays the source.
+fn arrange_setup_heading(text: &str) -> String {
+    let lines: Vec<&str> = text.lines().collect();
+    let Some(heading) = lines
+        .iter()
+        .position(|line| strip_ansi(line).trim() == "Commands:")
+    else {
+        return text.to_string();
+    };
+    let mut end = heading + 1;
+    while end < lines.len() && !strip_ansi(lines[end]).trim().is_empty() {
+        end += 1;
+    }
+    let mut setup = Vec::new();
+    let mut kept = Vec::new();
+    for line in &lines[heading + 1..end] {
+        let cleaned = strip_ansi(line);
+        let trimmed = cleaned.trim_start();
+        if trimmed.starts_with("completions ") || trimmed.starts_with("man ") {
+            setup.push(*line);
+        } else {
+            kept.push(*line);
+        }
+    }
+    if setup.is_empty() {
+        return text.to_string();
+    }
+    let mut out: Vec<&str> = Vec::new();
+    out.extend_from_slice(&lines[..=heading]);
+    out.extend(kept);
+    out.push("");
+    out.push("Setup:");
+    out.extend(setup);
+    out.extend_from_slice(&lines[end..]);
+    let mut rendered = out.join("\n");
+    if text.ends_with('\n') {
+        rendered.push('\n');
+    }
+    rendered
+}
+
 fn handle_clap_error(error: &clap::Error) -> ExitCode {
     let text = error.render().to_string();
     match error.kind() {
         ErrorKind::DisplayHelp | ErrorKind::DisplayVersion => {
             let mut stdout = std::io::stdout().lock();
+            let text = if matches!(error.kind(), ErrorKind::DisplayHelp) {
+                arrange_setup_heading(&text)
+            } else {
+                text
+            };
             let _ = write_text(&mut stdout, &text);
             ExitCode::from(0)
         }

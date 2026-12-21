@@ -3,7 +3,7 @@
 use chronotary_core::PolicySelection;
 use chronotary_core::Severity;
 use chronotary_core::dialect::{Dialect, Runtime};
-use clap::{Args, Parser, Subcommand, ValueEnum};
+use clap::{Args, CommandFactory, Parser, Subcommand, ValueEnum};
 
 /// Output format for the command.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
@@ -348,6 +348,35 @@ pub(crate) struct DiffArgs {
     /// Target dialect for synthesis (default: the right side's dialect).
     #[arg(long, value_enum)]
     pub(crate) to: Option<DialectArg>,
+}
+
+/// A shell whose completion script `completions` can print.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub(crate) enum ShellArg {
+    /// Bourne Again shell.
+    Bash,
+    /// Z shell.
+    Zsh,
+    /// Friendly Interactive shell.
+    Fish,
+    /// PowerShell.
+    Powershell,
+}
+
+/// Arguments of the `completions` command.
+#[derive(Args, Debug)]
+pub(crate) struct CompletionsArgs {
+    /// The shell to write a completion script for.
+    #[arg(value_enum)]
+    pub(crate) shell: ShellArg,
+}
+
+/// Arguments of the `man` command.
+#[derive(Args, Debug)]
+pub(crate) struct ManArgs {
+    /// The subcommand to describe; omit for the chronotary(1) page.
+    #[arg(value_name = "SUBCOMMAND")]
+    pub(crate) sub: Option<String>,
 }
 
 /// Arguments of the `pin` command.
@@ -739,6 +768,10 @@ pub(crate) enum Command {
     Count(CountArgs),
     /// Print the version line and the pinned versions.
     Version,
+    /// Print a shell completion script.
+    Completions(CompletionsArgs),
+    /// Print the roff man page for the tool or one subcommand.
+    Man(ManArgs),
     /// Print the DST policy table with citations.
     Policies(PoliciesArgs),
     /// Lint one schedule for risky constructs.
@@ -777,6 +810,11 @@ pub(crate) struct Cli {
     pub(crate) common: CommonOpts,
     #[command(subcommand)]
     pub(crate) command: Command,
+}
+
+/// The single parser definition that completions, man pages and parsing share.
+pub(crate) fn command() -> clap::Command {
+    Cli::command()
 }
 
 // Test ids covered here: T-16-002.

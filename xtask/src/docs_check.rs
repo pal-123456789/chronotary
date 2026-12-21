@@ -12,7 +12,7 @@ use std::process::{Command, ExitCode};
 const USAGE: &str = "usage: cargo xtask docs-check [--verify] [--mutants FILE]";
 const MARKER_OPEN: &str = "<!--V:";
 const MARKER_CLOSE: &str = "<!--/V-->";
-const MARKER_NAMES: [&str; 23] = [
+const MARKER_NAMES: &[&str] = &[
     "advisories",
     "advisories_ignored",
     "agree_unruled",
@@ -27,6 +27,7 @@ const MARKER_NAMES: [&str; 23] = [
     "ec_count",
     "ec_fixture_rows",
     "evidence_profile",
+    "fuzz_corpus_files",
     "oracle_agree",
     "oracle_count",
     "oracle_names",
@@ -503,6 +504,22 @@ fn edge_catalogue_count(root: &Path) -> Result<String, String> {
     Ok(count.to_string())
 }
 
+/// Counts every committed differential-fuzz input across the three targets.
+fn fuzz_corpus_files(root: &Path) -> Result<String, String> {
+    let directory = root.join("fixtures/fuzz-corpus");
+    if !directory.is_dir() {
+        return Err(format!("{}: missing corpus directory", directory.display()));
+    }
+    let mut count = 0usize;
+    for entry in walkdir::WalkDir::new(&directory) {
+        let entry = entry.map_err(|error| format!("{}: {error}", directory.display()))?;
+        if entry.file_type().is_file() {
+            count = count.saturating_add(1);
+        }
+    }
+    Ok(count.to_string())
+}
+
 fn fixture_row_count(root: &Path) -> Result<String, String> {
     let directory = root.join("fixtures/edge");
     let entries = std::fs::read_dir(&directory)
@@ -710,6 +727,7 @@ pub(crate) fn collect_all(root: &Path) -> Result<Collected, Vec<String>> {
         ("evidence_profile", evidence_profile(root)),
         ("ec_count", edge_catalogue_count(root)),
         ("ec_fixture_rows", fixture_row_count(root)),
+        ("fuzz_corpus_files", fuzz_corpus_files(root)),
         ("test_count", test_count(root)),
     ] {
         match result {

@@ -501,3 +501,12 @@ tests = [
     "t_20_043_supply_chain_advisory_sets_and_ignores",
     "t_20_044_lexical_census_ignores_comments_strings_and_lifetimes",
 ]
+
+[[claim]]
+id = "C-51"
+tier = "OVERDRIVE OD-03"
+shipped = true
+tests = [
+    "t_18_205_fuzz_replay_corpus_agrees_or_skips",
+    "t_18_207_shifted_next_is_a_mismatch_on_e5_and_e10",
+]

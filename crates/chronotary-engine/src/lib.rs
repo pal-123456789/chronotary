@@ -13,4 +13,5 @@ pub use ask::{
 };
 pub use bridge::{OracleCertifier, to_oracle};
 pub use fix::{ProofOutcome, ProveReq, RuntimeProof, prove_fix};
+pub use jiff::Timestamp;
 pub use textcheck::{CrossParse, cross_parse};

@@ -137,6 +137,56 @@ failures, if any, are written to `target/chronotary/small_scope_failures.txt`.
 The `audit_minute_sweep` deep check is still pending. The audit group, hostile
 suite, meta-test and claims ledger run by default.
 
+## Differential fuzzing (OD-03)
+
+`fuzz/` is a separate workspace (empty `[workspace]`, `cargo-fuzz` metadata) with
+three libFuzzer targets. Each target is five lines over the one shared kit,
+`crates/chronotary-engine/tests/support/diffkit.rs`, which the targets include
+with `#[path]` and the stable replay test includes with a relative path.
+
+| Target | Compares |
+|---|---|
+| `diff_parse` | core `parse` against the oracle's clean-room `text::parse_text`; both sides accepting must also make `cross_parse` agree |
+| `diff_next` | core `contains`, `next` and `prev` against oracle `fires_at`/`fire_set` on 16 instants: the input, ±1 s, the next four zone transitions ±1 s, and five instants derived from the input bytes |
+| `diff_eq` | core `decide_eq` (with `OracleCertifier`) against oracle `audit::relate` and the earliest oracle difference, for UTC and fixed offsets |
+
+The decoder is hand-written and total: byte 0 picks one of the five
+oracle-modelled dialects, byte 1 a shipped runtime, byte 2 one of nine zones,
+bytes 3-10 the instant in `1970-01-01 ..= 2199-12-31`, and the rest builds 5 or 6
+fields of 1-3 items from a token table, with one raw byte per 16 items so invalid
+text is produced too. `diff_eq` mutates the text (equivalent rewrites or a
+one-token change) so equality is exercised on both equal and unequal pairs.
+
+Every skip is an exact documented reason: `core limit` (E002, E009, E120),
+`oracle unmodelled` (the oracle's documented `macro` and `TZ=`/`CRON_TZ=` prefix
+gaps), `rd` (an uncited runtime policy cell) and the out-of-scope `year field`,
+`eq zone` and `eq other`. A `ParseRejected` outside that list is a mismatch, never
+a skip: a blanket skip would hide the parse bugs this target hunts. OD-03.E1
+(`quartz 0 0 12 L * ?`) predates P2-7; because P2-7 is merged the honest result
+is `Agree`, and the test asserts that instead of the pre-P2-7 skip.
+
+The committed corpus is `fixtures/fuzz-corpus/{diff_parse,diff_next,diff_eq}/`.
+It is hand-seeded, not `cargo fuzz cmin` output, and no fuzz run has been recorded
+in this lane; the first green `fuzz.yml` run is what turns the workflow badge into
+evidence. Regressions are named `regress-<EC id>` and replay in
+`cargo test -p chronotary-engine --test it fuzz_replay`; T-18-213 checks every such
+name against `docs/EDGE_CASES.md`.
+
+Triage table (empty until a run produces a crash):
+
+| Input | Target | EC id | Cause | Fix commit |
+|---|---|---|---|---|
+| - | - | - | no finding recorded | - |
+
+CI: `.github/workflows/fuzz.yml`, ubuntu, `timeout-minutes: 30`, three targets at
+`-max_total_time=300 -timeout=10 -rss_limit_mb=2048 -max_len=512`,
+`--sanitizer none --debug-assertions`, `cargo-fuzz 0.13.2` and the
+`nightly-2026-12-15` toolchain. Locally (WSL, 4 GB) add `-workers=1
+-rss_limit_mb=1536`. Triage: `cargo fuzz tmin <target> <artifact>`, classify as
+panic / mismatch / timeout, add the EC row and the `regress-<EC id>` input in one
+commit. The replay test is part of `cargo test --workspace`, so a judge without
+nightly Rust still runs every kept input.
+
 ## Metamorphic laws (P2-4, INN-09)
 
 `crates/chronotary-core/tests/it/props_metamorphic.rs` holds T-18-160..163. Each

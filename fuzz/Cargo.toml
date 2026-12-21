@@ -1,0 +1,38 @@
+[package]
+name = "chronotary-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+rust-version = "1.98"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+chronotary-core = { path = "../crates/chronotary-core" }
+chronotary-oracle = { path = "../crates/chronotary-oracle" }
+chronotary-engine = { path = "../crates/chronotary-engine" }
+
+[[bin]]
+name = "diff_parse"
+path = "fuzz_targets/diff_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "diff_next"
+path = "fuzz_targets/diff_next.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "diff_eq"
+path = "fuzz_targets/diff_eq.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

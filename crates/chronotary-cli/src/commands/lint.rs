@@ -81,6 +81,9 @@ pub(crate) fn run(
     let findings = filter_findings(findings, args);
     match common.format {
         Format::Text => write_text(&findings, out),
+        Format::Github => {
+            let _ = out.write_all(chronotary_scan::render_lint_github(&findings).as_bytes());
+        }
         Format::Json | Format::Sarif => write_json(&findings, &setup.schedule, common.format, out),
     }
     if fails(&findings, args.fail_on) {

@@ -164,7 +164,16 @@ steps:
 
 Errors block; warnings appear as code-scanning alerts. Tighten with `fail-on: warning` once clean, or silence a rule with `args: --disable CP009`.
 Code-scanning alerts need public repos or GitHub Code Security on private ones; without it set `upload-sarif: false`. The text report is always written to the job summary.
-The `version` input defaults to `v1.1.1` (the P-045 tag-pin); the one consumer line used everywhere is `uses: pal-123456789/chronotary@v1.1.1`. The v1.0.0 tag and its release assets are published.
+The `version` input defaults to `v1.1.1` (the P-045 tag-pin); the one consumer line used everywhere is `uses: pal-123456789/chronotary@v1.1.1`. The `annotations` input (default `true`) emits GitHub workflow-command annotations for findings; set it to `false` on private repositories without code scanning.
+
+`chronotary scan --format github` prints one annotation per finding (`::error`, `::warning`, `::notice`) with the rule title, position and help, then the text summary; `lint EXPR --format github` does the same without a file. `chronotary scan PATH...` accepts several paths inside the current folder and merges them into one sorted report. The repository ships `.pre-commit-hooks.yaml`:
+
+```yaml
+repos:
+  - repo: https://github.com/pal-123456789/chronotary
+    rev: v1.1.1
+    hooks: [{ id: chronotary }]
+```
 
 ## What is new
 Among the 17 tools surveyed for R-07, none combines these three ideas:
@@ -180,7 +189,7 @@ Executable documentation is prior art (trycmd, cram), never claimed as new; CI h
 - **Commands and reports:** `parse`, `next`/`prev`/`list`/`count`, `eq`/`overlap`/`subset`/`never`/`rare` (with `--audit`), `translate`, `explain`/`why`, `replay`, `diff`, `pin`, `lint`, `scan`, `policies`, `selftest`, `demo`, `version`; 28 shipped CP rules (P0 + P1 + CP014/CP015 + CP019), SC rules, the silence matrix, JSON/SARIF/caret output and the composite Action.
 - **Pin a judge case:** `chronotary pin EXPR --at T --id EC-JDG-nnn` prints one TOML `[[case]]` row for `fixtures/edge/judges.toml` only when core `why` and the independent oracle's `fires_at` agree; a disagreement is E900, exit 7, and prints no row. It never writes files [C-32].
 - **Certificates:** `--emit-cert FILE` on `eq`, `subset` and `never` writes a `chronotary/cert/v1` file for UTC or one fixed offset (a zoned question or a side the oracle cannot read refuses with E207, exit 8); the separate `chronotary-verify` binary re-checks the file using only `chronotary-oracle` and exits 0 verified, 1 rejected, 64 bad file or usage, 66 missing file.
-- **Wasm, playground and checks:** `version`, `decide`, `explain`, `lint`, `translate` and `occurrences` over the certified engine; the offline playground with the 2D 24-hour tape, the 30-day firing timeline and the 24x7 heatmap, and the verify page; deploy-smoke runs the six playground examples through the deployed wasm under Node 24 and compares the JSON with the CLI from the same commit; the composite Action runs end to end on Linux, Windows and macOS; `xtask check-deps`, `check-history`, `check-secrets`, `docs-check`, `dogfood`, `facts`, `smells`, `gen-queries`, `check-workflows`, `check-fixture-flips`, `mutants-summary`, `wasm`, `web-check`, `test-all`; 72 errors + 12 warnings in [docs/ERROR_CODES.md](docs/ERROR_CODES.md).
+- **Wasm, playground and checks:** `version`, `decide`, `explain`, `lint`, `translate` and `occurrences` over the certified engine; the offline playground with the 2D 24-hour tape, the 30-day firing timeline and the 24x7 heatmap, and the verify page; deploy-smoke runs the six playground examples through the deployed wasm under Node 24 and compares the JSON with the CLI from the same commit; the composite Action runs end to end on Linux, Windows and macOS; `xtask check-deps`, `check-history`, `check-secrets`, `docs-check`, `dogfood`, `facts`, `smells`, `gen-queries`, `check-workflows`, `check-fixture-flips`, `mutants-summary`, `wasm`, `web-check`, `test-all`; 73 errors + 12 warnings in [docs/ERROR_CODES.md](docs/ERROR_CODES.md).
 
 ## Limits
 - **Runtime-dependent:** when the runtime's behaviour is undocumented, Chronotary says *runtime-dependent* instead of guessing [C-07].
@@ -261,7 +270,7 @@ Build the server with `cargo install --path crates/chronotary-lsp --locked`, the
 - Playground: <https://pal-123456789.github.io/chronotary/> (auto-runs example 1 with the demo clock).
 - Verify: <https://pal-123456789.github.io/chronotary/verify.html> recomputes the served WASM SHA-256 and compares it with `build.json`; `facts.json` records the same CI run's measurements.
 - Releases: <https://github.com/pal-123456789/chronotary/releases>; the liveness badge is in the first-screen badge row. The v1.1.1 tag, its 6 assets, the root site and the liveness runs are live; `/v1.0.0/` and `/v0.9.0/` are frozen snapshots.
-- Status: this tree includes P-035, P-045a, `readme-check`, the executable README tests (`readme_commands`), the agreement matrix, release notes, P2-0 2D tape in the playground, the P2-1 `replay`, P2-2 `diff`, P2-4 metamorphic law tests, P2-5 `pin`, P2-6 certificates (`--emit-cert`, `chronotary-verify`), P2-7 Quartz text specials, P2-8 deploy-smoke Node 24 parity and the three-OS Action end-to-end matrix, all merged prompts through P-042b, and the v1.1.1 release. P-046 human rows (video and submission) and the OVERDRIVE items are not claimed.
+- Status: this tree includes P-035, P-045a, `readme-check`, the executable README tests (`readme_commands`), the agreement matrix, release notes, P2-0 2D tape in the playground, the P2-1 `replay`, P2-2 `diff`, P2-4 metamorphic law tests, P2-5 `pin`, P2-6 certificates (`--emit-cert`, `chronotary-verify`), P2-7 Quartz text specials, P2-8 deploy-smoke Node 24 parity and the three-OS Action end-to-end matrix, all merged prompts through P-042b, and the v1.1.1 release. P-046 human rows (video and submission) and the remaining OVERDRIVE items (OD-01..OD-06, OD-08..OD-12) are not claimed; OD-07 GitHub annotations, multi-path scan and the pre-commit hook ship.
 
 ## No Rust here?
 1. **Codespaces:** open the repository, then `cargo test --workspace --locked`.
@@ -274,7 +283,7 @@ Build the server with `cargo install --path crates/chronotary-lsp --locked`, the
 The release page is <https://github.com/pal-123456789/chronotary/releases>. The first run of `cargo test` downloads crates; later runs are offline.
 
 ## Not shipped (STRETCH)
-The following are not shipped and no claim is made for them: OD-01..OD-12 (the OVERDRIVE items). All six dialects and runtimes, Debian/Vixie4, AWS EventBridge, Spring, systemd, `replay`, `diff`, `pin`, the executable README tests (`readme_commands`), the LSP, the certificates (`--emit-cert` and `chronotary-verify`) and the playground 2D tape and timeline/heatmap ship. Translation into AWS remains an unshipped target. The shipped surfaces refuse loudly; `translate` to an unshipped target returns E203/exit 8. The v1.1.1 tag, its release assets, Pages and liveness dispatch are live.
+The following are not shipped and no claim is made for them: OD-01..OD-06 and OD-08..OD-12 (the remaining OVERDRIVE items); OD-07 GitHub annotations, multi-path scan and the pre-commit hook ship. All six dialects and runtimes, Debian/Vixie4, AWS EventBridge, Spring, systemd, `replay`, `diff`, `pin`, the executable README tests (`readme_commands`), the LSP, the certificates (`--emit-cert` and `chronotary-verify`) and the playground 2D tape and timeline/heatmap ship. Translation into AWS remains an unshipped target. The shipped surfaces refuse loudly; `translate` to an unshipped target returns E203/exit 8. The v1.1.1 tag, its release assets, Pages and liveness dispatch are live.
 
 ---
 

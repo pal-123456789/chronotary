@@ -2,7 +2,7 @@
 
 One main binary (`chronotary`) plus the separate `chronotary-verify` certificate
 checker; no runtime dependencies, no network. Every command takes the shared
-options (`--format text|json|sarif`, `--color`, `--now`, `--since`, `--tz`,
+options (`--format text|json|sarif|github` for `lint` and `scan`, `--color`, `--now`, `--since`, `--tz`,
 `--runtime`, `--dialect`, `--strict`, `--policy`, `--no-config` where applicable).
 `--now` is the fixed clock for deterministic output; an expression may be read from
 stdin with `-` (4,097 bytes maximum, one trailing line break stripped).
@@ -134,3 +134,16 @@ certifier line. A schedule with no affected wall time prints `no affected runs` 
 the command warns `W009` and exits 0. The first divergence is the earliest instant
 fired by one decided runtime and not by another; the oracle certifies that instant when
 certification is enabled (`--no-certify` leaves it uncertified).
+
+
+## Scan paths and GitHub annotations
+
+`chronotary scan [PATH]...` accepts zero or more paths inside the current folder
+and merges them into one sorted report. With two or more distinct paths the JSON
+report adds `roots` after `root`; every printed path is relative to the current
+folder. A path outside the current folder is E305 (exit 64); a missing path is
+E300 (exit 66) while the other paths are still scanned. `--format github` emits
+one `::error`/`::warning`/`::notice` workflow command per finding, ordered by
+severity, file, position and rule, followed by the text summary; `lint EXPR
+--format github` omits the file and position. The repository ships
+`.pre-commit-hooks.yaml`; install with `pre-commit` and `id: chronotary`.

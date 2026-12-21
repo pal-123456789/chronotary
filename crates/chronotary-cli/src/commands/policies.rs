@@ -111,7 +111,7 @@ pub(crate) fn run(args: &PoliciesArgs, common: &CommonOpts, out: &mut dyn Write)
         .collect();
     match common.format {
         Format::Json => write_json(&rows, out),
-        Format::Text | Format::Sarif => write_text(&rows, out),
+        Format::Text | Format::Sarif | Format::Github => write_text(&rows, out),
     }
     Outcome::ok()
 }

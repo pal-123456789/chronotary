@@ -1803,3 +1803,17 @@ parser, edge-driver and hostile suites pass.
 - **No claims flipped.** P2-8 assigns no claim id; `tests/claims.toml` and
   `tests/tiers.toml` are untouched, no fixture `expect` changed, and no plan file,
   tag, push, merge, rebase or reset is touched.
+
+
+### OD-07 — GitHub annotations and multi-path scan (lane 59)
+
+- `Format::Github` is a CLI format only for `lint` and `scan`; other commands reject
+  it with exit 64. Scan findings use the SARIF URI as the annotation file; lint
+  findings omit file and position.
+- Multi-path mode is triggered by two or more distinct paths, or by one root with a
+  non-empty display (after a missing path is removed). Roots must stay inside the
+  current folder (E305, exit 64); a missing path is E300 (exit 66) while the other
+  roots still produce their report. Single-path output remains byte-identical; JSON
+  gains an optional `roots` key only in multi mode.
+- Pre-commit manifest is `language: system`, `entry: chronotary scan --fail-on
+  warning --`; the CI job runs `pre-commit try-repo` on the trap and clean examples.

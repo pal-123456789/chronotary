@@ -210,6 +210,7 @@ codes!(ErrorCode {
     E301 ConfigInvalid "CONFIG_INVALID" Usage "invalid config";
     E302 BadRequestJson "BAD_REQUEST_JSON" Usage "bad request JSON";
     E303 OutputFailed "OUTPUT_FAILED" OutputFailed "could not write output";
+    E305 ScanPathOutside "SCAN_PATH_OUTSIDE" Usage "scan path is outside the current folder";
     E900 InternalModelMismatch "INTERNAL_MODEL_MISMATCH" InternalMismatch "internal model mismatch";
     E901 InternalInvariant "INTERNAL_INVARIANT" InternalMismatch "internal invariant: {why}";
     E902 ParseModelMismatch "PARSE_MODEL_MISMATCH" InternalMismatch "parse model mismatch";
@@ -452,7 +453,7 @@ mod tests {
 
     #[test]
     fn error_codes_are_complete_sorted_and_unique() {
-        assert_eq!(ErrorCode::ALL.len(), 72);
+        assert_eq!(ErrorCode::ALL.len(), 73);
         assert_eq!(WarningCode::ALL.len(), 12);
         assert!(
             ErrorCode::ALL
@@ -475,7 +476,7 @@ mod tests {
             previous = code.as_str();
         }
         let errors: BTreeSet<&str> = ErrorCode::ALL.iter().map(|code| code.as_str()).collect();
-        assert_eq!(errors.len(), 72);
+        assert_eq!(errors.len(), 73);
         let warnings: BTreeSet<&str> = WarningCode::ALL.iter().map(|code| code.as_str()).collect();
         assert_eq!(warnings.len(), 12);
         let docs = include_str!("../../../docs/ERROR_CODES.md");

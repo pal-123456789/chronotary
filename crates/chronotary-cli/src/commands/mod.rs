@@ -152,7 +152,7 @@ pub(crate) fn emit_diagnostics(
         Format::Text => {
             let _ = render::render_diagnostics(diagnostics, color, err);
         }
-        Format::Json | Format::Sarif => {
+        Format::Json | Format::Sarif | Format::Github => {
             let _ = render::write_json_error(diagnostics, out);
         }
     }

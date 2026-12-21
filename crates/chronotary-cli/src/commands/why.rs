@@ -53,7 +53,7 @@ pub(crate) fn run(
         return report_diagnostics(&diagnostics, common.format, color, out, err);
     }
     match common.format {
-        Format::Json | Format::Sarif => write_json(&trace, out),
+        Format::Json | Format::Sarif | Format::Github => write_json(&trace, out),
         Format::Text => write_text(&prepared, &trace, &ctx, out),
     }
     Outcome::ok()

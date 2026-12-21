@@ -292,3 +292,12 @@ a missing `span.col_utf16`/`span.col_char` in the wasm lint document; core
 parity step and the three-OS matrix. No claim id, EC id, fixture `expect`, plan file,
 tag, push, merge, rebase or reset is touched. Verification output is in
 `docs/GATES.md`; this is a lane record, not a merge record.
+
+
+## OVERDRIVE queue
+
+- **OD-07 — shipped:** GitHub annotations (`--format github` for `scan`/`lint`),
+  multi-path scan with merged roots, `.pre-commit-hooks.yaml`, Action annotations
+  input and a pre-commit CI job. See GATES OD-07 record.
+- **Remaining:** OD-01..OD-06 and OD-08..OD-12; 488 deferred P0 fixture rows;
+  Q-2 g; P-019 note; P-035 mutation score; human P-019T/P-046/P-047.

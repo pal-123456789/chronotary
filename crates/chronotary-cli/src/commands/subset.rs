@@ -32,7 +32,7 @@ pub(crate) fn run(
         }
     };
     match common.format {
-        Format::Json | Format::Sarif => write_json(&outcome, common, out),
+        Format::Json | Format::Sarif | Format::Github => write_json(&outcome, common, out),
         Format::Text => {
             write_warnings(&outcome.warnings, color, err);
             write_text(

@@ -322,7 +322,9 @@ pub(crate) fn run(
             };
             render_text(&view, out);
         }
-        Format::Json | Format::Sarif => render_json(&prepared, &ctx, &occurrences, truncated, out),
+        Format::Json | Format::Sarif | Format::Github => {
+            render_json(&prepared, &ctx, &occurrences, truncated, out);
+        }
     }
     if occurrences.is_empty() && (direction == Direction::Prev || reason.is_some()) && count > 0 {
         Outcome::of(ExitClass::NeverFires)

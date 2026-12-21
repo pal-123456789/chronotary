@@ -103,7 +103,7 @@ pub(crate) fn run(
     match verdict {
         Ok(verdict) => {
             match common.format {
-                Format::Json | Format::Sarif => write_json(
+                Format::Json | Format::Sarif | Format::Github => write_json(
                     &zone_ref,
                     &verdict.zone,
                     Some(verdict.transition),
@@ -127,7 +127,7 @@ pub(crate) fn run(
                 rows_used: Vec::new(),
             };
             match common.format {
-                Format::Json | Format::Sarif => {
+                Format::Json | Format::Sarif | Format::Github => {
                     write_json(&zone_ref, &empty.zone, None, &empty, &runtimes, out);
                 }
                 Format::Text => write_no_transition_text(&zone_ref, &runtimes, out),

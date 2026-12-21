@@ -1688,3 +1688,18 @@ This is a lane record, not a merge record.
   `cargo xtask check-workflows` and the shell tests.
 - **Not touched:** plan files, tags, push, merge, rebase, reset, `tests/claims.toml`,
   `tests/tiers.toml`, `fixtures/edge/*.toml` or existing test expectations.
+
+
+## OD-07 — GitHub annotations, multi-path scan, pre-commit (lane 59)
+
+- `--format github` for `scan` and `lint`; one workflow command per finding
+  (`::error`/`::warning`/`::notice`), sorted severity/file/line/col/rule, then the
+  text summary. `lint EXPR` omits file/position. Other commands reject the format
+  with exit 64.
+- `scan PATH...` accepts several paths inside the current folder, merges and
+  deduplicates them, adds optional JSON `roots`, gives E305 for an outside path
+  (exit 64) and E300 per missing path while scanning the rest (exit 66).
+- `.pre-commit-hooks.yaml` added; Action `annotations` input (default true); CI
+  `precommit` job added.
+- Tests: github reporter unit tests, `scan_multi.rs` (5 CLI tests),
+  `precommit_manifest.rs`, and existing single-path scan tests unchanged.

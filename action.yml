@@ -19,6 +19,9 @@ inputs:
   category:
     description: SARIF category shown in code scanning.
     default: "chronotary"
+  annotations:
+    description: Emit GitHub workflow-command annotations for findings.
+    default: "true"
   args:
     description: Extra arguments passed to `chronotary scan`.
     default: ""
@@ -60,6 +63,14 @@ runs:
       shell: bash
       run: |
         echo "::notice::SARIF upload failed. Code-scanning alerts need a public repo or GitHub Code Security on a private one; set upload-sarif: false to skip the upload. The job summary has the report."
+    - name: Annotate findings
+      if: ${{ inputs.annotations == 'true' }}
+      shell: bash
+      env:
+        IN_PATH: ${{ inputs.path }}
+        IN_FAIL_ON: ${{ inputs.fail-on }}
+        IN_ARGS: ${{ inputs.args }}
+      run: chronotary scan "$IN_PATH" --format github --fail-on "$IN_FAIL_ON" $IN_ARGS || true
     - name: Fail the check when findings met fail-on
       shell: bash
       env:

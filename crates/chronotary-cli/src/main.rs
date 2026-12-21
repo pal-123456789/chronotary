@@ -89,13 +89,13 @@ fn run() -> ExitCode {
     #[cfg(debug_assertions)]
     maybe_panic_after_parse();
     let started = std::time::Instant::now();
-    if cli.common.format == Format::Sarif
+    if matches!(cli.common.format, Format::Sarif | Format::Github)
         && !matches!(cli.command, Command::Lint(_) | Command::Scan(_))
     {
         let mut stderr = std::io::stderr().lock();
         let _ = writeln!(
             stderr,
-            "error: --format sarif is only supported by the lint and scan commands"
+            "error: --format sarif or github is only supported by the lint and scan commands"
         );
         return ExitCode::from(64);
     }
@@ -147,12 +147,12 @@ fn prepare(
         }
     };
     config::apply(cli, &loaded, &argv);
-    if cli.common.format == Format::Sarif
+    if matches!(cli.common.format, Format::Sarif | Format::Github)
         && !matches!(cli.command, Command::Lint(_) | Command::Scan(_))
     {
         let _ = writeln!(
             err,
-            "error: --format sarif is only supported by the lint and scan commands"
+            "error: --format sarif or github is only supported by the lint and scan commands"
         );
         return Err(Outcome::of(ExitClass::Usage));
     }

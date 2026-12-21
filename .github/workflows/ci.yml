@@ -78,6 +78,38 @@ jobs:
           grep -q '"version":"2.1.0"' "$GITHUB_WORKSPACE/chronotary.sarif"
           grep -q 'files,' chronotary-summary.txt
 
+  precommit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: '1.98.0'
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: run the pre-commit hook on the trap and clean examples
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --release --locked -p chronotary-cli
+          export PATH="$PWD/target/release:$PATH"
+          pipx install pre-commit==4.7.0
+          for repo in trap-repo clean-repo; do
+            d=$(mktemp -d)
+            cp -r "examples/$repo/." "$d"
+            git -C "$d" init -q
+            git -C "$d" add -A
+            set +e
+            (cd "$d" && pre-commit try-repo "$GITHUB_WORKSPACE" chronotary --all-files) > "$d.log" 2>&1
+            code=$?
+            set -e
+            cat "$d.log"
+            if [ "$repo" = trap-repo ]; then
+              [ "$code" -eq 1 ] && grep -q 'CP0' "$d.log" || { echo "::error::trap-repo: expected failing hook with CP findings (exit $code)"; exit 1; }
+            else
+              [ "$code" -eq 0 ] || { echo "::error::clean-repo: hook failed (exit $code)"; exit 1; }
+            fi
+          done
+
   xtask:
     runs-on: ubuntu-latest
     steps:

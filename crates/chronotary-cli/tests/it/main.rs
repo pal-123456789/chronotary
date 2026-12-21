@@ -20,6 +20,7 @@ mod readme_claims;
 mod readme_commands;
 mod replay;
 mod scan_cli;
+mod scan_multi;
 mod selftest_cli;
 mod textcheck;
 mod translate_cli;

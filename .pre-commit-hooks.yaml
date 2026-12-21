@@ -1,0 +1,8 @@
+- id: chronotary
+  name: chronotary (cron schedules)
+  description: Decide and lint cron schedules in GitHub workflows, Kubernetes CronJobs and crontabs.
+  entry: chronotary scan --fail-on warning --
+  language: system
+  files: '(\.ya?ml|(^|/)crontab|\.cron(tab)?|(^|/)cron\.d/[^/]+)$'
+  pass_filenames: true
+  require_serial: false

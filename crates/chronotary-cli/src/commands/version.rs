@@ -12,7 +12,7 @@ use crate::{JIFF_VERSION, TZ_RS_VERSION, build_commit, version_line};
 
 fn version_json() -> Result<String, serde_json::Error> {
     let document = VersionOut::new(
-        env!("CARGO_PKG_VERSION"),
+        chronotary_core::VERSION,
         JIFF_VERSION,
         TZ_RS_VERSION,
         tzdb_data::VERSION,

@@ -1203,7 +1203,7 @@ pub(crate) fn render_path_json(run: &PathRun) -> String {
     });
     let document = FixDocument {
         schema: "chronotary/lint-fix/v1",
-        chronotary: env!("CARGO_PKG_VERSION"),
+        chronotary: chronotary_core::VERSION,
         tzdata: tzdata_version(),
         root: run.root.clone(),
         dry_run: run.dry_run,

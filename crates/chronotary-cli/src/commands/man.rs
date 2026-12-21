@@ -38,7 +38,7 @@ pub(crate) fn run(
     // WHY: the page must not carry the build commit or its version line would
     // change on every commit; the fixed date keeps `mandoc` quiet.
     let command = crate::args::command()
-        .version(env!("CARGO_PKG_VERSION"))
+        .version(chronotary_core::VERSION)
         .long_version(None::<&str>);
     let page = match sub {
         None => command,

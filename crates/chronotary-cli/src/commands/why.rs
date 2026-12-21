@@ -290,7 +290,7 @@ struct WhyDocument {
 fn write_json(trace: &WhyTrace, out: &mut dyn Write) {
     let document = WhyDocument {
         schema: "chronotary/why/v1",
-        chronotary: env!("CARGO_PKG_VERSION"),
+        chronotary: chronotary_core::VERSION,
         tzdata: jiff_tzdb::VERSION,
         instant: trace.instant.to_string(),
         fired: trace.fired,

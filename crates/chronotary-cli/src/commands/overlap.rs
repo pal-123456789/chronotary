@@ -92,7 +92,7 @@ fn prepare(
 }
 
 fn write_json(outcome: &DecideOut, common: &CommonOpts, out: &mut dyn Write) {
-    match outcome.document(env!("CARGO_PKG_VERSION")) {
+    match outcome.document(chronotary_core::VERSION) {
         Ok(document) => {
             if let Ok(text) = serde_json::to_string(&document) {
                 let text = crate::commands::policy_json(common, &outcome.evidence, text);

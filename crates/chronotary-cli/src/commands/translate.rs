@@ -437,7 +437,7 @@ fn write_json(outcome: &TranslateOutcome, setup: &Setup, out: &mut dyn Write) {
         setup.from,
         setup.to,
         &setup.source.source,
-        env!("CARGO_PKG_VERSION"),
+        chronotary_core::VERSION,
     );
     if let Ok(text) = serde_json::to_string(&document) {
         let _ = writeln!(out, "{text}");

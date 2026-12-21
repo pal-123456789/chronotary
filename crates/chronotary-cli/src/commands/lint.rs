@@ -238,7 +238,7 @@ fn run_path(
             let _ = out.write_all(fix::render_path_json(&run).as_bytes());
         }
         Format::Sarif => {
-            let text = chronotary_scan::render_sarif(&run.report, env!("CARGO_PKG_VERSION"));
+            let text = chronotary_scan::render_sarif(&run.report, chronotary_core::VERSION);
             let _ = out.write_all(text.as_bytes());
         }
         Format::Github => {
@@ -445,13 +445,13 @@ fn write_json<'a>(
 ) {
     let source = &schedule.source;
     if format == Format::Sarif {
-        let text = chronotary_scan::render_lint_sarif(findings, source, env!("CARGO_PKG_VERSION"));
+        let text = chronotary_scan::render_lint_sarif(findings, source, chronotary_core::VERSION);
         let _ = out.write_all(text.as_bytes());
         return;
     }
     let document = LintDocument {
         schema: "chronotary/lint/v1",
-        chronotary: env!("CARGO_PKG_VERSION"),
+        chronotary: chronotary_core::VERSION,
         tzdata: jiff_tzdb::VERSION,
         findings: findings
             .iter()

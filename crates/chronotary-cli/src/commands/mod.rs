@@ -370,7 +370,7 @@ pub(crate) fn occurrences_json(
         policy_row,
         occurrences,
         truncated,
-        env!("CARGO_PKG_VERSION"),
+        chronotary_core::VERSION,
     );
     serde_json::to_string(&document).ok()
 }
@@ -399,7 +399,7 @@ pub(crate) fn count_json(
 ) -> Option<String> {
     let document = CountDocument {
         schema: "chronotary/count/v1",
-        chronotary: env!("CARGO_PKG_VERSION"),
+        chronotary: chronotary_core::VERSION,
         tzdata: jiff_tzdb::VERSION,
         dialect,
         runtime,

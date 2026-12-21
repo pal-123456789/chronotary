@@ -1838,3 +1838,12 @@ This is a lane record, not a merge record.
   breakage by rename, Unix owner/ACL loss on replacement, and the rule scope
   (only Kubernetes/robfig get applied fixes today) are stated in README and
   docs/LINT_RULES.md §Fixes.
+
+
+## v1.2.1 — build-version parity fix (2026-12-21)
+
+- v1.2.0 deploy-smoke exposed that CLI JSON documents used `env!("CARGO_PKG_VERSION")`
+  (0.1.0) while the wasm and text version used `chronotary_core::VERSION`
+  (the release tag). v1.2.1 switches every CLI and scanner JSON/SARIF version field
+  to `chronotary_core::VERSION`; a tag build now matches the wasm JSON byte for byte.
+- No functional behavior changes beyond the reported build version.

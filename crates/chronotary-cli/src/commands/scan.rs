@@ -233,7 +233,7 @@ fn render_report(report: &chronotary_scan::ScanReport, format: Format) -> String
     match format {
         Format::Text => render_text(report),
         Format::Json => render_json(report),
-        Format::Sarif => render_sarif(report, env!("CARGO_PKG_VERSION")),
+        Format::Sarif => render_sarif(report, chronotary_core::VERSION),
         Format::Github => render_github(report),
     }
 }

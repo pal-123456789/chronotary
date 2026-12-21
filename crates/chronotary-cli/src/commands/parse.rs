@@ -124,7 +124,7 @@ fn render_success(schedule: &Schedule, format: Format, out: &mut dyn Write) {
         Format::Json | Format::Sarif | Format::Github => {
             let document = ParseDocument {
                 schema: "chronotary/parse/v1",
-                chronotary: env!("CARGO_PKG_VERSION"),
+                chronotary: chronotary_core::VERSION,
                 tzdata: jiff_tzdb::VERSION,
                 dialect: dialect_label(schedule.dialect),
                 runtime: runtime_label(schedule.runtime),

@@ -154,7 +154,7 @@ fn write_text(outcome: &DiffOut, no_certify: bool, out: &mut dyn Write, err: &mu
 }
 
 fn write_json(outcome: &DiffOut, out: &mut dyn Write) {
-    match outcome.document(env!("CARGO_PKG_VERSION")) {
+    match outcome.document(chronotary_core::VERSION) {
         Ok(document) => {
             if let Ok(text) = serde_json::to_string(&document) {
                 let _ = writeln!(out, "{text}");

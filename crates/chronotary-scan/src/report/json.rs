@@ -102,7 +102,7 @@ pub fn render_json(report: &ScanReport) -> String {
         .collect();
     let output = ScanJson {
         schema: "chronotary/scan/v1",
-        chronotary: env!("CARGO_PKG_VERSION"),
+        chronotary: chronotary_core::VERSION,
         tzdata: chronotary_core::tzdata_version(),
         root: report.root.clone(),
         roots: report.roots.clone(),

@@ -71,7 +71,7 @@ fn row_out(row: &PolicyRow) -> PolicyRowOut {
 fn write_json(rows: &[&PolicyRow], out: &mut dyn Write) {
     let document = PoliciesDocument {
         schema: "chronotary/policies/v1",
-        chronotary: env!("CARGO_PKG_VERSION"),
+        chronotary: chronotary_core::VERSION,
         tzdata: jiff_tzdb::VERSION,
         rows: rows.iter().map(|row| row_out(row)).collect(),
     };

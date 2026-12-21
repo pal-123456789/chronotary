@@ -124,7 +124,7 @@ fn build(outcome: &DecideOut) -> Result<CertDocument<'_>, Diagnostics> {
         .map(|right| side_document(right, right_offset.unwrap_or(0)));
     Ok(CertDocument {
         schema: "chronotary/cert/v1",
-        chronotary: env!("CARGO_PKG_VERSION"),
+        chronotary: chronotary_core::VERSION,
         tzdata: tzdb_data::VERSION,
         question,
         left: side_document(&outcome.left, left_offset),

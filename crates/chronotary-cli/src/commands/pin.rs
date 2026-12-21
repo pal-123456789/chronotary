@@ -72,7 +72,7 @@ struct PinDocument<'a> {
 fn write_json(outcome: &PinOut, out: &mut dyn Write) {
     let document = PinDocument {
         schema: "chronotary/pin/v1",
-        chronotary: env!("CARGO_PKG_VERSION"),
+        chronotary: chronotary_core::VERSION,
         tzdata: jiff_tzdb::VERSION,
         command: command_line(&outcome.expr),
         row: &outcome.row,

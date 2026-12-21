@@ -420,7 +420,7 @@ fn write_json(
 ) {
     let document = ReplayDocument {
         schema: "chronotary/replay/v1",
-        chronotary: env!("CARGO_PKG_VERSION"),
+        chronotary: chronotary_core::VERSION,
         tzdata: jiff_tzdb::VERSION,
         zone: zone_label(zone),
         transition: transition.map(|instant| instant.to_string()),

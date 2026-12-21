@@ -16,20 +16,24 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          - { os: windows-latest, target: x86_64-pc-windows-msvc }
-          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl }
-          - { os: macos-latest, target: aarch64-apple-darwin }
-          - { os: macos-latest, target: x86_64-apple-darwin }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, toolchain: stable }
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-musl, toolchain: '1.98.0' }
+          - { os: macos-latest, target: aarch64-apple-darwin, toolchain: stable }
+          - { os: macos-latest, target: x86_64-apple-darwin, toolchain: stable }
     runs-on: ${{ matrix.os }}
     env:
       CHRONOTARY_COMMIT: '${{ github.sha }}'
       CHRONOTARY_VERSION: '${{ inputs.tag }}'
+      CARGO_INCREMENTAL: '0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
-          toolchain: stable
+          toolchain: '${{ matrix.toolchain }}'
           targets: '${{ matrix.target }}'
+      - name: pin SOURCE_DATE_EPOCH for the reproducible Linux leg
+        if: matrix.target == 'x86_64-unknown-linux-musl'
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
       - name: build and selftest the linux-musl binary
         if: matrix.target == 'x86_64-unknown-linux-musl'
         run: |
@@ -46,6 +50,7 @@ jobs:
           cp target/x86_64-unknown-linux-musl/release/chronotary "$stage/chronotary"
           cp -R dist/completions dist/man "$stage/"
           tar --sort=name --mtime="@$(git log -1 --format=%ct)" --owner=0 --group=0 --numeric-owner -C "$stage" -cf - chronotary completions man | gzip -n > "chronotary-${{ matrix.target }}.tar.gz"
+          sha256sum "chronotary-${{ matrix.target }}.tar.gz" > "chronotary-${{ matrix.target }}.tar.gz.sha256"
       - name: build and selftest the windows-msvc binary
         if: matrix.target == 'x86_64-pc-windows-msvc'
         shell: pwsh
@@ -79,6 +84,55 @@ jobs:
           path: 'chronotary-${{ matrix.target }}.*'
           if-no-files-found: error
 
+  repro-check:
+    needs: [build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      CHRONOTARY_COMMIT: '${{ github.sha }}'
+      CARGO_INCREMENTAL: '0'
+      CARGO_TARGET_DIR: '${{ runner.temp }}/t3'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: elsewhere/x
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: '1.98.0'
+          targets: x86_64-unknown-linux-musl
+      - name: install musl-tools
+        run: sudo apt-get install -y musl-tools
+      - name: pin SOURCE_DATE_EPOCH
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bin-x86_64-unknown-linux-musl
+          path: tag-bin
+      - name: extract and hash the release leg binary
+        run: |
+          set -euo pipefail
+          mkdir -p repro-tag repro-cold
+          (cd tag-bin && sha256sum -c chronotary-x86_64-unknown-linux-musl.tar.gz.sha256)
+          tar -xzf tag-bin/chronotary-x86_64-unknown-linux-musl.tar.gz -C repro-tag chronotary
+          rustc -Vv > repro-tag/rustc.txt
+          echo "$ImageVersion" > repro-tag/image.txt
+          sha256sum repro-tag/chronotary | awk '{print $1"  chronotary"}' > repro-tag/chronotary.sha256
+      - name: cold rebuild in another path
+        working-directory: elsewhere/x
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/repro-cold"
+          rustc -Vv > "$GITHUB_WORKSPACE/repro-cold/rustc.txt"
+          echo "$ImageVersion" > "$GITHUB_WORKSPACE/repro-cold/image.txt"
+          cargo build --release --locked --target x86_64-unknown-linux-musl -p chronotary-cli
+          b="${CARGO_TARGET_DIR}/x86_64-unknown-linux-musl/release/chronotary"
+          "$b" --version | grep -F "${GITHUB_SHA:0:12}"
+          sha256sum "$b" | awk '{print $1"  chronotary"}' > "$GITHUB_WORKSPACE/repro-cold/chronotary.sha256"
+      - name: compare the tag binary with the cold rebuild
+        run: cargo xtask repro-compare repro-tag repro-cold
+
   publish:
     needs: [build]
     runs-on: ubuntu-latest
@@ -108,13 +162,25 @@ jobs:
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: '1.98.0'
+          targets: x86_64-unknown-linux-musl
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: cargo-cyclonedx@0.5.10
+      - name: generate and check the CycloneDX SBOM
+        run: |
+          set -euo pipefail
+          cargo cyclonedx --manifest-path crates/chronotary-cli/Cargo.toml --format json --spec-version 1.5 --target x86_64-unknown-linux-musl --override-filename chronotary-sbom
+          cp crates/chronotary-cli/chronotary-sbom.json "dist/chronotary-$TAG.cdx.json"
+          find crates xtask -name 'chronotary-sbom.json' -delete
+          cargo xtask sbom-check "dist/chronotary-$TAG.cdx.json"
       - name: site tarball and checksums
         run: |
           set -euo pipefail
           tar --sort=name --mtime="@$(git log -1 --format=%ct)" --owner=0 --group=0 --numeric-owner \
               -cf - -C site . | gzip -n -9 > "dist/site-$TAG.tar.gz"
           cd dist
+          rm -f ./*.sha256
           sha256sum chronotary-* "site-$TAG.tar.gz" > SHA256SUMS
           cat SHA256SUMS
       - name: generate the distribution manifests for this tag

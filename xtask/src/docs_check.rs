@@ -11,10 +11,14 @@ use std::process::{Command, ExitCode};
 const USAGE: &str = "usage: cargo xtask docs-check [--verify] [--mutants FILE]";
 const MARKER_OPEN: &str = "<!--V:";
 const MARKER_CLOSE: &str = "<!--/V-->";
-const MARKER_NAMES: [&str; 14] = [
+const MARKER_NAMES: [&str; 20] = [
+    "advisories",
+    "advisories_ignored",
     "agree_unruled",
     "census_classes",
     "day_rules",
+    "dep_count",
+    "dep_unsafe",
     "div_count",
     "ec_count",
     "ec_fixture_rows",
@@ -24,7 +28,9 @@ const MARKER_NAMES: [&str; 14] = [
     "oracle_names",
     "oracle_lines",
     "oracle_table",
+    "repro_sha256",
     "small_scope_strings",
+    "supply_chain_as_of",
     "test_count",
 ];
 
@@ -628,6 +634,66 @@ fn small_scope_values(root: &Path) -> Result<BTreeMap<String, String>, String> {
     Ok(values)
 }
 
+/// The supply-chain markers, read from `docs/supply-chain.json`.
+///
+/// The file is refreshed from CI artifacts by a human; the slow values therefore
+/// carry the file's `as_of_date` beside them in README and REPRODUCE.md.
+fn supply_chain_values(root: &Path) -> Result<BTreeMap<String, String>, String> {
+    let path = root.join("docs/supply-chain.json");
+    let text =
+        std::fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+    let value: serde_json::Value = serde_json::from_str(&text)
+        .map_err(|error| format!("{}: invalid JSON: {error}", path.display()))?;
+    if value.get("schema").and_then(serde_json::Value::as_str) != Some("chronotary/supply-chain/v1")
+    {
+        return Err(format!(
+            "{}: schema is not chronotary/supply-chain/v1",
+            path.display()
+        ));
+    }
+    let number = |pointer: &str| -> Result<u64, String> {
+        value
+            .pointer(pointer)
+            .and_then(serde_json::Value::as_u64)
+            .ok_or_else(|| format!("{}: missing numeric {pointer}", path.display()))
+    };
+    let with_build = number("/deps/with_build")?;
+    let ours = number("/unsafe/ours")?;
+    let cargo_deny = number("/advisories/cargo_deny")?;
+    let cargo_audit = number("/advisories/cargo_audit")?;
+    if cargo_deny != cargo_audit {
+        return Err(format!(
+            "{}: advisories.cargo_deny {cargo_deny} != cargo_audit {cargo_audit}",
+            path.display()
+        ));
+    }
+    let ignored = value
+        .pointer("/advisories/ignored")
+        .and_then(serde_json::Value::as_array)
+        .ok_or_else(|| format!("{}: missing advisories.ignored array", path.display()))?;
+    let as_of = value
+        .get("as_of_date")
+        .and_then(serde_json::Value::as_str)
+        .ok_or_else(|| format!("{}: missing as_of_date", path.display()))?;
+    let sha = value
+        .pointer("/repro/sha256")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("");
+    let repro = if sha.is_empty() {
+        "not recorded".to_string()
+    } else {
+        sha.to_string()
+    };
+    let mut values = BTreeMap::new();
+    values.insert("dep_count".to_string(), with_build.to_string());
+    values.insert("dep_unsafe".to_string(), ours.to_string());
+    values.insert("advisories".to_string(), cargo_deny.to_string());
+    values.insert("advisories_ignored".to_string(), ignored.len().to_string());
+    values.insert("supply_chain_as_of".to_string(), as_of.to_string());
+    values.insert("repro_sha256".to_string(), repro);
+    Ok(values)
+}
+
 /// Collects every marker value and the oracle rows used by `facts.json`.
 pub(crate) fn collect_all(root: &Path) -> Result<Collected, Vec<String>> {
     let mut values = BTreeMap::new();
@@ -649,6 +715,10 @@ pub(crate) fn collect_all(root: &Path) -> Result<Collected, Vec<String>> {
         }
     }
     match small_scope_values(root) {
+        Ok(result) => values.extend(result),
+        Err(message) => problems.push(message),
+    }
+    match supply_chain_values(root) {
         Ok(result) => values.extend(result),
         Err(message) => problems.push(message),
     }

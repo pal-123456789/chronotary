@@ -1,0 +1,38 @@
+{
+  "schema": "chronotary/supply-chain/v1",
+  "as_of_commit": "1fb6955d9b39",
+  "as_of_date": "2026-12-21",
+  "target": "x86_64-unknown-linux-musl",
+  "root": "chronotary-cli",
+  "deps": {
+    "normal": 70,
+    "with_build": 73,
+    "workspace": 5
+  },
+  "unsafe": {
+    "tool": "lexical-census",
+    "crates_with_unsafe": 39,
+    "crates_without_unsafe": 39,
+    "ours": 0
+  },
+  "advisories": {
+    "cargo_deny": 0,
+    "cargo_audit": 0,
+    "ignored": [],
+    "db_commit": "6fe4086e32f60eab01f048dee05c271c9b681994"
+  },
+  "licenses": [
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "MIT",
+    "MIT-0",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib"
+  ],
+  "repro": {
+    "sha256": "",
+    "builds": 0,
+    "run_url": ""
+  }
+}

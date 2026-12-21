@@ -1,0 +1,40 @@
+# Supply-chain policy for cargo-deny (OD-09). Every allow entry is a licence
+# that actually appears in the graph; nothing is allowed "just in case".
+[graph]
+targets = [
+    "x86_64-unknown-linux-musl",
+    "x86_64-pc-windows-msvc",
+    "aarch64-apple-darwin",
+    "x86_64-apple-darwin",
+    "wasm32-unknown-unknown",
+]
+all-features = false
+
+[advisories]
+# CI only: cargo-deny fetches the RustSec database here, never inside cargo test.
+# cargo-audit reads every crate in Cargo.lock, so both scopes must be "all".
+unmaintained = "all"
+unsound = "all"
+ignore = []
+
+[licenses]
+allow = ["MIT", "Apache-2.0", "Unicode-3.0", "Unlicense", "MIT-0", "BSD-3-Clause", "Zlib"]
+confidence-threshold = 0.93
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+deny = [
+    { crate = "chrono", wrappers = ["croner"], reason = "unmaintained; croner (xtask only, ST-2) may pull it" },
+    { crate = "chrono-tz", reason = "unmaintained, bundles tzdata 2025b" },
+    { crate = "insta", reason = "snapshot tests are banned" },
+    { crate = "serde_yaml", reason = "deprecated" },
+    { crate = "tokio", reason = "no async runtime" },
+    { crate = "lazy_static", reason = "std LazyLock" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

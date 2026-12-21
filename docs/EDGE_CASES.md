@@ -1,8 +1,8 @@
 # EDGE_CASES: named edge cases
 
-Generated from `specs/EDGE-CASES-*.md`, `fixtures/edge/*.toml`, the `/// EC-...` doc comments in `crates/*/tests/` and `tests/tiers.toml`.
+Generated from `specs/EDGE-CASES-*.md`, `fixtures/edge/*.toml`, the `/// EC-...` doc comments in `crates/*/tests/` and `xtask/src/supply_chain.rs`, and `tests/tiers.toml`.
 The main table is the shipped catalogue; the appendix lists ids whose tier is not shipped and is not counted.
-Shipped ids: 498. Fixture rows: 411. Integration doc-linked ids: 203.
+Shipped ids: 513. Fixture rows: 411. Doc-linked ids: 218.
 
 | ID | Source | Case | Expected | Test |
 |---|---|---|---|---|
@@ -504,6 +504,21 @@ Shipped ids: 498. Fixture rows: 411. Integration doc-linked ids: 203.
 | EC-REL-036 | OD-11 | `chronotary completions powershell --format json` | completions --format json prints the fixed message on stderr and leaves stdout empty | T-16-211 |
 | EC-REL-037 | OD-11 | `chronotary man eq` | man eq title is chronotary-eq in TH and NAME | T-16-212 |
 | EC-REL-038 | OD-11 | writer returns BrokenPipe on the first write | writer returning BrokenPipe returns Ok without panic | T-16-200 |
+| EC-REL-039 | OD-09 | a PR adds `chrono = "0.4"` to `chronotary-scan` | `cargo deny check bans` fails naming `chrono` and `chronotary-scan -> chrono`; `xtask check-deps` fails too | T-20-045 |
+| EC-REL-040 | OD-09 | `deny.toml` ignores one advisory | `--print-audit-ignores` prints `--ignore <id>` for every deny.toml ignore; both readers receive the same list | T-20-046 |
+| EC-REL-041 | OD-09 | a dependency's licence becomes `GPL-3.0-only` | `cargo deny check licenses` fails naming the crate and the licence; the allow list holds only licences present in the graph | T-20-046 |
+| EC-REL-042 | OD-09 | cargo-deny reports RUSTSEC-X and cargo-audit does not | `xtask supply-chain` fails with `advisory sets differ: deny={RUSTSEC-X} audit={}` | T-20-043 |
+| EC-REL-043 | OD-09 | a git dependency `foo = { git = "https://github.com/x/foo" }` | `cargo deny check sources` fails because `unknown-git = "deny"` | T-20-045 |
+| EC-REL-044 | OD-09 | a workspace path dependency has no version and is `publish = false` | passes because `allow-wildcard-paths = true`; flipping the crate to `publish = true` is meant to fail | T-20-045 |
+| EC-REL-045 | OD-09 | the same tag's SBOM is generated twice | `serialNumber` and timestamp differ; `sbom-check` passes both because it compares component sets | T-20-041 |
+| EC-REL-046 | OD-09 | `repro-b` is built with `CARGO_PROFILE_RELEASE_OPT_LEVEL=2` | `repro-compare` fails printing both hashes and the commit/toolchain hint | T-20-042 |
+| EC-REL-047 | OD-09 | `unsafe` appears only in comments, strings or `unsafe_code` | the lexical census and geiger both report 0 for our crates | T-20-044 |
+| EC-REL-048 | OD-09 | cargo-geiger fails to build or run | `xtask supply-chain` falls back to the lexical census and writes `"tool":"lexical-census"` | T-20-048 |
+| EC-REL-049 | OD-09 | the SBOM lists a dev-dependency (`proptest`) | `sbom-check` fails naming `proptest` as "in SBOM, not in the build graph of the shipped binary" | T-20-041 |
+| EC-REL-050 | OD-09 | `docs/supply-chain.json` is older than `Cargo.lock` | `xtask supply-chain --verify` fails with `stale: deps.normal 41 != 42` | T-20-049 |
+| EC-REL-051 | OD-09 | the runner image changes between `repro-a` and `repro-b` | `repro-compare` reports both image versions when the hashes differ | T-20-050 |
+| EC-REL-052 | OD-09 | cargo-audit reports RUSTSEC-Y for a crate only `aarch64-linux-android` would build | dropped from the audit side with `note: RUSTSEC-Y affects <crate>, which no shipped target builds`; sets equal | T-20-043 |
+| EC-REL-053 | OD-09 | `deny.toml` ignores RUSTSEC-Z but cargo-audit runs without the mirrored `--ignore` | sets differ (`deny={} audit={RUSTSEC-Z}`); `--print-audit-ignores` exists to prevent exactly this | T-20-043 |
 
 ## Planned, not shipped (not counted)
 

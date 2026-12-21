@@ -474,3 +474,15 @@ tests = [
     "t_20_030_manifests_use_exact_urls_and_hashes_from_four_sums_lines",
     "t_20_034_binstall_template_expands_to_every_release_asset",
 ]
+
+[[claim]]
+id = "C-49"
+tier = "OVERDRIVE OD-09"
+shipped = true
+tests = [
+    "t_20_040_supply_chain_json_key_order_and_no_float",
+    "t_20_041_sbom_check_compares_component_sets",
+    "t_20_042_repro_compare_reports_hash_and_toolchain",
+    "t_20_043_supply_chain_advisory_sets_and_ignores",
+    "t_20_044_lexical_census_ignores_comments_strings_and_lifetimes",
+]

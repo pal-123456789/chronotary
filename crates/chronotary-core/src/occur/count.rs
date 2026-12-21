@@ -104,6 +104,7 @@ pub(crate) fn count(
                 lower,
                 upper,
                 reason,
+                ..
             } => {
                 if upper >= start && lower < end {
                     let diagnostic =

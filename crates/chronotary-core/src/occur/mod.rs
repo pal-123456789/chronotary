@@ -373,6 +373,8 @@ pub(crate) enum OnceResolution {
         upper: i64,
         /// Why the runtime does not document this case.
         reason: String,
+        /// The local time happens twice, so both bounds are real candidates.
+        overlap: bool,
     },
 }
 
@@ -401,11 +403,13 @@ pub(crate) fn once_resolution(local: jiff::civil::DateTime, ctx: &EvalCtx<'_>) -
             lower: wall.saturating_sub(i64::from(t.after)),
             upper: wall.saturating_sub(i64::from(t.before)),
             reason: "AWS does not document at() in a DST gap".to_string(),
+            overlap: false,
         },
         Classified::Fold { t } => OnceResolution::RuntimeDependent {
             lower: wall.saturating_sub(i64::from(t.before)),
             upper: wall.saturating_sub(i64::from(t.after)),
             reason: "AWS does not document at() in a DST overlap".to_string(),
+            overlap: true,
         },
     }
 }
@@ -428,11 +432,13 @@ fn next_once(
             lower,
             upper,
             reason,
+            overlap,
         } => {
-            if start > upper {
+            // WHY: only real candidate instants; see zoned::marker_instants.
+            let candidates = [Some(lower), overlap.then_some(upper)];
+            let Some(marker) = candidates.into_iter().flatten().find(|at| *at >= start) else {
                 return Ok(Err(NoNextReason::SpanExhausted));
-            }
-            let marker = lower.max(start);
+            };
             Ok(Ok(occurrence_at(
                 marker,
                 ctx,
@@ -460,11 +466,12 @@ fn prev_once(
             lower,
             upper,
             reason,
+            overlap,
         } => {
-            if last < lower {
+            let candidates = [overlap.then_some(upper), Some(lower)];
+            let Some(marker) = candidates.into_iter().flatten().find(|at| *at <= last) else {
                 return Ok(Err(NoNextReason::SpanExhausted));
-            }
-            let marker = upper.min(last);
+            };
             Ok(Ok(occurrence_at(
                 marker,
                 ctx,

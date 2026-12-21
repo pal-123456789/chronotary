@@ -277,3 +277,39 @@ fn t_09_007_quartz_second_sunday_fires_in_utc() {
     let found = next_occurrences(&schedule, None, "2026-12-18T18:00:00Z", 1);
     assert_eq!(instants(&found), vec!["2027-03-14T02:30:00Z"]);
 }
+
+/// A runtime-dependent fold has two candidate instants and nothing between them,
+/// in both directions.
+#[test]
+fn runtime_dependent_fold_never_invents_a_firing() {
+    let schedule = parse_with(
+        "30 1 * * *",
+        Dialect::Gha,
+        Runtime::Gha,
+        Some(zone("America/New_York")),
+    );
+    let found = next_occurrences(&schedule, None, "2026-10-31T12:00:00Z", 3);
+    assert_eq!(
+        instants(&found),
+        [
+            "2026-11-01T05:30:00Z",
+            "2026-11-01T06:30:00Z",
+            "2026-11-02T06:30:00Z"
+        ]
+    );
+    let ctx = EvalCtx::for_schedule(&schedule, None, None, Limits::default())
+        .expect("test context builds");
+    let back = |before: &str| {
+        chronotary_core::prev(&schedule, instant(before), &ctx)
+            .expect("prev succeeds")
+            .map(|occurrence| occurrence.instant.to_string())
+    };
+    assert_eq!(
+        back("2026-11-01T06:00:00Z").as_deref(),
+        Some("2026-11-01T05:30:00Z")
+    );
+    assert_eq!(
+        back("2026-11-01T05:30:00Z").as_deref(),
+        Some("2026-10-31T05:30:00Z")
+    );
+}

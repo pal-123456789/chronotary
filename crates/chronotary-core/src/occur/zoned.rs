@@ -77,12 +77,9 @@ impl<'a, 'r> Zoned<'a, 'r> {
                 self.insert(second, Some(DstNote::FoldSecond { row }));
             }
             Resolved::RuntimeDependent(reason) => {
-                let (lower, upper) = marker_bounds(wall, self.ctx.zone(), self.cache);
-                if upper >= self.start {
-                    let key = lower.max(self.start);
-                    self.buffer
-                        .entry(key)
-                        .or_insert(Some(DstNote::RuntimeDependent { reason }));
+                for instant in marker_instants(wall, self.ctx.zone(), self.cache) {
+                    let reason = reason.clone();
+                    self.insert(instant, Some(DstNote::RuntimeDependent { reason }));
                 }
             }
         }
@@ -104,12 +101,9 @@ impl<'a, 'r> Zoned<'a, 'r> {
                 self.insert_before(second, Some(DstNote::FoldSecond { row }));
             }
             Resolved::RuntimeDependent(reason) => {
-                let (lower, upper) = marker_bounds(wall, self.ctx.zone(), self.cache);
-                if lower <= self.last && upper >= 0 {
-                    let key = upper.min(self.last);
-                    self.buffer
-                        .entry(key)
-                        .or_insert(Some(DstNote::RuntimeDependent { reason }));
+                for instant in marker_instants(wall, self.ctx.zone(), self.cache) {
+                    let reason = reason.clone();
+                    self.insert_before(instant, Some(DstNote::RuntimeDependent { reason }));
                 }
             }
         }
@@ -313,19 +307,16 @@ fn is_hot(cache: &TransitionCache, day: i64) -> bool {
     !cache.around_wall(civil_secs(day)).is_empty()
 }
 
-fn marker_bounds(wall: i64, zone: &ZoneRef, cache: &mut TransitionCache) -> (i64, i64) {
+/// The instants at which an undocumented wall time may fire: both readings of a
+/// fold, one marker for a gap.
+///
+/// WHY: these are fixed instants. Moving one up to the search start would make the
+/// next search find it again one second later, inventing a firing every second.
+fn marker_instants(wall: i64, zone: &ZoneRef, cache: &mut TransitionCache) -> Vec<i64> {
+    let at = |offset: i32| wall.saturating_sub(i64::from(offset));
     match classify(wall, zone, cache) {
-        Classified::Fold { t } => (
-            wall.saturating_sub(i64::from(t.before)),
-            wall.saturating_sub(i64::from(t.after)),
-        ),
-        Classified::Gap { t } => (
-            wall.saturating_sub(i64::from(t.after)),
-            wall.saturating_sub(i64::from(t.before)),
-        ),
-        Classified::Normal { offset } => {
-            let instant = wall.saturating_sub(i64::from(offset));
-            (instant, instant)
-        }
+        Classified::Fold { t } => vec![at(t.before), at(t.after)],
+        Classified::Gap { t } => vec![at(t.after)],
+        Classified::Normal { offset } => vec![at(offset)],
     }
 }

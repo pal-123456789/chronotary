@@ -404,6 +404,7 @@ pub fn decide_never(schedule: &Schedule, ctx: &DecideCtx<'_>) -> Result<NeverVer
                     lower,
                     upper,
                     reason,
+                    ..
                 } => {
                     if upper < from {
                         return Ok(NeverVerdict {

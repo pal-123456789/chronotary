@@ -462,3 +462,15 @@ id = "C-47"
 tier = "P0"
 shipped = true
 tests = ["t_10_006_zoned_kathmandu_differs_from_1970_at_0015z"]
+
+# OVERDRIVE OD-01 (lane 57): shipped = false until the lane is merged and the
+# human flips the row; the README explains the feature without the [C-48] marker.
+[[claim]]
+id = "C-48"
+tier = "OVERDRIVE OD-01"
+shipped = false
+tests = [
+    "t_01_001_tick_yaml_is_fixed_byte_for_byte_with_the_exact_proof_line",
+    "t_01_003_refused_suggestions_print_witnesses_and_leave_files_untouched",
+    "t_01_010_gate_evidence_only_passes_a_period_proof",
+]

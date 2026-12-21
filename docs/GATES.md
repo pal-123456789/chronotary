@@ -1688,3 +1688,40 @@ This is a lane record, not a merge record.
   `cargo xtask check-workflows` and the shell tests.
 - **Not touched:** plan files, tags, push, merge, rebase, reset, `tests/claims.toml`,
   `tests/tiers.toml`, `fixtures/edge/*.toml` or existing test expectations.
+
+## OD-01 (lane 57, unmerged) — certified autofix `lint --fix`
+
+- **Base:** lane 57 at `b506a06`; target `D:\co26\target-lane57`. No push, merge,
+  rebase, reset, tag or plan edit. `tests/claims.toml` gains C-48 with
+  `shipped = false`; no fixture `expect` changed.
+- **Acceptance command:** `cargo run --locked -p chronotary-cli -- lint --path
+  examples/fix-demo --fix --dry-run --tz-crontab Etc/UTC --now
+  2026-12-18T18:00:00Z` exits 1 and prints five `would fix` results (`tick.yaml`,
+  `odd-days.yaml`, two in `two-jobs.yaml`, `crlf.yaml`), the `plain-empty.yaml`
+  quoting refusal, three not-equal refusals (`etc/crontab` CP003 with
+  2026-12-19T00:00:00Z and CP026 with 2026-12-19T03:01:00Z, `nightly.yml` CP004
+  with 2026-12-19T00:00:00Z) and the pinned summary `fixes: 0 applied, 5 would
+  apply, 3 refused (not equal), 1 skipped; 0 files changed; tzdata 2026f`.
+- **Actual writes on a temp copy:** `fixes: 5 applied, 0 would apply, 3 refused
+  (not equal), 1 skipped; 4 files changed; tzdata 2026f`, exit 1; tick.yaml,
+  two-jobs.yaml, odd-days.yaml and crlf.yaml are byte-identical outside the
+  replaced schedule strings; CRLF and the trailing comment survive.
+- **Targeted tests:** `cargo test -p chronotary-cli --test it lint_fix` -> 10
+  passed; `cargo test -p chronotary-scan --test it sarif_fixes` -> 2 passed
+  (schema-validated; region 14..25); `cargo test -p chronotary-engine --test it
+  fix_props` -> 1 passed (256 quirky k8s cases, at least 64 Portable, oracle
+  text-parse audit equal); core `t_01_013` fixture guard passed.
+- **Release suite:** `cargo test --workspace --release --locked` -> **1,467 passed,
+  0 failed** (CLI 42+334, core 664+145, engine 13+11, LSP 0+11, oracle 28+8, scan
+  55+31, verify 2+13, wasm 18, xtask 92, doc-tests 0).
+- **Checks:** `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets
+  --locked -- -D warnings`, `RUSTDOCFLAGS="-D warnings" cargo doc --workspace
+  --no-deps --locked`, `cargo xtask check-deps`, `check-secrets`,
+  `check-workflows`, `check-fixture-flips`, `check-history` and `docs-check
+  --verify` are green; `docs-check` refreshed the `test_count` marker.
+- **Not run from the lane:** live CI on another OS, the git push, and the human
+  claim flip from `shipped = false` to `true` at merge.
+- **Known limits:** the re-read-to-rename window of `write_atomic`, hard-link
+  breakage by rename, Unix owner/ACL loss on replacement, and the rule scope
+  (only Kubernetes/robfig get applied fixes today) are stated in README and
+  docs/LINT_RULES.md §Fixes.

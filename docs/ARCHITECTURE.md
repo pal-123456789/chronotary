@@ -806,3 +806,44 @@ it refuses, and which test proves each claim.
   `explain` calls, and the either-day lint with its span columns).
 - `xtask/src/check_workflows.rs` — enforces the Node 24 setup, the same-commit CLI
   build, the parity step and the three-OS `action-e2e` matrix.
+
+## OD-01 (lane 57): certified autofix `lint --fix`
+
+- `crates/chronotary-core/src/lint/fix.rs` — pure `FixCandidate`/`FixKind` and
+  `fix_candidates`; `cp003`, `cp004`, `cp012`, `cp016`, `cp026` and `cp028` each
+  own their `suggestion(..)`; the crate root re-exports the three names.
+- `crates/chronotary-engine/src/fix.rs` — `ProveReq`, `ProofOutcome`,
+  `RuntimeProof`, `prove_fix` and the `gate_evidence`/`prove_fix_with` test
+  seams. The gate cross-parses both sides, runs `decide_eq` with
+  `OracleCertifier`, accepts only `ExactPeriodProof`, audits UTC/fixed-offset
+  schedules with the oracle's 146,097-day relation, and re-lints before and
+  after.
+- `crates/chronotary-scan/src/extract/{mod,k8s,gha,crontab}.rs` — additive
+  `Extracted.raw: Option<RawSpan>` with `QuoteStyle`; block scalars and aliases
+  are `None`; crontab fields carry one byte range per field. `lib.rs` gains
+  `RawFile`, `extract_raw`, `extract_in_memory_kind` and the additive
+  `ScanReport.fixes`/`fix_refusals` used only by the dry-run SARIF path.
+- `crates/chronotary-scan/src/report/sarif.rs` — optional `fixes` on a result
+  and `properties.fix_refusal` on a refused one; existing results are unchanged
+  when the lists are empty.
+- `crates/chronotary-cli/src/args.rs`, `commands/lint.rs`, `fix/mod.rs`,
+  `fix/splice.rs` — `--fix`, `--dry-run`, `--path`, `--portable` and the scan
+  flags on `lint`; expression and path dispatch; right-to-left `splice` with an
+  order-independent result and `SpliceError`; per-file planning, quote-style
+  decode/encode, re-extraction and the write phase. `render.rs` now has one
+  `write_atomic(path, bytes, expect_old)` with `WriteError::{Symlink, ReadOnly,
+  FileChanged, Io}` and permission copy/sync, shared with `scan --output` and
+  `--emit-cert`.
+- `crates/chronotary-core/src/error.rs` — E304 `FIX_SOURCE_CHANGED` (exit 74).
+- `examples/fix-demo/` — `tick.yaml`, `odd-days.yaml`, `two-jobs.yaml`,
+  `plain-empty.yaml`, `crlf.yaml` (CRLF bytes kept by `examples/** -text`),
+  `.github/workflows/nightly.yml` and `etc/crontab`.
+- Tests: `crates/chronotary-cli/tests/it/lint_fix.rs` (T1-T14 including the
+  acceptance summary), `crates/chronotary-scan/tests/it/sarif_fixes.rs` (T7
+  SARIF schema), `crates/chronotary-engine/tests/it/fix_props.rs` (T12),
+  `crates/chronotary-core/tests/it/lint.rs` (T13) and the writer/splice/gate
+  unit tests.
+- `docs/LINT_RULES.md` §Fixes, `docs/schemas/lint-fix.json`, `docs/CLI.md`,
+  `docs/ERROR_CODES.md`, `docs/WASM_API.md`, README, DECISIONS, GATES and
+  PLAN-STATUS record the design rule, outcomes, flags and evidence. The C-48
+  claim row is `shipped = false` until the lane merges.

@@ -42,6 +42,55 @@ side or two different fixed offsets. `--format json` emits `chronotary/diff/v1`.
 `--fail-on`, `--exclude`, `--runtime-crontab`, `--tz-crontab`,
 `--assume-k8s-zone`, `--collision-limit` and atomic `--output FILE`.
 
+## Certified autofix (`lint --fix`)
+
+```text
+chronotary lint EXPR [--fix] [--portable] [--dialect D] [--runtime R] [--tz Z]
+                     [--fail-on ...] [--rules L] [--disable L] [--format text|json|sarif]
+chronotary lint --path PATH --fix [--dry-run] [--portable] [--format text|json|sarif]
+                [--fail-on ...] [--rules L] [--disable L] [--runtime-crontab R]
+                [--tz-crontab Z] [--assume-k8s-zone Z] [--exclude GLOB]...
+```
+
+- Expression mode `--fix` prints the proven rewrite or the refusal and never
+  writes a file; `chronotary/lint/v1` gains the additive key `fix` (one element
+  of the `fixes` shape). A portable rewrite is reported as `would-fix`; the
+  expression itself is unchanged, so exit 1 still follows from its finding.
+- Path mode walks and extracts exactly like `scan` and rewrites files in place
+  only after every proof in the run has passed. `--dry-run` proves everything,
+  prints a unified diff per changed file and writes nothing.
+- `--path` is only valid with `--fix` (`--path PATH` alone is exit 64 with the
+  hint "use `chronotary scan PATH` to report without fixing"). `--dry-run`
+  requires both `--fix` and `--path`; an expression together with `--path`, and
+  `--output` together with `--fix`, are usage errors (exit 64). A missing path
+  is E300 (exit 66).
+- `--portable` requires the candidate to be EQUAL under the portability set:
+  Kubernetes adds `robfig` and `cronie` (vixie dialect); crontab adds `k8s`;
+  GitHub Actions adds nothing; expression mode adds every allowed runtime of the
+  dialect except the selected one.
+- Exit codes: 0 no finding at or above `--fail-on` remains on disk; 1 findings
+  remain; 2/4/6 expression parse/zone/limit errors; 7 E900/E902/E903 during a
+  proof, and no file in that run is written; 64 usage; 66 E300; 74 E303 (a write
+  failed, including a read-only target) or E304 (the file changed under the
+  run). The other files of a run are still processed after E303/E304. `lint`
+  never produces exit 9.
+- JSON path output is `chronotary/lint-fix/v1` with keys `schema`,
+  `chronotary`, `tzdata`, `root`, `dry_run`, `portable`, `files_scanned`,
+  `schedules`, `fixes[{file, line, col, rule, kind, from, to, outcome, proofs,
+  audit, witness, also_cleared, reason}]`, `files_changed[]` and
+  `remaining[{file, line, col, rule, severity, message}]`. The schema is
+  [docs/schemas/lint-fix.json](schemas/lint-fix.json); the outcome words are
+  listed in [docs/LINT_RULES.md](LINT_RULES.md).
+- SARIF results for a `would-fix` gain a SARIF 2.1.0 `fixes` array whose
+  `deletedRegion` is the schedule content inside its quotes (UTF-16 columns).
+  A refused fix never gets a `fixes` entry; its witness is in
+  `properties.fix_refusal`. GitHub code scanning does not list `fixes` among its
+  supported properties, so the object is for SARIF viewers and other tools.
+- E304 is `FIX_SOURCE_CHANGED`, exit 74, with hint "run `chronotary lint --fix`
+  again". A read-only target reuses E303 with the message "cannot write to
+  <file>: read-only". The writer is the same `FILE.chronotary-tmp`, flush,
+  sync, permission copy and rename used by `scan --output`.
+
 `eq`, `subset` and `never` accept `--emit-cert FILE`: the run writes a
 `chronotary/cert/v1` certificate of the UTC or fixed-offset answer, prints
 `certificate written: FILE` on stderr, and leaves stdout byte-identical to the run

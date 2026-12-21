@@ -34,3 +34,76 @@ The shipped rule registry. `chronotary lint` reports these ids; the full metadat
 | CP029 | `k8s-concurrency-allow` | Note | kubernetes | CronJob may start a second copy while the previous run is still going | Set `concurrencyPolicy: Forbid` (or `Replace`) if two runs must not overlap. |
 
 Unshipped rules (CP025 and the P2 queue) are absent from the registry. CP014/CP015 ship with Debian/vixie4 and CP019 with systemd.
+
+## Fixes (OD-01)
+
+`chronotary lint --fix` is a certified autofix, not a formatter. A candidate is
+shown or applied only after `chronotary_engine::fix::prove_fix` passes the proof
+gate: both the original and the candidate are cross-parsed by the clean-room text
+parser, `decide_eq` returns EQUAL with `exact (period proof; ...)`, the oracle's
+146,097-day audit agrees for UTC and fixed offsets, and re-linting the candidate
+adds no finding and hides no warning or error other than the rule being fixed.
+Any divergence is E902/E903 (exit 7) and no file in that run is written.
+
+### Design rule (binding)
+
+1. **A fix never changes when a job runs.** If B is EQUAL to A under runtime R,
+   A and B fire at exactly the same instants under R. Every rule whose trigger
+   depends only on the firing set (CP001, CP002, CP005, CP006, CP007, CP008,
+   CP011, CP013, CP021, and CP029 together with the unchanged
+   `concurrencyPolicy`) therefore gives the same answer for B; `--fix` cannot
+   clear a behaviour finding, and it does not try.
+2. **Two kinds of findings have candidates.**
+   - **Portability findings** (CP004 star-step-quirk, CP016 robfig-quirk-accepted):
+     the runtime reads the text one way and other tools read it another way. The
+     candidate keeps the runtime's own reading and spells it so every reader
+     agrees. When proved EQUAL it is applied.
+   - **Intent findings** (CP003, CP012, CP026, CP028): the candidate is the
+     rule's own suggestion. It describes a *different* schedule, so the proof
+     refuses it and prints the certified witness. A Suggestion candidate is
+     never applied, even when the rare case is proved EQUAL (outcome
+     `suggestion-equal`: "the suggested text means the same; edit by hand if you
+     prefer it"); the finding and exit code do not change.
+3. **No silencing rewrites.** Chronotary never invents an equal spelling only to
+   make an intent warning disappear.
+
+With the rules shipped in OD-01, only Kubernetes and robfig schedules receive
+applied fixes. Under cronie, posix and gha a `*/n` day field already reads as
+AND, so the CP004 candidate is not equal there and is refused with a witness.
+The crontab and GitHub Actions splice paths exist and apply as soon as a rule
+yields equal candidates for those runtimes.
+
+### Candidates
+
+| Rule | Candidate | Kind |
+|---|---|---|
+| CP004 star-step-quirk | the `*/n` day field becomes `1-31/n` (DOM) or the dialect's `0-6/n`/`1-7/n` (DOW); every other field keeps its original text | Portable |
+| CP016 robfig-quirk-accepted | the canonical IR rendered in the same dialect, with a full k8s field written `*` | Portable |
+| CP003 dom-dow-or-trap | the And form with the redundant side starred (for `0 0 1-31 * 1`, `0 0 * * 1`) | Suggestion |
+| CP012 weekday-numbering-paste | the weekday names of the Vixie reading (`1-5` becomes `MON-FRI`) | Suggestion |
+| CP026 hours-not-minutes | `0 HH * * *` (the rule's hint) | Suggestion |
+| CP028 either-day-trap | the cronie And line when one exists (`0 9 */31,2-7 * 1`); none for k8s | Suggestion |
+| every other rule | none | - |
+
+### Outcomes
+
+`fixed`, `would-fix`, `not-equal`, `not-exact`, `no-candidate`,
+`changes-findings`, `suggestion-equal`, `quoting`, `not-addressable`,
+`skipped-symlink`, `file-changed`, `write-failed`.
+
+- `quoting`: the proven text cannot be spelled in the original style (for
+  example `* * * * *` would start a YAML plain scalar, so it needs quotes by
+  hand). Nothing is written.
+- `not-addressable`: the value is a block scalar, an alias, or its decoded raw
+  bytes differ from the extracted value, or splicing changed a re-extraction
+  result. Nothing is written.
+- `skipped-symlink`: a symlink is never followed or replaced.
+- `file-changed`: E304; the file changed between analysis and write and the
+  other writer's bytes stay. The re-read is a detection, not a lock; the window
+  between the final re-read and the rename remains a documented limit.
+- `write-failed`: E303 (including a read-only target); the temp file is removed.
+
+The summary grammar is binding: `fixes: A applied, B would apply, C refused (not
+equal), D skipped; F files changed; tzdata V`, where `skipped` counts every
+other non-written outcome and write failures are reported as errors, not in the
+line.

@@ -86,6 +86,14 @@ Request:
 `span` carries `start`, `end`, `col_utf16` and `col_char`, exactly as the CLI's
 `lint --format json` does, so the two documents stay byte-identical.
 
+`lint --fix` is a CLI/file-tree operation (OD-01) and is not exposed over the wasm
+boundary: the browser has no file tree to rewrite. The wasm response therefore keeps
+the plain `chronotary/lint/v1` document without the additive `fix` key that
+`chronotary lint EXPR --fix --format json` carries. The pure candidate generator
+(`chronotary_core::fix_candidates`) and the proof gate
+(`chronotary_engine::fix::prove_fix`) are ordinary Rust APIs; a future wasm export
+would have to add its own request/response schema and is not part of OD-01.
+
 ## `translate(req)`
 
 Request:

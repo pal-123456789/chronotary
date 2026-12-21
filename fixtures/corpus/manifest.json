@@ -1,0 +1,287 @@
+{
+  "schema": "chronotary/corpus-manifest/v1",
+  "collected": "2026-12-21",
+  "gh_version": "gh version 2.98.0 (2026-08-20)",
+  "queries": [
+    {
+      "id": "Q-GHA",
+      "kind": "gha-workflow",
+      "query": "schedule cron path:.github/workflows language:YAML",
+      "shards": [
+        {
+          "low": 0,
+          "high": 384000,
+          "total_count": 1261568,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 0,
+          "high": 192000,
+          "total_count": 1261568,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 192001,
+          "high": 384000,
+          "total_count": 732,
+          "pages": 8,
+          "hits": 760
+        },
+        {
+          "low": 0,
+          "high": 96000,
+          "total_count": 1261568,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 96001,
+          "high": 192000,
+          "total_count": 3244,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 0,
+          "high": 48000,
+          "total_count": 1249280,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 48001,
+          "high": 96000,
+          "total_count": 5224,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 96001,
+          "high": 144000,
+          "total_count": 1852,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 144001,
+          "high": 192000,
+          "total_count": 1326,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 0,
+          "high": 24000,
+          "total_count": 1224704,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 24001,
+          "high": 48000,
+          "total_count": 11312,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 48001,
+          "high": 72000,
+          "total_count": 3736,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 72001,
+          "high": 96000,
+          "total_count": 1466,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 96001,
+          "high": 120000,
+          "total_count": 1134,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 120001,
+          "high": 144000,
+          "total_count": 751,
+          "pages": 2,
+          "hits": 200
+        }
+      ]
+    },
+    {
+      "id": "Q-K8S",
+      "kind": "k8s-cron-job",
+      "query": "CronJob schedule batch language:YAML",
+      "shards": [
+        {
+          "low": 0,
+          "high": 384000,
+          "total_count": 63232,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 0,
+          "high": 192000,
+          "total_count": 59136,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 192001,
+          "high": 384000,
+          "total_count": 3288,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 0,
+          "high": 96000,
+          "total_count": 58368,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 96001,
+          "high": 192000,
+          "total_count": 1548,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 192001,
+          "high": 288000,
+          "total_count": 1544,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 288001,
+          "high": 384000,
+          "total_count": 2184,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 0,
+          "high": 48000,
+          "total_count": 56704,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 48001,
+          "high": 96000,
+          "total_count": 2056,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 96001,
+          "high": 144000,
+          "total_count": 947,
+          "pages": 4,
+          "hits": 400
+        }
+      ]
+    },
+    {
+      "id": "Q-CRON-A",
+      "kind": "crontab",
+      "query": "cron filename:crontab",
+      "shards": [
+        {
+          "low": 0,
+          "high": 384000,
+          "total_count": 45376,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 0,
+          "high": 192000,
+          "total_count": 45376,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 192001,
+          "high": 384000,
+          "total_count": 17,
+          "pages": 1,
+          "hits": 17
+        },
+        {
+          "low": 0,
+          "high": 96000,
+          "total_count": 45376,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 96001,
+          "high": 192000,
+          "total_count": 41,
+          "pages": 1,
+          "hits": 41
+        },
+        {
+          "low": 0,
+          "high": 48000,
+          "total_count": 45056,
+          "pages": 0,
+          "hits": 100
+        },
+        {
+          "low": 48001,
+          "high": 96000,
+          "total_count": 537,
+          "pages": 4,
+          "hits": 400
+        }
+      ]
+    },
+    {
+      "id": "Q-CRON-B",
+      "kind": "crontab",
+      "query": "cron extension:cron",
+      "shards": []
+    },
+    {
+      "id": "Q-CRON-C",
+      "kind": "crontab",
+      "query": "cron extension:crontab",
+      "shards": []
+    }
+  ],
+  "counters": {
+    "search_hits": 4418,
+    "candidates": 1600,
+    "fetched": 1009,
+    "dropped_unlicensed": 591,
+    "truncated": 0,
+    "binary": 0,
+    "non_utf8": 0,
+    "templated": 1168,
+    "yaml_errors": 1,
+    "gha_yaml_errors": 1,
+    "rejected_by_validator": 72048,
+    "invalid_zones": 0,
+    "rate_limit_waits": 0,
+    "stored_rows": 1394
+  },
+  "targets": {
+    "crontab": 300,
+    "gha-workflow": 300,
+    "k8s-cron-job": 300
+  },
+  "rows": 1394,
+  "dropped_by_path_filter": 6720
+}

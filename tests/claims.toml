@@ -511,3 +511,12 @@ tests = [
     "t_10_005_dialect_chapters_match_shipped_dialects",
     "t_10_009_book_has_no_rust_blocks_and_mathjax_off",
 ]
+
+[[claim]]
+id = "C-52"
+tier = "OVERDRIVE OD-02"
+shipped = true
+tests = [
+    "t_02_005_stats_on_twelve_rows_match_hand_count",
+    "t_02_008_docs_corpus_markers_match_corpus_json",
+]

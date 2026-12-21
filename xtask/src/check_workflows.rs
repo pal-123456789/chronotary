@@ -1571,6 +1571,7 @@ fn problems_for(file: &str, text: &str) -> Vec<String> {
     problems.extend(action_e2e_problems(file, &workflow));
     problems.extend(readme_first_screen_problems(file, &workflow));
     problems.extend(ci_dist_problems(file, &workflow));
+    problems.extend(ci_corpus_problems(file, text));
     problems.extend(release_dist_problems(file, &workflow, text));
     problems.extend(dist_install_problems(file, &workflow, text));
     if file.ends_with("liveness.yml") {
@@ -1578,6 +1579,29 @@ fn problems_for(file: &str, text: &str) -> Vec<String> {
     }
     if file.ends_with("redeploy.yml") {
         problems.extend(redeploy_problems(file, &workflow, text));
+    }
+    problems
+}
+
+/// OD-02: CI recomputes the corpus study from committed rows and never
+/// collects. The stats step must precede `docs-check --verify`.
+fn ci_corpus_problems(file: &str, text: &str) -> Vec<String> {
+    let mut problems = Vec::new();
+    if text.contains("cargo xtask corpus collect") {
+        problems.push(format!(
+            "{file}: CI must never run `cargo xtask corpus collect`; collection needs a human `gh` login"
+        ));
+    }
+    if let Some(docs) = text.find("cargo xtask docs-check") {
+        match text.find("cargo xtask corpus stats") {
+            Some(stats) if stats < docs => {}
+            Some(_) => problems.push(format!(
+                "{file}: `cargo xtask corpus stats` must run before `cargo xtask docs-check`"
+            )),
+            None => problems.push(format!(
+                "{file}: `cargo xtask docs-check` needs `cargo xtask corpus stats --now 2026-12-18T18:00:00Z` first"
+            )),
+        }
     }
     problems
 }
@@ -2621,6 +2645,38 @@ jobs:
                 "removing {from:?} did not fail with {needle:?}: {problems:?}"
             );
         }
+    }
+
+    /// OD-02: CI must recompute corpus stats before docs-check and never collect.
+    #[test]
+    fn t_od02_ci_recomputes_corpus_stats_before_docs_check_and_never_collects() {
+        let good = "jobs:\n  xtask:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo xtask corpus stats --now 2026-12-18T18:00:00Z\n      - run: cargo xtask docs-check --verify\n";
+        assert!(
+            !problems_for("ci.yml", good)
+                .iter()
+                .any(|problem| problem.contains("corpus")),
+            "{:?}",
+            problems_for("ci.yml", good)
+        );
+        let missing = good.replace(
+            "      - run: cargo xtask corpus stats --now 2026-12-18T18:00:00Z\n",
+            "",
+        );
+        assert!(
+            problems_for("ci.yml", &missing)
+                .iter()
+                .any(|problem| problem.contains("corpus stats")),
+            "{:?}",
+            problems_for("ci.yml", &missing)
+        );
+        let collect = format!("{good}      - run: cargo xtask corpus collect --kind all\n");
+        assert!(
+            problems_for("ci.yml", &collect)
+                .iter()
+                .any(|problem| problem.contains("never run `cargo xtask corpus collect`")),
+            "{:?}",
+            problems_for("ci.yml", &collect)
+        );
     }
 
     fn release_workflow(attest: bool, permissions: &str) -> String {

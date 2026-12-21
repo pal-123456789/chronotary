@@ -137,6 +137,7 @@ fn test_functions() -> BTreeMap<String, bool> {
     let mut files = Vec::new();
     collect_rs(&root.join("crates"), &mut files);
     collect_rs(&root.join("xtask/src"), &mut files);
+    collect_rs(&root.join("xtask/tests"), &mut files);
     let mut found = BTreeMap::new();
     for path in files {
         let Ok(text) = fs::read_to_string(&path) else {
@@ -315,9 +316,9 @@ fn check_ledger(
             ));
         }
     }
-    if claims.len() != 51 {
+    if claims.len() != 52 {
         problems.push(format!(
-            "tests/claims.toml has {} claims, expected C-01..C-51",
+            "tests/claims.toml has {} claims, expected C-01..C-52",
             claims.len()
         ));
     }

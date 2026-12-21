@@ -185,6 +185,7 @@ pub(crate) fn extract_systemd(text: &str, rel: &str) -> Extraction {
             notes: Vec::<ScanNote>::new(),
             name: None,
             command: None,
+            raw: None,
         });
     }
     extraction

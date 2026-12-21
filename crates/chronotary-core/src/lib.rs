@@ -89,6 +89,7 @@ pub use ir::{
     Resolution, Schedule, SyntaxFlags, Trigger, Weekday, YearSpec, to_dialect_text,
 };
 pub use limits::Limits;
+pub use lint::fix::{FixCandidate, FixKind, fix_candidates};
 pub use lint::{
     Confidence, LineEnding, LintCtx, LintFinding, RuleKind, RuleMeta, ScheduleRef, SourceKind,
     SourceMeta, lint, rules,

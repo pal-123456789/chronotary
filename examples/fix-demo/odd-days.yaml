@@ -1,0 +1,8 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: odd-days
+spec:
+  schedule: "0 0 */2 * 1"
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid

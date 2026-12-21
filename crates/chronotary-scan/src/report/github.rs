@@ -222,6 +222,8 @@ mod tests {
                 notes: 0,
             },
             max_results: 5000,
+            fixes: vec![],
+            fix_refusals: vec![],
         };
         let text = render_github(&report);
         let first = text.lines().next().unwrap();

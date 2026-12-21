@@ -106,6 +106,8 @@ struct ResultJson {
     #[serde(rename = "partialFingerprints")]
     partial_fingerprints: PartialFingerprints,
     properties: ResultProperties,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fixes: Option<Vec<FixJson>>,
 }
 
 #[derive(Serialize)]
@@ -148,6 +150,50 @@ struct PartialFingerprints {
 struct ResultProperties {
     evidence: String,
     confidence: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fix_refusal: Option<RefusalJson>,
+}
+
+#[derive(Serialize)]
+struct FixJson {
+    description: Message,
+    #[serde(rename = "artifactChanges")]
+    artifact_changes: Vec<ArtifactChange>,
+}
+
+#[derive(Serialize)]
+struct ArtifactChange {
+    #[serde(rename = "artifactLocation")]
+    artifact_location: ArtifactLocation,
+    replacements: Vec<Replacement>,
+}
+
+#[derive(Serialize)]
+struct Replacement {
+    #[serde(rename = "deletedRegion")]
+    deleted_region: Region,
+    #[serde(rename = "insertedContent")]
+    inserted_content: Message,
+}
+
+#[derive(Serialize)]
+struct RefusalJson {
+    outcome: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reason: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    witness: Option<RefusalWitnessJson>,
+}
+
+#[derive(Serialize)]
+struct RefusalWitnessJson {
+    utc: String,
+    #[serde(rename = "left_fires")]
+    left_fires: bool,
+    #[serde(rename = "right_fires")]
+    right_fires: bool,
+    #[serde(rename = "certified_by")]
+    certified_by: Option<String>,
 }
 
 /// Render a SARIF 2.1.0 document with one run.
@@ -167,7 +213,7 @@ pub fn render_sarif(report: &ScanReport, tool_version: &str) -> String {
     let results = findings
         .into_iter()
         .take(limit)
-        .map(|finding| result_json(finding, rules))
+        .map(|finding| result_json(finding, rules, report))
         .collect();
     let document = Sarif {
         schema: "https://json.schemastore.org/sarif-2.1.0.json",
@@ -280,7 +326,9 @@ fn lint_result_json(finding: &LintFinding, source: &str, rules: &[RuleMeta]) -> 
                 .as_ref()
                 .map_or_else(|| "spec".to_string(), chronotary_core::Evidence::text),
             confidence: finding.confidence.as_str().to_string(),
+            fix_refusal: None,
         },
+        fixes: None,
     }
 }
 
@@ -350,7 +398,11 @@ fn rule_json(rule: &RuleMeta, tool_version: &str) -> RuleJson {
     }
 }
 
-fn result_json(finding: &Finding, rules: &[RuleMeta]) -> ResultJson {
+#[expect(
+    clippy::too_many_lines,
+    reason = "INVARIANT: one result carries its location, fingerprints, evidence and optional fix in SARIF key order"
+)]
+fn result_json(finding: &Finding, rules: &[RuleMeta], report: &ScanReport) -> ResultJson {
     let rule_index = rules
         .iter()
         .position(|rule| rule.id == finding.rule)
@@ -363,6 +415,47 @@ fn result_json(finding: &Finding, rules: &[RuleMeta]) -> ResultJson {
     } else {
         finding.end_col.max(1)
     };
+    let fixes = report
+        .fixes
+        .iter()
+        .filter(|fix| {
+            fix.file == finding.file
+                && fix.rule == finding.rule
+                && fix.line == finding.line
+                && fix.col == finding.col
+        })
+        .map(|fix| FixJson {
+            description: Message {
+                text: fix.description.clone(),
+            },
+            artifact_changes: vec![ArtifactChange {
+                artifact_location: ArtifactLocation {
+                    uri: fix.file.clone(),
+                },
+                replacements: vec![Replacement {
+                    deleted_region: Region {
+                        start_line: fix.start_line,
+                        start_column: fix.start_column,
+                        end_line: fix.end_line,
+                        end_column: fix.end_column,
+                    },
+                    inserted_content: Message {
+                        text: fix.inserted_text.clone(),
+                    },
+                }],
+            }],
+        })
+        .collect::<Vec<_>>();
+    let fix_refusal = report
+        .fix_refusals
+        .iter()
+        .find(|refusal| {
+            refusal.file == finding.file
+                && refusal.rule == finding.rule
+                && refusal.line == finding.line
+                && refusal.col == finding.col
+        })
+        .map(refusal_json);
     ResultJson {
         rule_id: finding.rule.clone(),
         rule_index,
@@ -392,7 +485,22 @@ fn result_json(finding: &Finding, rules: &[RuleMeta]) -> ResultJson {
                 .clone()
                 .unwrap_or_else(|| "spec".to_string()),
             confidence: finding.confidence.as_str().to_string(),
+            fix_refusal,
         },
+        fixes: if fixes.is_empty() { None } else { Some(fixes) },
+    }
+}
+
+fn refusal_json(refusal: &crate::SarifFixRefusal) -> RefusalJson {
+    RefusalJson {
+        outcome: refusal.outcome.clone(),
+        reason: refusal.reason.clone(),
+        witness: refusal.witness.as_ref().map(|witness| RefusalWitnessJson {
+            utc: witness.utc.clone(),
+            left_fires: witness.left_fires,
+            right_fires: witness.right_fires,
+            certified_by: witness.certified_by.clone(),
+        }),
     }
 }
 

@@ -6,7 +6,7 @@ use serde_saphyr::Spanned;
 use crate::YamlBudget;
 use crate::extract::{
     Extracted, Extraction, YamlFailure, YamlFailureKind, YamlNode, first_template_position,
-    parse_one, scalar_loc, utf16_width, yaml_meta,
+    parse_one, scalar_loc, scalar_raw, utf16_width, yaml_meta,
 };
 use crate::finding::FindingDraft;
 use crate::meta::SourceKind;
@@ -165,6 +165,7 @@ fn collect_schedule(
         return;
     }
     let (expr, notes) = expression(rel, loc, text);
+    let raw = scalar_raw(bytes, 0, cron, loc);
     let Some((zone, zone_source)) = resolve_zone(bytes, timezone, extraction) else {
         return;
     };
@@ -181,6 +182,7 @@ fn collect_schedule(
         notes,
         name: name.map(str::to_string),
         command: None,
+        raw,
     });
 }
 

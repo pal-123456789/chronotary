@@ -227,12 +227,18 @@ fn beat_lint(common: &CommonOpts, color: bool, out: &mut dyn Write) -> bool {
         |out, err| {
             commands::lint::run(
                 &LintArgs {
-                    schedule: ScheduleArgs {
-                        expr: "0 9 1-7 * 1".to_string(),
-                        dialect: DialectArg::Vixie,
-                        runtime: None,
-                        tz: None,
-                    },
+                    expr: Some("0 9 1-7 * 1".to_string()),
+                    dialect: DialectArg::Vixie,
+                    runtime: None,
+                    tz: None,
+                    fix: false,
+                    dry_run: false,
+                    path: None,
+                    portable: false,
+                    runtime_crontab: crate::args::CrontabRuntimeArg::Cronie,
+                    tz_crontab: None,
+                    assume_k8s_zone: None,
+                    exclude: Vec::new(),
                     fail_on: FailOnArg::Warning,
                     rules: Vec::new(),
                     disable: Vec::new(),

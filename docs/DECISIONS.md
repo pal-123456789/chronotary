@@ -1915,3 +1915,54 @@ parser, edge-driver and hostile suites pass.
   `0 0-2,22-23 * * 1-5`, while the existing T-12-008 unit test and the renderer emit
   the equivalent `0 0-2,22,23 * * 1-5`. The fixture pins the renderer/T-12-008 text;
   the semantic proof is unchanged.
+
+## OD-01 (lane 57, 2026-12-21): certified autofix `lint --fix`
+
+- **The proof gate is the one place that accepts a rewrite.** `prove_fix` proves
+  each candidate under every required runtime: both sides are cross-parsed, the
+  equality decision must carry `ExactPeriodProof`, the oracle's 146,097-day audit
+  must agree for UTC and fixed offsets, and re-linting must add no rule and hide
+  no warning/error other than the rule being fixed. E902/E903 abort with exit 7
+  before the write phase; the write phase is a separate guarded function so no
+  writer is called when a proof failed (T11).
+- **Suggestion candidates are reported, never applied.** CP003/CP012/CP026/CP028
+  are proved once against the original for their witness; a proved-equal
+  suggestion becomes `suggestion-equal`, not a fix. Only portable candidates
+  (CP004/CP016) enter the three-round accept loop, and the final text is proved
+  once more directly against the original.
+- **`to_dialect_text` and the CP016 candidate.** The design's expected CP016
+  text writes a full field as `*`; the shipped MOD-02 renderer kept `0-59` when
+  the star flag was false. Rather than weaken a MOD-02 test or edit an OD-01
+  expectation, the candidate normalizes the five k8s time/day fields whose bits
+  are full to `*` (the full-range and star readings are the same in k8s/robfig).
+  This is the only place OD-01 adapts the renderer and is limited to CP016.
+- **Raw spans are additive and fail closed.** `Extracted.raw` records the file
+  bytes of the value (quotes excluded) and, for crontab, one range per field;
+  block scalars and aliases are `None`. Splice decodes and compares the raw
+  bytes with the extracted value, checks encodability in the original style,
+  and re-extracts the whole file after splicing; any mismatch refuses the file
+  as `not-addressable`/`quoting` and writes nothing.
+- **The atomic writer is shared.** `render::write_atomic` now takes
+  `expect_old: Option<&[u8]>`, returns `WriteError::{Symlink, ReadOnly,
+  FileChanged, Io}`, keeps the target's permissions, flushes and syncs the temp
+  file, and removes it on every error. `scan --output` and `--emit-cert` pass
+  `None`. The re-read is detection, not a lock; the re-read-to-rename window,
+  hard-link breakage and Unix owner/ACL loss are documented limits (README,
+  LINT_RULES §Fixes).
+- **E304 and outcomes.** E304 `FIX_SOURCE_CHANGED` (exit 74) reports a changed
+  source; read-only targets reuse E303. The JSON schema is
+  `chronotary/lint-fix/v1`; expression mode adds `fix` to `chronotary/lint/v1`.
+  The summary grammar is pinned in `lint_fix.rs`; write failures are reported
+  as errors and excluded from the line.
+- **Evidence lane.** Acceptance dry run on `examples/fix-demo` prints five
+  would-fix results (`tick.yaml`, `odd-days.yaml`, two in `two-jobs.yaml`,
+  `crlf.yaml`), the `plain-empty.yaml` quoting refusal, three not-equal
+  refusals (`etc/crontab` CP003 and CP026, `nightly.yml` CP004 under gha) and
+  the pinned summary `fixes: 0 applied, 5 would apply, 3 refused (not equal),
+  1 skipped; 0 files changed; tzdata 2026f`, exit 1. The T12 property test runs
+  256 quirky k8s cases; the T13 fixture guard covers every lint row; the SARIF
+  half validates against the committed 2.1.0 schema.
+- **No plan edits and no claim flip.** The C-48 row is `shipped = false`
+  until the lane merges; no plan file, tag, push, merge, rebase or reset is
+  touched. `examples/fix-demo/crlf.yaml` is kept binary by the existing
+  `examples/** -text` attribute.

@@ -4,7 +4,7 @@ Generated from the `codes!` table in `crates/chronotary-core/src/error.rs`
 (MOD-00 §7.2 and §7.3). The table is the source of truth; T-01-064 checks every
 code is present here and carries a name, an exit class and a template.
 
-## Error codes (73)
+## Error codes (74)
 
 | Code | Name | Exit | Template |
 |---|---|---|---|
@@ -77,6 +77,8 @@ code is present here and carries a name, an exit class and a template.
 | E302 | BAD_REQUEST_JSON | Usage | bad request JSON |
 | E303 | OUTPUT_FAILED | OutputFailed | could not write output |
 | E305 | SCAN_PATH_OUTSIDE | Usage | scan path is outside the current folder |
+
+| E304 | FIX_SOURCE_CHANGED | OutputFailed | `{file}` changed while chronotary was fixing it; nothing was written to it |
 | E900 | INTERNAL_MODEL_MISMATCH | InternalMismatch | internal model mismatch |
 | E901 | INTERNAL_INVARIANT | InternalMismatch | internal invariant: {why} |
 | E902 | PARSE_MODEL_MISMATCH | InternalMismatch | parse model mismatch |

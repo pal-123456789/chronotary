@@ -210,6 +210,7 @@ codes!(ErrorCode {
     E301 ConfigInvalid "CONFIG_INVALID" Usage "invalid config";
     E302 BadRequestJson "BAD_REQUEST_JSON" Usage "bad request JSON";
     E303 OutputFailed "OUTPUT_FAILED" OutputFailed "could not write output";
+    E304 FixSourceChanged "FIX_SOURCE_CHANGED" OutputFailed "`{file}` changed while chronotary was fixing it; nothing was written to it";
     E305 ScanPathOutside "SCAN_PATH_OUTSIDE" Usage "scan path is outside the current folder";
     E900 InternalModelMismatch "INTERNAL_MODEL_MISMATCH" InternalMismatch "internal model mismatch";
     E901 InternalInvariant "INTERNAL_INVARIANT" InternalMismatch "internal invariant: {why}";

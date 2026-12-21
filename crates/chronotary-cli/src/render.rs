@@ -2,9 +2,7 @@
 
 use anstyle::{AnsiColor, Color, Style};
 use chronotary_core::json::ErrorDocument;
-use chronotary_core::{
-    Diagnostic, Diagnostics, ErrorCode, ExitClass, Severity, Side, char_col, escape_for_display,
-};
+use chronotary_core::{Diagnostic, Diagnostics, ErrorCode, ExitClass, Severity, Side, char_col};
 use std::fs::File;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -198,13 +196,17 @@ pub(crate) fn write_json_error(
     out.write_all(b"\n")
 }
 
-/// Report an output failure as E303 on stderr.
-pub(crate) fn write_output_failure(error: &std::io::Error, color: bool, out: &mut dyn Write) {
+/// Report a stdout failure as E303 on stderr.
+pub(crate) fn write_io_failure(error: &std::io::Error, color: bool, out: &mut dyn Write) {
     let mut diagnostic = Diagnostic::new(ErrorCode::OutputFailed);
-    diagnostic.message = format!(
-        "could not write output: {}",
-        escape_for_display(&error.to_string())
-    );
+    diagnostic.message = format!("could not write output: {error}");
+    let _ = render_diagnostic(&diagnostic, color, out);
+}
+
+/// Report an output failure as E303 on stderr.
+pub(crate) fn write_output_failure(error: &WriteError, color: bool, out: &mut dyn Write) {
+    let mut diagnostic = Diagnostic::new(ErrorCode::OutputFailed);
+    diagnostic.message = format!("could not write output: {error}");
     let _ = render_diagnostic(&diagnostic, color, out);
 }
 
@@ -213,25 +215,94 @@ pub(crate) fn output_failed(outcome: &mut crate::exit::Outcome) {
     outcome.push(ExitClass::OutputFailed);
 }
 
-/// Write `bytes` to `FILE.chronotary-tmp`, flush it and rename it over `path`.
+/// Why an atomic write did not replace the target.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum WriteError {
+    /// The target is a symbolic link; links are never followed or replaced.
+    Symlink,
+    /// The target is marked read-only; every OS refuses the same way.
+    ReadOnly,
+    /// The target changed after it was analysed.
+    FileChanged,
+    /// Any other I/O failure.
+    Io(String),
+}
+
+impl std::fmt::Display for WriteError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Symlink => formatter.write_str("symlink not followed"),
+            Self::ReadOnly => formatter.write_str("read-only"),
+            Self::FileChanged => formatter.write_str("file changed while chronotary was fixing it"),
+            Self::Io(message) => formatter.write_str(message),
+        }
+    }
+}
+
+/// Write `bytes` to `FILE.chronotary-tmp`, flush it, keep the target's
+/// permissions and rename it over `path`.
 ///
-/// On any error the temporary file is removed and the existing `path` keeps
-/// its old bytes.
-pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+/// `expect_old`, when supplied, is compared with the current bytes after the
+/// symlink and read-only checks and before the temporary file is created: a
+/// different file is E304 and is left untouched. This is a detection, not a
+/// lock; the tiny window between the comparison and the rename is a known
+/// limit. On any error the temporary file is removed and the existing `path`
+/// keeps its old bytes.
+pub(crate) fn write_atomic(
+    path: &Path,
+    bytes: &[u8],
+    expect_old: Option<&[u8]>,
+) -> Result<(), WriteError> {
+    let metadata = match std::fs::symlink_metadata(path) {
+        Ok(metadata) => Some(metadata),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => return Err(WriteError::Io(error.to_string())),
+    };
+    if let Some(metadata) = &metadata {
+        if metadata.file_type().is_symlink() {
+            return Err(WriteError::Symlink);
+        }
+        if metadata.permissions().readonly() {
+            return Err(WriteError::ReadOnly);
+        }
+    }
+    if let Some(old) = expect_old {
+        if metadata.is_none() {
+            return Err(WriteError::FileChanged);
+        }
+        let current = std::fs::read(path).map_err(|error| WriteError::Io(error.to_string()))?;
+        if current != old {
+            return Err(WriteError::FileChanged);
+        }
+    }
+    let permissions = metadata.as_ref().map(std::fs::Metadata::permissions);
     let mut tmp_name = path.as_os_str().to_os_string();
     tmp_name.push(".chronotary-tmp");
     let tmp = PathBuf::from(tmp_name);
-    let result = (|| {
+    let result = (|| -> std::io::Result<()> {
         let mut file = File::create(&tmp)?;
         file.write_all(bytes)?;
         file.flush()?;
+        file.sync_all()?;
         drop(file);
-        std::fs::rename(&tmp, path)
+        if let Some(permissions) = permissions {
+            std::fs::set_permissions(&tmp, permissions)?;
+        }
+        std::fs::rename(&tmp, path)?;
+        #[cfg(unix)]
+        // WHY: make the rename durable on Unix; a directory fsync failure does not undo
+        // a successful rename, so it is deliberately best effort.
+        if let Some(parent) = path.parent() {
+            if let Ok(handle) = File::open(parent) {
+                let _ = handle.sync_all();
+            }
+        }
+        Ok(())
     })();
     if result.is_err() {
         let _ = std::fs::remove_file(&tmp);
     }
-    result
+    result.map_err(|error| WriteError::Io(error.to_string()))
 }
 
 // Test ids covered here: T-01-074.
@@ -363,5 +434,96 @@ mod tests {
         });
         other.write_all(b"x").expect("Out swallows write errors");
         assert!(matches!(other.finish(), Some(OutputFailure::Other(_))));
+    }
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let root = std::env::temp_dir().join(format!(
+            "chronotary-writer-{name}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |duration| duration.as_nanos())
+        ));
+        std::fs::create_dir_all(&root).expect("temp dir");
+        root
+    }
+
+    fn temp_leftovers(dir: &Path) -> bool {
+        std::fs::read_dir(dir).is_ok_and(|entries| {
+            entries.flatten().any(|entry| {
+                entry
+                    .file_name()
+                    .to_string_lossy()
+                    .ends_with(".chronotary-tmp")
+            })
+        })
+    }
+
+    /// T-16-124 family: a successful write replaces the file and leaves no temp.
+    #[test]
+    fn t_01_008_write_atomic_replaces_the_target_without_a_temp_leftover() {
+        let dir = temp_dir("ok");
+        let path = dir.join("file.txt");
+        std::fs::write(&path, b"old").expect("seed");
+        write_atomic(&path, b"new", Some(b"old")).expect("write succeeds");
+        assert_eq!(std::fs::read(&path).expect("read"), b"new");
+        assert!(!temp_leftovers(&dir));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// OD-01.E13: a changed source is E304 and the other writer's bytes stay.
+    #[test]
+    fn t_01_008_write_atomic_detects_a_concurrent_edit() {
+        let dir = temp_dir("changed");
+        let path = dir.join("file.txt");
+        std::fs::write(&path, b"other writer").expect("seed");
+        assert_eq!(
+            write_atomic(&path, b"new", Some(b"old")),
+            Err(WriteError::FileChanged)
+        );
+        assert_eq!(std::fs::read(&path).expect("read"), b"other writer");
+        assert!(!temp_leftovers(&dir));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// OD-01.E12: a read-only target is refused before any temp file is made.
+    #[test]
+    #[allow(
+        clippy::permissions_set_readonly_false,
+        reason = "the test restores the seeded temp file before removing it"
+    )]
+    fn t_01_008_write_atomic_refuses_a_read_only_target() {
+        let dir = temp_dir("readonly");
+        let path = dir.join("file.txt");
+        std::fs::write(&path, b"old").expect("seed");
+        let mut permissions = std::fs::metadata(&path).expect("metadata").permissions();
+        permissions.set_readonly(true);
+        std::fs::set_permissions(&path, permissions).expect("read-only");
+        let result = write_atomic(&path, b"new", Some(b"old"));
+        let mut restore = std::fs::metadata(&path).expect("metadata").permissions();
+        restore.set_readonly(false);
+        let _ = std::fs::set_permissions(&path, restore);
+        assert_eq!(result, Err(WriteError::ReadOnly));
+        assert_eq!(std::fs::read(&path).expect("read"), b"old");
+        assert!(!temp_leftovers(&dir));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// OD-01.E14: a symbolic link target is skipped, never followed.
+    #[cfg(unix)]
+    #[test]
+    fn t_01_008_write_atomic_skips_a_symlink_target() {
+        let dir = temp_dir("symlink");
+        let target = dir.join("target.txt");
+        let link = dir.join("link.txt");
+        std::fs::write(&target, b"old").expect("seed");
+        std::os::unix::fs::symlink(&target, &link).expect("symlink");
+        assert_eq!(
+            write_atomic(&link, b"new", Some(b"old")),
+            Err(WriteError::Symlink)
+        );
+        assert_eq!(std::fs::read(&target).expect("read"), b"old");
+        assert!(!temp_leftovers(&dir));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

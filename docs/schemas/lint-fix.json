@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/pal-123456789/chronotary/docs/schemas/lint-fix.json",
+  "title": "chronotary/lint-fix/v1",
+  "description": "Path-mode output of chronotary lint --path PATH --fix (OD-01).",
+  "type": "object",
+  "required": [
+    "schema",
+    "chronotary",
+    "tzdata",
+    "root",
+    "dry_run",
+    "portable",
+    "files_scanned",
+    "schedules",
+    "fixes",
+    "files_changed",
+    "remaining"
+  ],
+  "properties": {
+    "schema": { "const": "chronotary/lint-fix/v1" },
+    "chronotary": { "type": "string" },
+    "tzdata": { "type": "string" },
+    "root": { "type": "string" },
+    "dry_run": { "type": "boolean" },
+    "portable": { "type": "boolean" },
+    "files_scanned": { "type": "integer", "minimum": 0 },
+    "schedules": { "type": "integer", "minimum": 0 },
+    "fixes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "line",
+          "col",
+          "rule",
+          "kind",
+          "from",
+          "to",
+          "outcome",
+          "proofs",
+          "audit",
+          "witness",
+          "also_cleared",
+          "reason"
+        ],
+        "properties": {
+          "file": { "type": "string" },
+          "line": { "type": "integer", "minimum": 1 },
+          "col": { "type": "integer", "minimum": 1 },
+          "rule": { "type": "string" },
+          "kind": { "enum": ["portable", "suggestion"] },
+          "from": { "type": "string" },
+          "to": { "type": "string" },
+          "outcome": {
+            "enum": [
+              "fixed",
+              "would-fix",
+              "not-equal",
+              "not-exact",
+              "no-candidate",
+              "changes-findings",
+              "suggestion-equal",
+              "quoting",
+              "not-addressable",
+              "skipped-symlink",
+              "file-changed",
+              "write-failed"
+            ]
+          },
+          "proofs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["dialect", "runtime", "policy_row", "equal", "evidence"],
+              "properties": {
+                "dialect": { "type": "string" },
+                "runtime": { "type": "string" },
+                "policy_row": { "type": "string" },
+                "equal": { "type": "boolean" },
+                "evidence": { "type": "object" }
+              }
+            }
+          },
+          "audit": {
+            "anyOf": [
+              { "type": "object" },
+              { "type": "null" }
+            ]
+          },
+          "witness": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "utc",
+                  "left_fires",
+                  "right_fires",
+                  "certified_by",
+                  "certified_from"
+                ],
+                "properties": {
+                  "utc": { "type": "string" },
+                  "left_fires": { "type": "boolean" },
+                  "right_fires": { "type": "boolean" },
+                  "certified_by": { "type": ["string", "null"] },
+                  "certified_from": { "type": ["string", "null"] }
+                }
+              },
+              { "type": "null" }
+            ]
+          },
+          "also_cleared": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "reason": { "type": ["string", "null"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    "files_changed": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "remaining": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file", "line", "col", "rule", "severity", "message"],
+        "properties": {
+          "file": { "type": "string" },
+          "line": { "type": "integer", "minimum": 1 },
+          "col": { "type": "integer", "minimum": 1 },
+          "rule": { "type": "string" },
+          "severity": { "enum": ["error", "warning", "note"] },
+          "message": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

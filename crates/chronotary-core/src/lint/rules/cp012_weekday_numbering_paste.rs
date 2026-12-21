@@ -49,6 +49,38 @@ pub(crate) fn check(
     )])
 }
 
+/// The rule's suggestion: the weekday names that spell out the Vixie reading.
+pub(crate) fn suggestion(schedule: &Schedule) -> Option<String> {
+    let text = field_text(schedule, &schedule.flags.dow);
+    let names = weekday_names_for_vixie_reading(text)?;
+    crate::lint::fix::replace_source(schedule, schedule.flags.dow.text, &names)
+}
+
+fn weekday_names_for_vixie_reading(text: &str) -> Option<String> {
+    let names = match text {
+        "1-5" => "MON-FRI".to_string(),
+        "2-6" => "TUE-SAT".to_string(),
+        "0-4" => "SUN-THU".to_string(),
+        "1-7" => "MON,TUE,WED,THU,FRI,SAT,SUN".to_string(),
+        "*/2" => "MON,WED,FRI,SUN".to_string(),
+        "5L" => "FRI".to_string(),
+        "6L" => "SAT".to_string(),
+        _ => {
+            let (day, nth) = text.split_once('#')?;
+            let name = match day {
+                "5" => "FRI",
+                "6" => "SAT",
+                _ => return None,
+            };
+            if nth.is_empty() || !nth.bytes().all(|byte| byte.is_ascii_digit()) {
+                return None;
+            }
+            format!("{name}#{nth}")
+        }
+    };
+    Some(names)
+}
+
 fn finding_for(
     schedule: &Schedule,
     span: crate::span::Span,

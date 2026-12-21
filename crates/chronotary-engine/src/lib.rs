@@ -4,6 +4,7 @@
 
 pub mod ask;
 pub mod bridge;
+pub mod fix;
 pub mod textcheck;
 
 pub use ask::{
@@ -11,4 +12,5 @@ pub use ask::{
     WitnessOut, decide, oracle_dialect, pin,
 };
 pub use bridge::{OracleCertifier, to_oracle};
+pub use fix::{ProofOutcome, ProveReq, RuntimeProof, prove_fix};
 pub use textcheck::{CrossParse, cross_parse};

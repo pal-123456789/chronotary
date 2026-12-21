@@ -267,7 +267,16 @@ fn apply_common(
 }
 
 fn apply_lint(args: &mut LintArgs, config: &LoadedConfig, command_line: &[OsString]) {
-    apply_schedule(&mut args.schedule, config, command_line);
+    let mut schedule = ScheduleArgs {
+        expr: args.expr.clone().unwrap_or_default(),
+        dialect: args.dialect,
+        runtime: args.runtime,
+        tz: args.tz.clone(),
+    };
+    apply_schedule(&mut schedule, config, command_line);
+    args.dialect = schedule.dialect;
+    args.runtime = schedule.runtime;
+    args.tz = schedule.tz;
     if !has_flag(command_line, "--fail-on")
         && let Some(value) = config.lint_fail_on
     {
@@ -277,6 +286,26 @@ fn apply_lint(args: &mut LintArgs, config: &LoadedConfig, command_line: &[OsStri
         && let Some(value) = &config.lint_disable
     {
         args.disable.clone_from(value);
+    }
+    if !has_flag(command_line, "--runtime-crontab")
+        && let Some(value) = config.scan_runtime_crontab
+    {
+        args.runtime_crontab = value;
+    }
+    if !has_flag(command_line, "--tz-crontab")
+        && let Some(value) = &config.scan_tz_crontab
+    {
+        args.tz_crontab = Some(value.clone());
+    }
+    if !has_flag(command_line, "--assume-k8s-zone")
+        && let Some(value) = &config.scan_assume_k8s_zone
+    {
+        args.assume_k8s_zone = Some(value.clone());
+    }
+    if !has_flag(command_line, "--exclude")
+        && let Some(value) = &config.scan_exclude
+    {
+        args.exclude.clone_from(value);
     }
 }
 

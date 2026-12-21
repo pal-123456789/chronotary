@@ -70,6 +70,27 @@ pub(crate) fn check(
     }])
 }
 
+/// The rule's suggestion: the line that says what the author meant, the And
+/// form (for example cronie `0 9 */31,2-7 * 1`). Kubernetes has no single line
+/// for it, so this returns `None` there.
+pub(crate) fn suggestion(schedule: &Schedule) -> Option<String> {
+    let calendar = calendar(schedule)?;
+    let rule = DayRule {
+        combine: DayCombine::And,
+        dom: calendar.day.dom.clone(),
+        dow: calendar.day.dow.clone(),
+    };
+    let days = crate::cal::DaySet::build(&rule, calendar.months);
+    let times = crate::occur::TimeSet {
+        hours: calendar.hours,
+        minutes: calendar.minutes,
+        seconds: calendar.seconds,
+    };
+    let sod = crate::occur::SodSet::from_times(&times);
+    let line = crate::synth::find_line(&days, &sod, schedule.dialect, schedule.runtime, 0).ok()?;
+    (line.text != schedule.source).then_some(line.text)
+}
+
 fn dom_run(items: &[DomItem]) -> Option<Vec<u8>> {
     let mut bits = crate::ir::Bits31::empty();
     for item in items {

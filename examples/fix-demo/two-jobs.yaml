@@ -1,0 +1,17 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: every-minute
+spec:
+  schedule: "*-5 * * * *"
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: twice-an-hour
+spec:
+  schedule: '1,,2 * * * *'
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid

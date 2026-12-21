@@ -474,3 +474,13 @@ tests = [
     "t_20_030_manifests_use_exact_urls_and_hashes_from_four_sums_lines",
     "t_20_034_binstall_template_expands_to_every_release_asset",
 ]
+
+[[claim]]
+id = "C-49"
+tier = "OVERDRIVE OD-01"
+shipped = true
+tests = [
+    "t_01_001_tick_yaml_is_fixed_byte_for_byte_with_the_exact_proof_line",
+    "t_01_003_refused_suggestions_print_witnesses_and_leave_files_untouched",
+    "t_01_010_gate_evidence_only_passes_a_period_proof",
+]

@@ -115,7 +115,7 @@ pub(crate) fn run(
     };
     let document = render_report(&report, common.format);
     if let Some(path) = &args.output {
-        if let Err(error) = render::write_atomic(Path::new(path), document.as_bytes()) {
+        if let Err(error) = render::write_atomic(Path::new(path), document.as_bytes(), None) {
             render::write_output_failure(&error, color, err);
             return Outcome::of(ExitClass::OutputFailed);
         }

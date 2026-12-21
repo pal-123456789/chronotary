@@ -1,0 +1,8 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: plain-empty
+spec:
+  schedule: 0-59,,1 * * * *
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid

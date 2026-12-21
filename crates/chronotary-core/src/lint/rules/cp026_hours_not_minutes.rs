@@ -37,6 +37,18 @@ pub(crate) fn check(
     }])
 }
 
+/// The rule's suggestion: `0 HH * * *` (replace the minute field only, so the
+/// dialect's field layout is preserved).
+pub(crate) fn suggestion(schedule: &Schedule) -> Option<String> {
+    let minute = field_text(schedule, &schedule.flags.min);
+    if minute != "*" {
+        return None;
+    }
+    let hour = field_text(schedule, &schedule.flags.hour);
+    single_hour(hour)?;
+    crate::lint::fix::replace_source(schedule, schedule.flags.min.text, "0")
+}
+
 fn single_hour(text: &str) -> Option<u8> {
     if text.is_empty() || !text.bytes().all(|byte| byte.is_ascii_digit()) {
         return None;

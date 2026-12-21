@@ -316,9 +316,9 @@ fn check_ledger(
             ));
         }
     }
-    if claims.len() != 52 {
+    if claims.len() != 53 {
         problems.push(format!(
-            "tests/claims.toml has {} claims, expected C-01..C-52",
+            "tests/claims.toml has {} claims, expected C-01..C-53",
             claims.len()
         ));
     }

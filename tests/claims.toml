@@ -520,3 +520,12 @@ tests = [
     "t_02_005_stats_on_twelve_rows_match_hand_count",
     "t_02_008_docs_corpus_markers_match_corpus_json",
 ]
+
+[[claim]]
+id = "C-53"
+tier = "OVERDRIVE OD-03"
+shipped = true
+tests = [
+    "t_18_205_fuzz_replay_corpus_agrees_or_skips",
+    "t_18_207_shifted_next_is_a_mismatch_on_e5_and_e10",
+]

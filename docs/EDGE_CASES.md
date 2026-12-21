@@ -2,7 +2,7 @@
 
 Generated from `specs/EDGE-CASES-*.md`, `fixtures/edge/*.toml`, the `/// EC-...` doc comments in `crates/*/tests/` and `xtask/src/supply_chain.rs`, and `tests/tiers.toml`.
 The main table is the shipped catalogue; the appendix lists ids whose tier is not shipped and is not counted.
-Shipped ids: 699. Fixture rows: 561. Integration doc-linked ids: 254.
+Shipped ids: 702. Fixture rows: 561. Integration doc-linked ids: 257.
 
 | ID | Source | Case | Expected | Test |
 |---|---|---|---|---|
@@ -706,6 +706,9 @@ Shipped ids: 699. Fixture rows: 561. Integration doc-linked ids: 254.
 | EC-REL-051 | OD-09 | the runner image changes between `repro-a` and `repro-b` | `repro-compare` reports both image versions when the hashes differ | T-20-050 |
 | EC-REL-052 | OD-09 | cargo-audit reports RUSTSEC-Y for a crate only `aarch64-linux-android` would build | dropped from the audit side with `note: RUSTSEC-Y affects <crate>, which no shipped target builds`; sets equal | T-20-043 |
 | EC-REL-053 | OD-09 | `deny.toml` ignores RUSTSEC-Z but cargo-audit runs without the mirrored `--ignore` | sets differ (`deny={} audit={RUSTSEC-Z}`); `--print-audit-ignores` exists to prevent exactly this | T-20-043 |
+| EC-ORX-030 | OD-03 | every committed differential-fuzz corpus input | replays as `Agree` or `Skip`, never `Mismatch` · spec (OD-03.T1) | T-18-205 |
+| EC-ORX-031 | OD-03 | arbitrary byte strings passed to `decode` | `None` or a valid `DiffInput`; no panic · property (OD-03.T2) | T-18-206 |
+| EC-ORX-032 | OD-03 | `check_next_with` and a `next` that adds 60 s | `Mismatch` on E5 and E10 · hand (OD-03.T3) | T-18-207 |
 
 ## Planned, not shipped (not counted)
 

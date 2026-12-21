@@ -2,7 +2,7 @@
 
 Generated from `specs/EDGE-CASES-*.md`, `fixtures/edge/*.toml`, the `/// EC-...` doc comments in `crates/*/tests/` and `tests/tiers.toml`.
 The main table is the shipped catalogue; the appendix lists ids whose tier is not shipped and is not counted.
-Shipped ids: 483. Fixture rows: 411. Integration doc-linked ids: 188.
+Shipped ids: 498. Fixture rows: 411. Integration doc-linked ids: 203.
 
 | ID | Source | Case | Expected | Test |
 |---|---|---|---|---|
@@ -489,6 +489,21 @@ Shipped ids: 483. Fixture rows: 411. Integration doc-linked ids: 188.
 | EC-LSP-008 | MOD-22 | hover outside any cron value | `null` · spec | T-22-008 |
 | EC-LSP-009 | MOD-22 | CP004 code action: `0 0 */2 * 1` in a CronJob manifest; and the same text in a crontab | manifest: action offered, edit `0 0 1-31/2 * 1`; crontab: diagnostic only, no action · hand (MOD-14 CP004 message) | T-22-009 |
 | EC-LSP-010 | MOD-22 | an unknown request method | MethodNotFound error response, server continues · spec | T-22-010 |
+| EC-REL-024 | OD-11 | `chronotary completions tcsh` | unknown shell lists bash, zsh, fish, powershell on stderr; stdout empty | T-16-210 |
+| EC-REL-025 | OD-11 | `chronotary completions bash \| head -1` | first line printed with no error text; status 0 | T-16-200 |
+| EC-REL-026 | OD-11 | two builds at different commits, same version | man output has only MAN_DATE and no 12-hex commit | T-16-212 |
+| EC-REL-027 | OD-11 | `chronotary man nosuch` | unknown subcommand lists every valid name on stderr; status 64 | T-16-213 |
+| EC-REL-028 | OD-11 | a new subcommand is added without running `xtask dist` | dist --check diff names dist/completions/* and a missing dist/man/chronotary-<new>.1 | T-20-036 |
+| EC-REL-029 | OD-11 | SHA256SUMS lacks the macOS assets | formula has only on_linux and prints note: macOS assets absent | T-20-031 |
+| EC-REL-030 | OD-11 | SHA256SUMS lacks the Windows zip | xtask fails with no Windows asset in SHA256SUMS: cannot write the Scoop manifest | T-20-032 |
+| EC-REL-031 | OD-11 | formula for v0.9.0 (old archive layout) | archive layout 1 omits man1.install and completion install lines | T-20-033 |
+| EC-REL-032 | OD-11 | binstall URL template expanded for every release target | expansion equals each release asset name | T-20-034 |
+| EC-REL-033 | OD-11 | cargo binstall against a missing release | disabled-strategies is quick-install, compile | T-20-034 |
+| EC-REL-034 | OD-11 | committed dist/sums copy differs from the live release | dist-install compares the committed sums copy with the live tag asset | T-20-039 |
+| EC-REL-035 | OD-11 | `$PWD` has files named eq and otherfile and bash completes `chronotary e` | dist-shells creates files named eq and otherfile and never offers otherfile | T-20-037 |
+| EC-REL-036 | OD-11 | `chronotary completions powershell --format json` | completions --format json prints the fixed message on stderr and leaves stdout empty | T-16-211 |
+| EC-REL-037 | OD-11 | `chronotary man eq` | man eq title is chronotary-eq in TH and NAME | T-16-212 |
+| EC-REL-038 | OD-11 | writer returns BrokenPipe on the first write | writer returning BrokenPipe returns Ok without panic | T-16-200 |
 
 ## Planned, not shipped (not counted)
 

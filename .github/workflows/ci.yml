@@ -78,6 +78,61 @@ jobs:
           grep -q '"version":"2.1.0"' "$GITHUB_WORKSPACE/chronotary.sarif"
           grep -q 'files,' chronotary-summary.txt
 
+  dist-shells:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: '1.98.0'
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: install shells and man tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y zsh fish groff mandoc man-db
+      - name: build the CLI
+        run: cargo build --locked -p chronotary-cli
+      - name: completions and man pages in real shells
+        run: |
+          set -euo pipefail
+          export PATH="$PWD/target/debug:$PATH"
+          repo="$PWD"
+          work="$(mktemp -d)"
+          cd "$work"
+          touch eq otherfile
+          REPO="$repo" bash -c 'source "$REPO/dist/completions/chronotary.bash"; COMP_WORDS=(chronotary e); COMP_CWORD=1; _chronotary chronotary e chronotary; printf "%s\n" "${COMPREPLY[@]}"' | sort > b.txt
+          grep -qx eq b.txt
+          grep -qx explain b.txt
+          ! grep -qx otherfile b.txt
+          fish -c "source $repo/dist/completions/chronotary.fish; complete -C 'chronotary e'" | cut -f1 | sort > f.txt
+          grep -qx eq f.txt
+          grep -qx explain f.txt
+          zsh -n "$repo/dist/completions/_chronotary"
+          grep -q '^#compdef chronotary' "$repo/dist/completions/_chronotary"
+          groff -man -Tutf8 -ww -z "$repo/dist/man/chronotary.1" 2>&1 | tee groff.txt
+          test ! -s groff.txt
+          for f in "$repo"/dist/man/*.1; do mandoc -Tlint -Wwarning "$f"; done
+          MANWIDTH=80 man -l "$repo/dist/man/chronotary-eq.1" | col -b | grep -q "chronotary-eq"
+
+  dist-pwsh:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: '1.98.0'
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: PowerShell TabExpansion2 sees the subcommands
+        shell: pwsh
+        run: |
+          cargo build --locked -p chronotary-cli
+          $env:PATH = "$PWD\target\debug;$env:PATH"
+          . .\dist\completions\_chronotary.ps1
+          $m = (TabExpansion2 -inputScript 'chronotary e' -cursorColumn 12).CompletionMatches.CompletionText
+          if (-not ($m -contains 'eq')) { exit 1 }
+          if (-not ($m -contains 'explain')) { exit 1 }
+
   xtask:
     runs-on: ubuntu-latest
     steps:
@@ -92,6 +147,7 @@ jobs:
       - run: cargo xtask check-secrets
       - run: cargo xtask check-workflows
       - run: cargo xtask check-history
+      - run: cargo xtask dist --check
       - run: cargo xtask docs-check --verify
       - run: cargo xtask agreement
       - run: cargo xtask check-fixture-flips

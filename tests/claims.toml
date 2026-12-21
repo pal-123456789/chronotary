@@ -1,4 +1,4 @@
-# tests/claims.toml: every README claim C-01..C-47, its tier, whether it is
+# tests/claims.toml: every README claim C-01..C-48, its tier, whether it is
 # shipped in this build, and the exact Rust fn names its Tests column binds.
 # The claims test (readme_claims.rs) rejects a range, a wildcard, a missing
 # fn, an #[ignore]d fn, and a marker for an unshipped claim.
@@ -462,3 +462,15 @@ id = "C-47"
 tier = "P0"
 shipped = true
 tests = ["t_10_006_zoned_kathmandu_differs_from_1970_at_0015z"]
+
+[[claim]]
+id = "C-48"
+tier = "OVERDRIVE OD-11"
+shipped = true
+tests = [
+    "t_16_210_completions_cover_every_subcommand_for_every_shell",
+    "t_16_212_man_pages_are_dated_and_never_name_the_build_commit",
+    "t_16_213_man_pages_exist_for_every_subcommand_and_unknown_names_fail",
+    "t_20_030_manifests_use_exact_urls_and_hashes_from_four_sums_lines",
+    "t_20_034_binstall_template_expands_to_every_release_asset",
+]

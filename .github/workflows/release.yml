@@ -42,7 +42,10 @@ jobs:
           cargo build --release --locked --target x86_64-unknown-linux-musl -p chronotary-cli
           ./target/x86_64-unknown-linux-musl/release/chronotary --version | grep -F "${GITHUB_SHA:0:12}"
           ./target/x86_64-unknown-linux-musl/release/chronotary selftest --checks 2000
-          tar -czf "chronotary-${{ matrix.target }}.tar.gz" -C target/x86_64-unknown-linux-musl/release chronotary
+          stage="$(mktemp -d)"
+          cp target/x86_64-unknown-linux-musl/release/chronotary "$stage/chronotary"
+          cp -R dist/completions dist/man "$stage/"
+          tar --sort=name --mtime="@$(git log -1 --format=%ct)" --owner=0 --group=0 --numeric-owner -C "$stage" -cf - chronotary completions man | gzip -n > "chronotary-${{ matrix.target }}.tar.gz"
       - name: build and selftest the windows-msvc binary
         if: matrix.target == 'x86_64-pc-windows-msvc'
         shell: pwsh
@@ -52,7 +55,12 @@ jobs:
           cargo build --release --locked --target x86_64-pc-windows-msvc -p chronotary-cli
           if (-not ((./target/x86_64-pc-windows-msvc/release/chronotary.exe --version) -match $env:GITHUB_SHA.Substring(0,12))) { exit 1 }
           ./target/x86_64-pc-windows-msvc/release/chronotary.exe selftest --checks 2000
-          Compress-Archive -Path ./target/x86_64-pc-windows-msvc/release/chronotary.exe -DestinationPath "chronotary-${{ matrix.target }}.zip"
+          $stage = Join-Path $env:RUNNER_TEMP "chronotary-${{ matrix.target }}"
+          Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Path $stage | Out-Null
+          Copy-Item ./target/x86_64-pc-windows-msvc/release/chronotary.exe $stage
+          Copy-Item -Recurse dist/completions, dist/man $stage
+          Compress-Archive -Path "$stage\*" -DestinationPath "chronotary-${{ matrix.target }}.zip"
       - name: build and selftest the macOS binary
         if: matrix.os == 'macos-latest'
         run: |
@@ -60,7 +68,11 @@ jobs:
           cargo build --release --locked --target "${{ matrix.target }}" -p chronotary-cli
           ./target/${{ matrix.target }}/release/chronotary --version | grep -F "${GITHUB_SHA:0:12}"
           ./target/${{ matrix.target }}/release/chronotary selftest --checks 2000
-          tar -czf "chronotary-${{ matrix.target }}.tar.gz" -C "target/${{ matrix.target }}/release" chronotary
+          stage="$(mktemp -d)"
+          cp "target/${{ matrix.target }}/release/chronotary" "$stage/chronotary"
+          cp -R dist/completions dist/man "$stage/"
+          if ! command -v gtar >/dev/null 2>&1; then brew install gnu-tar; fi
+          gtar --sort=name --mtime="@$(git log -1 --format=%ct)" --owner=0 --group=0 --numeric-owner -C "$stage" -cf - chronotary completions man | gzip -n > "chronotary-${{ matrix.target }}.tar.gz"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: 'bin-${{ matrix.target }}'
@@ -93,6 +105,10 @@ jobs:
         with:
           name: notes
           path: notes
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: '1.98.0'
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: site tarball and checksums
         run: |
           set -euo pipefail
@@ -101,13 +117,23 @@ jobs:
           cd dist
           sha256sum chronotary-* "site-$TAG.tar.gz" > SHA256SUMS
           cat SHA256SUMS
+      - name: generate the distribution manifests for this tag
+        run: |
+          set -euo pipefail
+          cargo xtask dist --release "$TAG" --sums dist/SHA256SUMS --out dist-out
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: 'dist/*'
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: 'dist-out/*'
       - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: '${{ inputs.tag }}'
-          files: dist/*
+          files: |
+            dist/*
+            dist-out/chronotary.json
+            dist-out/chronotary.rb
           body_path: notes/notes.md
           prerelease: ${{ contains(inputs.tag, '-rc') }}
           fail_on_unmatched_files: true

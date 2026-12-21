@@ -29,6 +29,19 @@ stdin with `-` (4,097 bytes maximum, one trailing line break stripped).
 | `selftest` | judge cases, differential checks, witnesses, audit and hostile suite |
 | `demo` | the six-beat guided tour with a fixed clock |
 | `version` | version, tzdata, pinned libraries and commit |
+| `completions bash\|zsh\|fish\|powershell` | the shell completion script on stdout; an unknown shell is a usage error |
+| `man [SUBCOMMAND]` | roff `chronotary(1)` or `chronotary-<sub>(1)` on stdout; an unknown subcommand lists the valid names |
+
+`completions` and `man` are listed under `Setup:` in `chronotary --help` after
+`version`. Both read no input, no config and no clock and come from the same
+`args::command()` definition as the parser. `--format json` (or `sarif`) is
+refused by both with `error: completions prints a shell script; --format does
+not apply` / `error: man prints a roff page; --format does not apply`, exit 64,
+stdout empty. A closed pipe on the first write is quiet success (status 0);
+any other write failure is E303, status 74. Man pages carry the fixed
+`MAN_DATE` of the package version, never the build commit; `man eq` is titled
+`chronotary-eq`. The generated files live under `dist/` and are checked by
+`cargo xtask dist --check`.
 
 `eq`, `overlap`, `subset`, `never` and `rare` accept `--audit` (UTC or one shared
 fixed offset, no year field and no anchor; other questions get W008) and `--timing`

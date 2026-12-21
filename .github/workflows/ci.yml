@@ -180,6 +180,7 @@ jobs:
       - run: cargo xtask check-workflows
       - run: cargo xtask check-history
       - run: cargo xtask dist --check
+      - run: cargo xtask corpus stats --now 2026-12-18T18:00:00Z
       - run: cargo xtask docs-check --verify
       - run: cargo xtask supply-chain --verify
       - run: cargo xtask agreement

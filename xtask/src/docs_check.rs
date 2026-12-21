@@ -12,11 +12,34 @@ use std::process::{Command, ExitCode};
 const USAGE: &str = "usage: cargo xtask docs-check [--verify] [--mutants FILE]";
 const MARKER_OPEN: &str = "<!--V:";
 const MARKER_CLOSE: &str = "<!--/V-->";
-const MARKER_NAMES: [&str; 23] = [
+const MARKER_NAMES: [&str; 46] = [
     "advisories",
     "advisories_ignored",
     "agree_unruled",
     "census_classes",
+    "corpus_crond_rows",
+    "corpus_crontab_rows",
+    "corpus_date",
+    "corpus_dst_hypothetical_berlin",
+    "corpus_dst_hypothetical_ny",
+    "corpus_dst_zoned",
+    "corpus_dst_zoned_hit",
+    "corpus_gha_minute0",
+    "corpus_gha_never_runs",
+    "corpus_gha_never_runs_n",
+    "corpus_gha_parse_errors",
+    "corpus_gha_rows",
+    "corpus_k8s_rows",
+    "corpus_lints_table",
+    "corpus_not_measured",
+    "corpus_parse_ok",
+    "corpus_quartz_lwh",
+    "corpus_quartz_numbering",
+    "corpus_quartz_qmark",
+    "corpus_quartz_six_seven",
+    "corpus_rows",
+    "corpus_top_table",
+    "corpus_yaml_errors",
     "cov_core",
     "cov_exclusions",
     "cov_oracle",
@@ -724,6 +747,10 @@ pub(crate) fn collect_all(root: &Path) -> Result<Collected, Vec<String>> {
         Err(message) => problems.push(message),
     }
     match supply_chain_values(root) {
+        Ok(result) => values.extend(result),
+        Err(message) => problems.push(message),
+    }
+    match crate::corpus::stats::marker_values(root) {
         Ok(result) => values.extend(result),
         Err(message) => problems.push(message),
     }

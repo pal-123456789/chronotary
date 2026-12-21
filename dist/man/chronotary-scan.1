@@ -1,0 +1,63 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH chronotary-scan 1 2026-12-21 "chronotary-scan " 
+.SH NAME
+chronotary\-scan \- Scan a repository for cron schedules and report findings
+.SH SYNOPSIS
+\fBchronotary\-scan\fR [\fB\-\-output\fR] [\fB\-\-fail\-on\fR] [\fB\-\-runtime\-crontab\fR] [\fB\-\-tz\-crontab\fR] [\fB\-\-assume\-k8s\-zone\fR] [\fB\-\-collision\-limit\fR] [\fB\-\-exclude\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fIPATH\fR] 
+.SH DESCRIPTION
+Scan a repository for cron schedules and report findings
+.SH OPTIONS
+.TP
+\fB\-\-output\fR \fI<FILE>\fR
+Write the report atomically to this file instead of stdout
+.TP
+\fB\-\-fail\-on\fR \fI<FAIL_ON>\fR [default: warning]
+Lowest finding severity that makes the command exit 1
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+error: Errors only
+.IP \(bu 2
+warning: Warnings and errors
+.IP \(bu 2
+note: Notes, warnings and errors
+.IP \(bu 2
+never: Never fail on findings
+.RE
+.TP
+\fB\-\-runtime\-crontab\fR \fI<RUNTIME_CRONTAB>\fR [default: cronie]
+Runtime used for crontab files
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+cronie: cronie
+.IP \(bu 2
+debian: Debian cron
+.IP \(bu 2
+vixie4: vixie\-cron 4.x
+.RE
+.TP
+\fB\-\-tz\-crontab\fR \fI<ZONE>\fR
+Default zone for crontab files without `CRON_TZ`
+.TP
+\fB\-\-assume\-k8s\-zone\fR \fI<ZONE>\fR
+Zone assumed for Kubernetes `CronJob` manifests without `spec.timeZone`
+.TP
+\fB\-\-collision\-limit\fR \fI<N>\fR [default: 200]
+Maximum schedules per file for collision analysis
+.TP
+\fB\-\-exclude\fR \fI<GLOB>\fR
+Glob pattern to exclude (repeatable)
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+[\fIPATH\fR] [default: .]
+Repository or file to scan (default: the current directory)

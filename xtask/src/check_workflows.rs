@@ -863,6 +863,160 @@ fn readme_first_screen_problems(file: &str, workflow: &Workflow) -> Vec<String> 
     problems
 }
 
+fn job_runs(job: &Job) -> String {
+    job.steps
+        .iter()
+        .map(|step| step.run.as_str())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn ci_dist_problems(file: &str, workflow: &Workflow) -> Vec<String> {
+    if file != "ci.yml" {
+        return Vec::new();
+    }
+    let mut problems = Vec::new();
+    let Some(shells) = workflow.jobs.iter().find(|job| job.name == "dist-shells") else {
+        return vec![format!("{file}: missing the dist-shells job")];
+    };
+    if !shells.raw.contains("ubuntu-24.04") {
+        problems.push(format!("{file} dist-shells: must run on ubuntu-24.04"));
+    }
+    if !shells.if_expr.is_empty() {
+        problems.push(format!(
+            "{file} dist-shells: must run on every push and pull request"
+        ));
+    }
+    let runs = job_runs(shells);
+    for needle in [
+        "dist/completions/chronotary.bash",
+        "dist/completions/chronotary.fish",
+        "zsh -n",
+        "groff -man",
+        "mandoc -Tlint",
+        "touch eq otherfile",
+        "! grep -qx otherfile b.txt",
+        "COMPREPLY",
+        "complete -C",
+        "chronotary-eq.1",
+    ] {
+        if !runs.contains(needle) {
+            problems.push(format!("{file} dist-shells: must run `{needle}`"));
+        }
+    }
+    let Some(pwsh) = workflow.jobs.iter().find(|job| job.name == "dist-pwsh") else {
+        return {
+            problems.push(format!("{file}: missing the dist-pwsh job"));
+            problems
+        };
+    };
+    if !pwsh.raw.contains("windows-latest") {
+        problems.push(format!("{file} dist-pwsh: must run on windows-latest"));
+    }
+    let pwsh_runs = job_runs(pwsh);
+    for needle in ["TabExpansion2", "_chronotary.ps1", "chronotary e"] {
+        if !pwsh_runs.contains(needle) {
+            problems.push(format!("{file} dist-pwsh: must run `{needle}`"));
+        }
+    }
+    match workflow.jobs.iter().find(|job| job.name == "xtask") {
+        Some(xtask) if job_runs(xtask).contains("cargo xtask dist --check") => {}
+        _ => problems.push(format!("{file} xtask: must run `cargo xtask dist --check`")),
+    }
+    problems
+}
+
+fn release_dist_problems(file: &str, workflow: &Workflow, text: &str) -> Vec<String> {
+    if file != "release.yml" {
+        return Vec::new();
+    }
+    let mut problems = Vec::new();
+    let Some(build) = workflow.jobs.iter().find(|job| job.name == "build") else {
+        return vec![format!("{file}: missing the build job")];
+    };
+    let build_runs = job_runs(build);
+    for needle in [
+        "dist/completions",
+        "dist/man",
+        "tar --sort=name",
+        "gtar --sort=name",
+        "Compress-Archive",
+    ] {
+        if !build_runs.contains(needle) {
+            problems.push(format!("{file} build: archives must use `{needle}`"));
+        }
+    }
+    let Some(publish) = workflow.jobs.iter().find(|job| job.name == "publish") else {
+        return vec![format!("{file}: missing the publish job")];
+    };
+    let publish_runs = job_runs(publish);
+    for needle in [
+        "cargo xtask dist --release",
+        "--sums dist/SHA256SUMS",
+        "--out dist-out",
+    ] {
+        if !publish_runs.contains(needle) {
+            problems.push(format!("{file} publish: must run `{needle}`"));
+        }
+    }
+    for needle in ["dist-out/chronotary.json", "dist-out/chronotary.rb"] {
+        if !publish.raw.contains(needle) {
+            problems.push(format!("{file} publish: must attach `{needle}`"));
+        }
+    }
+    if !publish.raw.contains("subject-path: 'dist-out/*'") {
+        problems.push(format!(
+            "{file} publish: must attest the dist-out manifests"
+        ));
+    }
+    let checksums = text.find("sha256sum chronotary").unwrap_or(usize::MAX);
+    let manifests = text.find("cargo xtask dist --release").unwrap_or(0);
+    if checksums == usize::MAX || checksums > manifests {
+        problems.push(format!(
+            "{file} publish: dist manifests must be generated after SHA256SUMS"
+        ));
+    }
+    problems
+}
+
+fn dist_install_problems(file: &str, workflow: &Workflow, text: &str) -> Vec<String> {
+    if file != "dist-install.yml" {
+        return Vec::new();
+    }
+    let mut problems = Vec::new();
+    for needle in [
+        "release:",
+        "types: [published]",
+        "workflow_dispatch:",
+        "tag:",
+    ] {
+        if !text.contains(needle) {
+            problems.push(format!("{file}: trigger lacks `{needle}`"));
+        }
+    }
+    let Some(job) = workflow.jobs.iter().find(|job| job.name == "dist-install") else {
+        return vec![format!("{file}: missing the dist-install job")];
+    };
+    let runs = job_runs(job);
+    for needle in [
+        "sha256sum -c --ignore-missing",
+        "shasum -a 256 -c",
+        "sums copy differs from release",
+        "brew install",
+        "brew test",
+        "brew style",
+        "scoop install",
+        "cargo binstall",
+        "selftest --checks 2000",
+        "--version",
+    ] {
+        if !runs.contains(needle) {
+            problems.push(format!("{file} dist-install: must run `{needle}`"));
+        }
+    }
+    problems
+}
+
 fn problems_for(file: &str, text: &str) -> Vec<String> {
     let workflow = parse_workflow(text);
     let mut problems = workflow_permission_problems(file, &workflow);
@@ -875,6 +1029,9 @@ fn problems_for(file: &str, text: &str) -> Vec<String> {
     problems.extend(deploy_smoke_problems(file, &workflow));
     problems.extend(action_e2e_problems(file, &workflow));
     problems.extend(readme_first_screen_problems(file, &workflow));
+    problems.extend(ci_dist_problems(file, &workflow));
+    problems.extend(release_dist_problems(file, &workflow, text));
+    problems.extend(dist_install_problems(file, &workflow, text));
     if file.ends_with("liveness.yml") {
         problems.extend(liveness_problems(file, &workflow, text));
     }
@@ -962,10 +1119,11 @@ mod tests {
     const PINNED: &str = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1";
     const README_FIRST_SCREEN_JOB: &str = "  readme-first-screen:\n    if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          git clone --no-hardlinks \"$GITHUB_WORKSPACE\" \"$RUNNER_TEMP/readme-clone\"\n          git -C \"$RUNNER_TEMP/readme-clone\" checkout --detach \"$GITHUB_SHA\"\n          target=\"$RUNNER_TEMP/readme-first-screen-target\"\n          rm -rf \"$target\"\n          mkdir -p \"$target\"\n          CARGO_TARGET_DIR=\"$target\" \"$RUNNER_TEMP/readme-xtask-target/debug/xtask\" readme-check --first-screen\n";
     const ACTION_E2E_JOB: &str = "  action-e2e:\n    strategy:\n      fail-fast: false\n      matrix:\n        os: [ubuntu-latest, windows-latest, macos-latest]\n    runs-on: ${{ matrix.os }}\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n      - uses: ./\n        with:\n          path: examples/clean-repo\n          version: v1.0.1\n          upload-sarif: \"false\"\n      - shell: bash\n        run: |\n          test -s chronotary.sarif\n          grep -q 'files,' \"$GITHUB_STEP_SUMMARY\"\n";
+    const DIST_CI_JOBS: &str = "  dist-shells:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: |\n          touch eq otherfile\n          echo 'dist/completions/chronotary.bash COMPREPLY'\n          echo 'dist/completions/chronotary.fish complete -C'\n          echo '! grep -qx otherfile b.txt'\n          zsh -n dist/completions/_chronotary\n          groff -man -Tutf8 -ww -z dist/man/chronotary.1\n          mandoc -Tlint -Wwarning dist/man/chronotary.1\n          MANWIDTH=80 man -l dist/man/chronotary-eq.1\n  dist-pwsh:\n    runs-on: windows-latest\n    steps:\n      - run: |\n          . dist/completions/_chronotary.ps1\n          TabExpansion2 -inputScript 'chronotary e' -cursorColumn 12\n  xtask:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo xtask dist --check\n";
 
     fn one_step(uses: &str) -> String {
         format!(
-            "name: ci\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: {uses}\n{README_FIRST_SCREEN_JOB}{ACTION_E2E_JOB}"
+            "name: ci\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: {uses}\n{README_FIRST_SCREEN_JOB}{ACTION_E2E_JOB}{DIST_CI_JOBS}"
         )
     }
 
@@ -980,6 +1138,7 @@ mod tests {
         }
         text.push_str(README_FIRST_SCREEN_JOB);
         text.push_str(ACTION_E2E_JOB);
+        text.push_str(DIST_CI_JOBS);
         text
     }
 
@@ -1102,7 +1261,7 @@ mod tests {
         ]);
         assert!(problems_for("ci.yml", &good).is_empty());
         let later_step = format!(
-            "name: ci\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          sha256sum -c SHA256SUMS\n      - run: |\n          tar -xzf site-v1.0.0.tar.gz\n{README_FIRST_SCREEN_JOB}{ACTION_E2E_JOB}"
+            "name: ci\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          sha256sum -c SHA256SUMS\n      - run: |\n          tar -xzf site-v1.0.0.tar.gz\n{README_FIRST_SCREEN_JOB}{ACTION_E2E_JOB}{DIST_CI_JOBS}"
         );
         assert!(problems_for("ci.yml", &later_step).is_empty());
         let bad = one_run(&[
@@ -1167,7 +1326,7 @@ jobs:
   xtask:
     runs-on: ubuntu-latest
     steps:
-      - run: echo xtask
+      - run: cargo xtask dist --check
   selftest:
     runs-on: ubuntu-latest
     steps:
@@ -1200,6 +1359,24 @@ jobs:
           rm -rf \"$target\"
           mkdir -p \"$target\"
           CARGO_TARGET_DIR=\"$target\" \"$RUNNER_TEMP/readme-xtask-target/debug/xtask\" readme-check --first-screen
+  dist-shells:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          touch eq otherfile
+          echo 'dist/completions/chronotary.bash COMPREPLY'
+          echo 'dist/completions/chronotary.fish complete -C'
+          echo '! grep -qx otherfile b.txt'
+          zsh -n dist/completions/_chronotary
+          groff -man -Tutf8 -ww -z dist/man/chronotary.1
+          mandoc -Tlint -Wwarning dist/man/chronotary.1
+          MANWIDTH=80 man -l dist/man/chronotary-eq.1
+  dist-pwsh:
+    runs-on: windows-latest
+    steps:
+      - run: |
+          . .\\dist\\completions\\_chronotary.ps1
+          TabExpansion2 -inputScript 'chronotary e' -cursorColumn 12
   site:
     runs-on: ubuntu-latest
     steps:
@@ -1494,14 +1671,145 @@ jobs:
 "
     }
 
+    fn dist_install_workflow() -> &'static str {
+        "name: dist-install
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        required: true
+permissions: { contents: read }
+jobs:
+  dist-install:
+    strategy:
+      matrix:
+        include:
+          - { os: macos-latest, manager: brew }
+          - { os: windows-latest, manager: scoop }
+          - { os: ubuntu-latest, manager: binstall }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - run: |
+          gh release download SHA256SUMS
+          sha256sum -c --ignore-missing SHA256SUMS
+          shasum -a 256 -c check.SHA256SUMS
+          echo 'sums copy differs from release $TAG'
+          brew style chronotary.rb
+          brew install local/chronotary/chronotary
+          brew test local/chronotary/chronotary
+          scoop install chronotary.json
+          cargo binstall chronotary-cli --no-confirm
+          chronotary --version
+          chronotary selftest --checks 2000
+"
+    }
+
+    /// T4/T5/T6 guard: the CI dist jobs run real shell, man and PowerShell checks.
+    /// EC-REL-035
+    #[test]
+    fn t_20_037_ci_dist_jobs_run_shell_man_and_powershell_checks() {
+        let valid = pages_workflow();
+        assert!(
+            problems_for("ci.yml", valid).is_empty(),
+            "{:?}",
+            problems_for("ci.yml", valid)
+        );
+        for (from, to, needle) in [
+            ("groff -man", "echo groff", "groff -man"),
+            ("TabExpansion2", "echo", "TabExpansion2"),
+            (
+                "cargo xtask dist --check",
+                "echo",
+                "cargo xtask dist --check",
+            ),
+            ("touch eq otherfile", "echo", "touch eq otherfile"),
+        ] {
+            let problems = problems_for("ci.yml", &valid.replace(from, to));
+            assert!(
+                problems.iter().any(|problem| problem.contains(needle)),
+                "removing {from:?} did not fail with {needle:?}: {problems:?}"
+            );
+        }
+    }
+
+    /// The release archives and the tag-time manifests are wired in release.yml.
+    #[test]
+    fn t_20_038_release_archives_and_manifests_are_wired() {
+        let valid = release_workflow(
+            true,
+            "contents: write, id-token: write, attestations: write",
+        );
+        assert!(
+            problems_for("release.yml", &valid).is_empty(),
+            "{:?}",
+            problems_for("release.yml", &valid)
+        );
+        for (from, to, needle) in [
+            ("gtar --sort=name", "tar --sort=name", "gtar --sort=name"),
+            (
+                "dist-out/chronotary.json",
+                "dist-out/other.json",
+                "dist-out/chronotary.json",
+            ),
+            (
+                "subject-path: 'dist-out/*'",
+                "subject-path: 'other/*'",
+                "dist-out manifests",
+            ),
+        ] {
+            let problems = problems_for("release.yml", &valid.replace(from, to));
+            assert!(
+                problems.iter().any(|problem| problem.contains(needle)),
+                "removing {from:?} did not fail with {needle:?}: {problems:?}"
+            );
+        }
+    }
+
+    /// E11: dist-install checks the committed sums copy, the assets and the trigger.
+    /// EC-REL-034
+    #[test]
+    fn t_20_039_dist_install_workflow_verifies_before_installing() {
+        let valid = dist_install_workflow();
+        assert!(
+            problems_for("dist-install.yml", valid).is_empty(),
+            "{:?}",
+            problems_for("dist-install.yml", valid)
+        );
+        for (from, to, needle) in [
+            (
+                "sums copy differs from release",
+                "echo skip",
+                "sums copy differs from release",
+            ),
+            (
+                "sha256sum -c --ignore-missing",
+                "echo skip",
+                "sha256sum -c --ignore-missing",
+            ),
+            (
+                "types: [published]",
+                "types: [edited]",
+                "types: [published]",
+            ),
+        ] {
+            let problems = problems_for("dist-install.yml", &valid.replace(from, to));
+            assert!(
+                problems.iter().any(|problem| problem.contains(needle)),
+                "removing {from:?} did not fail with {needle:?}: {problems:?}"
+            );
+        }
+    }
+
     fn release_workflow(attest: bool, permissions: &str) -> String {
         let step = if attest {
-            "      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2\n"
+            "      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2\n      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2\n        with:\n          subject-path: 'dist-out/*'\n"
         } else {
             ""
         };
         format!(
-            "name: release\npermissions: {{ contents: read }}\njobs:\n  build:\n    strategy:\n      matrix:\n        include:\n          - {{ os: windows-latest, target: x86_64-pc-windows-msvc }}\n          - {{ os: ubuntu-latest, target: x86_64-unknown-linux-musl }}\n          - {{ os: macos-latest, target: aarch64-apple-darwin }}\n          - {{ os: macos-latest, target: x86_64-apple-darwin }}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo build\n  publish:\n    needs: [build]\n    runs-on: ubuntu-latest\n    permissions: {{ {permissions} }}\n    steps:\n{step}"
+            "name: release\npermissions: {{ contents: read }}\njobs:\n  build:\n    strategy:\n      matrix:\n        include:\n          - {{ os: windows-latest, target: x86_64-pc-windows-msvc }}\n          - {{ os: ubuntu-latest, target: x86_64-unknown-linux-musl }}\n          - {{ os: macos-latest, target: aarch64-apple-darwin }}\n          - {{ os: macos-latest, target: x86_64-apple-darwin }}\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          cp -R dist/completions dist/man stage/\n          tar --sort=name -cf - chronotary\n          gtar --sort=name -cf - chronotary\n          Compress-Archive -Path stage -DestinationPath out.zip\n  publish:\n    needs: [build]\n    runs-on: ubuntu-latest\n    permissions: {{ {permissions} }}\n    steps:\n      - run: |\n          sha256sum chronotary-* > SHA256SUMS\n          cargo xtask dist --release \"$TAG\" --sums dist/SHA256SUMS --out dist-out\n      - run: echo dist-out/chronotary.json dist-out/chronotary.rb\n{step}"
         )
     }
 }

@@ -1,0 +1,1430 @@
+#compdef chronotary
+
+autoload -U is-at-least
+
+_chronotary() {
+    typeset -A opt_args
+    typeset -a _arguments_options
+    local ret=1
+
+    if is-at-least 5.2; then
+        _arguments_options=(-s -S -C)
+    else
+        _arguments_options=(-s -C)
+    fi
+
+    local context curcontext="$curcontext" state line
+    _arguments "${_arguments_options[@]}" : \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+":: :_chronotary_commands" \
+"*::: :->chronotary" \
+&& ret=0
+    case $state in
+    (chronotary)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:chronotary-command-$line[1]:"
+        case $line[1] in
+            (parse)
+_arguments "${_arguments_options[@]}" : \
+'--dialect=[Dialect of the expression]:DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--runtime=[Runtime of the expression (default\: the dialect'\''s runtime)]:RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--tz=[Zone used when the expression does not carry its own]:ZONE:_default' \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':expr -- The schedule expression; use -- before an expression that starts with -:_default' \
+&& ret=0
+;;
+(eq)
+_arguments "${_arguments_options[@]}" : \
+'--dialect=[Dialect of both expressions unless overridden]:DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--runtime=[Runtime of both expressions unless overridden]:RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--tz=[Zone of both expressions unless overridden]:ZONE:_default' \
+'--left-dialect=[Dialect of the left-hand expression]:LEFT_DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--left-runtime=[Runtime of the left-hand expression]:LEFT_RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--left-tz=[Zone of the left-hand expression]:ZONE:_default' \
+'--right-dialect=[Dialect of the right-hand expression]:RIGHT_DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--right-runtime=[Runtime of the right-hand expression]:RIGHT_RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--right-tz=[Zone of the right-hand expression]:ZONE:_default' \
+'--since=[Domain start for the decision (default\: \`--now\`)]:INSTANT:_default' \
+'--emit-cert=[Write a \`chronotary/cert/v1\` certificate to this file]:FILE:_default' \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--certify-trace[Print the text-oracle cross-parse trace]' \
+'--audit[Re-derive the answer over all 146097 days with the independent oracle]' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':left -- The left-hand expression:_default' \
+':right -- The right-hand expression:_default' \
+&& ret=0
+;;
+(overlap)
+_arguments "${_arguments_options[@]}" : \
+'--dialect=[Dialect of both expressions unless overridden]:DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--runtime=[Runtime of both expressions unless overridden]:RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--tz=[Zone of both expressions unless overridden]:ZONE:_default' \
+'--left-dialect=[Dialect of the left-hand expression]:LEFT_DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--left-runtime=[Runtime of the left-hand expression]:LEFT_RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--left-tz=[Zone of the left-hand expression]:ZONE:_default' \
+'--right-dialect=[Dialect of the right-hand expression]:RIGHT_DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--right-runtime=[Runtime of the right-hand expression]:RIGHT_RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--right-tz=[Zone of the right-hand expression]:ZONE:_default' \
+'--since=[Domain start for the decision (default\: \`--now\`)]:INSTANT:_default' \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--certify-trace[Print the text-oracle cross-parse trace]' \
+'--fail-on-overlap[Exit 1 when the schedules overlap]' \
+'--audit[Re-derive the answer over all 146097 days with the independent oracle]' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':left -- The left-hand expression:_default' \
+':right -- The right-hand expression:_default' \
+&& ret=0
+;;
+(subset)
+_arguments "${_arguments_options[@]}" : \
+'--dialect=[Dialect of both expressions unless overridden]:DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--runtime=[Runtime of both expressions unless overridden]:RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--tz=[Zone of both expressions unless overridden]:ZONE:_default' \
+'--left-dialect=[Dialect of the left-hand expression]:LEFT_DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--left-runtime=[Runtime of the left-hand expression]:LEFT_RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--left-tz=[Zone of the left-hand expression]:ZONE:_default' \
+'--right-dialect=[Dialect of the right-hand expression]:RIGHT_DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--right-runtime=[Runtime of the right-hand expression]:RIGHT_RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--right-tz=[Zone of the right-hand expression]:ZONE:_default' \
+'--since=[Domain start for the decision (default\: \`--now\`)]:INSTANT:_default' \
+'--emit-cert=[Write a \`chronotary/cert/v1\` certificate to this file]:FILE:_default' \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--certify-trace[Print the text-oracle cross-parse trace]' \
+'--audit[Re-derive the answer over all 146097 days with the independent oracle]' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':left -- The left-hand expression:_default' \
+':right -- The right-hand expression:_default' \
+&& ret=0
+;;
+(never)
+_arguments "${_arguments_options[@]}" : \
+'--dialect=[Dialect of the expression]:DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--runtime=[Runtime of the expression]:RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--tz=[Zone of the expression]:ZONE:_default' \
+'--emit-cert=[Write a \`chronotary/cert/v1\` certificate to this file]:FILE:_default' \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--certify-trace[Print the text-oracle cross-parse trace]' \
+'--audit[Re-derive the answer over all 146097 days with the independent oracle]' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':expr -- The schedule expression:_default' \
+&& ret=0
+;;
+(rare)
+_arguments "${_arguments_options[@]}" : \
+'--dialect=[Dialect of the expression]:DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--runtime=[Runtime of the expression]:RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--tz=[Zone of the expression]:ZONE:_default' \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--certify-trace[Print the text-oracle cross-parse trace]' \
+'--audit[Re-derive the answer over all 146097 days with the independent oracle]' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':expr -- The schedule expression:_default' \
+&& ret=0
+;;
+(selftest)
+_arguments "${_arguments_options[@]}" : \
+'--checks=[Number of differential checks]:N:_default' \
+'--seed=[Differential seed]:N:_default' \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--hostile[Also run the 80 hostile rows of the plan]' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+&& ret=0
+;;
+(next)
+_arguments "${_arguments_options[@]}" : \
+'--dialect=[Dialect of the expression]:DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--runtime=[Runtime of the expression (default\: the dialect'\''s runtime)]:RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--tz=[Zone used when the expression does not carry its own]:ZONE:_default' \
+'--count=[Number of occurrences to print]:COUNT:_default' \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':expr -- The schedule expression; use -- before an expression that starts with -:_default' \
+&& ret=0
+;;
+(prev)
+_arguments "${_arguments_options[@]}" : \
+'--dialect=[Dialect of the expression]:DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--runtime=[Runtime of the expression (default\: the dialect'\''s runtime)]:RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--tz=[Zone used when the expression does not carry its own]:ZONE:_default' \
+'--count=[Number of occurrences to print]:COUNT:_default' \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':expr -- The schedule expression; use -- before an expression that starts with -:_default' \
+&& ret=0
+;;
+(list)
+_arguments "${_arguments_options[@]}" : \
+'--dialect=[Dialect of the expression]:DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--runtime=[Runtime of the expression (default\: the dialect'\''s runtime)]:RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--tz=[Zone used when the expression does not carry its own]:ZONE:_default' \
+'--from=[Start of the half-open window]:INSTANT:_default' \
+'--to=[End of the half-open window]:INSTANT:_default' \
+'--count=[Maximum number of occurrences to print]:N:_default' \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':expr -- The schedule expression; use -- before an expression that starts with -:_default' \
+&& ret=0
+;;
+(count)
+_arguments "${_arguments_options[@]}" : \
+'--dialect=[Dialect of the expression]:DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--runtime=[Runtime of the expression (default\: the dialect'\''s runtime)]:RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--tz=[Zone used when the expression does not carry its own]:ZONE:_default' \
+'--from=[Start of the half-open window]:INSTANT:_default' \
+'--to=[End of the half-open window]:INSTANT:_default' \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':expr -- The schedule expression; use -- before an expression that starts with -:_default' \
+&& ret=0
+;;
+(version)
+_arguments "${_arguments_options[@]}" : \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+&& ret=0
+;;
+(completions)
+_arguments "${_arguments_options[@]}" : \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':shell -- The shell to write a completion script for:((bash\:"Bourne Again shell"
+zsh\:"Z shell"
+fish\:"Friendly Interactive shell"
+powershell\:"PowerShell"))' \
+&& ret=0
+;;
+(man)
+_arguments "${_arguments_options[@]}" : \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+'::sub -- The subcommand to describe; omit for the chronotary(1) page:_default' \
+&& ret=0
+;;
+(policies)
+_arguments "${_arguments_options[@]}" : \
+'--runtime=[Show only rows for this runtime]:RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+&& ret=0
+;;
+(lint)
+_arguments "${_arguments_options[@]}" : \
+'--dialect=[Dialect of the expression]:DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--runtime=[Runtime of the expression (default\: the dialect'\''s runtime)]:RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--tz=[Zone used when the expression does not carry its own]:ZONE:_default' \
+'--fail-on=[Lowest finding severity that makes the command exit 1]:FAIL_ON:((error\:"Errors only"
+warning\:"Warnings and errors"
+note\:"Notes, warnings and errors"
+never\:"Never fail on findings"))' \
+'*--rules=[Only run these rules (comma-separated ids, e.g. CP001,CP003)]:L:_default' \
+'*--disable=[Skip these rules (comma-separated ids, e.g. CP008)]:L:_default' \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':expr -- The schedule expression; use -- before an expression that starts with -:_default' \
+&& ret=0
+;;
+(scan)
+_arguments "${_arguments_options[@]}" : \
+'--output=[Write the report atomically to this file instead of stdout]:FILE:_default' \
+'--fail-on=[Lowest finding severity that makes the command exit 1]:FAIL_ON:((error\:"Errors only"
+warning\:"Warnings and errors"
+note\:"Notes, warnings and errors"
+never\:"Never fail on findings"))' \
+'--runtime-crontab=[Runtime used for crontab files]:RUNTIME_CRONTAB:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"))' \
+'--tz-crontab=[Default zone for crontab files without \`CRON_TZ\`]:ZONE:_default' \
+'--assume-k8s-zone=[Zone assumed for Kubernetes \`CronJob\` manifests without \`spec.timeZone\`]:ZONE:_default' \
+'--collision-limit=[Maximum schedules per file for collision analysis]:N:_default' \
+'*--exclude=[Glob pattern to exclude (repeatable)]:GLOB:_default' \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+'::path -- Repository or file to scan (default\: the current directory):_default' \
+&& ret=0
+;;
+(demo)
+_arguments "${_arguments_options[@]}" : \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--pause[Wait for Enter between beats]' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+&& ret=0
+;;
+(explain)
+_arguments "${_arguments_options[@]}" : \
+'--dialect=[Dialect of the expression]:DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--runtime=[Runtime of the expression (default\: the dialect'\''s runtime)]:RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--tz=[Zone used when the expression does not carry its own]:ZONE:_default' \
+'--next=[Number of next firings to print (default 5, at most 1000)]:NEXT:_default' \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':expr -- The schedule expression; use -- before an expression that starts with -:_default' \
+&& ret=0
+;;
+(why)
+_arguments "${_arguments_options[@]}" : \
+'--dialect=[Dialect of the expression]:DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--runtime=[Runtime of the expression (default\: the dialect'\''s runtime)]:RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--tz=[Zone used when the expression does not carry its own]:ZONE:_default' \
+'--at=[The instant to explain; it must carry Z or an offset]:INSTANT:_default' \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':expr -- The schedule expression; use -- before an expression that starts with -:_default' \
+&& ret=0
+;;
+(replay)
+_arguments "${_arguments_options[@]}" : \
+'--dialect=[Dialect of the expression]:DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--runtime=[Runtime of the expression]:RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--tz=[The zone whose transition is replayed]:ZONE:_default' \
+'--runtimes=[Comma-separated runtime aliases or policy row ids]:LIST:_default' \
+'--around=[\`next\` or a local date \`YYYY-MM-DD\`]:AROUND:_default' \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':expr -- The schedule expression:_default' \
+&& ret=0
+;;
+(translate)
+_arguments "${_arguments_options[@]}" : \
+'--from=[Source dialect of the expression]:FROM:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--to=[Target dialect of the translation]:TO:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--from-runtime=[Runtime of the source expression]:FROM_RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--to-runtime=[Runtime of the target expression]:TO_RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--tz=[Zone of the source expression]:ZONE:_default' \
+'--to-tz=[Zone of the target expression]:ZONE:_default' \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':expr -- The schedule expression:_default' \
+&& ret=0
+;;
+(diff)
+_arguments "${_arguments_options[@]}" : \
+'--dialect=[Dialect of both expressions unless overridden]:DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--runtime=[Runtime of both expressions unless overridden]:RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--tz=[Zone of both expressions unless overridden]:ZONE:_default' \
+'--left-dialect=[Dialect of the left-hand expression]:LEFT_DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--left-runtime=[Runtime of the left-hand expression]:LEFT_RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--left-tz=[Zone of the left-hand expression]:ZONE:_default' \
+'--right-dialect=[Dialect of the right-hand expression]:RIGHT_DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--right-runtime=[Runtime of the right-hand expression]:RIGHT_RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--right-tz=[Zone of the right-hand expression]:ZONE:_default' \
+'--to=[Target dialect for synthesis (default\: the right side'\''s dialect)]:TO:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':left -- The left-hand expression:_default' \
+':right -- The right-hand expression:_default' \
+&& ret=0
+;;
+(pin)
+_arguments "${_arguments_options[@]}" : \
+'--at=[The instant to pin; it must carry Z or an offset]:INSTANT:_default' \
+'--id=[The judge case id\: EC-JDG- followed by exactly 3 digits]:ID:_default' \
+'--dialect=[Dialect of the expression]:DIALECT:((vixie\:"Vixie/cronie syntax"
+posix\:"Strict POSIX syntax"
+gha\:"GitHub Actions syntax"
+k8s\:"Kubernetes \`CronJob\` syntax"
+robfig\:"Kubernetes dialect with the robfig runtime alias"
+quartz\:"Quartz syntax"
+aws\:"AWS \`EventBridge\` syntax"
+spring\:"Spring syntax"
+systemd\:"systemd syntax"))' \
+'--runtime=[Runtime of the expression]:RUNTIME:((cronie\:"cronie"
+debian\:"Debian cron"
+vixie4\:"vixie-cron 4.x"
+posix\:"POSIX cron"
+gha\:"GitHub Actions"
+robfig\:"robfig/cron without Kubernetes validation"
+k8s\:"Kubernetes \`CronJob\`"
+quartz\:"Quartz"
+eventbridge-rule\:"\`EventBridge\` rule"
+eventbridge-scheduler\:"\`EventBridge\` Scheduler"
+spring\:"Spring"
+systemd\:"systemd"))' \
+'--tz=[Zone of the expression]:ZONE:_default' \
+'--format=[Output format]:FORMAT:((text\:"Human-readable text"
+json\:"One JSON document on stdout"
+sarif\:"SARIF 2.1.0 for \`lint\` and \`scan\`"))' \
+'--color=[Colour policy for diagnostics]:COLOR:((auto\:"Colour only on a terminal and without \`NO_COLOR\`"
+always\:"Colour unless \`NO_COLOR\` is set"
+never\:"Never colour"))' \
+'--now=[The reference instant (\`now\` uses \`CHRONOTARY_NOW\` or the system clock)]:INSTANT:_default' \
+'--anchor=[The anchor for an anchored schedule]:INSTANT:_default' \
+'--fold=[Which occurrence of an ambiguous local instant to use]:FOLD:((first\:"The first occurrence"
+second\:"The second occurrence"))' \
+'--policy=[DST policy row id or \`gap=...,fold=...\` what-if]:POLICY:_default' \
+'--no-certify[Skip independent oracle certification of witnesses]' \
+'--strict[Turn a runtime-dependent answer into E205]' \
+'--timing[Print the elapsed wall-clock time on stderr only]' \
+'--no-config[Ignore any \`.chronotary.toml\` file]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+':expr -- The schedule expression:_default' \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+}
+
+(( $+functions[_chronotary_commands] )) ||
+_chronotary_commands() {
+    local commands; commands=(
+'parse:Parse an expression and show its canonical form and IR' \
+'eq:Decide whether two schedules have the same firing set' \
+'overlap:Decide whether two schedules ever fire at the same instant' \
+'subset:Decide whether the left schedule fires only when the right one fires' \
+'never:Decide whether a schedule ever fires at or after now' \
+'rare:Report how often a schedule fires and its longest gap' \
+'selftest:Prove the install works\: judge cases, oracle differential and witnesses' \
+'next:Print the next occurrences after --now' \
+'prev:Print the previous occurrences before --now' \
+'list:Print all occurrences in a window' \
+'count:Count the occurrences in a window' \
+'version:Print the version line and the pinned versions' \
+'completions:Print a shell completion script' \
+'man:Print the roff man page for the tool or one subcommand' \
+'policies:Print the DST policy table with citations' \
+'lint:Lint one schedule for risky constructs' \
+'scan:Scan a repository for cron schedules and report findings' \
+'demo:Take a guided tour of the main commands on a fixed clock' \
+'explain:Explain a schedule in English with traps and next firings' \
+'why:Explain why a schedule did or did not fire at an instant' \
+'replay:Show one schedule through a DST transition under several runtimes' \
+'translate:Translate a schedule to another dialect, proving it equal or refusing' \
+'diff:Show exactly where two schedules differ and write each part back as cron' \
+'pin:Print one judge fixture row when core and the independent oracle agree' \
+    )
+    _describe -t commands 'chronotary commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__completions_commands] )) ||
+_chronotary__subcmd__completions_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary completions commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__count_commands] )) ||
+_chronotary__subcmd__count_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary count commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__demo_commands] )) ||
+_chronotary__subcmd__demo_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary demo commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__diff_commands] )) ||
+_chronotary__subcmd__diff_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary diff commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__eq_commands] )) ||
+_chronotary__subcmd__eq_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary eq commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__explain_commands] )) ||
+_chronotary__subcmd__explain_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary explain commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__lint_commands] )) ||
+_chronotary__subcmd__lint_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary lint commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__list_commands] )) ||
+_chronotary__subcmd__list_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary list commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__man_commands] )) ||
+_chronotary__subcmd__man_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary man commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__never_commands] )) ||
+_chronotary__subcmd__never_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary never commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__next_commands] )) ||
+_chronotary__subcmd__next_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary next commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__overlap_commands] )) ||
+_chronotary__subcmd__overlap_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary overlap commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__parse_commands] )) ||
+_chronotary__subcmd__parse_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary parse commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__pin_commands] )) ||
+_chronotary__subcmd__pin_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary pin commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__policies_commands] )) ||
+_chronotary__subcmd__policies_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary policies commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__prev_commands] )) ||
+_chronotary__subcmd__prev_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary prev commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__rare_commands] )) ||
+_chronotary__subcmd__rare_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary rare commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__replay_commands] )) ||
+_chronotary__subcmd__replay_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary replay commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__scan_commands] )) ||
+_chronotary__subcmd__scan_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary scan commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__selftest_commands] )) ||
+_chronotary__subcmd__selftest_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary selftest commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__subset_commands] )) ||
+_chronotary__subcmd__subset_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary subset commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__translate_commands] )) ||
+_chronotary__subcmd__translate_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary translate commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__version_commands] )) ||
+_chronotary__subcmd__version_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary version commands' commands "$@"
+}
+(( $+functions[_chronotary__subcmd__why_commands] )) ||
+_chronotary__subcmd__why_commands() {
+    local commands; commands=()
+    _describe -t commands 'chronotary why commands' commands "$@"
+}
+
+if [ "$funcstack[1]" = "_chronotary" ]; then
+    _chronotary "$@"
+else
+    compdef _chronotary chronotary
+fi

@@ -301,3 +301,21 @@ tag, push, merge, rebase or reset is touched. Verification output is in
   input and a pre-commit CI job. See GATES OD-07 record.
 - **Remaining:** OD-01..OD-06 and OD-08..OD-12; 488 deferred P0 fixture rows;
   Q-2 g; P-019 note; P-035 mutation score; human P-019T/P-046/P-047.
+
+## OD-11 distribution (lane 58, not merged)
+
+Lane 58 (base `b506a06`) implements the OVERDRIVE OD-11 distribution item:
+`completions <bash|zsh|fish|powershell>` and `man [SUBCOMMAND]` in the CLI,
+the `args::command()` single parser definition, the `Setup:` help section, the
+buffered-output closed-pipe rule, fixed `MAN_DATE`, renamed subcommand pages,
+`xtask src/dist.rs` generation/freshness/tag-time manifests, the committed
+`dist/` tree (completions, man pages, Scoop manifest, Homebrew formula,
+`release.toml`, v0.9.0 sums copy, README), `cargo-binstall` package metadata,
+the release archive layout and manifest attachment, the `dist-shells`,
+`dist-pwsh` and `dist-install` CI wiring and the `check-workflows` guards.
+OD-11.E1..E15 are EC-REL-024..EC-REL-038; the edge catalogue is 498 shipped
+ids and 203 doc-linked ids. Claim C-48 is added to `tests/claims.toml` with the
+offline tests T1-T3, T7 and T8; the CI-only install runs (T4/T5/T6/T9 and the
+v0.9.1-rcN dry run) remain for the merge manager because this lane does not
+push or tag. Verification output is in `docs/GATES.md`; this is a lane record,
+not a merge record.

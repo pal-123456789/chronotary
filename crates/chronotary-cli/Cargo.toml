@@ -4,8 +4,20 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
 publish.workspace = true
+description = "A notary for cron: every answer about when a schedule fires comes with a proof or a counterexample."
+homepage = "https://github.com/pal-123456789/chronotary"
 default-run = "chronotary"
+
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/chronotary-{ target }{ archive-suffix }"
+bin-dir = "{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
+disabled-strategies = ["quick-install", "compile"]
+
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-fmt = "zip"
 
 [[bin]]
 name = "chronotary"
@@ -20,6 +32,8 @@ jiff              = { workspace = true }
 jiff-tzdb         = { workspace = true }
 tzdb_data         = { workspace = true }
 clap              = { workspace = true }
+clap_complete     = { workspace = true }
+clap_mangen       = { workspace = true }
 anstream          = { workspace = true }
 anstyle           = { workspace = true }
 serde             = { workspace = true }

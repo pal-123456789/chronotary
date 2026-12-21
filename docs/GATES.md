@@ -1713,3 +1713,51 @@ This is a lane record, not a merge record.
   `precommit` job added.
 - Tests: github reporter unit tests, `scan_multi.rs` (5 CLI tests),
   `precommit_manifest.rs`, and existing single-path scan tests unchanged.
+
+## OD-11 distribution (lane 58, unmerged)
+
+- **Base:** lane 58 at `b506a06`; target `D:\co26\target-lane58`. No push, merge,
+  rebase, reset or tag.
+- **CLI checks:** `chronotary --help` lists `completions` and `man` under `Setup:`;
+  `completions` for bash, zsh, fish and powershell is ASCII and names every
+  subcommand; `man` has only `MAN_DATE` (`2026-12-21`), no commit or 12-hex
+  string, `man eq` is titled `chronotary-eq`, `man nosuch` lists the valid names
+  and exits 64, and `completions powershell --format json` prints the fixed
+  message and exits 64.
+- **Shell behaviour measured locally:** Git Bash sourced
+  `dist/completions/chronotary.bash` in a directory containing `eq` and
+  `otherfile`; `_chronotary chronotary e chronotary` returned exactly `eq` and
+  `explain`, not `otherfile`. PowerShell `TabExpansion2 -inputScript 'chronotary
+  e' -cursorColumn 12` returned `eq` and `explain` from the dot-sourced
+  `dist/completions/_chronotary.ps1`. The design sketch's `head -1` test is not
+  used; the deterministic BrokenPipe tests are `t_16_200` and `t_16_201`.
+- **Generation and freshness:** `cargo xtask dist` regenerated the four
+  completion scripts, 25 man pages, `dist/scoop/chronotary.json` and
+  `dist/homebrew/chronotary.rb` from the v0.9.0 sums copy (macOS assets present,
+  layout 1, no man/completion install lines); `cargo xtask dist --check` printed
+  `xtask dist: OK`. `cargo xtask dist --release v1.0.0 --sums
+  dist/sums/v0.9.0.SHA256SUMS --out <temp>` wrote only `chronotary.json` and
+  `chronotary.rb` with version `1.0.0` and the layout-2 install lines.
+- **Tests:** `cargo test -p chronotary-cli --test it dist` -> 19 passed, 0 failed
+  (6 `dist` tests, 13 included `dist_manifest`/xtask rendering tests);
+  `cargo test -p xtask` -> 102 passed, 0 failed; `cargo test -p chronotary-core
+  --test it meta_edge_catalogue` -> 7 passed, 0 failed; the claims test -> 8
+  passed, 0 failed. The full release suite (`cargo test --workspace --release
+  --locked`) -> 1,460 passed, 0 failed (CLI 33+343, core 657+144, engine 7+10,
+  LSP 0+11, oracle 28+8, scan 55+29, verify 2+13, wasm 18, xtask 102, doc-tests
+  0). The edge catalogue is 498 shipped ids / 411 fixture rows / 203 doc-linked
+  ids.
+- **Checks:** `cargo fmt --all -- --check`,
+  `cargo clippy --workspace --all-targets --locked -- -D warnings`,
+  `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked`,
+  `cargo xtask check-deps`, `check-secrets`, `check-workflows`,
+  `check-fixture-flips`, `check-history`, `docs-check --verify` and
+  `cargo xtask dist --check` are green.
+- **Not run from the lane:** the live `dist-install` workflow (brew install,
+  Scoop install, cargo binstall and `selftest --checks 2000`), the `dist-shells`
+  zsh/fish/groff/mandoc/`man` steps and the `dist-pwsh` runner job need a push or
+  tag; their job shape and checksum order are enforced by
+  `cargo xtask check-workflows` and the new guard tests. The rc dry run
+  (`v0.9.1-rcN`) is a merge-manager step.
+- **Not touched:** plan files, tags, push, merge, rebase, reset,
+  `tests/tiers.toml`, `fixtures/edge/*.toml` or existing test expectations.

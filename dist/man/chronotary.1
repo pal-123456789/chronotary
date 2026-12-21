@@ -1,0 +1,155 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH chronotary 1 2026-12-21 "chronotary 0.1.0" 
+.SH NAME
+chronotary \- Answers exact questions about cron schedules
+.SH SYNOPSIS
+\fBchronotary\fR [\fB\-\-format\fR] [\fB\-\-color\fR] [\fB\-\-now\fR] [\fB\-\-no\-certify\fR] [\fB\-\-strict\fR] [\fB\-\-anchor\fR] [\fB\-\-fold\fR] [\fB\-\-timing\fR] [\fB\-\-policy\fR] [\fB\-\-no\-config\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fB\-V\fR|\fB\-\-version\fR] <\fIsubcommands\fR>
+.SH DESCRIPTION
+Answers exact questions about cron schedules
+.SH OPTIONS
+.TP
+\fB\-\-format\fR \fI<FORMAT>\fR [default: text]
+Output format
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+text: Human\-readable text
+.IP \(bu 2
+json: One JSON document on stdout
+.IP \(bu 2
+sarif: SARIF 2.1.0 for `lint` and `scan`
+.RE
+.TP
+\fB\-\-color\fR \fI<COLOR>\fR [default: auto]
+Colour policy for diagnostics
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+auto: Colour only on a terminal and without `NO_COLOR`
+.IP \(bu 2
+always: Colour unless `NO_COLOR` is set
+.IP \(bu 2
+never: Never colour
+.RE
+.TP
+\fB\-\-now\fR \fI<INSTANT>\fR
+The reference instant (`now` uses `CHRONOTARY_NOW` or the system clock)
+.TP
+\fB\-\-no\-certify\fR
+Skip independent oracle certification of witnesses
+.TP
+\fB\-\-strict\fR
+Turn a runtime\-dependent answer into E205
+.TP
+\fB\-\-anchor\fR \fI<INSTANT>\fR
+The anchor for an anchored schedule
+.TP
+\fB\-\-fold\fR \fI<FOLD>\fR
+Which occurrence of an ambiguous local instant to use
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+first: The first occurrence
+.IP \(bu 2
+second: The second occurrence
+.RE
+.TP
+\fB\-\-timing\fR
+Print the elapsed wall\-clock time on stderr only
+.TP
+\fB\-\-policy\fR \fI<POLICY>\fR
+DST policy row id or `gap=...,fold=...` what\-if
+.TP
+\fB\-\-no\-config\fR
+Ignore any `.chronotary.toml` file
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+\fB\-V\fR, \fB\-\-version\fR
+Print version
+.SH SUBCOMMANDS
+.TP
+chronotary\-parse(1)
+Parse an expression and show its canonical form and IR
+.TP
+chronotary\-eq(1)
+Decide whether two schedules have the same firing set
+.TP
+chronotary\-overlap(1)
+Decide whether two schedules ever fire at the same instant
+.TP
+chronotary\-subset(1)
+Decide whether the left schedule fires only when the right one fires
+.TP
+chronotary\-never(1)
+Decide whether a schedule ever fires at or after now
+.TP
+chronotary\-rare(1)
+Report how often a schedule fires and its longest gap
+.TP
+chronotary\-selftest(1)
+Prove the install works: judge cases, oracle differential and witnesses
+.TP
+chronotary\-next(1)
+Print the next occurrences after \-\-now
+.TP
+chronotary\-prev(1)
+Print the previous occurrences before \-\-now
+.TP
+chronotary\-list(1)
+Print all occurrences in a window
+.TP
+chronotary\-count(1)
+Count the occurrences in a window
+.TP
+chronotary\-version(1)
+Print the version line and the pinned versions
+.TP
+chronotary\-completions(1)
+Print a shell completion script
+.TP
+chronotary\-man(1)
+Print the roff man page for the tool or one subcommand
+.TP
+chronotary\-policies(1)
+Print the DST policy table with citations
+.TP
+chronotary\-lint(1)
+Lint one schedule for risky constructs
+.TP
+chronotary\-scan(1)
+Scan a repository for cron schedules and report findings
+.TP
+chronotary\-demo(1)
+Take a guided tour of the main commands on a fixed clock
+.TP
+chronotary\-explain(1)
+Explain a schedule in English with traps and next firings
+.TP
+chronotary\-why(1)
+Explain why a schedule did or did not fire at an instant
+.TP
+chronotary\-replay(1)
+Show one schedule through a DST transition under several runtimes
+.TP
+chronotary\-translate(1)
+Translate a schedule to another dialect, proving it equal or refusing
+.TP
+chronotary\-diff(1)
+Show exactly where two schedules differ and write each part back as cron
+.TP
+chronotary\-pin(1)
+Print one judge fixture row when core and the independent oracle agree
+.SH VERSION
+v0.1.0

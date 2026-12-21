@@ -1,0 +1,82 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH chronotary-why 1 2026-12-21 "chronotary-why " 
+.SH NAME
+chronotary\-why \- Explain why a schedule did or did not fire at an instant
+.SH SYNOPSIS
+\fBchronotary\-why\fR [\fB\-\-dialect\fR] [\fB\-\-runtime\fR] [\fB\-\-tz\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fB\-\-at\fR> <\fIEXPR\fR> 
+.SH DESCRIPTION
+Explain why a schedule did or did not fire at an instant
+.SH OPTIONS
+.TP
+\fB\-\-dialect\fR \fI<DIALECT>\fR [default: vixie]
+Dialect of the expression
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+vixie: Vixie/cronie syntax
+.IP \(bu 2
+posix: Strict POSIX syntax
+.IP \(bu 2
+gha: GitHub Actions syntax
+.IP \(bu 2
+k8s: Kubernetes `CronJob` syntax
+.IP \(bu 2
+robfig: Kubernetes dialect with the robfig runtime alias
+.IP \(bu 2
+quartz: Quartz syntax
+.IP \(bu 2
+aws: AWS `EventBridge` syntax
+.IP \(bu 2
+spring: Spring syntax
+.IP \(bu 2
+systemd: systemd syntax
+.RE
+.TP
+\fB\-\-runtime\fR \fI<RUNTIME>\fR
+Runtime of the expression (default: the dialect\*(Aqs runtime)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+cronie: cronie
+.IP \(bu 2
+debian: Debian cron
+.IP \(bu 2
+vixie4: vixie\-cron 4.x
+.IP \(bu 2
+posix: POSIX cron
+.IP \(bu 2
+gha: GitHub Actions
+.IP \(bu 2
+robfig: robfig/cron without Kubernetes validation
+.IP \(bu 2
+k8s: Kubernetes `CronJob`
+.IP \(bu 2
+quartz: Quartz
+.IP \(bu 2
+eventbridge\-rule: `EventBridge` rule
+.IP \(bu 2
+eventbridge\-scheduler: `EventBridge` Scheduler
+.IP \(bu 2
+spring: Spring
+.IP \(bu 2
+systemd: systemd
+.RE
+.TP
+\fB\-\-tz\fR \fI<ZONE>\fR
+Zone used when the expression does not carry its own
+.TP
+\fB\-\-at\fR \fI<INSTANT>\fR
+The instant to explain; it must carry Z or an offset
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+<\fIEXPR\fR>
+The schedule expression; use \-\- before an expression that starts with \-

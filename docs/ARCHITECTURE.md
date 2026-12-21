@@ -806,3 +806,41 @@ it refuses, and which test proves each claim.
   `explain` calls, and the either-day lint with its span columns).
 - `xtask/src/check_workflows.rs` — enforces the Node 24 setup, the same-commit CLI
   build, the parity step and the three-OS `action-e2e` matrix.
+
+## OD-11: distribution (completions, man pages, package metadata)
+
+- `crates/chronotary-cli/src/args.rs` owns the single parser definition;
+  `pub(crate) fn command() -> clap::Command` returns it. `completions` and `man`
+  use that definition, so a new subcommand or flag reaches both outputs without a
+  second list. `chronotary --help` shows them under a `Setup:` heading after the
+  `Commands:` block; clap 4.6 has one subcommand heading, so the CLI moves those
+  two lines in the rendered top-level help.
+- `crates/chronotary-cli/src/commands/completions.rs` renders `clap_complete`
+  output into memory first (its generators panic on a write error) and then writes
+  with the CLI closed-pipe rule: `BrokenPipe` is success, any other error is E303.
+  `commands/man.rs` renders `clap_mangen` pages with the fixed `MAN_DATE`
+  (`2026-12-21`), overrides the version string so no build commit reaches the
+  page, renames a subcommand page to `chronotary-<sub>`, lists valid names on an
+  unknown subcommand, and applies the same write rule. Both commands skip config,
+  stdin and clock reads.
+- `xtask/src/dist.rs` builds `chronotary-cli` (debug), runs `chronotary
+  completions <shell>` four times, `chronotary man` once and once per subcommand
+  parsed from `--help`, and renders `dist/scoop/chronotary.json` and
+  `dist/homebrew/chronotary.rb` from `dist/release.toml`, the committed
+  `SHA256SUMS` copy and the package fields. `--check` regenerates into a scratch
+  directory and prints unified diffs; `--release TAG --sums FILE --out DIR` writes
+  only the two tag-time manifests. The committed manifests describe v0.9.0
+  (`archive_layout = 1`); a different release tag uses layout 2, where archives
+  contain `completions/` and `man/`.
+- `dist/` holds the generated completion scripts, one man page per subcommand,
+  the Scoop and Homebrew manifests, `release.toml`, the v0.9.0 sums copy and a
+  README. The release workflow copies `dist/completions` and `dist/man` into every
+  archive (GNU tar with deterministic flags; `gtar` on macOS; the Windows zip is
+  not claimed reproducible), then generates and attaches the two manifests for
+  that tag after `SHA256SUMS`; the manifests stay outside `SHA256SUMS` because
+  they contain its hashes.
+- CI runs `cargo xtask dist --check` in the `xtask` job, shell/man behaviour in
+  `dist-shells`, PowerShell completion in `dist-pwsh`, and the three install
+  managers in `dist-install.yml` (triggered by `release: published` and
+  `workflow_dispatch` with `tag`). `check-workflows` enforces the job shape, the
+  checksum-before-extract order and the committed-sums comparison.

@@ -8,6 +8,7 @@ mod check_fixture_flips;
 mod check_history;
 mod check_secrets;
 mod check_workflows;
+mod dist;
 mod docs_check;
 mod dogfood;
 mod facts;
@@ -24,7 +25,7 @@ mod zones;
 
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: cargo xtask <command>\ncommands: agreement, check-deps, check-fixture-flips, check-history, check-secrets, check-workflows, docs-check, dogfood, facts, gen-queries, mutants-summary, readme-check, release-notes, smells, test-all, wasm, web-check";
+const USAGE: &str = "usage: cargo xtask <command>\ncommands: agreement, check-deps, check-fixture-flips, check-history, check-secrets, check-workflows, dist, docs-check, dogfood, facts, gen-queries, mutants-summary, readme-check, release-notes, smells, test-all, wasm, web-check";
 
 fn main() -> anyhow::Result<ExitCode> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -35,6 +36,7 @@ fn main() -> anyhow::Result<ExitCode> {
         Some("check-history") => check_history::run(&args[1..]),
         Some("check-secrets") => check_secrets::run(&args[1..]),
         Some("check-workflows") => check_workflows::run(),
+        Some("dist") => dist::run(&args[1..]),
         Some("docs-check") => docs_check::run(&args[1..]),
         Some("dogfood") => Ok(dogfood::run(&args[1..])),
         Some("facts") => Ok(facts::run(&args[1..])),

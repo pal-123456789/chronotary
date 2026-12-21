@@ -1,0 +1,39 @@
+name: kani
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'crates/chronotary-core/src/cal/**'
+      - 'crates/chronotary-core/src/ir/bits.rs'
+      - 'crates/chronotary-core/src/occur/**'
+      - 'crates/chronotary-core/src/proofs.rs'
+      - 'crates/chronotary-core/src/lib.rs'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/kani.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  kani:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        group:
+          - "kani_civil"
+          - "kani_period_400_years --harness kani_year_length"
+          - "kani_leap_rule --harness kani_weekday_successor --harness kani_cycle_round_trip --harness kani_floor_div_mod"
+          - "kani_bits"
+          - "kani_tod_next"
+          - "kani_instant_no_overflow --harness kani_count_no_overflow"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: model-checking/kani-github-action@f838096619a707b0f6b2118cf435eaccfa33e51f # v1.1
+        with:
+          kani-version: "0.68.0"
+          working-directory: "crates/chronotary-core"
+          args: "--output-format terse --harness ${{ matrix.group }}"

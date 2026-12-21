@@ -41,3 +41,20 @@ impl YearSpec {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// OD-06 coverage sweep: year sets sort, deduplicate, validate and report their span.
+    #[test]
+    fn t_06_014_year_sets_validate_and_span_the_ends() {
+        let set = YearSpec::new_set([2027, 2026, 2027]).expect("valid years");
+        assert_eq!(set, YearSpec::Set(vec![2026, 2027]));
+        assert_eq!(set.span(), Some((2026, 2027)));
+        assert_eq!(YearSpec::Any.span(), None);
+        assert_eq!(YearSpec::Set(Vec::new()).span(), None);
+        assert!(YearSpec::new_set([1969]).is_err());
+        assert!(YearSpec::new_set([2200]).is_err());
+    }
+}

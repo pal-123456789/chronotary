@@ -7,7 +7,7 @@ use std::process::ExitCode;
 
 const FULL_SHA: usize = 40;
 const WORKFLOW_DIR: &str = ".github/workflows";
-const REQUIRED_NEEDS: [&str; 5] = ["test", "lint", "xtask", "selftest", "site"];
+const REQUIRED_NEEDS: [&str; 6] = ["test", "lint", "xtask", "selftest", "coverage", "site"];
 const WRITE_PERMISSIONS: [&str; 3] = ["contents", "id-token", "attestations"];
 const RELEASE_LEGS: [&str; 4] = [
     "x86_64-pc-windows-msvc",
@@ -659,6 +659,96 @@ fn redeploy_problems(file: &str, workflow: &Workflow, text: &str) -> Vec<String>
     problems
 }
 
+#[allow(clippy::too_many_lines)]
+fn coverage_problems(file: &str, workflow: &Workflow) -> Vec<String> {
+    if file != "ci.yml" || !workflow.jobs.iter().any(|job| job.name == "site") {
+        return Vec::new();
+    }
+    let mut problems = Vec::new();
+    let Some(job) = workflow.jobs.iter().find(|job| job.name == "coverage") else {
+        problems.push(format!("{file}: missing the coverage job (OD-06)"));
+        return problems;
+    };
+    if !job.if_expr.trim().is_empty() {
+        problems.push(format!(
+            "{file} coverage: must run on every push and pull_request (no if gate)"
+        ));
+    }
+    if !job.raw.contains("ubuntu-24.04") {
+        problems.push(format!("{file} coverage: must run on ubuntu-24.04"));
+    }
+    for needle in [
+        "llvm-tools-preview",
+        "cargo-llvm-cov@0.9.3",
+        "cargo llvm-cov clean --workspace",
+        "cargo llvm-cov --workspace --locked --no-report",
+        "cargo llvm-cov report --json --summary-only",
+        "cargo llvm-cov report --lcov",
+        "cargo xtask cov-gate --summary",
+        "--lcov target/llvm-cov/lcov.info",
+        "cargo xtask cov-site",
+    ] {
+        if !job.raw.contains(needle) {
+            problems.push(format!("{file} coverage: must contain `{needle}`"));
+        }
+    }
+    if !job.raw.contains("name: coverage-site") || !job.raw.contains("path: out/coverage") {
+        problems.push(format!(
+            "{file} coverage: must upload the report as artifact coverage-site from out/coverage"
+        ));
+    }
+    if let Some(site) = workflow.jobs.iter().find(|job| job.name == "site") {
+        if !site.needs.iter().any(|need| need == "coverage") {
+            problems.push(format!("{file} site: needs must include coverage"));
+        }
+        let download = site.steps.iter().position(|step| {
+            step.uses
+                .iter()
+                .any(|uses| uses.contains("download-artifact"))
+        });
+        let facts = site
+            .steps
+            .iter()
+            .position(|step| step.run.contains("xtask facts"));
+        let downloads_coverage = site.raw.contains("name: coverage-site")
+            && site.raw.contains("path: out/site/coverage");
+        if !downloads_coverage {
+            problems.push(format!(
+                "{file} site: must download coverage-site into out/site/coverage"
+            ));
+        }
+        if let (Some(download), Some(facts)) = (download, facts)
+            && download > facts
+        {
+            problems.push(format!(
+                "{file} site: coverage-site must be downloaded before facts"
+            ));
+        }
+    }
+    problems
+}
+
+fn deploy_smoke_script_problems() -> Vec<String> {
+    let script = repo_root().join(".github/scripts/deploy-smoke.sh");
+    let Ok(text) = std::fs::read_to_string(&script) else {
+        return vec!["deploy-smoke.sh cannot be read".to_string()];
+    };
+    let mut problems = Vec::new();
+    for needle in [
+        "coverage/index.html",
+        "coverage/coverage.json",
+        "served_coverage_commit",
+        "EXPECTED_COMMIT",
+    ] {
+        if !text.contains(needle) {
+            problems.push(format!(
+                "deploy-smoke.sh: must check the live coverage report (`{needle}`)"
+            ));
+        }
+    }
+    problems
+}
+
 fn deploy_smoke_problems(file: &str, workflow: &Workflow) -> Vec<String> {
     if file != "ci.yml" || !workflow.jobs.iter().any(|job| job.name == "pages") {
         return Vec::new();
@@ -1023,10 +1113,14 @@ fn problems_for(file: &str, text: &str) -> Vec<String> {
     problems.extend(pin_problems(file, &workflow));
     problems.extend(run_problems(file, &workflow));
     problems.extend(pages_problems(file, &workflow));
+    problems.extend(coverage_problems(file, &workflow));
     problems.extend(release_caller_problems(file, &workflow));
     problems.extend(publish_problems(file, &workflow));
     problems.extend(release_leg_problems(file, text));
     problems.extend(deploy_smoke_problems(file, &workflow));
+    if file == "ci.yml" {
+        problems.extend(deploy_smoke_script_problems());
+    }
     problems.extend(action_e2e_problems(file, &workflow));
     problems.extend(readme_first_screen_problems(file, &workflow));
     problems.extend(ci_dist_problems(file, &workflow));
@@ -1172,8 +1266,8 @@ mod tests {
             problems_for("ci.yml", valid)
         );
         let missing_need = valid.replace(
-            "needs: [test, lint, xtask, selftest, site, release]",
-            "needs: [test, lint, selftest, site, release]",
+            "needs: [test, lint, xtask, selftest, coverage, site, release]",
+            "needs: [test, lint, selftest, coverage, site, release]",
         );
         let problems = problems_for("ci.yml", &missing_need);
         assert!(
@@ -1204,6 +1298,56 @@ mod tests {
             problems
                 .iter()
                 .any(|problem| problem.contains("unsupported ref"))
+        );
+    }
+
+    /// OD-06.T10 (structural): the coverage job, the site dependency and the Pages gate are enforced.
+    #[test]
+    fn t_06_010_coverage_job_and_site_gate_are_enforced() {
+        let valid = pages_workflow();
+        assert!(
+            problems_for("ci.yml", valid).is_empty(),
+            "{:?}",
+            problems_for("ci.yml", valid)
+        );
+        let no_gate = valid.replace("cargo xtask cov-gate --summary", "echo skipped");
+        let problems = problems_for("ci.yml", &no_gate);
+        assert!(
+            problems.iter().any(|problem| problem
+                .contains("coverage: must contain `cargo xtask cov-gate --summary`")),
+            "{problems:?}"
+        );
+        let no_site_need = valid.replace("  site:\n    needs: [coverage]\n", "  site:\n");
+        let problems = problems_for("ci.yml", &no_site_need);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("site: needs must include coverage")),
+            "{problems:?}"
+        );
+        let no_pages_need = valid
+            .replace(
+                "needs: [test, lint, xtask, selftest, coverage, site, release]",
+                "needs: [test, lint, xtask, selftest, site, release]",
+            )
+            .replace(" && needs.coverage.result == 'success'", "");
+        let problems = problems_for("ci.yml", &no_pages_need);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("pages: needs gate lacks `coverage`")),
+            "{problems:?}"
+        );
+        let no_upload = valid.replace(
+            "name: coverage-site\n          path: out/coverage",
+            "name: other\n          path: out/coverage",
+        );
+        let problems = problems_for("ci.yml", &no_upload);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("artifact coverage-site")),
+            "{problems:?}"
         );
     }
 
@@ -1377,13 +1521,40 @@ jobs:
       - run: |
           . .\\dist\\completions\\_chronotary.ps1
           TabExpansion2 -inputScript 'chronotary e' -cursorColumn 12
+  coverage:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: '1.98.0'
+          components: llvm-tools-preview
+      - uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: cargo-llvm-cov@0.9.3
+      - run: |
+          cargo llvm-cov clean --workspace
+          cargo llvm-cov --workspace --locked --no-report
+          cargo llvm-cov report --json --summary-only --output-path target/llvm-cov/summary.json
+          cargo llvm-cov report --lcov --output-path target/llvm-cov/lcov.info
+          cargo xtask cov-gate --summary target/llvm-cov/summary.json --lcov target/llvm-cov/lcov.info --out target/llvm-cov/coverage.json
+          cargo xtask cov-site --lcov target/llvm-cov/lcov.info --json target/llvm-cov/coverage.json --out out/coverage
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-site
+          path: out/coverage
+          if-no-files-found: error
   site:
+    needs: [coverage]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage-site
+          path: out/site/coverage
       - run: cargo xtask facts --site out/site && cargo xtask web-check out/site
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [test, lint, xtask, selftest, site]
+    needs: [test, lint, xtask, selftest, coverage, site]
     permissions: { contents: write, id-token: write, attestations: write }
     uses: ./.github/workflows/release.yml
   pages:
@@ -1392,9 +1563,9 @@ jobs:
           && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
           && needs.test.result == 'success' && needs.lint.result == 'success'
           && needs.xtask.result == 'success' && needs.selftest.result == 'success'
-          && needs.site.result == 'success'
+          && needs.coverage.result == 'success' && needs.site.result == 'success'
           && (needs.release.result == 'success' || needs.release.result == 'skipped') }}
-    needs: [test, lint, xtask, selftest, site, release]
+    needs: [test, lint, xtask, selftest, coverage, site, release]
     runs-on: ubuntu-latest
     steps:
       - run: echo deploy

@@ -37,6 +37,20 @@ cargo xtask test-all                               # fmt, clippy, release suite,
 lines and one in sixteen small-scope strings; `full_run()` in the test helper makes
 the release build run every line.
 
+## Coverage gate (OD-06)
+
+`cargo xtask cov-gate --summary summary.json --lcov lcov.info --out coverage.json`
+runs the A-41 all-line thresholds and the harder OD-06 product-line gate: the
+trailing `#[cfg(test)] mod tests` block of each core and oracle source file is
+masked, both crates must reach 90.00 % product lines (9,000 basis points), each
+measured file must reach the 70.00 % floor, and a file with a function body that is
+absent from LCOV fails as unmeasured. `.config/coverage.toml` holds the gate numbers
+and the exclusion list (empty). `cargo xtask cov-site` renders the line-by-line
+static report; CI publishes it under `/coverage/`, and `cargo xtask cov-gate
+--check-json docs/coverage.json` is the offline claim test. The committed snapshot,
+the per-file table, the masking rule, exclusions and the exact local commands are
+generated into [COVERAGE.md](COVERAGE.md) by `cargo xtask docs-check`.
+
 ## Measured times on the build machine
 
 The release suite completed in about one minute in the P-035 `test-all` run

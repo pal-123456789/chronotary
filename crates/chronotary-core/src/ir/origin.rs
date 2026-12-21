@@ -74,7 +74,7 @@ impl LintId {
         self.0
     }
 
-    #[expect(dead_code, reason = "used by the lint registry in P-030")]
+    #[allow(dead_code, reason = "used by the lint registry in P-030")]
     pub(crate) const fn from_number(number: u8) -> Option<Self> {
         if number >= 1 && number <= 30 {
             Some(Self(number))
@@ -200,5 +200,19 @@ mod tests {
     #[test]
     fn t_02_018_daily_is_fixed() {
         assert_eq!(flags(false, false).dst_class(), DstClass::Fixed);
+    }
+
+    /// OD-06 coverage sweep: every lint id maps both ways inside 1..=30.
+    #[test]
+    fn t_06_013_lint_ids_round_trip_and_refuse_other_numbers() {
+        for number in 1..=30 {
+            assert_eq!(
+                LintId::from_number(number).map(LintId::number),
+                Some(number)
+            );
+        }
+        assert_eq!(LintId::from_number(0), None);
+        assert_eq!(LintId::from_number(31), None);
+        assert_eq!(LintId::CP001.to_string(), "CP001");
     }
 }

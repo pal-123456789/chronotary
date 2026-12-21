@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use crate::check_deps::{display_path, repo_root};
+use crate::cov_gate::{self, CoverageFact};
 use crate::docs_check::{self, OracleFact};
 
 const USAGE: &str = "usage: cargo xtask facts --site <dir>";
@@ -46,6 +47,7 @@ struct FactsJson {
     audit_selftest: String,
     mutation: MutationFact,
     wasm_sha256: String,
+    coverage: CoverageFact,
 }
 
 /// Writes `facts.json` into the site directory and returns 0, 1 or 64.
@@ -109,7 +111,8 @@ fn write_facts(root: &Path, site: &Path) -> Result<()> {
     }
     let collected =
         docs_check::collect_all(root).map_err(|problems| anyhow!("{}", problems.join("\n")))?;
-    let facts = build_facts(&build, &collected)?;
+    let coverage = cov_gate::coverage_fact(root).map_err(|message| anyhow!(message))?;
+    let facts = build_facts(&build, &collected, &coverage)?;
     let readme = fs::read_to_string(root.join("README.md")).context("read README.md")?;
     check_markers(&readme, &facts)?;
     let output = serde_json::to_string(&facts).context("encode facts.json")?;
@@ -125,7 +128,11 @@ fn write_facts(root: &Path, site: &Path) -> Result<()> {
     Ok(())
 }
 
-fn build_facts(build: &BuildJson, collected: &docs_check::Collected) -> Result<FactsJson> {
+fn build_facts(
+    build: &BuildJson,
+    collected: &docs_check::Collected,
+    coverage: &CoverageFact,
+) -> Result<FactsJson> {
     Ok(FactsJson {
         schema: SCHEMA,
         commit: build.commit.clone(),
@@ -148,6 +155,7 @@ fn build_facts(build: &BuildJson, collected: &docs_check::Collected) -> Result<F
             as_of: None,
         },
         wasm_sha256: build.wasm_sha256.clone(),
+        coverage: coverage.clone(),
     })
 }
 
@@ -207,6 +215,7 @@ mod tests {
     use super::{
         BuildJson, FactsJson, MutationFact, build_facts, check_markers, parse_args, read_markers,
     };
+    use crate::cov_gate::CoverageFact;
     use crate::docs_check::{Collected, OracleFact};
     use std::collections::BTreeMap;
     use std::path::PathBuf;
@@ -236,6 +245,12 @@ mod tests {
                 as_of: None,
             },
             wasm_sha256: "abcdef".to_string(),
+            coverage: CoverageFact {
+                core_bp: 9_400,
+                oracle_bp: 9_200,
+                commit: "0123456789abcdef".to_string(),
+                exclusions: 0,
+            },
         }
     }
 
@@ -273,10 +288,18 @@ mod tests {
             .expect("schema");
         let commit = text.find("\"commit\"").expect("commit");
         let wasm = text.find("\"wasm_sha256\"").expect("wasm_sha256");
+        let coverage = text.find("\"coverage\"").expect("coverage");
         assert!(schema < commit);
         assert!(commit < wasm);
+        assert!(
+            wasm < coverage,
+            "coverage must be appended after wasm_sha256"
+        );
         assert!(text.contains("\"mutation\":{\"score\":null,\"as_of\":null}"));
         assert!(text.contains("\"meta_test\":\"unavailable\""));
+        assert!(text.contains(
+            "\"coverage\":{\"core_bp\":9400,\"oracle_bp\":9200,\"commit\":\"0123456789abcdef\"}"
+        ));
     }
 
     /// Facts are built from the measured collectors, not from typed numbers.
@@ -307,7 +330,13 @@ mod tests {
             }],
             unruled: 0,
         };
-        let facts = build_facts(&build, &collected).expect("facts build");
+        let coverage = CoverageFact {
+            core_bp: 9_300,
+            oracle_bp: 9_100,
+            commit: "cafe".to_string(),
+            exclusions: 1,
+        };
+        let facts = build_facts(&build, &collected, &coverage).expect("facts build");
         assert_eq!(facts.tests, 11);
         assert_eq!(facts.edge_cases, 5);
         assert_eq!(facts.commit, "cafe");
